@@ -2,6 +2,32 @@
 
 Use these cases to separate errors that can produce the same frame. Each comparison changes one input and predicts an observable result. The cases are proposals for [PR #5016](https://github.com/samchon/automovie/pull/5016). No upstream model, dataset or benchmark ran here.
 
+## Where does the limb first deviate?
+
+Compare the displayed action alone, the composed motion before packing, the decoded keys and the interpolated [Gallery track](../../gallery/src/scenes/SceneTrack.ts) at the same times. Include the actual end of a shortened final interval. A source elbow flip and a playback error can occur together. Test the jump between source keys separately from the bone length between decoded keys.
+
+### Can two matching poses launch a foot?
+
+In [Motion-Matching](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/spring.h#L162-L187), a transition carries the current position and velocity offsets into the next difference. Its [contact controller](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L813-L874) switches between a moving input and a fixed point with zero velocity. Interrupt a blend halfway through and compare the displayed state just before the second cut with the new entry. Omitting the residual offset loses motion already on screen. For a moving support, test zero velocity relative to the support at a held anchor.
+
+For a kneel followed by a rise, inspect the outgoing and incoming [continued fits](../../packages/motions/src/internal/frame-composition/prepareContinueHumanFrameWithCodec.ts) separately. A synthetic scalar control isolates the [one-sided derivative](../../packages/engine/src/internal/keyframes/motion-sampling/prepareSamplePoseVelocity.ts) from the [finite decay](../../packages/engine/src/internal/keyframes/motion-sampling/prepareInertializeOffset.ts).
+
+1. Inject a 1 mm terminal step into a stationary source. Its last three positions are −1, −1 and 0 mm. Start a stationary destination at zero. At spacing h = 1 ms the outgoing derivative is (3 × 0 − 4 × (−1) + (−1)) mm / (2h) = 1.5 m/s. Matching cut positions hide this rate difference.
+2. For blend duration T = 0.2 s the zero-position offset v t (1 − t/T)⁴ peaks at T/5 = 40 ms. Its peak is 24.576 mm. Halving h with the same terminal step doubles the peak. A continuous constant-speed ramp with the same initial rate keeps the peak unchanged.
+3. Compare the isolated endpoint with its left limit, then the composed cut, T/5 and T. For a rotation, apply the scalar calculation in radians to a single axis and measure the resolved foot separately. A multi-joint foot need not peak at T/5.
+
+### Why can a rigid upper arm shrink between keys?
+
+With a fixed shoulder and an arm of length L turning through angle θ, the midpoint of the world-space elbow chord lies L cos(θ/2) from the shoulder. A 90° turn of a 300 mm arm gives 212.13 mm. A rigid midpoint stays 300 mm away. Repeat with a translated shoulder and compare elbow minus shoulder to cancel the translation.
+
+ozz [samples local transforms](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/sampling_job.cc#L446-L451) with linear translation and normalized linear quaternion interpolation. It [composes each result with its parent](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/local_to_model_job.cc#L92-L99). For packed rigid world keys, recover the local translation by rotating the child minus parent position by the inverse parent rotation. Recover the local rotation as inverse parent rotation times child rotation. Normalize decoded quaternions before inversion.
+
+| Input | Discriminating check |
+| --- | --- |
+| Fixed local offset | Rotate the offset by the interpolated parent and add the parent position. Check both decoded endpoints and the midpoint against the packing precision. Negating a quaternion must leave the pose unchanged. |
+| Changing local offset | Compare the two recovered vectors before blending. Equal lengths alone allow a direction change and a shorter linear midpoint. Distinguish authored translation from an inconsistent parent frame before imposing a rigid length. |
+| Partial hierarchy | An [ozz subtree update](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L84-L107) needs the ancestor transform in the output. Supply it at the same time or treat the disconnected branch as a world root. In the latter case only links within the branch have a length guarantee. Compare shuffled entry orders and repeated names in separate figures. |
+
 ## Foot sliding and missed contacts
 
 Start with the [leg planner](../../packages/motions/src/internal/nonhuman-locomotion/leggedPose-operations/planLeggedPose.ts) for support intervals and the [pose resolver](../../packages/engine/src/kinematics/AutoMovieEngineSkeletonPose.ts) for world positions. For a handshake, use the authored contact interval and the two palm anchors. Record the worst time and side of each event boundary.
@@ -72,6 +98,8 @@ The links below identify the terms inspected for each source. The examples above
 
 | Source | Scope of the reference |
 | --- | --- |
+| Motion-Matching | [MIT code](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/LICENSE). The cut example needs no animation database. |
+| ozz-animation | [MIT code](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/LICENSE.md). The two-key example needs no sample asset. |
 | MDM | [MIT code](https://github.com/GuyTevet/motion-diffusion-model/blob/ef8edce6a53c6ab19e53b4d4dcf15bc0bc60a778/LICENSE). The [authors distinguish dependencies and datasets](https://github.com/GuyTevet/motion-diffusion-model/blob/ef8edce6a53c6ab19e53b4d4dcf15bc0bc60a778/README.md#L540-L543). Checkpoint permissions remain unverified here. |
 | DeepMimic | [MIT code](https://github.com/xbpeng/DeepMimic/blob/1f915c52fcd4b95b5f5f15b759ae91bd81e9a801/LICENSE). The [motion directory](https://github.com/xbpeng/DeepMimic/blob/1f915c52fcd4b95b5f5f15b759ae91bd81e9a801/README.md#L192-L195) is separate from the reward calculation. No clip or trained policy is needed. |
 | Animation Compression Library | [MIT](https://github.com/nfrechette/acl/blob/a4ef5899d69e924b33029af4ff9abdb4e3115c7e/LICENSE) for the library. |
