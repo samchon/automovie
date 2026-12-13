@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaceOverHead,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -13,11 +12,7 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";
 import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
-
-interface INeckLoopBearing {
-  part: IAutoMovieMotionHumanPreparedPart;
-  assistRelease?: number;
-}
+import type { INeckLoopBearing } from "./INeckLoopBearing";
 
 /** Fit each wrist at the stops of one certified neck-loop course. */
 export function prepareNeckLoopBearing(

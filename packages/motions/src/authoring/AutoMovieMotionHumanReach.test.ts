@@ -52,6 +52,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWork,
   IAutoMoviePhysicalShape,
@@ -3531,8 +3532,8 @@ describe("reach remove helmet", () => {
     const stage: IAutoMovieMotionHumanProp = wardrobeTemplatePlanFixtures.stagedWardrobeHelmet(
       crown,
     );
-    const wear = stage.affordances!.find(({ id }): boolean => id === "wear")!;
-    const head = body.poseResolution.prepareBones(["head"]).map(
+    const wear: IAutoMovieAffordance = stage.affordances!.find(({ id }): boolean => id === "wear")!;
+    const head: IAutoMovieResolvedBone = body.poseResolution.prepareBones(["head"]).map(
       entry.entry.pose,
     )[AutoMovieEngineBoneIndex.head]!;
     const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
@@ -3566,11 +3567,11 @@ describe("reach remove helmet", () => {
         )(seated),
       },
     };
-    const input = {
+    const input: Omit<IAutoMovieMotionHumanReach.IOverHead<string>, "phases" | "times"> = {
       prop: helmet.subject,
       wear: "wear",
       direction: "off",
-    } as const;
+    };
     const observations: IAutoMovieMotionHumanActionContext[] = [];
     const work: IAutoMovieMotionHumanWork[] = [];
     function place(prop: IAutoMovieMotionHumanProp): AutoMovieMotionHumanPerformance {
@@ -3587,7 +3588,8 @@ describe("reach remove helmet", () => {
             const context: IAutoMovieMotionHumanActionContext = {
               ...base, work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
             };
-            const measured = requireMotionValue(AutoMovieMotionHumanReach.measureOverHead(context, input));
+            const measured: NonNullable<ReturnType<typeof AutoMovieMotionHumanReach.measureOverHead>["value"]> =
+              requireMotionValue(AutoMovieMotionHumanReach.measureOverHead(context, input));
             assert.ok(0 < measured.placed && measured.placed < measured.lifted);
             assert.ok(measured.lifted < measured.release);
             const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "approach" | "capture" | "clear" | "carry"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -3598,8 +3600,10 @@ describe("reach remove helmet", () => {
                 { name: "carry", length: 0.5, fixed: true, event: false },
               ],
             }));
-            const props = { ...input, phases, times: { placed: "capture", lifted: "clear", release: "carry" } } as const;
-            const reversed = readMotionFinding(
+            const props: IAutoMovieMotionHumanReach.IOverHead<"start" | "end" | "approach" | "capture" | "clear" | "carry"> = {
+              ...input, phases, times: { placed: "capture", lifted: "clear", release: "carry" },
+            };
+            const reversed: IAutoMovieMotionError = readMotionFinding(
               AutoMovieMotionHumanReach.overHead(context, {
                 ...props, times: { ...props.times, lifted: "capture" },
               }),
@@ -3654,7 +3658,7 @@ describe("reach remove helmet", () => {
     assert.deepEqual(film.errors, []);
     const observed: IAutoMovieMotionHumanActionContext | undefined = observations.at(-1);
     assert.ok(observed);
-    const stale = readMotionFinding(
+    const stale: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanReach.measureOverHead({
         ...observed, entry: { ...observed.entry, holds: {} },
       }, input),
@@ -3667,18 +3671,19 @@ describe("reach remove helmet", () => {
     assert.equal(capture, 1);
     assert.equal(clear, 2);
     assert.equal(carried, 2.5);
-    const segment = film.segments(ACTOR).find(
+    const segment: IAutoMovieMotionHumanSegment = film.segments(ACTOR).find(
       ({ name }): boolean => name === action,
     )!;
     assert.deepEqual(segment.motion.wears, []);
-    const grips = segment.motion.contacts.filter(
-      (contact): contact is IAutoMovieMotionHumanPreparedContact & { support: { kind: "prop" } } =>
+    const grips: readonly IAutoMovieMotionHumanPreparedContact[] = segment.motion.contacts.filter(
+      (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
         contact.kind === "grip" && contact.support.kind === "prop" && contact.support.subject === helmet.subject,
     );
     assert.equal(grips.length, 2);
     for (const [side, site] of SIDES) {
-      const grip = grips.find(({ part }): boolean => part === `${side}Hand`);
-      assert.ok(grip);
+      const grip: IAutoMovieMotionHumanPreparedContact | undefined =
+        grips.find(({ part }): boolean => part === `${side}Hand`);
+      assert.ok(grip && grip.support.kind === "prop");
       assert.equal(segment.offset + grip.start * segment.motion.end, capture);
       assert.equal(grip.support.point, site);
       assert.equal(grip.support.carries, true);
@@ -3730,8 +3735,15 @@ describe("reach remove helmet", () => {
     );
 
     const closing: IAutoMovieResolvedBones = bones(capture);
-    const local = SIDES.map(([side, id]) => {
-      const site = helmet.affordances!.find((site): boolean => site.id === id)!;
+    interface IHelmetGrip {
+      side: AutoMovieHumanSide;
+      id: string;
+      point: IAutoMovieVector3;
+      site: IAutoMovieVector3;
+      rotation: IAutoMovieQuaternion;
+    }
+    const local: readonly IHelmetGrip[] = SIDES.map(([side, id]: readonly [AutoMovieHumanSide, string]): IHelmetGrip => {
+      const site: IAutoMovieAffordance = helmet.affordances!.find((site): boolean => site.id === id)!;
       const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
         closing[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
       );

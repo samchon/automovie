@@ -79,24 +79,29 @@ function course<T>(
     return refuseHumanMotion(wardrobeFinding("opening", props.prop, "the loop needs collision shapes and a fixed aperture"));
   if (context.beneath?.length)
     return refuseHumanMotion(wardrobeFinding("base", context.subject, "the dresser's base must stay fixed during the overhead passage"));
-  const admitted = readWardrobeAffordance(reader.prop, "opening", "aperture");
+  const admitted: ReturnType<typeof readWardrobeAffordance> =
+    readWardrobeAffordance(reader.prop, "opening", "aperture");
   if (!admitted.success) return admitted;
-  const opening = admitted.value;
-  const midpoint = wardrobeOpeningMidpoint(opening);
+  const opening: IAutoMovieAffordance = admitted.value;
+  const midpoint: ReturnType<typeof wardrobeOpeningMidpoint> = wardrobeOpeningMidpoint(opening);
   if (!midpoint.success) return midpoint;
-  const centre = midpoint.value.position;
-  const worn = readWardrobeAffordance(reader.prop, "wear", "socket");
+  const centre: IAutoMovieVector3 = midpoint.value.position;
+  const worn: ReturnType<typeof readWardrobeAffordance> =
+    readWardrobeAffordance(reader.prop, "wear", "socket");
   if (!worn.success) return worn;
-  const wear = worn.value.frame.translation;
-  const facing = readWardrobeAffordance(reader.prop, "front", "socket");
+  const wear: IAutoMovieVector3 = worn.value.frame.translation;
+  const facing: ReturnType<typeof readWardrobeAffordance> =
+    readWardrobeAffordance(reader.prop, "front", "socket");
   if (!facing.success) return facing;
-  const front = facing.value.frame.translation;
-  const heldLeft = readWardrobeAffordance(reader.prop, "holdLeft", "handle");
+  const front: IAutoMovieVector3 = facing.value.frame.translation;
+  const heldLeft: ReturnType<typeof readWardrobeAffordance> =
+    readWardrobeAffordance(reader.prop, "holdLeft", "handle");
   if (!heldLeft.success) return heldLeft;
-  const heldRight = readWardrobeAffordance(reader.prop, "holdRight", "handle");
+  const heldRight: ReturnType<typeof readWardrobeAffordance> =
+    readWardrobeAffordance(reader.prop, "holdRight", "handle");
   if (!heldRight.success) return heldRight;
-  const left = heldLeft.value;
-  const right = heldRight.value;
+  const left: IAutoMovieAffordance = heldLeft.value;
+  const right: IAutoMovieAffordance = heldRight.value;
   const inner: number = opening.width! / 2;
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.partner,
@@ -195,7 +200,7 @@ function course<T>(
     return clears("wearer's body against the loop and carrying hands", phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
       clears("dresser's body against the loop", actor, -AutoMovieEngineFilmTolerance.RIGID);
   };
-  const placement = prepareOverheadPath({
+  const placement: ReturnType<typeof prepareOverheadPath> = prepareOverheadPath({
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   });
   if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };

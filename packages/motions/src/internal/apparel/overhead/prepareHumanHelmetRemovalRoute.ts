@@ -64,12 +64,12 @@ function prepareRoute(
   if (wearer?.subject !== context.subject || wearer.bone !== "head")
     return refuse("affordance", "wear", props.wear, "the displayed helmet must be worn on this performer's head at capture");
 
-  const socketSite = site(model, props.wear, "socket");
+  const socketSite: ReturnType<typeof site> = site(model, props.wear, "socket");
   if (!socketSite.success) return socketSite;
-  const wear = socketSite.value;
-  const braced = site(model, "brace", "handle");
+  const wear: typeof socketSite.value = socketSite.value;
+  const braced: ReturnType<typeof site> = site(model, "brace", "handle");
   if (!braced.success) return braced;
-  const held = site(model, "hold", "handle");
+  const held: ReturnType<typeof site> = site(model, "hold", "handle");
   if (!held.success) return held;
   const seated: IAutoMovieRigidTransform = model.frame(second);
   if (capture !== undefined) {
@@ -101,8 +101,8 @@ function prepareRoute(
     return refuse("affordance", "wear", props.wear, "the worn socket must sit on the displayed crown and face into it");
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
-  const crownHeight: number = readHelmetCrownHeight(socket, colliders);
-  if (crownHeight === -Infinity)
+  const crownHeight: number | undefined = readHelmetCrownHeight(socket, colliders);
+  if (crownHeight === undefined)
     return refuse("affordance", "wear", props.wear, "the displayed head needs collision geometry");
   const height: number =
     Math.max(0, crownHeight + custodySiteExtent(prop, wear.frame, "above")) +
@@ -112,7 +112,7 @@ function prepareRoute(
     rotation: seated.rotation,
   };
   if (capture !== undefined) {
-    const blocked = certifyLift(props.prop, shapes, colliders, seated, raised, upward);
+    const blocked: ReturnType<typeof certifyLift> = certifyLift(props.prop, shapes, colliders, seated, raised, upward);
     if (blocked !== undefined) return blocked;
   }
   return { success: true, value: { model, seated, raised, brace: braced.value, hold: held.value } };

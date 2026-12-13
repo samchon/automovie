@@ -62,7 +62,8 @@ function prepareRoute(
     return refuseWear(props.prop, "take one side wall of the shell before lifting it");
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const entry: IAutoMovieRigidTransform = reader.frame(context.entry.time);
-  const world = AutoMovieEngineRigidTransform.preparePoint(entry);
+  const world: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
+    AutoMovieEngineRigidTransform.preparePoint(entry);
   const handFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: `${side}Hand` },
   })(0);
@@ -72,7 +73,8 @@ function prepareRoute(
     AutoMovieEngineVector3.distance(hand, world(brace.frame.translation)) <
     AutoMovieEngineVector3.distance(hand, world(hold.frame.translation));
   const own: boolean = props.partner === undefined || props.partner === context.subject;
-  const partner = own ? undefined : context.performer(props.partner!);
+  const partner: ReturnType<typeof context.performer> | undefined =
+    own ? undefined : context.performer(props.partner!);
   const crownFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", site: "crown", ...(own ? {} : { entity: props.partner! }) },
   })(0);
@@ -102,8 +104,8 @@ function prepareRoute(
     position: crown.position,
     rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, HUMAN_REACH_OPPOSED),
   };
-  const height: number = readHelmetCrownHeight(socket, own ? actor : receiving);
-  if (!Number.isFinite(height) || Math.abs(height) > AutoMovieEngineFilmTolerance.SITE)
+  const height: number | undefined = readHelmetCrownHeight(socket, own ? actor : receiving);
+  if (height === undefined || Math.abs(height) > AutoMovieEngineFilmTolerance.SITE)
     return withContactWarnings(
       refuseWear(props.wear, "the displayed head must support the helmet at the crown"),
       handFrame, crownFrame,
@@ -158,10 +160,10 @@ function prepareRoute(
     to: IAutoMovieRigidTransform,
   ): ReturnType<typeof refuseHumanMotion> | undefined {
     const minimum: number = -AutoMovieEngineFilmTolerance.RIGID;
-    const measured: { failure?: ReturnType<typeof refuseHumanMotion> } = {};
+    let rejected: ReturnType<typeof refuseHumanMotion> | undefined;
     clearsOverheadOriginSpan(from, to, sweep, minimum,
       (ratio: number, gap: number): void => {
-        measured.failure ??= refuseHumanMotion({
+        rejected ??= refuseHumanMotion({
           kind: "reach",
           axis: "prop",
           value: { prop: props.prop, phase, ratio, gap },
@@ -169,7 +171,7 @@ function prepareRoute(
           fix: "present the shell farther out, lower the recipient's head or use a shell that fits",
         }, undefined, AutoMovieEngineVector3.prepareLerp(from.position, to.position)(ratio));
       });
-    return measured.failure;
+    return rejected;
   }
   const value: IOverHeadRoute = {
     entry,
