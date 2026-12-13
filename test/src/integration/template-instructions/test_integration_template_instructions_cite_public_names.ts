@@ -6,10 +6,13 @@ import {
   API,
   ModifierFlags,
   type Checker,
+  type JSDocTagInfo,
+  type NodeHandle,
   type Project,
   type Snapshot,
   type Symbol as ExportedSymbol,
   SymbolFlags,
+  type Type,
 } from "typescript/unstable/sync";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
@@ -23,7 +26,7 @@ interface IPublishedDeclaration {
 }
 
 /**
- * Every SDK name the scaffold's installed instructions cite resolves to a
+ * Every SDK name in the authored and installed instructions resolves to a
  * public declaration of a package under `packages/`.
  *
  * The template depends on no SDK package, so only a check that reads the
@@ -35,19 +38,18 @@ interface IPublishedDeclaration {
  * 1. The instruction files `AutoMovieTemplateScaffold.create` installs for a
  *    production, a workspace root and a workspace member cite owners and
  *    `Owner.member` paths.
- * 2. Each cited owner resolves from a package's entry point to a declaration
- *    outside `internal/`. The cited first member belongs to that owner.
- * 3. The same check reports a cited owner and a cited first member once
- *    renamed, so it cannot pass by reading nothing.
+ * 2. References removed by installation still cite the public SDK. Each
+ *    member of a dotted path resolves in turn, including nested members.
+ * 3. Renaming an owner, member or nested member breaks the corresponding path.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the installed files read, the owner and first-member rules, and the renamed citations that must fail.
  * @evidence contracts/development/testing.md#behavioral-verification Builds the instruction files through the public `AutoMovieTemplateScaffold.create` and reads every package's source files as a production's author meets them.
  * @evidence contracts/development/testing.md#independent-expectations Expects every citation to resolve, each failure named with its file, and a renamed owner and member to be reported.
  */
 export async function test_integration_template_instructions_cite_public_names(): Promise<void> {
-  const cited: Map<string, string> = citedNames();
   const root: string = repositoryRoot();
   const packages: string = path.join(root, "packages");
+  const cited: Map<string, string> = citedNames(packages);
   const entries: string[] = publishedEntries(packages);
   const config: string = path.join(root, "test", "tsconfig.json");
   const api: API = new API({ cwd: root });
@@ -56,7 +58,9 @@ export async function test_integration_template_instructions_cite_public_names()
     try {
       const project: Project | undefined = snapshot.getProject(config);
       assert.ok(project, `TypeScript did not open ${config}`);
-      const additional: string[] = entries.filter((entry) => project.program.getSourceFile(entry) === undefined);
+      const additional: string[] = entries.filter(
+        (entry: string): boolean => project.program.getSourceFile(entry) === undefined,
+      );
       const subpaths: Snapshot | undefined = additional.length === 0
         ? undefined : api.updateSnapshot({ openFiles: additional });
       try {
@@ -73,9 +77,12 @@ export async function test_integration_template_instructions_cite_public_names()
           (name: string): boolean => name.includes("."),
         );
         assert.ok(sample !== undefined, "the instructions cite no Owner.member path");
-        const [owner, member] = sample.split(".") as [string, string];
+        const [owner, member]: [string, string] = sample.split(".") as [string, string];
         assert.notEqual(unresolved(`${owner}Renamed.${member}`, index), null);
         assert.notEqual(unresolved(`${owner}.${member}Renamed`, index), null);
+        const nested: string = "AutoMovieRenderDrawFilm.IBeauty.sample";
+        assert.ok(cited.has(nested), "the optics reference was not checked");
+        assert.notEqual(unresolved(`${nested}Renamed`, index), null);
       } finally {
         subpaths?.dispose();
       }
@@ -88,7 +95,7 @@ export async function test_integration_template_instructions_cite_public_names()
 }
 
 /**
- * Collect the SDK names the installed instructions cite.
+ * Read the installed texts and the original notes that installation removes.
  *
  * A workspace member reads its skills from the workspace root, so the root's
  * instructions are read beside the member's own.
@@ -96,8 +103,12 @@ export async function test_integration_template_instructions_cite_public_names()
  * @returns Each cited `I?AutoMovie<Name>(.member)*` text, keyed to the first
  *   instruction file citing it as `<kind>:<path>`.
  */
-function citedNames(): Map<string, string> {
+function citedNames(packages: string): Map<string, string> {
   const cited: Map<string, string> = new Map();
+  function collect(text: string, file: string): void {
+    for (const match of text.matchAll(CITATION))
+      if (!cited.has(match[0])) cited.set(match[0], file);
+  }
   for (const kind of ["production", "workspace", "workspace-production"] as const) {
     const files: Record<string, string> = AutoMovieTemplateScaffold.create({
       kind,
@@ -105,11 +116,17 @@ function citedNames(): Map<string, string> {
     });
     for (const [file, text] of Object.entries(files)) {
       if (!AutoMovieTemplateScaffold.isInstruction(file)) continue;
-      for (const match of text.matchAll(CITATION))
-        if (!cited.has(match[0])) cited.set(match[0], `${kind}:${file}`);
+      collect(text, `${kind}:${file}`);
     }
   }
   assert.ok(cited.size !== 0, "the instructions cite no SDK name");
+  for (const layer of ["scaffold", "generated/skills"]) {
+    const directory: string = path.join(packages, "template", layer);
+    for (const file of fs.readdirSync(directory, { recursive: true, encoding: "utf8" })) {
+      if (!file.endsWith(".md")) continue;
+      collect(fs.readFileSync(path.join(directory, file), "utf8"), `${layer}:${file}`);
+    }
+  }
   return cited;
 }
 
@@ -144,7 +161,7 @@ function publicDeclarations(
       const declaration: ExportedSymbol = (exported.flags & SymbolFlags.Alias) === 0
         ? exported
         : project.checker.getAliasedSymbol(exported);
-      if (!declaration.declarations.some(({ path: sourcePath }): boolean => {
+      if (!declaration.declarations.some(({ path: sourcePath }: NodeHandle): boolean => {
         const relative: string[] = path.relative(packages, sourcePath).split(path.sep);
         return relative[1] === "src" && !relative.includes("internal");
       })) continue;
@@ -175,9 +192,9 @@ function publishedEntries(packages: string): string[] {
       const match: RegExpExecArray | null = /^\.\/lib\/(.+)\.d\.ts$/.exec(target.types);
       assert.ok(match, `${name} publishes an unknown declaration path ${target.types}`);
       const stem: string = path.join(directory, "src", match[1]!);
-      const source: string | undefined = [".ts", ".tsx"].map((suffix) =>
-        stem + suffix,
-      ).find((filename) => fs.existsSync(filename));
+      const source: string | undefined = [".ts", ".tsx"]
+        .map((suffix: string): string => stem + suffix)
+        .find((filename: string): boolean => fs.existsSync(filename));
       assert.ok(source, `${target.types} has no source entry in ${name}`);
       entries.add(source);
     }
@@ -191,40 +208,50 @@ function publishedEntries(packages: string): string[] {
  *
  * @param name The cited `Owner` or `Owner.member(.more)*` text.
  * @param index The exported declarations by name.
- * @returns `null` when the owner and cited first member resolve.
+ * @returns `null` when the complete path resolves through public declarations.
  */
 function unresolved(
   name: string,
   index: ReadonlyMap<string, readonly IPublishedDeclaration[]>,
 ): string | null {
-  const [owner, member] = name.split(".") as [string, string | undefined];
-  const symbols: IPublishedDeclaration[] = (index.get(owner) ?? []).filter(
-    ({ symbol, checker }): boolean => !checker.getJsDocTagsOfSymbol(symbol)
-      .some((tag) => tag.name === "internal"),
+  const [owner, ...members]: [string, ...string[]] =
+    name.split(".") as [string, ...string[]];
+  let symbols: IPublishedDeclaration[] = (index.get(owner) ?? []).filter(
+    ({ symbol, checker }: IPublishedDeclaration): boolean =>
+      !checker.getJsDocTagsOfSymbol(symbol)
+        .some((tag: JSDocTagInfo): boolean => tag.name === "internal"),
   );
   if (symbols.length === 0) return `no package exports ${owner} outside internal/`;
-  if (member === undefined) return null;
-  for (const { symbol, checker } of symbols) {
-    const types = [checker.getTypeOfSymbol(symbol)];
-    if ((symbol.flags & SymbolFlags.Type) !== 0)
-      types.push(checker.getDeclaredTypeOfSymbol(symbol));
-    const candidates: (ExportedSymbol | undefined)[] = [
-      checker.getMemberInModuleExports(symbol, member),
-      ...types.map((type) => type === undefined ? undefined : checker.getPropertyOfType(type, member)),
-    ];
-    for (const property of candidates) {
-      if (property === undefined ||
-          checker.getJsDocTagsOfSymbol(property).some((tag) => tag.name === "internal"))
-        continue;
-      if (property.declarations.some((declaration): boolean => {
-        if (!symbol.declarations.some(({ path: ownerPath }): boolean => ownerPath === declaration.path))
-          return false;
-        const node = declaration.resolve();
-        return node !== undefined && (!("modifierFlags" in node) ||
-          typeof node.modifierFlags !== "number" ||
-          (node.modifierFlags & ModifierFlags.NonPublicAccessibilityModifier) === 0);
-      })) return null;
+  let prefix: string = owner;
+  for (const member of members) {
+    const next: IPublishedDeclaration[] = [];
+    for (const { symbol, checker } of symbols) {
+      const candidates: Set<ExportedSymbol | undefined> = new Set([
+        checker.getMemberInModuleExports(symbol, member),
+      ]);
+      const value: Type | undefined = checker.getTypeOfSymbol(symbol);
+      if (value !== undefined)
+        candidates.add(checker.getPropertyOfType(value, member));
+      if ((symbol.flags & SymbolFlags.Type) !== 0)
+        candidates.add(checker.getPropertyOfType(checker.getDeclaredTypeOfSymbol(symbol), member));
+      for (const property of candidates) {
+        if (property === undefined || checker.getJsDocTagsOfSymbol(property)
+          .some((tag: JSDocTagInfo): boolean => tag.name === "internal"))
+          continue;
+        if (property.declarations.some((declaration: NodeHandle): boolean => {
+          if (!symbol.declarations.some((parent: NodeHandle): boolean =>
+            parent.path === declaration.path))
+            return false;
+          const node: ReturnType<NodeHandle["resolve"]> = declaration.resolve();
+          return node !== undefined && (!("modifierFlags" in node) ||
+            typeof node.modifierFlags !== "number" ||
+            (node.modifierFlags & ModifierFlags.NonPublicAccessibilityModifier) === 0);
+        })) next.push({ symbol: property, checker });
+      }
     }
+    if (next.length === 0) return `${prefix} has no public member ${member}`;
+    symbols = next;
+    prefix += `.${member}`;
   }
-  return `${owner} has no public member ${member}`;
+  return null;
 }
