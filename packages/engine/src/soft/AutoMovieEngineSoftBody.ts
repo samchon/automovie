@@ -609,9 +609,9 @@ export namespace AutoMovieEngineSoftBody {
    * Prepare the replay of one admitted cloth domain without resolved moving
    * samples, read at an absolute fixed-clock step. Body capsules and a skin are
    * refused. Bound anchors use their static or rest targets. Domain admission
-   * is the caller's responsibility. No
-   * production/viewer consumer currently invokes this public solver, while
-   * portable unit cases exercise its numerical output.
+   * is the caller's responsibility. With fixed inputs and no step observer,
+   * forward reads continue the last successful run. Earlier reads and reads
+   * after a failed advance restart at rest.
    */
   export function prepareSimulateSoftBody(
     domain: ISoftBodyDomainOrCloth,

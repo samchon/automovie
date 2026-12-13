@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSampleSoftBody } from "./prepareSampleSoftBody";
+import { prepareSimulateSoftBodyCore } from "./prepareSimulateSoftBodyCore";
 
 /** Two free particles one metre apart, falling under gravity at dt = 0.01 s. */
 function pair(): IAutoMovieSoftBodyDomain {
@@ -59,4 +60,33 @@ test("refuses a time past the step budget when it is sampled", () => {
     message:
       'soft body "pair" cannot be seeked to step 101: the declared budget stops at 100',
   });
+});
+
+test("forward samples share one integration and return independent states", () => {
+  const domain: IAutoMovieSoftBodyDomain = pair();
+  const reference = prepareSimulateSoftBodyCore(domain, null);
+  let impulses: number = 0;
+  const sample = prepareSampleSoftBody({
+    ...domain,
+    solver: {
+      ...domain.solver,
+      gravity: {
+        ...domain.solver.gravity,
+        get y(): number {
+          ++impulses;
+          return domain.solver.gravity.y;
+        },
+      },
+    },
+  });
+  const dt: number = domain.solver.fixedStepDuration;
+  for (let step: number = 1; step <= 60; ++step)
+    assert.deepEqual(sample(step * dt), reference(step, null));
+  const last: IAutoMovieSoftBodyState = sample(60 * dt);
+  assert.notEqual(last.positions, sample(60 * dt).positions);
+  assert.notEqual(last.velocities, sample(60 * dt).velocities);
+  assert.ok(impulses <= 60, `60 steps read gravity ${impulses} times`);
+  for (const step of [7, 17, 0, 60, 1])
+    assert.deepEqual(sample(step * dt), reference(step, null));
+  assert.deepEqual(last, reference(60, null));
 });
