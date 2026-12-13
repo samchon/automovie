@@ -729,6 +729,7 @@ describe("scene mount inspection reapplication", () => {
     prop.name = "prop";
     scene.add(prop);
     const observedMasks: number[] = [];
+    let inspectionReads: number = 0;
     const subject: IAutoMovieRenderDrawScene = {
       scene,
       camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 50),
@@ -736,6 +737,10 @@ describe("scene mount inspection reapplication", () => {
       fps: 24,
       width: 640,
       height: 360,
+      get markKinds(): readonly string[] {
+        inspectionReads += 1;
+        return [];
+      },
       seek: async (): Promise<void> => {},
       inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
         observedMasks.push(prop.layers.mask);
@@ -743,7 +748,7 @@ describe("scene mount inspection reapplication", () => {
       },
       dispose: (): void => {},
     };
-    const rendered: { overlay: THREE.Object3D | undefined; mask: number }[] = [];
+    const rendered: { applications: number; children: number; mask: number }[] = [];
     let frame: FrameRequestCallback | undefined;
     const host: IAutoMovieViewerInspectorSceneHost = {
       size: (): IAutoMovieViewerInspectorSceneHost.ISize => ({ width: 320, height: 180, pixelRatio: 1 }),
@@ -763,7 +768,11 @@ describe("scene mount inspection reapplication", () => {
           setSize: (): void => {},
           dispose: (): void => {},
           render: (): void => {
-            rendered.push({ overlay: scene.children.at(-1), mask: prop.layers.mask });
+            rendered.push({
+              applications: inspectionReads,
+              children: scene.children.length,
+              mask: prop.layers.mask,
+            });
           },
         },
       }),
@@ -787,20 +796,25 @@ describe("scene mount inspection reapplication", () => {
     try {
       await drain();
 
-      // 1. The default request is applied once.
+      // 1. The default request is applied once and adds no empty overlay group.
       for (const seconds of [0.25, 0.5, 0.75]) await visit(seconds);
-      const kept: THREE.Object3D | undefined = rendered[0]?.overlay;
+      const kept: number | undefined = rendered[0]?.applications;
       assert.equal(rendered.length, 3);
-      assert.ok(kept instanceof THREE.Group && kept.name !== "prop", "the default inspection draws an overlay group");
-      assert.ok(rendered.every((entry): boolean => entry.overlay === kept), "the default inspection is kept across painted seconds");
+      assert.equal(kept, 2, "arrival reads facts once and applies the default inspection once");
+      assert.ok(rendered.every((entry): boolean => entry.applications === kept), "the default inspection is kept across painted seconds");
+      assert.ok(rendered.every((entry): boolean => entry.children === 1), "the default inspection leaves no empty overlay group in the scene");
       assert.ok(observedMasks.every((mask: number): boolean => mask === 1));
 
-      // 2. A hiding request is restored for every observation.
+      // 2. A hiding request is restored for every observation and re-applied after it.
       mounted.apply(readInspectorAddress("at=0.75&hide=prop"));
       for (const seconds of [0.25, 0.5]) await visit(seconds);
       const hiding: typeof rendered = rendered.slice(3);
       assert.equal(hiding.length, 2);
-      assert.equal(new Set([kept, ...hiding.map((entry) => entry.overlay)]).size, 3, "a hiding inspection is re-applied after each observation");
+      assert.deepEqual(
+        hiding.map((entry): number => entry.applications),
+        [kept! + 1, kept! + 2],
+        "a hiding inspection is re-applied after each observation",
+      );
       assert.ok(hiding.every((entry): boolean => entry.mask === 0));
       assert.ok(observedMasks.every((mask: number): boolean => mask === 1), "each observation sees the prop on its own layer");
 
@@ -809,7 +823,8 @@ describe("scene mount inspection reapplication", () => {
       for (const seconds of [0.25, 0.75]) await visit(seconds);
       const back: typeof rendered = rendered.slice(5);
       assert.ok(back.length >= 2);
-      assert.equal(back.at(-1)!.overlay, back.at(-2)!.overlay, "the returning request is applied once and then kept");
+      assert.equal(back.at(-1)!.applications, back.at(-2)!.applications, "the returning request is applied once and then kept");
+      assert.equal(back.at(-1)!.children, 1);
       assert.equal(back.at(-1)!.mask, 1);
       assert.deepEqual([report.errors, report.refusals], [[], []]);
     } finally {
