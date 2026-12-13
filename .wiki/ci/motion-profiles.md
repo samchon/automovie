@@ -39,6 +39,11 @@ Status transitions from `6e5eef9ea8` to `22f5fc378e` include 30 `refused → mea
 - One `slow → refused`: `car-trip:2`.
 - Three `measured → refused`: `fixture:palmHeel`, `fixture:leadKnee` and `fixture:rearKnee`. Verified against `git diff 6e5eef9ea8..22f5fc378e -- website/build/profileFixtures.ts`: commit `241225b2a8` moved strike fixture targets from `(0, 0.9, 0.5)` to `upper = (0, 1.6, 0.5)` for `palmHeel` and `trunk = (0, 1.0, 0.8)` for `leadKnee` and `rearKnee`, which repaired 10 other strike fixtures while placing those three targets out of range. These three are fixture regressions, not product regressions.
 
+Interim status of companion CI workflows on `22f5fc378e` (still running; update with final job logs on completion):
+
+- `test-run` `49131861766`: `gallery` unit suite finished in 315.21 s with 16/17 files passing (86/90 tests); all four failures are in `gallery/src/checks/SCENES_EVERYDAY.test.ts` (`meeting` scene `act: "gesture"` self-tangle 10.47–11.72 mm > 10 mm and partner 13.56 mm on `Other bodies`, routed to `limbs`). `packages/engine` recorded two failures (`AutoMovieEngineMotionStride.test.ts`, fixed in `engine`'s second-pass batch, and `prepareAdmitPreparedSkeletonPoseSource.test.ts`), `packages/viewer` recorded one failure (`mountInspectorScene.test.ts`), and integration scenarios passed (2m 48s).
+- `website` `49131861773`: Step 7 (`Type check`) and Step 8 (`Prepare website export`) passed; Step 11 (`Bake gallery`) failed at 30m 21s; Step 17 (`Scene checks`) remained running at this update.
+
 ## Complete baseline run on December 13, 2026 (`6e5eef9ea8`)
 
 [Report 151089605972](https://github.com/samchon/automovie/actions/runs/49115520550/job/151089605972) ran on merge `2c6d358386` for head `6e5eef9ea8`. All 16 shards reached the [combined artifact](https://github.com/samchon/automovie/actions/runs/49115520550/artifacts/16677665607). The [report](../../website/build/profileReport.mts) requires every row to be measured within budget. It exited 1 with 1,038 distinct IDs and 439 passes. This result supersedes the five-shard snapshot below.
