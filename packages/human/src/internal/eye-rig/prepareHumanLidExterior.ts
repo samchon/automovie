@@ -140,15 +140,16 @@ export function prepareHumanLidExterior(
           ),
         );
       } else {
+        const sample: IHumanLidSample | undefined = samples.get(v);
         const shift: AutoMovieVector3Tuple | undefined = carried.get(v)?.position;
-        if (shift === undefined) continue;
-        const start: AutoMovieVector3Tuple = rest.get(v)!;
+        if (sample === undefined && shift === undefined) continue;
+        const start: AutoMovieVector3Tuple = sample !== undefined ? sample.point : rest.get(v)!;
         outerDelta.set(
           v,
           angularDelta(
-            start[0] + shift[0],
-            start[1] + shift[1],
-            start[2] + shift[2],
+            start[0] + (shift?.[0] ?? 0),
+            start[1] + (shift?.[1] ?? 0),
+            start[2] + (shift?.[2] ?? 0),
             latitude,
             elevation,
             gap,

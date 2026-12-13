@@ -575,6 +575,77 @@ describe("deriveHumanLidRig", (): void => {
     assert.equal(extended.get(4), undefined);
   });
 
+  test("extends combined gaze faceShift and direct blink outer boundary motions across the orbital patch", (): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const r: number = RADIUS + 0.0002;
+    const x: number = RADIUS + 0.006;
+    const offset: number = 0.004;
+    const points: AutoMovieVector3Tuple[] = [
+      [0.8 * r, 0, -0.6 * r],
+      [0.8 * r, 0.6 * r, 0],
+      [0.8 * r, 0, 0.6 * r],
+      [0.8 * r, -0.6 * r, 0],
+      [x - offset, 0, 0],
+      [x, 0, offset],
+      [x + offset, 0, 0],
+    ];
+    const gaps: Float64Array = Float64Array.from(
+      points,
+      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+    );
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!,
+      centre: [0, 0, 0],
+      radius: (): number => RADIUS,
+      equator: RADIUS,
+      margins: [[0, 1, 2], [0, 3, 2]],
+      vertices: [0, 1, 2, 3, 4, 5],
+      gaps: gaps.slice(0, 6),
+    };
+    const binding: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(
+      side,
+      {
+        positions: points.flat(),
+        indices: [4, 5, 6],
+        coordinates: [
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          1, 0, 0, 1, 0, 0, 1, 0, 0,
+        ],
+        owners: ["eye.pocket", "trunk"],
+      },
+      new Map([[4, 1]]),
+      Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
+    );
+    assert.ok(binding);
+    const dyGaze: number = -0.003;
+    const dyBlink: number = 0.001;
+    const samples: Map<number, IHumanLidSample> = new Map(
+      points.map((p: AutoMovieVector3Tuple, v: number): [number, IHumanLidSample] => [
+        v,
+        {
+          point: v === 6 ? [p[0], p[1] + dyGaze, p[2]] : [...p],
+          upper: 0,
+          lower: 0,
+          gap: gaps[v]!,
+          conform: 0,
+          posed: [...p],
+        },
+      ]),
+    );
+    const carried: Map<number, { position: AutoMovieVector3Tuple; normal: AutoMovieVector3Tuple }> =
+      new Map([[6, { position: [0, dyBlink, 0], normal: [0, 0, 0] }]]);
+    // With closure = 0 and pitch = 0, inner shelf vertex 4 stays still while
+    // outer rim vertex 6 combines gaze faceShift (`samples`) and direct blink (`carried`).
+    binding.project(samples, side.radius, 0, 0, carried);
+    const p5: AutoMovieVector3Tuple = samples.get(5)!.point;
+    const thetaOuter: number = Math.atan2(dyGaze + dyBlink, points[6]![0]);
+    const theta5: number = Math.atan2(p5[1], p5[0]);
+    assert.ok(
+      nclose(theta5, thetaOuter / 2, 1e-12),
+      `orbital vertex elevation ${theta5} differed from half combined gaze+blink outer elevation ${thetaOuter / 2}`,
+    );
+  });
+
   /**
    * A triangle across the driven rim has one directly displaced corner.
    *
