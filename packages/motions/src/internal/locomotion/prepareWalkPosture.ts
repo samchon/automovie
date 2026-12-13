@@ -133,8 +133,12 @@ export function prepareWalkPosture(
         // up to that angle about its hip. The tilt, the authored abduction and
         // the gait's elbow come in and go with the gait, so a walk leaves and
         // joins the relaxed standing arms.
+          // Open shoulder clearance ahead of elbow flexion and arm swing so
+          // incoming upper-body cuts clear the torso as the run begins while
+          // keeping C2 continuity at both stationary ends (`amount = 0`).
+          const clear: number = 1 - (1 - amount) ** 24;
           const held: number =
-          abduction + (WALK_POSTURE_PELVIS + elbows) * amount;
+            abduction + (WALK_POSTURE_PELVIS + elbows) * clear;
           const elbow: number = bent + (gait.arms.elbow - bent) * amount;
           joints.leftUpperArm = [-shoulder * swing, held, 0];
           joints.rightUpperArm = [shoulder * swing, held, 0];

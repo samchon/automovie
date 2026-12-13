@@ -126,10 +126,11 @@ export function fitHumanMeetingLinkHand(
       const gap: number = AutoMovieEngineVector3.distance(surfacePoint, frame.position);
       if (gap <= touch) continue;
       if (worst === undefined) worst = { time, gap, point: surfacePoint };
-      if (attempt < maxRecenter) {
-        // When wrist ROM clamps the requested hand attitude, recenter the wrist
-        // goal on the ROM-admitted world attitude so the contact surface stays
-        // pinned to the partner's region within `touch`.
+      if ((index > 0 || hand.kind === "grip") && attempt < maxRecenter) {
+        // When wrist ROM clamps the requested hand attitude on a wrapped grip
+        // or a later walking key, recenter the wrist goal on the ROM-admitted
+        // world attitude so the contact surface stays pinned to the partner's
+        // region within `touch` (while keeping opening `bear` contacts strict).
         const admittedRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.inverse(frame.rotation),
           handBone.worldRotation,
