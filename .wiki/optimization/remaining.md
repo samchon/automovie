@@ -2,6 +2,59 @@
 
 Use [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) for the source review. The [consolidated plan](plan.md) sets the development order. The [motion](../performance/motion-cost-plan.md) and [engine](../performance/engine-cost-plan.md) inventories identify the workloads. Keep the [December 12 inventory](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/remaining.md) as historical context.
 
+## Source coverage beyond the 14 candidates
+
+At [5e178cff3f](https://github.com/samchon/automovie/commit/5e178cff3f), the 14 candidates identify specific costs. They do not cover every primitive or prove that a template skips every calculation it does not need. This is a static inventory. It reports no elapsed times or completion percentage.
+
+### Count entry points separately from cases
+
+- [MotionInventory](../../gallery/src/motions/package/MotionInventory.ts) has 421 public owner/member pairs in 67 namespaces. The 63 additional bindings reuse these functions. Four replace an existing key in the map (`putDown`, `handOnHeart`, `blownKiss`, `blownKissSend`), leaving 480 human action names. The 13 mutual records expand to participants separately. A playing form may call a different builder before reaching its template.
+- Of the 421 functions, 382 declare delegated mechanics, 20 declare local calculations and 19 lack a mechanics tag on the declaration with the function body. Across the 480 names those counts are 420, 36 and 24. Delegation places the calculation in a shared owner. It gives no guarantee that the owner computes only the channels used.
+- The [entity and legged inventory](../../gallery/src/scenes/data/SCENES_ENTITY.test.ts) has 90 function members in 24 other namespaces. All 37 [unstaged law names](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts) belong to those 90. The other 53 still need the scene coverage check. The [direct SDK fixtures](../../website/build/profileEntityFixtures.ts) for the 37 exercise a separate consumer.
+- [Profile 49115520550](../ci/motion-profiles.md#complete-run-on-december-13-2026) at `6e5eef9ea8` listed 884 executable cases and 154 gaps across 1,038 rows. A scene can mention several names, repeat them or fail before the next action. The [worker](../../website/build/profileWorker.ts) also includes standalone trials and independent staged variants. Never divide a case count by the number of functions.
+
+### Which consumers can reach a candidate?
+
+The source screen found a possible named call path to at least one candidate for 332 of 421 template functions and 390 of 480 bindings. Of the 421, 390 reached at least one of 247 distinct public authoring functions. Of those 247, 144 reached a candidate. Across all 444 exported authoring function bodies, 238 reached a candidate. Direct SDK users can call commands outside the template paths.
+
+The table counts each root once per row. Rows overlap. The right column counts all authoring roots, including those not reached from a template.
+
+| Candidate and source markers | Template functions | Authoring functions |
+| --- | ---: | ---: |
+| 1 · `planSupport`, `prepareSupportKeySolved` | 47 | 7 |
+| 2 · `prepareSupportDescent`, `prepareHumanBodyFitFit` | 50 | 12 |
+| 3 · `prepareSolveHumanLimbChain`, `prepareHumanArmOvershootRoom` | 331 | 230 |
+| 4 · `prepareSeededAt`, `prepareClosePreparedLimb` | 331 | 225 |
+| 5 · `settleHumanSegments`, `settleHumanContext` | 0 | 0 |
+| 6 · `repairHumanArmTrajectory`, `prepareHumanKeptReach`, `prepareHumanHighFive` | 190 | 54 |
+| 7 · `auto-movie-motion-human-audit-tangle/prepareArm` | 284 | 85 |
+| 8 · `prepareFixedHumanReachLower` | 168 | 30 |
+| 9 · `prepareHumanArmFollowFollower` | 41 | 22 |
+| 10 · `solve-human-performance-soft/prepareSettlement` | 0 | 0 |
+| 11 · `airborneRotationPrepareTabulated`, `prepareHumanFlightRotation` | 4 | 3 |
+| 12 · `AutoMovieEngineCompositionPose.prepareRelationalGoal` | 0 | 0 |
+| 13 · `motion-retargeting/prepareCorrectFrame` | 0 | 0 |
+| 14 · `prepareQuadrupedRidePose`, `planQuadrupedRestArchetype` | 0 | 0 |
+
+No named route from the 90 entity and legged functions reached these markers. Zero means the screen found no edge in this direction. A performance schedules and settles actions from outside the template. The engine can bind a relational goal or retarget a clip independently. A caller can build an archetype before passing the resulting rig to a law.
+
+Of the 89 human functions without a route, 61 still reach authoring commands. Ten entire owners have no route, namely Car (1), Expressive (3), Fencing (3), LadderTreeClimb (4), Ledge (5), Melee (6), Play (1), SeatedTransitions (6), VehicleCabin (2) and VehicleRiding (11). The other 47 functions share owners with reached functions. Check their individual paths. For example, check `Carrier.approachCart` separately from the cart's ongoing movement. It is the one local-mechanics declaration outside the markers. The other 19 still have local work even though they reach a candidate.
+
+### Trace the missing decisions
+
+1. Identify required outputs before constructing parts. [Authoring.prepareResult](../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring.ts) is reachable from 378 functions, but receives parts the caller already built. Pass the requested channels and their prerequisites to the producers first. Distinguish an event-only consumer from a contact reader, a pose reader and a full displayed pose. Retain all admission checks and ordered findings, even when a display channel is unused.
+2. Separate shared clocks and geometry from optional fits. `Phases.sequenceResult` and [Bend.prepareArm](../../packages/motions/src/authoring/AutoMovieMotionHumanBend.ts) are reachable from 359 and 312 functions respectively. Resolve each target frame, arrival and release once. Use the same fixed shoulder, reach geometry and explicit elbow branch for compatible keys. Recompute the moving inputs when a support or partner changes. Keep the unresolved interval in [arm repair](../../packages/motions/src/internal/arm-trajectory/solver/repairHumanArmTrajectory.ts).
+3. Follow callbacks through placement, [settlement](../../packages/motions/src/internal/limb-swivel/settleHumanSegments.ts) and the final reader. Record why a provisional plan is invalidated and which inputs differ. Separate the unavoidable [soft boundary restart](../../packages/motions/src/internal/soft-prop-boundary/solve-human-performance-soft/prepareSettlement.ts) after a changed anchor from repeated work on unchanged inputs.
+4. Check local calculations and indirect command use before extending the coverage claim. A loop screen selected 69 of the 89 unmatched human functions and 22 of the 90 other functions. Start with carrying, seated transitions, rides and entity paths. A loop can prepare a finite list of necessary keys. Establish whether it repeats a pose or performs an independent admission before removing it.
+
+### Reproduce the static screen
+
+Use TypeScript 5.9.3 syntax trees for production `.ts` files under the motions, engine and archetypes source roots. Parse `PUBLIC_NAMES` and the literal `action` calls in `hand` in registration order. Use each binding's primary owner/member. Count namespace functions with bodies once per qualified name in public `authoring` files, omitting overload signatures and constants. For nonhuman roots count exported functions in public `AutoMovieMotion*` namespaces excluding Human and EntityVerdicts. Read mechanics tags on body declarations.
+
+Walk call and constructor expressions inside each reached declaration, including nested callbacks and both branches. Follow identifier and dotted names to a same-namespace or file declaration, named import or matching public owner file. Index function bodies and variable initializers. Resolve relative modules by file, or a same-named owner or member file under the directory. Deduplicate by file and qualified declaration. Match the table's file suffixes, except for the exact member in row 12. Flag a root when a reachable `for`, `for of`, `while` or `do` body contains a call spelled with a lowercase prepare, solve, fit, search, plan or simulate prefix.
+
+This screen cannot select the live branch. It can overcount dormant callbacks and same-name references. It misses returned closures, values passed as arguments, local aliases, object methods, computed keys, some barrels and callers outside the roots. In 418 of 421 template closures at least one call was neither resolved nor on the built-in allowlist (Math, Array, Object, Number, String, Set, Map, Error, Date, JSON, Boolean, Reflect and Symbol). This includes ordinary array methods. Trace these edges by actual consumer before treating any row as comprehensive.
+
 ## Measurement order
 
 1. Freeze the revision, workload, event times, seed, bodies, props, runtime, hardware, worker count, concurrent load and cache state. Use the same fixture and observation boundaries for the reference and candidate. Time fixture construction, target resolution, planning, reader binding, sampling, packing and host work independently. Alternate the run order. Report the sample count, median, range, outliers and peak memory.
