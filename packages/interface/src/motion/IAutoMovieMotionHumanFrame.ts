@@ -162,10 +162,18 @@ export namespace IAutoMovieMotionHumanFrame {
     target: IAutoMovieMotionTarget;
 
     /**
-     * `entry` yaws a floor frame (a world point) to the acting performer's
-     * entry heading; the world's axes when absent.
+     * For a point, use the entry heading, an inward palm heading, or the
+     * world's axes when absent.
      */
-    facing?: "entry";
+    facing?: "entry" | IInward;
+  }
+
+  /** A level palm halfway between reaching straight out and pointing across the body. */
+  export interface IInward {
+    /** Bisect the shoulder-to-point heading and the direction toward the other shoulder. */
+    type: "inward";
+    /** The working hand. */
+    side: AutoMovieHumanSide;
   }
   /** `formation`'s inputs. */
   export interface IFormation {

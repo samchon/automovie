@@ -31,15 +31,15 @@ import { composeWipe } from "./composeWipe";
  * Wiping a table, counter or other level surface with the flat palm in
  * circles, standing before it.
  *
- * The palm is laid flat on the patch's circle at the point nearest the
- * performer and goes round the circle `count` times (three when the author
+ * The palm is laid flat on the working hand's side of the circle
+ * and goes round the circle `count` times (three when the author
  * names none, `wipe.count`), its radius a quarter of the forearm
  * (`wipe.radiusShare`), then returns. `AutoMovieMotionHumanReach.arm` traces
  * the circle. `AutoMovieMotionHumanReach.trajectory` plans the approach and
  * withdrawal so the forearm clears the body. `repeat.speed`, measured on a
  * two-way tool stroke, supplies a provisional pace for the wipe. The circle
- * lies level about the patch's middle, turned
- * with the performer's heading. A patch beyond the standing arm is leaned into
+ * lies level about the patch's middle, with the fingers turned inward
+ * from the reaching shoulder. A patch beyond the standing arm is leaned into
  * by the act's one lean (recourse `lean`), the circle's farthest point kept
  * within the arm's reach with the elbow flexed at least the defaults'
  * `reach.margin` (30 degrees, Morrey et al. 1981). The palm plants on the
@@ -80,13 +80,13 @@ export function wipe(
     { kind: "range", minimum: 1, maximum: null, unit: "", whole: true },
   );
   if (!turns.success) return humanValidationFailure(context, turns.errors);
-  // The circles lie on the aimed surface point, yawed to the entry heading.
+  // The fingers point into the patch and the wrist stays on the hand's side.
   const point: ReturnType<ReturnType<typeof context.prepareAim>> = context.prepareAim(params.on)(context.offset);
   if (!point.success) return point;
   const placement: ReturnType<typeof AutoMovieMotionHumanFrame.of> =
     AutoMovieMotionHumanFrame.of(context, {
       target: { kind: "point", at: point.value.point, frame: "world" },
-      facing: "entry",
+      facing: { type: "inward", side },
     });
   if (!placement.success) return withContactWarnings(placement, point);
   const frame: IAutoMovieMotionFrameTarget = placement.value;

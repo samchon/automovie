@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -25,6 +26,31 @@ import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { resolveHumanReferenceTarget } from "./resolveHumanReferenceTarget";
 
 describe("resolveHumanReferenceTarget", () => {
+  test("a palm directly ahead of its shoulder turns halfway toward the other hand", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    for (const side of ["right", "left"] as const) {
+      const sign: number = side === "right" ? 1 : -1;
+      const at: IAutoMovieVector3 = {
+        x: context.entry.posture.root.x - sign * body.measure.shoulderHalfWidth,
+        y: 0.9,
+        z: context.entry.posture.root.z + 0.4,
+      };
+      const result: ReturnType<typeof resolveHumanReferenceTarget> = resolveHumanReferenceTarget(context, {
+        target: { kind: "point", frame: "world", at },
+        facing: { type: "inward", side },
+      });
+      assert.ok(result.success && result.value.type === "world");
+      assert.deepEqual(result.value.transform.position, at);
+      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        result.value.transform.rotation, { x: 0, y: 0, z: 1 },
+      );
+      assert.ok(AutoMovieEngineVector3.distance(direction, {
+        x: sign * Math.SQRT1_2, y: 0, z: Math.SQRT1_2,
+      }) < 1e-12);
+    }
+  });
+
   /**
    * A person target's frame is the point its tangent lays beside the region on
    * the partner's curved surface, and the region's own point without one.

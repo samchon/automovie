@@ -492,8 +492,9 @@ export namespace AutoMovieMotionHumanFrame {
    *
    * Another person's region becomes that performer's site, the performer's own
    * region its own site, a prop its affordance site or, with no point, its
-   * root, and a world point a world frame there: in world axes, or yawed to the
-   * performer's entry heading with `facing` `entry`.
+   * root, and a point a level world frame there. Choose world axes, the
+   * entry heading or an inward palm direction halfway from the reaching
+   * shoulder's bearing to the opposite shoulder's direction.
    *
    * Use it only to carry a screenplay's target (`IAutoMovieMotionTarget`) into
    * the commands; a law writing its own target names the frame target directly.
