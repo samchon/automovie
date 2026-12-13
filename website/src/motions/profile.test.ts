@@ -41,4 +41,10 @@ test("a motion worker reports a take and the summary rejects slow, missing or du
   assert.equal(report([{ ...single, status: "slow" }]).status, 1);
   assert.equal(report([{ ...single, total: 2 }]).status, 1);
   assert.equal(report([single, single]).status, 1);
+  const missing: SpawnSyncReturns<string> = report([
+    { ...single, total: 2, status: "missing", timing: null, motions: [] },
+    { ...single, total: 2, index: 1, id: "missing:unstaged", motions: ["unstaged"], status: "missing", timing: null },
+  ]);
+  assert.equal(missing.status, 1);
+  assert.ok(missing.stdout.includes("Scenes without takes 1. Motion names without fixtures 1."));
 });

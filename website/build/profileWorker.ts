@@ -8,11 +8,12 @@ import {
   SceneTake,
   UNSTAGED_ENTITY_LAWS,
 } from "@automovie/gallery";
-import { MotionInventory, TakeCompute } from "@automovie/gallery/compute";
+import { MotionInventory, PlaygroundChain, TakeCompute } from "@automovie/gallery/compute";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { parentPort } from "node:worker_threads";
 
 import { MotionUsage } from "../src/motions/MotionUsage";
+import { profileFixtures } from "./profileFixtures";
 import type { IProfileCase, IProfileResult, IProfileTiming } from "./profileTypes.mjs";
 
 interface IJob extends IProfileCase {
@@ -20,16 +21,30 @@ interface IJob extends IProfileCase {
 }
 
 /** Preserve overlays, mutual actions and object laws when grouping shared takes. */
-function names(composition: IPlaygroundComposition): string[] {
+function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<string, string>): string[] {
   const found: Set<string> = new Set();
+  function include(name: string): void {
+    found.add(name);
+    const binding: MotionInventory.IBinding | undefined = MotionInventory.templates.get(name);
+    if (binding) {
+      const original: string | undefined = canonical.get(binding.source.expression);
+      if (original) found.add(original);
+    }
+  }
   function visit(actions: readonly IPlaygroundComposition.IAction[]): void {
     for (const action of actions) {
-      found.add(action.name);
+      include(action.name);
       visit(action.over ?? []);
     }
   }
   for (const performer of composition.performers) visit(performer.actions);
-  for (const mutual of composition.mutuals) found.add("mutual:" + mutual.name);
+  for (const mutual of composition.mutuals) {
+    found.add("mutual:" + mutual.name);
+    const parts: ReturnType<typeof PlaygroundChain.parts> =
+      PlaygroundChain.parts(mutual, composition.objects ?? []);
+    if (parts.success)
+      for (const part of parts.value) include(part.act.name);
+  }
   const entity: IPlaygroundComposition.IEntityMotion | undefined = composition.entityMotion;
   for (const row of [...(entity?.laws ?? []), ...(entity?.groups ?? []), ...(entity?.water ?? [])])
     found.add(row.name);
@@ -47,8 +62,12 @@ function names(composition: IPlaygroundComposition): string[] {
 function inventory(): IJob[] {
   const jobs: IJob[] = [];
   const covered: Set<string> = new Set();
+  const canonical: Map<string, string> = new Map();
+  for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
+    for (const [member, name] of Object.entries<string>(members))
+      canonical.set(owner + "." + member, name);
   function add(id: string, composition: IPlaygroundComposition): void {
-    const motions: string[] = names(composition);
+    const motions: string[] = names(composition, canonical);
     for (const name of motions) covered.add(name);
     jobs.push({ id, motions, composition });
   }
@@ -56,7 +75,7 @@ function inventory(): IJob[] {
     if (!scene.composition || !scene.takes.length) {
       jobs.push({
         id: "scene:" + scene.id,
-        motions: scene.composition ? names(scene.composition) : [],
+        motions: [],
         missing: "No published take",
         composition: null,
       });
@@ -69,6 +88,8 @@ function inventory(): IJob[] {
     const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
     if (trial?.alone) add("trial:" + name, trial.composition);
   }
+  for (const [name, composition] of profileFixtures())
+    if (!covered.has(name)) add("fixture:" + name, composition);
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),

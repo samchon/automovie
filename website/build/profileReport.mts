@@ -62,6 +62,8 @@ function profiles(directory: string): string[] {
   const motions: Set<string> = new Set();
   const measured: Set<string> = new Set();
   const counts: Map<string, number> = new Map();
+  let missingScenes: number = 0;
+  let missingMotions: number = 0;
   const files: (string | number)[] = directory === "-" ? [0] :
     readdirSync(directory).filter((name: string): boolean => name.endsWith(".jsonl"))
       .map((name: string): string => join(directory, name));
@@ -80,6 +82,10 @@ function profiles(directory: string): string[] {
         if (row.timing) measured.add(motion);
       }
       counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+      if (row.status === "missing") {
+        if (row.id.startsWith("scene:")) ++missingScenes;
+        else ++missingMotions;
+      }
       rows.push(row);
     }
   }
@@ -106,6 +112,7 @@ function profiles(directory: string): string[] {
     "",
     `${rows.length}/${total} results. ${measured.size}/${motions.size} motion names have a completed take.`,
     [...counts].map(([status, count]): string => `${status} ${count}`).join(", "),
+    `Scenes without takes ${missingScenes}. Motion names without fixtures ${missingMotions}.`,
     "",
     "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
     "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
