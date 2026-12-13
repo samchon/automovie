@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePlantChain,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -43,7 +44,7 @@ export function prepareWritePreparedLimbPrefix(
     prepareMixPreparedJoint(body, chain.upper, mixes);
   const lower: ReturnType<typeof prepareMixPreparedJoint> | undefined =
     withLower ? prepareMixPreparedJoint(body, chain.lower, mixes) : undefined;
-  const bend: ReturnType<typeof prepareBendPreparedLimb<IGoal, void>> = prepareBendPreparedLimb(
+  const bend: (frame: IAutoMovieRigidTransform, goal: IGoal) => void = prepareBendPreparedLimb(
     body, track.limb, constant === undefined ? 0 : (constant * 180) / Math.PI,
     withLower, write,
   );
