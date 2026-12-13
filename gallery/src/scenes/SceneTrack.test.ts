@@ -218,6 +218,21 @@ function turningArm(): ITake {
 }
 
 describe("articulated playback", () => {
+  test("visits world points in metres while reads keep the selected pose", (): void => {
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(turningArm().track);
+    const held: SceneTrack.ITransform = decode(reader, 0.375);
+    let apex: number = 0;
+    reader.sweep((point: Readonly<SceneTrack.ITransform["position"]>, padding: number): void => {
+      // The hand turns a quarter circle of radius 0.5 m above the x axis.
+      assert.ok(point.x >= 40 && point.x <= 41.5);
+      assert.ok(padding > 0 && padding <= 0.0005);
+      apex = Math.max(apex, point.y);
+      reader.read(0, held);
+      assert.ok(Math.abs(held.position.y - Math.SQRT1_2 / 2) < 1e-12);
+    });
+    assert.ok(Math.abs(apex - 0.5) < 1e-12);
+  });
+
   test("binds the hierarchy once and keeps the cursor through a bounds visit", (): void => {
     const { track, figures }: ITake = turningArm();
     let reads: number = 0;

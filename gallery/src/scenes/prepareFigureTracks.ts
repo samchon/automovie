@@ -2,13 +2,16 @@ import { Quaternion, Vector3 } from "three";
 
 import type { SceneTrack } from "./SceneTrack";
 
-/** One joint's keys and the reusable output of its reader. */
-interface IJoint {
-  index: number;
-  parent: IJoint | undefined;
+/** A world pose in packed row order. */
+interface IJointPose {
   position: Vector3;
   rotation: Quaternion;
-  padding: number;
+}
+
+/** The parent link and output of a playback row. */
+interface IJoint extends IJointPose {
+  index: number;
+  parent: IJoint | undefined;
 }
 
 /**
@@ -40,7 +43,7 @@ export function prepareFigureTracks(
       if (!parents.has(bone)) parents.set(bone, null);
       const joint: IJoint = {
         index: joints.length, parent: undefined,
-        position: new Vector3(), rotation: new Quaternion(), padding: 0,
+        position: new Vector3(), rotation: new Quaternion(),
       };
       rows.set(bone, joint);
       joints.push(joint);
@@ -94,14 +97,20 @@ export function prepareFigureTracks(
   }
   const end: Vector3 = new Vector3();
   function pose(frame: number, t: number): void {
+    evaluate(frame, t, joints);
+  }
+  function evaluate(frame: number, t: number, output: readonly IJointPose[]): void {
     const base: number = (frame - first) * stride;
     for (let i: number = 0; i < size; ++i) {
-      const { index, parent, position, rotation } = sorted[i]!;
+      const { index, parent } = sorted[i]!;
+      const { position, rotation } = output[index]!;
       const a: number = base + index * 8;
       const b: number = a + stride;
       position.fromArray(keys, a).lerp(end.fromArray(keys, b), t);
-      if (parent !== undefined)
-        position.applyQuaternion(parent.rotation).add(parent.position);
+      if (parent !== undefined) {
+        const basis: IJointPose = output[parent.index]!;
+        position.applyQuaternion(basis.rotation).add(basis.position);
+      }
       const turn: number = keys[a + 7]!;
       const angle: number = Math.abs(turn);
       if (angle === 0) rotation.fromArray(keys, a + 3);
@@ -123,6 +132,11 @@ export function prepareFigureTracks(
   // interpolation remainder (NIST DLMF 3.3.5) bounds each coordinate's
   // excursion past the chord by one eighth of this plus the parent's error.
   function sweep(visit: SceneTrack.VisitArc): void {
+    // A visitor can read the playback cursor while inspecting the arc.
+    // Allocate a separate pose only when a chord needs interior samples.
+    let samples: IJointPose[] | undefined;
+    const padding: Float64Array = new Float64Array(size);
+    const endpointPosition: Vector3 = new Vector3();
     for (let f: number = 0; f + 1 < count; f++) {
       let maximum: number = 0;
       for (const joint of sorted) {
@@ -130,14 +144,15 @@ export function prepareFigureTracks(
         if (parent === undefined) continue;
         const key: number = f * stride + joint.index * 8;
         const angle: number = 2 * Math.abs(keys[f * stride + parent.index * 8 + 7]!);
-        joint.padding = parent.padding;
+        let error: number = padding[parent.index]!;
         if (angle > 0) {
           origin.fromArray(keys, key);
           end.fromArray(keys, key + stride);
           const radius: number = Math.max(origin.length(), end.length());
-          joint.padding += angle * (angle * radius + 2 * origin.distanceTo(end)) / 8;
+          error += angle * (angle * radius + 2 * origin.distanceTo(end)) / 8;
         }
-        maximum = Math.max(maximum, joint.padding);
+        padding[joint.index] = error;
+        maximum = Math.max(maximum, error);
       }
       if (maximum === 0) continue;
       // Splitting a chord into n equal intervals divides the remainder by
@@ -146,14 +161,20 @@ export function prepareFigureTracks(
       const divisor: number = pieces * pieces;
       for (let i: number = 0; i <= pieces; i++) {
         const endpoint: boolean = i === 0 || i === pieces;
-        if (!endpoint) pose(first + f, i / pieces);
+        if (!endpoint) {
+          samples ??= joints.map((): IJointPose => ({
+            position: new Vector3(), rotation: new Quaternion(),
+          }));
+          evaluate(first + f, i / pieces, samples);
+        }
         const base: number = (first + f + (i === pieces ? 1 : 0)) * width;
         for (const joint of sorted) {
-          if (joint.padding === 0) continue;
+          const error: number = padding[joint.index]!;
+          if (error === 0) continue;
           const point: Vector3 = endpoint
-            ? origin.fromArray(values, base + joint.index * entrySize).divideScalar(scale)
-            : joint.position;
-          visit(point, joint.padding / divisor);
+            ? endpointPosition.fromArray(values, base + joint.index * entrySize).divideScalar(scale)
+            : samples![joint.index]!.position;
+          visit(point, error / divisor);
         }
       }
     }
@@ -161,8 +182,7 @@ export function prepareFigureTracks(
   return { joints, pose, sweep };
 }
 
-interface IFigureTracks {
+interface IFigureTracks extends Pick<SceneTrack.IPrepared, "sweep"> {
   joints: readonly IJoint[];
   pose(frame: number, t: number): void;
-  sweep(visit: SceneTrack.VisitArc): void;
 }

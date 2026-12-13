@@ -259,11 +259,11 @@ export namespace SceneTrack {
     /** Return independent placements in packed order. */
     sample(seconds: number): IPlacement[][];
 
-    /** Visit curved joint paths without changing the current seek. */
+    /** Reads during and after a visit use the last seek, even if the visitor throws. */
     sweep(visit: VisitArc): void;
   }
 
-  /** Consume each point before the next call. Padding bounds the chord error in metres. */
+  /** Consume each world point before the next call. Both position and chord padding are in metres. */
   export type VisitArc = (point: Readonly<ITransform["position"]>, padding: number) => void;
 
   /**
@@ -335,12 +335,7 @@ export namespace SceneTrack {
       return (first + (last - first) * t) / POSITION_SCALE;
     }
     function sweep(visit: VisitArc): void {
-      if (skeleton === undefined) return;
-      try {
-        skeleton.sweep(visit);
-      } finally {
-        if (t !== 0) skeleton.pose(a / width, t);
-      }
+      skeleton?.sweep(visit);
     }
     function sample(seconds: number): IPlacement[][] {
       seek(seconds);
