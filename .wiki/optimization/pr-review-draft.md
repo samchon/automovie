@@ -64,7 +64,13 @@ Interim second-pass live benchmark Batch A (`22f5fc378e` → `ee462ce2f4`, pre-`
 - `sdk_run` 155.5 → 95.1 ms (1.64×, sub-100 ms, CLEAN); `sdk_walk_2m` 184.3 → 126.8 ms (1.45×; settle 54.7 → 0.1 ms, 547×, CLEAN); `sdk_gesture_palms` 1,700.1 → 844.9 ms (2.01×; settle 880.2 → 39.9 ms, 22.1×; 10.4 mm tangle finding); `sdk_gesture_stopPalm` 1,069.4 → 622.4 ms (1.72×; settle 565.8 → 38.0 ms, 14.9×, CLEAN); `sdk_gesture_clap` 13,365.8 → 8,790.0 ms (1.52×; settle 4,499.4 → 62.8 ms, 71.6×; 18.9 mm tangle finding); `sdk_handshake_pair` 329.8 → 310.5 ms (300 shuf 8.5 → 5.0 ms, 1.71×, CLEAN); `sdk_compose` 2,007.7 → 2,008.5 ms (300 shuf 81.7 → 61.4 ms, 1.33×, CLEAN); `sdk_sidePlank_R1` 3,433.2 → 3,030.8 ms (pre-`brace`, 300 shuf 181.9 → 165.4 ms); `sdk_pushUp_W1` 2,596.7 → 2,778.0 ms (0.93×, pre-`brace`: `half5` gone while QP/LM rose +235–340 ms).
 - Newly exposed V8 bottlenecks routed: `createGjkSimplex`/`probeGjkExact`/`productGjkUpper`/`readShapePairContact` on `gesture_clap`/`sdk_compose` (`engine`), and `refine`/`unionArcs`/`runScore`/`composeAndScoreIntoSlot` executing during `time(t)` on `sidePlank`/`carry_walk` (`limbs`/`timing`).
 
-Part 2 composite takes (`6e5eef9ea8` vs `22f5fc378e` vs latest HEAD) and post-`brace`/final matched comparisons are running in Batch B.
+Interim second-pass composite Batch B (`6e5eef9ea8` → `22f5fc378e` → `147bc52444`, 0 concurrent processes, includes `e63934a13f` body setup, predates `engine` Round 4 `f0dc55ec0e` and final `brace`/`limbs`/`timing` commits; full table and V8 breakdown in [rebaseline.md](rebaseline.md)):
+
+- Warm body setup (`m-average`, `e63934a13f`): 115.7 → 124.8 → 87.7 ms (1.42× vs Pass 1, < 100 ms).
+- Faster composite takes (`6e5eef9ea8` → `22f5fc378e` → `147bc52444`): `mat-work:2` 55.56 → 16.64 → 13.40 s (4.15× vs prod, 1.24× vs Pass 1, pre-`brace`), `charades:0` 13.85 → 14.07 → 9.04 s (1.56× vs Pass 1), `talking-hands:0` 21.35 → 20.91 → 14.16 s (1.48× vs Pass 1; Pass-1 CI slowdown did not reproduce locally), `rehearsing-reactions:0` 22.49 → 22.78 → 18.56 s (1.23×), `street-corner:0` 18.06 → 16.68 → 15.81 s (1.05×), `driving-a-screw:0` 21.40 → 20.93 → 19.08 s (1.10×).
+- Regressions caught in Batch B and routed for full-scope repair before final measurement: `wine-toast:2` 50.67 → 29.64 → 50.50 s (0.59×; 14+ s in `composeAndScoreIntoSlot`/`prepareSolveProjection`/`prepareBilinearBox`/`runScore`, routed to `limbs`), `powder-room:0` 14.10 → 13.60 → 16.85 s (0.81×, routed to `limbs`), and `a-bicycle-ride:2` 57.16 → 35.33 s → refused (46.23 s, `rider.bikeTransfer#1 rightUpperLeg 90.8 mm in rightLowerArm`, routed to `limbs`).
+
+The single final matched verification round will run after all five owners (`brace`, `limbs`, `timing`, `engine`, `entities`) complete their full second-pass scope under `workflow.md`.
 
 ## Accuracy, regression checks and unresolved defects
 

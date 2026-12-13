@@ -17,7 +17,35 @@ Measured by `verification` across Batch A Part 1 (4 concurrent processes) and Pa
 | `sdk_sidePlank_R1` | 3,433.2 → 3,030.8 (1.13×) | n/a | 181.9 → 165.4 (1.10×) | pre-`brace` |
 | `sdk_pushUp_W1` | 2,596.7 → 2,778.0 (0.93×) | n/a | n/a | pre-`brace`; `half5` gone, QP/LM +235–340 ms |
 
-V8 discoveries routed from Batch A: (1) `createGjkSimplex` allocations plus `probeGjkExact`, `productGjkUpper`, `readShapePairContact` and `rotateVector` now dominate `gesture_clap` and `sdk_compose` (routed to `engine`); (2) `refine`, `unionArcs`, `runScore` and `composeAndScoreIntoSlot` still execute during `time(t)` on `sidePlank` and `carry_walk` (routed to `limbs`/`timing`).
+V8 discoveries routed from Batch A: (1) `createGjkSimplex` allocations plus `probeGjkExact`, `productGjkUpper`, `readShapePairContact` and `rotateVector` now dominate `gesture_clap` and `sdk_compose` (addressed in `engine` Round 4 `f0dc55ec0e`); (2) `refine`, `unionArcs`, `runScore` and `composeAndScoreIntoSlot` still execute during `time(t)` on `sidePlank` and `carry_walk` (routed to `limbs`/`timing`).
+
+### Uncontended quiet-CPU Batch B composite takes (`6e5eef9ea8` vs `22f5fc378e` vs `147bc52444`)
+
+Measured by `verification` with 0 concurrent processes (`start = 0, end = 0`) using matched in-memory bundles (`147bc52444` includes `e63934a13f` body setup and predates `engine` Round 4 `f0dc55ec0e` plus final `brace`/`limbs`/`timing` commits). Warmed JIT; body setup (`m-average`, 1 warm + 3 runs median): `6e5eef9ea8` 115.7 ms → `22f5fc378e` 124.8 ms → `147bc52444` 87.7 ms (1.42× vs Pass 1, < 100 ms).
+
+| Composite take (frames) | `6e5eef9ea8` prep (samp) | `22f5fc378e` prep (samp) | `147bc52444` prep (samp, ms/f) | vs prod / vs pass1 |
+| --- | ---: | ---: | ---: | ---: |
+| `mat-work:2` (606 f) | 55.56 s (2,391 ms) | 16.64 s (2,443 ms) | 13.40 s (2,249 ms, 3.71 ms/f) | 4.15× / 1.24× |
+| `charades:0` (291 f) | 13.85 s (619 ms) | 14.07 s (592 ms) | 9.04 s (604 ms, 2.08 ms/f) | 1.53× / 1.56× |
+| `talking-hands:0` (363 f) | 21.35 s (681 ms) | 20.91 s (774 ms) | 14.16 s (848 ms, 2.34 ms/f) | 1.51× / 1.48× |
+| `rehearsing-reactions:0` (387 f) | 22.49 s (562 ms) | 22.78 s (536 ms) | 18.56 s (582 ms, 1.50 ms/f) | 1.21× / 1.23× |
+| `street-corner:0` (414 f) | 18.06 s (1,914 ms) | 16.68 s (1,769 ms) | 15.81 s (1,770 ms, 4.27 ms/f) | 1.14× / 1.05× |
+| `driving-a-screw:0` (127 f) | 21.40 s (600 ms) | 20.93 s (698 ms) | 19.08 s (573 ms, 4.52 ms/f) | 1.12× / 1.10× |
+| `powder-room:0` (346 f) | 14.10 s (297 ms) | 13.60 s (263 ms) | 16.85 s (273 ms, 0.79 ms/f) | 0.84× / 0.81× (reg) |
+| `wine-toast:2` (89 f) | 50.67 s (79 ms) | 29.64 s (47 ms) | 50.50 s (56 ms, 0.63 ms/f) | 1.00× / 0.59× (reg) |
+| `a-bicycle-ride:2` (426 f) | 57.16 s (390 ms) | 35.33 s (375 ms) | refused (46.23 s) | reg (`bikeTransfer#1` leg-arm 90.8 mm) |
+| `victory-lap:1` | error (41.90 s) | refused (104.83 s) | refused (80.05 s) | `w3.firmPress#1` thumb in upperArm |
+
+12-category self V8 breakdown on `147bc52444` (ex-inspector, `keepNames: false`, pre-`f0dc55ec0e` and pre-`brace`/`limbs`/`timing` final commits):
+
+| Composite take (active ms) | Top exclusive categories and hottest functions |
+| --- | --- |
+| `mat-work:2` (16,661 ms) | `1_setupInit` 5,046 ms; `3_wholeBodyFit` 4,018 ms (`solveDirection` 1,034 ms, `factorHumanQuadraticBand` 437 ms); `8_collisionClearance` 2,790 ms (`audit-tangle/prepareArm:scoreDirection` 803 ms); `11_allocGC` 1,334 ms; `4_localIK` 1,176 ms; `2_placement` 850 ms; `7_fkTransforms` 766 ms |
+| `wine-toast:2` (58,003 ms) | `1_setupInit` 22,828 ms; `8_collisionClearance`+projection 22,504 ms (`composeAndScoreIntoSlot` 4,155 ms, `motion-distal-twist/prepareSolveProjection` 3,480 ms, `prepareBilinearBox` 3,416 ms, `runScore` 3,005 ms); `2_placement` 3,874 ms; `7_fkTransforms` 3,265 ms; `11_allocGC` 2,465 ms; `4_localIK` 2,370 ms |
+| `talking-hands:0` (16,486 ms) | `1_setupInit` 6,388 ms; `8_collisionClearance` 5,551 ms (`prepareReadPhysicalHullFacesPoint` 1,174 ms, `prepareSolveHullSegment` 999 ms, `readShapePairContact` 381 ms); `11_allocGC` 1,435 ms; `4_localIK` 902 ms; `7_fkTransforms` 768 ms (`rotateVector` 409 ms); `2_placement` 721 ms |
+| `street-corner:0` (17,754 ms) | `1_setupInit` 7,825 ms; `8_collisionClearance` 4,403 ms (`prepareReadPhysicalHullFacesPoint` 588 ms, `prepareSolveHullSegment` 511 ms, `audit-tangle/prepareArm:scoreDirection` 426 ms, `readShapePairContact` 242 ms); `11_allocGC` 1,701 ms; `2_placement` 1,209 ms; `4_localIK` 1,142 ms; `7_fkTransforms` 818 ms |
+
+Per the 02:55 KST user order (`workflow.md`), no further benchmarks will run until all five implementation owners complete their full second-pass scope for one final matched verification round.
 
 ### Entity and legged matched single-worker comparison (`a8773cb19c` vs `50d934a51f`)
 
