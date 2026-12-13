@@ -21,6 +21,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
 import { KICK_FOOT_PEAK } from "./KICK_FOOT_PEAK";
 import { KICK_IMPACT } from "./KICK_IMPACT";
@@ -165,8 +167,33 @@ export function planKickBall(
     side: foot,
     point: "instep",
   };
+  // The support knee bends into the kick. Take the aligned ankle's reach
+  // deficit as the dip, then let the strike check the leg from that hip.
+  const reach: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
+      limb: `${foot}Leg`,
+      side: foot,
+      effector,
+      target: contact,
+      align: "contact",
+    })(phases.time("stroke"));
+  if (!reach.success) return withContactWarnings(reach, read, direction, clock);
+  const support: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
+    AutoMovieMotionHumanTrunk.crouch(context, {
+      phases,
+      start: "start",
+      end: "end",
+      rise: AutoMovieMotionHumanPhases.span(phases, "start", "stroke"),
+      fall: AutoMovieMotionHumanPhases.span(phases, "stroke", "end"),
+      depth: reach.value.step,
+      legs: [foot === "left" ? "right" : "left"],
+      pitch: 0,
+    });
+  if (!support.success) return withContactWarnings(support, read, direction, clock, reach);
+  const lowered: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [base, support.value]);
   const motion: ReturnType<typeof AutoMovieMotionHumanWeapon.strike> =
-    AutoMovieMotionHumanWeapon.strike(context, {
+    AutoMovieMotionHumanWeapon.strike(lowered, {
       phases,
       limb: `${foot}Leg`,
       effector,
@@ -202,7 +229,7 @@ export function planKickBall(
         },
       },
     });
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [support, motion];
   if (motion.success && p.speed !== undefined)
     parts.push(
       AutoMovieMotionHumanCustody.strike(context, {
@@ -228,5 +255,5 @@ export function planKickBall(
     decisive: "stroke",
     interrupts: {},
   });
-  return withContactWarnings(prepared, read, direction, clock);
+  return withContactWarnings(prepared, read, direction, clock, reach);
 }

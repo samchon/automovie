@@ -124,6 +124,8 @@ export function prepareBaseballPosition(
         target: {
           type: "offset",
           of: { type: "site", site: gloved === "left" ? "palmLeft" : "palmRight" },
+          // The separation is vertical even as the glove tips toward the floor.
+          axes: "world",
           transform: {
             position: { x: 0, y: BALL, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },

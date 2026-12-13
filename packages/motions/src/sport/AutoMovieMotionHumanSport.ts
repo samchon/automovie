@@ -303,8 +303,9 @@ export namespace AutoMovieMotionHumanSport {
    * from 13.60 m/s (youth, Kapidžić et al. 2014) to 20.3 m/s (skilled,
    * Levanon and Dapena 1998). With `speed` the ball leaves its displayed
    * place at the contact with the authored velocity; without, the foot only
-   * meets it. The support foot stays planted and the arms keep their entry
-   * pose. The manner's tempo scales every phase.
+   * meets it. The planted support leg bends into the kick (Augustus et al.,
+   * 2017, PMID 26954358). Its dip takes the measured ankle reach deficit.
+   * The arms keep their entry pose. The manner's tempo scales every phase.
    *
    * Events: `ready`, `strokeStart`, `stroke` (contact), `strokeEnd` and
    * `relax`.
@@ -333,8 +334,9 @@ export namespace AutoMovieMotionHumanSport {
    * ball, read where it is at the contact second, along the level line toward
    * the target, then rises back to the stance over the authored recovery.
    *
-   * The head strike is `AutoMovieMotionHumanWeapon.strike`'s, reading the ball
-   * live through the contact. With `speed` the ball leaves the forehead at the
+   * `AutoMovieMotionHumanTrunk.head` follows the ball through contact. The
+   * spine and neck close the reach after the hinge, bending the knees as
+   * needed. With `speed` the ball leaves the forehead at the
    * contact with the authored velocity; without, the forehead only meets it.
    * The feet stay planted and the arms keep their entry pose. The manner's
    * tempo scales both spans.

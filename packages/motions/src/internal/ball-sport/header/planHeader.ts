@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotio
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanWeapon } from "../../../authoring/AutoMovieMotionHumanWeapon";
+import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
 import { UPRIGHT } from "../kick-ball/UPRIGHT";
 import { readBallStrikeDirection } from "../readBallStrikeDirection";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -30,7 +30,7 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 /**
  * Plan a football header: the forehead is driven through the back of the
  * ball, read where it is at the contact second, along the level line toward
- * the target (`AutoMovieMotionHumanWeapon.strike`'s head strike), and the ball
+ * the target (`AutoMovieMotionHumanTrunk.head`), and the ball
  * leaves with the authored velocity when one is given
  * (`AutoMovieMotionHumanCustody.strike`).
  *
@@ -81,11 +81,12 @@ export function planHeader(
     }, context.entry.time);
 
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "lean" | "stroke" | "start" | "end" | "ready" | "relax"
+    "lean" | "contact" | "stroke" | "start" | "end" | "ready" | "relax"
   >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     ...(p.manner === undefined ? {} : { manner: p.manner }),
     phases: [
       { name: "lean", length: p.impact, event: false },
+      { name: "contact", length: 0 },
       { name: "stroke", length: p.recovery },
     ],
     names: { start: "ready", end: "relax" },
@@ -132,12 +133,12 @@ export function planHeader(
   };
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const motion: ReturnType<typeof AutoMovieMotionHumanWeapon.strike> =
-    AutoMovieMotionHumanWeapon.strike(context, {
+  const motion: ReturnType<typeof AutoMovieMotionHumanTrunk.head> =
+    AutoMovieMotionHumanTrunk.head(context, {
       phases,
-      effector,
-      target: contact,
-      outcome: { type: "land" },
+      goal: { effector, target: contact, track: "live" },
+      lean: true,
+      recourse: ["lower"],
       start: "start",
       time: "stroke",
       end: "end",

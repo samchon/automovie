@@ -386,6 +386,8 @@ export const MAT_POSES = {
     roll: 0,
     joints: {
       ...HOOK.joints,
+      // Bring the trunk upright over the pelvis, still tilted back on the mat.
+      spine: [20, 0, 0],
       leftUpperLeg: [115, 5, 0],
       rightUpperLeg: [115, 5, 0],
       leftUpperArm: [60, 10, 0],
@@ -407,11 +409,15 @@ export const MAT_POSES = {
   },
   bridged: {
     ...HOOK,
-    pitch: -70,
+    // Rise from the shoulders toward the knees, 20 degrees past supine.
+    pitch: -110,
     joints: {
       ...HOOK.joints,
       leftUpperLeg: [0, 5, 0],
       rightUpperLeg: [0, 5, 0],
+      // Counter the shank's remaining tilt with the soles still flat.
+      leftFoot: [-20, 0, 0],
+      rightFoot: [-20, 0, 0],
     },
   },
   vSit: V_SIT,

@@ -397,7 +397,15 @@ export function courtStroke(
   const balanceOut: number = handed * out * arm;
   const balanceUp: number = up * arm;
   const balanceForward: number = forward * arm;
-  const balanceFacing: IAutoMovieVector3 = { x: -handed * 0.65, y: 0.76, z: 0 };
+  // The tossing arm reaches up through loading (Kovacs and Ellenbecker,
+  // 2011). Stage the open hand with fingers up and palm toward the racket.
+  const toss: boolean = kind === "tennisServe";
+  const balanceFacing: IAutoMovieVector3 = toss
+    ? { x: handed, y: 0, z: 0 }
+    : { x: -handed * 0.65, y: 0.76, z: 0 };
+  const balanceForwardAxis: IAutoMovieVector3 = toss
+    ? { x: 0, y: 1, z: 0 }
+    : { x: 0, y: 0.2, z: 1 };
   function balanceHand(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -418,10 +426,17 @@ export function courtStroke(
         z: balanceForward * (1 - 0.4 * opened),
       }),
       facing: own.direction(balanceFacing),
-      forward: own.direction({ x: 0, y: 0.2, z: 1 }),
+      forward: own.direction(balanceForwardAxis),
     };
   }
 
+  // Release the hitting arm as the racket leaves contact so the wrist
+  // can turn through the finish. The tossing arm drops at takeoff.
+  const half: number = racket === undefined && finish === undefined && !toss
+    ? 0
+    : Math.min(RACKET_CONTACT_HALF, (strike - span.ready) / 2, (span.relax - strike) / 2);
+  const contactStart: number = strike - half;
+  const contactEnd: number = strike + half;
   for (const hand of [side, other]) {
     const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
       prepareHumanArmAnglesAngles(hand)(context.entry.pose);
@@ -431,13 +446,6 @@ export function courtStroke(
       // The tool stays in the hand throughout. Only the face needs a
       // precise world site at impact. The arm planner connects that narrow
       // window to the available entry and recovery configurations.
-      const half: number = Math.min(
-        RACKET_CONTACT_HALF,
-        (strike - span.ready) / 2,
-        (span.relax - strike) / 2,
-      );
-      const contactStart: number = strike - half;
-      const contactEnd: number = strike + half;
       const gripClock: IAutoMovieMotionClock = motionClock(duration, [
         { name: "contactStart", time: contactStart },
         { name: "contactEnd", time: contactEnd },
@@ -470,7 +478,11 @@ export function courtStroke(
           end: duration,
           rest,
           weight: extent,
-          span,
+          span: toss
+            ? strikes
+              ? { ...span, ready: contactStart, relax: contactEnd }
+              : { ...span, relax: takeoff }
+            : strikes && finish !== undefined ? { ...span, relax: contactEnd } : span,
           place: strikes
             ? (
                 posture: IAutoMovieMotionHumanPosture,

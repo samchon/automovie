@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
@@ -106,16 +107,27 @@ export function prepareRelayPass(
         align: "contact",
         track: "live",
       };
-  // The hand's straight travel from where the run holds it at the pass to the
-  // pass goal, and the free movement's time over it at the runner's skill.
-  const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(context, {
-    limb: `${side}Arm`,
-    side,
-    target,
-    effector: goal.effector,
-  })(Math.max(at, 0));
+  // A carrier swings the hand independently of the shoulder. Read both
+  // sites on that run at the pass, reserving entry travel for a still arm.
+  const second: number = Math.max(at, 0);
+  const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareDistance>>
+    | ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
+    context.carrier === undefined
+      ? AutoMovieMotionHumanReach.prepareMeasure(context, {
+          limb: `${side}Arm`,
+          side,
+          target,
+          effector: goal.effector,
+        })(second)
+      : AutoMovieMotionHumanFrame.prepareDistance(context, {
+          from: {
+            type: "site",
+            site: `${outgoing ? "palm" : "fist"}${side === "left" ? "Left" : "Right"}`,
+          },
+          to: target,
+        })(second);
   if (!measured.success) return measured;
-  const travel: number = measured.value.travel;
+  const travel: number = typeof measured.value === "number" ? measured.value : measured.value.travel;
   const transported: ReturnType<typeof AutoMovieMotionHumanVariation.transport> = AutoMovieMotionHumanVariation.transport(context, {
     distance: travel,
     target: 0,

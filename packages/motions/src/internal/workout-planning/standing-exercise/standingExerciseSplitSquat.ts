@@ -6,9 +6,9 @@ import type {
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import type { IStandingExerciseStride } from "./IStandingExerciseStride";
 import { standingExerciseFeet } from "./standingExerciseFeet";
+import { standingExercisePivot } from "./standingExercisePivot";
 import { standingExerciseStride } from "./standingExerciseStride";
 import { standingExerciseStrideContact } from "./standingExerciseStrideContact";
-import { standingExerciseToes } from "./standingExerciseToes";
 
 /**
  * The split squat's set: the lead foot steps once into the lunge's split
@@ -53,7 +53,7 @@ export function standingExerciseSplitSquat(
     ],
     release: { type: "step", seconds: STEP, key: stride.standing, settle: top },
     contacts: [
-      standingExerciseToes(context, stride.trail),
+      standingExercisePivot(context, stride.trail),
       ...standingExerciseFeet(context, stride.lead, [{ leave: "enter", time: "relax" }]),
       standingExerciseStrideContact(stride, "eccentricStart1", "release"),
     ],

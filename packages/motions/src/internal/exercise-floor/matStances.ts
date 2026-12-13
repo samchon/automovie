@@ -121,7 +121,7 @@ export namespace matStances {
     const back = (f: MatFamily | null): boolean => f === "supine" || f === "seated";
     if (back(from) && back(target))
       return [
-        stance("propped", [bear("seat"), ...FEET, ...HANDS_DOWN], MAT_POSES.seated, from === "supine" ? ["back"] : undefined),
+        propped(from === "supine"),
         ...settle(target),
       ];
     const out: Stance[] = from === null ? [] : up(from);
@@ -142,10 +142,11 @@ export namespace matStances {
    * palms let go at `stood`.
    *
    * @param from The family the exercise rests in at its end.
+   * @param lead The foot that steps in first under the palms after a plank.
    */
-  export function leave(from: MatFamily): Stance[] {
+  export function leave(from: MatFamily, lead?: AutoMovieHumanSide): Stance[] {
     return [
-      ...up(from),
+      ...up(from, lead),
       stance("stood", FEET, MAT_POSES.stood, ["leftHand", "rightHand"]),
     ];
   }
@@ -369,6 +370,16 @@ export namespace matStances {
     }
   }
 
+  /** Reverse the lying hook's foot placement while the seat still bears. */
+  function propped(lying: boolean): Stance {
+    return stance(
+      "propped",
+      [bear("seat"), ...(lying ? FEET_DOWN : FEET), ...HANDS_DOWN],
+      MAT_POSES.seated,
+      lying ? ["back"] : undefined,
+    );
+  }
+
   /** From the propped seat into the supine or seated rest. */
   function settle(target: MatFamily): Stance[] {
     switch (target) {
@@ -423,7 +434,7 @@ export namespace matStances {
    * support, the feet stepped in under the palms on the surface (`upright`),
    * or stepped down from the surface behind to the floor by the palms.
    */
-  function up(from: MatFamily): Stance[] {
+  function up(from: MatFamily, lead: AutoMovieHumanSide = "left"): Stance[] {
     switch (from) {
       case "incline":
         return [
@@ -439,19 +450,21 @@ export namespace matStances {
           ),
         ];
       case "front":
-      case "decline":
+      case "decline": {
+        const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
         return [
           stance(
             "stepIn",
-            [...HANDS, bear("leftFoot", true), FEET[1]!],
-            MAT_POSES.halfPlankRight,
+            [...HANDS, bear(`${lead}Foot`, true), bear(`${trail}Foot`)],
+            lead === "left" ? MAT_POSES.halfPlankRight : MAT_POSES.halfPlankLeft,
           ),
           stance(
             "crouched",
-            [...HANDS, FEET[0]!, bear("rightFoot", true)],
+            [...HANDS, bear(`${lead}Foot`), bear(`${trail}Foot`, true)],
             MAT_POSES.crouch,
           ),
         ];
+      }
       case "quadruped":
         return [
           stance(
@@ -464,12 +477,7 @@ export namespace matStances {
       case "supine":
       case "seated":
         return [
-          stance(
-            "propped",
-            [bear("seat"), ...FEET, ...HANDS_DOWN],
-            MAT_POSES.seated,
-            from === "supine" ? ["back"] : undefined,
-          ),
+          propped(from === "supine"),
           stance("crouched", [...FEET, ...HANDS], MAT_POSES.crouchBack, [
             "seat",
           ]),

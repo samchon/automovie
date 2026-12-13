@@ -350,11 +350,14 @@ export namespace AutoMovieMotionHumanMat {
     });
     if (!held.success) return held;
     const hold: typeof held.value = held.value;
+    const bearing: AutoMovieHumanSide = context.params.side ?? "right";
     return planned(
       context,
       "front",
       context.params.stay,
-      matStances.side(context.params.side ?? "right", hold),
+      matStances.side(bearing, hold),
+      undefined,
+      bearing,
     );
   }
 
@@ -661,11 +664,12 @@ export namespace AutoMovieMotionHumanMat {
     stay: boolean | undefined,
     work: readonly IAutoMovieMotionHumanSupport.IStance[],
     on?: IAutoMovieMotionTarget,
+    lead?: AutoMovieHumanSide,
   ): ReturnType<typeof AutoMovieMotionHumanTerrain.support> {
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       ...matStances.enter(context.entry, family),
       ...work,
-      ...(stay === true ? [] : matStances.leave(family)),
+      ...(stay === true ? [] : matStances.leave(family, lead)),
     ];
     return AutoMovieMotionHumanTerrain.support({
       ...context,
