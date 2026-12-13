@@ -18,6 +18,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
+import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
 import { SCENE_CHARIOT } from "./SCENE_CHARIOT";
 import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
@@ -549,21 +550,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
     { square: [{ name: "shot", seconds: SHOT }] },
   ),
   SCENE_MOUNTED_ARCHERY,
-  planned(
-    {
-      id: "cannon-crew",
-      title: "Cannon crew",
-      summary:
-        "A crew sponges, loads, rams, primes, points and fires a field gun; the carriage recoils and the ball bounces through a column.",
-      setting: "troops",
-      needs: [4952],
-    },
-    {
-      cast: "a gun crew; a field gun, its tools, round shot, a limber and horses",
-      pieces:
-        "sponge, load, ram, prime, point and fire as rows of a mutual join synchronised by cues; recoil on the carriage's track",
-    },
-  ),
+  SCENE_CANNON_CREW,
   scene(
     {
       id: "saloon-gunfight",

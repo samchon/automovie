@@ -1,5 +1,5 @@
 import { AutoMovieEngineSpace } from "@automovie/engine";
-import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionTarget } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
@@ -324,6 +324,71 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, target: bowTarget, delay: 0.1, followThrough: 0.35 }),
     ])],
     objects: [bowObj, quiverObj, arrowObj],
+    mutuals: [],
+  });
+
+  const gunModel = ArchetypeRegistry.build("createCannon", { kind: "fieldGun" });
+  const rammerModel = ArchetypeRegistry.build("createStageSpongeRammer", {});
+  const gunMuzzle = gunModel.affordance("muzzle").frame.translation;
+  const gunVent = gunModel.affordance("vent").frame.translation;
+  const gunScrew = gunModel.affordance("screw").frame.translation;
+  const gunLanyard = gunModel.affordance("lanyard").frame.translation;
+  const rammerShaftY: number = rammerModel.affordance("shaft").frame.translation.y;
+  const gunObj = { ...object("gun", "createCannon", "fieldGun", 0, 0, 0), fixed: true };
+  const rammerObj = object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 - rammerShaftY);
+  const rammerInvertedObj = {
+    ...object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 + rammerShaftY),
+    rotation: { x: 1, y: 0, z: 0, w: 0 },
+  };
+  const chargeObj = object("charge", "createStageCartridgeProp", undefined, -0.12, gunMuzzle.z - 0.32, 0, 1.02);
+  const wireObj = object("wire", "createStagePrimingWire", undefined, 0.18, gunVent.z + 0.34, 0, 0.95);
+  for (const name of ["sponge", "ram"] as const)
+    fixtures.set(name, {
+      version: 3,
+      seed: name,
+      performers: [person("n1", "m1", 0.45, gunMuzzle.z + rammerShaftY + 0.12, -90, [
+        act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0 }),
+        act(name, { gun: "gun", rammer: "rammer", depth: 0.25 }),
+      ])],
+      objects: [gunObj, name === "ram" ? rammerInvertedObj : rammerObj],
+      mutuals: [],
+    });
+  fixtures.set("load", {
+    version: 3,
+    seed: "load",
+    performers: [person("n2", "m1", -0.45, gunMuzzle.z - 0.16, 90, [
+      act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0 }),
+      act("load", { gun: "gun", charge: "charge" }),
+    ])],
+    objects: [gunObj, chargeObj],
+    mutuals: [],
+  });
+  fixtures.set("prime", {
+    version: 3,
+    seed: "prime",
+    performers: [person("n3", "m1", 0.45, gunVent.z + 0.16, -90, [
+      act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0 }),
+      act("prime", { kind: "prick", gun: "gun", wire: "wire" }),
+    ])],
+    objects: [gunObj, wireObj],
+    mutuals: [],
+  });
+  fixtures.set("point", {
+    version: 3,
+    seed: "point",
+    performers: [person("gunner", "m1", gunScrew.x + 0.35, gunScrew.z - 0.35, -45, [
+      act("point", { kind: "elevate", gun: "gun", turn: 90 }),
+    ])],
+    objects: [gunObj],
+    mutuals: [],
+  });
+  fixtures.set("pullLanyard", {
+    version: 3,
+    seed: "pullLanyard",
+    performers: [person("n4", "m1", gunLanyard.x + 0.35, gunLanyard.z - 0.35, -45, [
+      act("pullLanyard", { gun: "gun" }),
+    ])],
+    objects: [gunObj],
     mutuals: [],
   });
   return fixtures;

@@ -4,6 +4,7 @@ export * from "./archery";
 export * from "./audit";
 export * from "./authoring";
 export * from "./body";
+export * from "./cannon";
 export * from "./carrier";
 export * from "./carrying";
 export * from "./chain";

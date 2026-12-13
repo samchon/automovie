@@ -1,7 +1,13 @@
-import { AutoMovieArchetypeStageStoneProp, AutoMovieArchetypeTrebuchet } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeCannon,
+  AutoMovieArchetypeStageRoundProp,
+  AutoMovieArchetypeStageStoneProp,
+  AutoMovieArchetypeTrebuchet,
+} from "@automovie/archetypes";
 import { AutoMovieEngineEntity, AutoMovieEngineMotionPath } from "@automovie/engine";
 import type { IAutoMovieArticulatedRig, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
+  AutoMovieMotionCannon,
   AutoMovieMotionFixture,
   AutoMovieMotionMachine,
   AutoMovieMotionRail,
@@ -99,6 +105,49 @@ function conveyor(): IProfileEntityPlan {
 }
 
 const stroke = { start: 0, from: 0, to: 60, rate: 30, acceleration: 20, jerk: 40 };
+
+/** Field-gun carriage recoil and wheel-rolling run-up back into battery. */
+function cannonRecoilStudy(): IProfileEntityPlan {
+  const gun = admitted(AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 7));
+  const entity = AutoMovieEngineEntity.fromModel(gun);
+  const wheelDiameter: number = gun.dimensions.wheelDiameter!;
+  const recoilPlan = admitted(AutoMovieMotionCannon.recoil({
+    entity,
+    placement: origin,
+    recoil: AutoMovieArchetypeCannon.recoil(gun, 0.5),
+    elevation: { link: "elevation", angle: 4 },
+  }));
+  const runUpStart: number = recoilPlan.recoilEnd + 0.5;
+  const full = admitted(AutoMovieMotionCannon.recoil({
+    entity,
+    placement: origin,
+    recoil: AutoMovieArchetypeCannon.recoil(gun, 0.5),
+    elevation: { link: "elevation", angle: 4 },
+    runUp: {
+      start: runUpStart,
+      end: runUpStart + 2.0,
+      wheels: { left: "leftSpin", right: "rightSpin", diameter: wheelDiameter },
+    },
+  }));
+  return posed(full, full.end);
+}
+
+/** Bouncing 6-pdr round-shot trajectory launched from the field gun's muzzle. */
+function cannonShotStudy(): IProfileEntityPlan {
+  const gun = admitted(AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 7));
+  const round = admitted(AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }));
+  const launch = admitted(AutoMovieArchetypeCannon.launch(gun));
+  const plan = admitted(AutoMovieMotionCannon.shot({
+    entity: AutoMovieEngineEntity.fromModel(round),
+    placement: origin,
+    launch,
+    start: 0.5,
+    duration: 2.0,
+    ground: { height: 0, restitution: 0.5, friction: 0.25 },
+    mass: round.dimensions.mass,
+  }));
+  return { duration: plan.end, read: (t: number) => plan.pose(t).root };
+}
 
 /** Build a counterweight trebuchet and stone entity with Saimre's mechanics. */
 function siegeRig(): {
@@ -201,6 +250,8 @@ function wallBreakStudy(): IProfileEntityPlan {
 
 /** Independent drives on authored fixture, machine and vehicle rigs. */
 export const machineFixtures: Record<string, ProfileEntityFactory> = {
+  "AutoMovieMotionCannon.recoil": cannonRecoilStudy,
+  "AutoMovieMotionCannon.shot": cannonShotStudy,
   "AutoMovieMotionFixture.conveyor": conveyor,
   "AutoMovieMotionFixture.elevator": () => posed(admitted(AutoMovieMotionFixture.elevator({
     entity: rig("lift",

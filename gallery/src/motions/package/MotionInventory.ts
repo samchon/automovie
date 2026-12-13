@@ -352,6 +352,14 @@ export namespace MotionInventory {
       dip: "dip",
       supportedKneeRaise: "supportedKneeRaise",
     },
+    AutoMovieMotionHumanCannon: {
+      sponge: "sponge",
+      load: "load",
+      ram: "ram",
+      prime: "prime",
+      point: "point",
+      pullLanyard: "pullLanyard",
+    },
     AutoMovieMotionHumanCar: {
       getIn: "getIn",
     },
