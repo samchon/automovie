@@ -48,6 +48,8 @@ import type { ICoordinate } from "./ICoordinate";
 const MODULE_COMPOSE_SCRATCH: Float64Array = new Float64Array(4);
 const MODULE_LOCAL_SCRATCH: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const MODULE_DOT_SCRATCH: Float64Array = new Float64Array(4);
+// Re-entrancy-guarded overwritten candidate-pair scratch (Proposal 7).
+let modulePairsScratch: number[] | undefined = [];
 
 /**
  * Prepare projection into a joint's clinical rotation domain.
@@ -498,29 +500,37 @@ export function jointProjectionPrepare(
                 ? (r1Raw - secondNeutral) / secondSign
                 : r1Raw;
         }
-        const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-          MODULE_DOT_SCRATCH[0]!,
-          MODULE_DOT_SCRATCH[1]!,
-          MODULE_DOT_SCRATCH[2]!,
-          MODULE_DOT_SCRATCH[3]!,
-          refRig0,
-          refRig1,
-        );
-        if (pairs !== null) {
-          return scoreBox!.scoreScalar!(
-            lx,
-            ly,
-            lz,
-            lw,
-            boneName,
-            refF,
-            refA,
-            refT,
-            pairs,
-            props,
-            liveClamp,
-            requested,
+        const borrowedPairs: number[] | undefined = modulePairsScratch;
+        modulePairsScratch = undefined;
+        const pairsBuf: number[] = borrowedPairs ?? [];
+        try {
+          const pairs: number[] | null = candidateBox!.fromScalarsFlat(
+            MODULE_DOT_SCRATCH[0]!,
+            MODULE_DOT_SCRATCH[1]!,
+            MODULE_DOT_SCRATCH[2]!,
+            MODULE_DOT_SCRATCH[3]!,
+            refRig0,
+            refRig1,
+            pairsBuf,
           );
+          if (pairs !== null) {
+            return scoreBox!.scoreScalar!(
+              lx,
+              ly,
+              lz,
+              lw,
+              boneName,
+              refF,
+              refA,
+              refT,
+              pairs,
+              props,
+              liveClamp,
+              requested,
+            );
+          }
+        } finally {
+          if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
         }
         const local: IAutoMovieQuaternion = { x: lx, y: ly, z: lz, w: lw };
         const raw: IAutoMovieJointPose = {
@@ -607,16 +617,25 @@ export function jointProjectionPrepare(
               ? (r1Raw - secondNeutral) / secondSign
               : r1Raw;
       }
-      const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-        MODULE_DOT_SCRATCH[0]!,
-        MODULE_DOT_SCRATCH[1]!,
-        MODULE_DOT_SCRATCH[2]!,
-        MODULE_DOT_SCRATCH[3]!,
-        refRig0,
-        refRig1,
-      );
-      if (pairs === null) return sweep!({ local, raw, clamp, requested });
-      return scoreBox!(local, reference, pairs, clamp, requested);
+      const borrowedPairs: number[] | undefined = modulePairsScratch;
+      modulePairsScratch = undefined;
+      const pairsBuf: number[] = borrowedPairs ?? [];
+      try {
+        const pairs: number[] | null = candidateBox!.fromScalarsFlat(
+          MODULE_DOT_SCRATCH[0]!,
+          MODULE_DOT_SCRATCH[1]!,
+          MODULE_DOT_SCRATCH[2]!,
+          MODULE_DOT_SCRATCH[3]!,
+          refRig0,
+          refRig1,
+          pairsBuf,
+        );
+        if (pairs !== null)
+          return scoreBox!(local, reference, pairs, clamp, requested);
+      } finally {
+        if (borrowedPairs !== undefined) modulePairsScratch = borrowedPairs;
+      }
+      return sweep!({ local, raw, clamp, requested });
     };
   }
 

@@ -20,6 +20,8 @@ export function prepareBilinearBox(
   const yMax: number = ranges[1].max;
   const xEnds: readonly IBilinearBoundary[] = bilinearBoundaries(ranges[0]);
   const yEnds: readonly IBilinearBoundary[] = bilinearBoundaries(ranges[1]);
+  const tightX: boolean = narrowBilinearRange(ranges[0]);
+  const tightY: boolean = narrowBilinearRange(ranges[1]);
   const liftX: (anchor: number, angle: number) => number | null | undefined =
     prepareAxisLift(ranges[0]);
   const liftY: (anchor: number, angle: number) => number | null | undefined =
@@ -28,6 +30,155 @@ export function prepareBilinearBox(
   const rotMax: number = xMax - yMin;
   const refMin: number = xMin + yMin;
   const refMax: number = xMax + yMax;
+
+  function appendTightPair(
+    points: number[],
+    a: number | null,
+    b: number | null,
+  ): void {
+    if (a === null || b === null) return;
+    for (let offset: number = 0; offset < points.length; offset += 2)
+      if (points[offset] === a && points[offset + 1] === b) return;
+    points.push(a, b);
+  }
+
+  function liftTightX(anchor: number, angle: number): number | null {
+    const shifted: number = angle + 360 * Math.round((anchor - angle) / 360);
+    return shifted >= xMin && shifted <= xMax ? shifted : null;
+  }
+
+  function liftTightY(anchor: number, angle: number): number | null {
+    const shifted: number = angle + 360 * Math.round((anchor - angle) / 360);
+    return shifted >= yMin && shifted <= yMax ? shifted : null;
+  }
+
+  function appendTightFamily(
+    points: number[],
+    sign: 1 | -1,
+    minimum: number,
+    maximum: number,
+    anchorX: number,
+    anchorY: number,
+    phase: number,
+  ): boolean {
+    const phaseDegrees: number = 2 * phase * RAD2DEG;
+    const first: number = Math.ceil((minimum - phaseDegrees) / 360);
+    const last: number = Math.floor((maximum - phaseDegrees) / 360);
+    const near: number = (anchorX - sign * anchorY - phaseDegrees) / 360;
+    const below: number = Math.floor(near);
+    const above: number = Math.ceil(near);
+    if (above > Number.MAX_SAFE_INTEGER) return false;
+    if (first > last) return true;
+    const lowerIndex: number = Math.max(first, Math.min(last, below));
+    const upperIndex: number = Math.max(first, Math.min(last, above));
+    for (let choice: number = 0; choice < 2; choice++) {
+      if (choice === 1 && upperIndex === lowerIndex) continue;
+      const rawIndex: number = choice === 0 ? lowerIndex : upperIndex;
+      const index: number = rawIndex === 0 ? 0 : rawIndex;
+      const intercept: number = phaseDegrees + 360 * index;
+      const low: number = Math.max(
+        yMin,
+        sign === 1 ? xMin - intercept : intercept - xMax,
+      );
+      const high: number = Math.min(
+        yMax,
+        sign === 1 ? xMax - intercept : intercept - xMin,
+      );
+      if (low > high) continue;
+      const py: number = Math.max(
+        low,
+        Math.min(high, (sign * (anchorX - intercept) + anchorY) / 2),
+      );
+      const px: number = sign * py + intercept;
+      appendTightPair(
+        points,
+        Math.abs(px) <= 1024 ? liftTightX(anchorX, px) : (liftX(anchorX, px) ?? null),
+        Math.abs(py) <= 1024 ? liftTightY(anchorY, py) : (liftY(anchorY, py) ?? null),
+      );
+    }
+    return true;
+  }
+
+  if (tightX && tightY) {
+    return (
+      m00: number,
+      m01: number,
+      m10: number,
+      m11: number,
+      referenceX: number,
+      referenceY: number,
+      into?: number[],
+    ): number[] | null => {
+      const anchorX: number = Math.max(xMin, Math.min(xMax, referenceX));
+      const anchorY: number = Math.max(yMin, Math.min(yMax, referenceY));
+      const points: number[] = into ?? [];
+      points.length = 0;
+      const liftedAnchorX: number | null =
+        Math.abs(anchorX) <= 1024 ? anchorX : (liftX(anchorX, anchorX) ?? null);
+      const liftedAnchorY: number | null =
+        Math.abs(anchorY) <= 1024 ? anchorY : (liftY(anchorY, anchorY) ?? null);
+      appendTightPair(points, liftedAnchorX, liftedAnchorY);
+      const scale: number = Math.max(
+        Math.abs(m00),
+        Math.abs(m01),
+        Math.abs(m10),
+        Math.abs(m11),
+      );
+      if (scale === 0) return points;
+      const a: number = m00 / scale;
+      const b: number = m01 / scale;
+      const c: number = m10 / scale;
+      const d: number = m11 / scale;
+
+      const rotationPhase: number = Math.atan2(c - b, a + d);
+      const reflectionPhase: number = Math.atan2(c + b, a - d);
+      appendTightPair(
+        points,
+        liftTightX(anchorX, (rotationPhase + reflectionPhase) * RAD2DEG),
+        liftTightY(anchorY, (reflectionPhase - rotationPhase) * RAD2DEG),
+      );
+      for (let i: number = 0; i < xEnds.length; ++i) {
+        const lx: number | null = liftTightX(anchorX, xEnds[i]!.angle);
+        if (lx === null) continue;
+        for (let j: number = 0; j < yEnds.length; ++j)
+          appendTightPair(points, lx, liftTightY(anchorY, yEnds[j]!.angle));
+      }
+      for (let i: number = 0; i < xEnds.length; ++i) {
+        const { angle, cosine, sine }: IBilinearBoundary = xEnds[i]!;
+        const lx: number | null = liftTightX(anchorX, angle);
+        if (lx === null) continue;
+        const A: number = a * cosine + c * sine;
+        const B: number = b * cosine + d * sine;
+        if (A !== 0 || B !== 0)
+          appendTightPair(
+            points,
+            lx,
+            liftTightY(anchorY, 2 * Math.atan2(B, A) * RAD2DEG),
+          );
+        appendTightPair(points, lx, liftedAnchorY);
+      }
+      for (let i: number = 0; i < yEnds.length; ++i) {
+        const { angle, cosine, sine }: IBilinearBoundary = yEnds[i]!;
+        const ly: number | null = liftTightY(anchorY, angle);
+        if (ly === null) continue;
+        const A: number = a * cosine + b * sine;
+        const B: number = c * cosine + d * sine;
+        if (A !== 0 || B !== 0)
+          appendTightPair(
+            points,
+            liftTightX(anchorX, 2 * Math.atan2(B, A) * RAD2DEG),
+            ly,
+          );
+        appendTightPair(points, liftedAnchorX, ly);
+      }
+      if (
+        !appendTightFamily(points, 1, rotMin, rotMax, anchorX, anchorY, rotationPhase) ||
+        !appendTightFamily(points, -1, refMin, refMax, anchorX, anchorY, reflectionPhase)
+      )
+        return null;
+      return points;
+    };
+  }
 
   function appendFamily(
     points: number[],
@@ -80,14 +231,18 @@ export function prepareBilinearBox(
     m11: number,
     referenceX: number,
     referenceY: number,
+    into?: number[],
   ): number[] | null => {
     const anchorX: number = Math.max(xMin, Math.min(xMax, referenceX));
     const anchorY: number = Math.max(yMin, Math.min(yMax, referenceY));
-    const points: number[] = [];
+    const points: number[] = into ?? [];
+    points.length = 0;
+    const liftedAnchorX: number | null | undefined = liftX(anchorX, anchorX);
+    const liftedAnchorY: number | null | undefined = liftY(anchorY, anchorY);
     let representable: boolean = appendBilinearPair(
       points,
-      liftX(anchorX, anchorX),
-      liftY(anchorY, anchorY),
+      liftedAnchorX,
+      liftedAnchorY,
     );
     const scale: number = Math.max(
       Math.abs(m00),
@@ -124,7 +279,6 @@ export function prepareBilinearBox(
 
     // A fixed boundary leaves A*cos(variable/2)+B*sin(variable/2).
     // All absolute maxima have atan2(B,A)+k*pi as their half angle.
-    const liftedAnchorY: number | null | undefined = liftY(anchorY, anchorY);
     for (let i: number = 0; i < xEnds.length; ++i) {
       const { angle, cosine, sine }: IBilinearBoundary = xEnds[i]!;
       const lx: number | null | undefined = liftX(anchorX, angle);
@@ -140,7 +294,6 @@ export function prepareBilinearBox(
       representable =
         appendBilinearPair(points, lx, liftedAnchorY) && representable;
     }
-    const liftedAnchorX: number | null | undefined = liftX(anchorX, anchorX);
     for (let i: number = 0; i < yEnds.length; ++i) {
       const { angle, cosine, sine }: IBilinearBoundary = yEnds[i]!;
       const ly: number | null | undefined = liftY(anchorY, angle);
