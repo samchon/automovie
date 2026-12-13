@@ -2,7 +2,7 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
 
 /**
  * Crown sections by tooth kind, as shares of the crown's Wheeler width and
- * depth at shares of its height from the neck (0) to the edge (1).
+ * depth at shares of its visible top from the gum (0) to the edge (1).
  *
  * Gray 1918, XI.2a, describes each permanent crown from its neck to its
  * cutting edge or cusps (docs/sources/birkholz-2013-vocal-tract.md).
@@ -19,11 +19,26 @@ import type { IHumanMouthCrownLaw } from "./IHumanMouthCrownLaw";
  * cervical third, and its depth the crown's, centred, where MetaHuman's
  * crowns are deepest.
  *
- * Immature: MetaHuman crowns are low-polygon and show 3 to 6 mm of crown, so
- * the shares are read over the visible crown and stretched to Wheeler's
- * height; the lingual fossa's concavity and the cusps' separate tips are
- * smoothed into one convex section per height. The lean is the upper teeth's,
- * whose crowns are tracked over their whole visible height.
+ * MetaHuman's crowns show only their top above the gum, 2.0 to 5.5 mm, from
+ * the saddle each meets its neighbours at to the edge or cusps. The shares
+ * are read over that top, which `visible` places at the top of the crown,
+ * not stretched over Wheeler's height, where the cusps' taper spread over the
+ * whole crown and made a cone. Each kind's `visible` is the mean over both
+ * arches of each top's height over its Wheeler height, scaled by the arch's
+ * summed MetaHuman widths over Wheeler's (upper 1.062, lower 1.019): upper
+ * incisor 0.512, canine 0.507, premolar 0.498, molar 0.468; lower 0.434,
+ * 0.395, 0.367, 0.313. Below the top the crown keeps its whole width down to
+ * its contacts.
+ *
+ * ESTIMATE. `visible` assumes MetaHuman's crowns are Wheeler-proportioned at
+ * each arch's width scale. The lower gum covers more of each crown than the
+ * upper, so one mean per kind blends two tops 0.078 (incisor) to 0.155
+ * (molar) apart. The tops were measured along the vertical, so a leaning
+ * kind's reads short by its lean's cosine: 2.1% (incisor), 4.5% (canine).
+ * Immature: MetaHuman's crowns are low-polygon, and the
+ * lingual fossa's concavity and the cusps' separate tips are smoothed into
+ * one convex section per height. The lean is the upper teeth's, whose crowns
+ * are tracked over their whole visible height.
  *
  * The contact heights are measured, not MetaHuman's: Stappert, Tarnow, Tan
  * and Chu 2010, Int J Periodontics Restorative Dent 30:471-477, Table 2,
@@ -46,6 +61,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
 > = {
   incisor: {
     shares: [0.25, 0.5, 0.75, 0.9],
+    visible: 0.473,
     width: [0.99, 0.985, 0.95, 0.88],
     labial: [0.44, 0.37, 0.27, 0.21],
     lingual: [0.38, 0.25, 0.17, 0.13],
@@ -55,6 +71,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   },
   canine: {
     shares: [0.25, 0.5, 0.75, 0.9],
+    visible: 0.451,
     width: [0.99, 0.96, 0.86, 0.72],
     labial: [0.42, 0.34, 0.23, 0.18],
     lingual: [0.38, 0.25, 0.16, 0.13],
@@ -64,6 +81,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   },
   premolar: {
     shares: [0.25, 0.5, 0.75, 0.9],
+    visible: 0.433,
     width: [0.986, 0.928, 0.756, 0.514],
     labial: [0.408, 0.305, 0.199, 0.116],
     lingual: [0.524, 0.408, 0.191, 0.11],
@@ -73,6 +91,7 @@ export const HUMAN_MOUTH_PRIOR_CROWN: Readonly<
   },
   molar: {
     shares: [0.25, 0.5, 0.75, 0.9],
+    visible: 0.391,
     width: [1, 0.98, 0.9, 0.75],
     labial: [0.47, 0.45, 0.4, 0.3],
     lingual: [0.48, 0.46, 0.4, 0.3],

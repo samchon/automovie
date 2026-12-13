@@ -1093,6 +1093,39 @@ describe("deriveHumanLidRig", (): void => {
                   );
               }
   });
+
+  test("pins the decomposed cheek-raise lid rotations and mirrored right-side signs", (): void => {
+    const { lids } = syntheticLids();
+    // Pinned MetaHuman SKM_Face.dna cheek-raise rotations decomposed in engine order
+    // R = R_twist(+Y, t) * R_abduction(+X, a) * R_flexion(-Z, f) (docs/sources/metahuman-face-rig.md).
+    const expectedUpper = { flexion: 6.224, abduction: -1.613, twist: -1.72 };
+    const expectedLower = { flexion: -11.808, abduction: 5.206, twist: -3.893 };
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.flexion, expectedUpper.flexion, 1e-12));
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.abduction, expectedUpper.abduction, 1e-12));
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.twist, expectedUpper.twist, 1e-12));
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.flexion, expectedLower.flexion, 1e-12));
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.abduction, expectedLower.abduction, 1e-12));
+    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.twist, expectedLower.twist, 1e-12));
+
+    for (const side of lids.sides) {
+      const left: boolean = side.eye === "leftEye";
+      const channel: string = left ? "cheekSquintLeft" : "cheekSquintRight";
+      const scale: number = side.contact / HUMAN_LID_LAW.contact;
+      const mirror: number = left ? 1 : -1;
+      for (const [joint, law] of [
+        [side.upper, expectedUpper],
+        [side.lower, expectedLower],
+      ] as const) {
+        const row = lids.expressionJoints.find(
+          (r: IAutoMovieExpressionJoint): boolean => r.channel === channel && r.joint === joint,
+        );
+        assert.ok(row !== undefined, `missing ${channel} row for ${joint}`);
+        assert.ok(nclose(row.flexion ?? 0, scale * law.flexion, 1e-12), `${channel} ${joint} flexion`);
+        assert.ok(nclose(row.abduction ?? 0, scale * mirror * law.abduction, 1e-12), `${channel} ${joint} abduction`);
+        assert.ok(nclose(row.twist ?? 0, scale * mirror * law.twist, 1e-12), `${channel} ${joint} twist`);
+      }
+    }
+  });
 });
 
 describe("blendHumanSkinMotions", (): void => {

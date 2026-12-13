@@ -390,17 +390,24 @@ export function constructionPortRealize(
         ];
       }
       const strip: [number, number, number][] = [];
+      const creased: boolean = node.crease !== undefined && n % 4 === 0;
+      const quarter: number = n / 4;
       for (let r: number = 0; r + 1 < laid.length; ++r)
         for (let k: number = 0; k < n; ++k) {
           const a: number = laid[r]![k]!;
           const b: number = laid[r]![(k + 1) % n]!;
           const c: number = laid[r + 1]![(k + 1) % n]!;
           const d: number = laid[r + 1]![k]!;
-          if (
-            AutoMovieEngineSolidVector.distance(at(a), at(c)) <=
-            AutoMovieEngineSolidVector.distance(at(b), at(d))
-          )
-            strip.push([a, b, c], [a, c, d]);
+          const first: number = AutoMovieEngineSolidVector.distance(at(a), at(c));
+          const other: number = AutoMovieEngineSolidVector.distance(at(b), at(d));
+          const useFirst: boolean = creased
+            ? first < other * (1 - 1e-9)
+              ? true
+              : other < first * (1 - 1e-9)
+                ? false
+                : (Math.floor(k / quarter) & 1) === 1
+            : first <= other;
+          if (useFirst) strip.push([a, b, c], [a, c, d]);
           else strip.push([a, b, d], [b, c, d]);
         }
       const turned: number = body.faces[hostIndex]!.inverted === true ? -1 : 1;

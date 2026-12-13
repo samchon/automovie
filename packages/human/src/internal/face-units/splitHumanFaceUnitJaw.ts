@@ -67,33 +67,49 @@ export function splitHumanFaceUnitJaw(
       j += binding.weights[k]! * mandible[binding.sources[k]!]!;
     }
     const share: number = h > 0 ? Math.min(1, Math.max(0, j / h)) : 0;
+    const stride: number =
+      coincident.length > 0 ? boneIndices.length / coincident.length : 4;
     const pairs: [AutoMovieSkinJoint, number][] = [];
     let total: number = 0;
-    for (let s: number = 0; s < 4; ++s) {
-      const w: number = weights[4 * v + s]!;
+    for (let s: number = 0; s < stride; ++s) {
+      const w: number = weights[stride * v + s]!;
       if (w <= 0) continue;
-      const b: number = boneIndices[4 * v + s]!;
+      const b: number = boneIndices[stride * v + s]!;
       if (b === head || b === jaw) total += w;
       else pairs.push([palette[b]!, w]);
     }
     if (total <= 0) return;
     pairs.push(["head", total * (1 - share)], ["jaw", total * share]);
-    const shared: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(pairs);
-    for (let s: number = 0; s < 4; ++s) {
-      boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
-      weights[4 * v + s] = shared.weights[s]!;
+    if (stride === 4) {
+      const shared: IAutoMovieHumanSkinWeightBinding =
+        truncateAndNormalizeWeights(pairs);
+      for (let s: number = 0; s < 4; ++s) {
+        boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
+        weights[4 * v + s] = shared.weights[s]!;
+      }
+    } else {
+      const positive = pairs.filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]);
+      const kept = positive.slice(0, stride);
+      const sum: number = kept.reduce((acc, [, w]) => acc + w, 0);
+      const primary: number = index.get(kept[0]?.[0] ?? "head")!;
+      for (let s: number = 0; s < stride; ++s) {
+        const entry = kept[s];
+        boneIndices[stride * v + s] = entry ? index.get(entry[0])! : primary;
+        weights[stride * v + s] = entry && sum > 0 ? entry[1] / sum : 0;
+      }
     }
     if (!split.has(coincident[v]!)) split.set(coincident[v]!, v);
   });
 
   // Seam copies of a split vertex take its weights.
+  const stride: number =
+    coincident.length > 0 ? boneIndices.length / coincident.length : 4;
   for (let u: number = 0; u < coincident.length; ++u) {
     const v: number | undefined = split.get(coincident[u]!);
     if (v === undefined || v === u) continue;
-    for (let s: number = 0; s < 4; ++s) {
-      boneIndices[4 * u + s] = boneIndices[4 * v + s]!;
-      weights[4 * u + s] = weights[4 * v + s]!;
+    for (let s: number = 0; s < stride; ++s) {
+      boneIndices[stride * u + s] = boneIndices[stride * v + s]!;
+      weights[stride * u + s] = weights[stride * v + s]!;
     }
   }
 }

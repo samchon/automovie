@@ -96,13 +96,11 @@ export function prepareHumanLipOpening(
     const offset: number = Math.abs(h);
     if (offset >= end) continue;
     const extent: number = offset <= height ? 0 : (offset - height) / (end - height);
-    // Derived: match the linear coordinate to the constant cheek with
-    // a cubic Hermite segment. At u = 0 the slope is zero, at u = 1 it
-    // is one (Three.js r180 GLTFCubicSplineInterpolant.interpolate_).
     const distance: number = Math.max(0, width - lateralDistance);
     const u: number = distance / transition;
-    const t: number = u >= 1 ? z / width
-      : Math.sign(z) * (1 - distance * u * (2 - u) / width);
+    const t: number = u >= 1
+      ? z / width
+      : Math.sign(z) * (1 - (distance * u * (2 - u)) / width);
     // Derived: the homogeneous sum for weights (1, 1.5, 1) is
     // 1 + s(1 − s). Only the last control belongs to the corner.
     const s: number = Math.abs(t);
@@ -118,39 +116,27 @@ export function prepareHumanLipOpening(
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
     const opening: boolean = motion.channel === "jawOpen";
-    let lowerX: number = retreat;
-    let lowerY: number = fall;
+    // Measured lip-follow shares of the lower incisor's excursion under
+    // `CTRL_expressions.jawOpen = 1` on MetaHuman SKM_Face.dna
+    // (docs/sources/metahuman-face-rig.md): lower lip follows (0.927, 0.947),
+    // upper lip pulls down (0, 0.045), commissures follow (0.521, 0.386) and
+    // narrow inward by 0.054 of the incisor chord.
+    const chord: number = Math.hypot(retreat, fall);
+    let lowerX: number = opening ? 0.927 * retreat : retreat;
+    let lowerY: number = opening ? 0.947 * fall : fall;
     let upperX: number = 0;
-    let upperY: number = 0;
-    let cornerX: number = retreat / 2;
-    let cornerY: number = fall / 2;
-    let cornerZ: number = 0;
-    if (paired) {
-      const x: number = carried[3 * lowerCentre]!;
-      const y: number = carried[3 * lowerCentre + 1]!;
-
-      if (!opening) {
-        lowerX = x;
-        lowerY = y;
-        upperX = carried[3 * upperCentre]!;
-        upperY = carried[3 * upperCentre + 1]!;
-        cornerX = (carried[3 * right]! + carried[3 * left]!) / 2;
-        cornerY = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
-        cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
-      } else if (x !== 0 || y !== 0) {
-        const length2: number = x * x + y * y;
-        const a: number = (retreat * x + fall * y) / length2;
-        const b: number = (fall * x - retreat * y) / length2;
-        const u: number = carried[3 * upperCentre]!;
-        const v: number = carried[3 * upperCentre + 1]!;
-        upperX = a * u - b * v;
-        upperY = b * u + a * v;
-        const dx: number = (carried[3 * right]! + carried[3 * left]!) / 2;
-        const dy: number = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
-        cornerX = a * dx - b * dy;
-        cornerY = b * dx + a * dy;
-        cornerZ = Math.hypot(a, b) * (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
-      }
+    let upperY: number = opening ? 0.045 * fall : 0;
+    let cornerX: number = opening ? 0.521 * retreat : retreat / 2;
+    let cornerY: number = opening ? 0.386 * fall : fall / 2;
+    let cornerZ: number = opening ? -0.054 * chord : 0;
+    if (paired && !opening) {
+      lowerX = carried[3 * lowerCentre]!;
+      lowerY = carried[3 * lowerCentre + 1]!;
+      upperX = carried[3 * upperCentre]!;
+      upperY = carried[3 * upperCentre + 1]!;
+      cornerX = (carried[3 * right]! + carried[3 * left]!) / 2;
+      cornerY = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
+      cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
     }
     const tilt: number = opening ? Math.sin(motion.flexion * Math.PI / 180) : 0;
     const upperDX: number = cornerX - upperX;

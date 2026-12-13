@@ -42,6 +42,7 @@ import { humanCaptureSphereDistance } from "../../../capture/humanCaptureSphereD
 import { listHumanCaptureTongueActions } from "../../../capture/listHumanCaptureTongueActions";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGUE_POSES";
 import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
+import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
@@ -902,5 +903,94 @@ describe("cutHumanMouth", (): void => {
   test("names each tooth's side by +Z, the right", (): void => {
     for (const tooth of made.mouth.mouth.teeth)
       assert.ok(tooth.name.includes(".right.") ? tooth.neck[2] > 0 : tooth.neck[2] < 0, `${tooth.name} at ${tooth.neck}`);
+  });
+
+  test("band.mouth vertex normals are mirror-symmetric across both commissures at rest", (): void => {
+    const pos: number[] = made.real.mesh.positions;
+    const idx: number[] = made.real.mesh.indices;
+    const nVerts: number = pos.length / 3;
+    const nrm: Float64Array = new Float64Array(nVerts * 3);
+    for (let t: number = 0; t < idx.length; t += 3) {
+      const a: number = idx[t]!;
+      const b: number = idx[t + 1]!;
+      const c: number = idx[t + 2]!;
+      const e1x: number = pos[3 * b]! - pos[3 * a]!;
+      const e1y: number = pos[3 * b + 1]! - pos[3 * a + 1]!;
+      const e1z: number = pos[3 * b + 2]! - pos[3 * a + 2]!;
+      const e2x: number = pos[3 * c]! - pos[3 * a]!;
+      const e2y: number = pos[3 * c + 1]! - pos[3 * a + 1]!;
+      const e2z: number = pos[3 * c + 2]! - pos[3 * a + 2]!;
+      const nx: number = e1y * e2z - e1z * e2y;
+      const ny: number = e1z * e2x - e1x * e2z;
+      const nz: number = e1x * e2y - e1y * e2x;
+      for (const v of [a, b, c]) {
+        nrm[3 * v]! += nx;
+        nrm[3 * v + 1]! += ny;
+        nrm[3 * v + 2]! += nz;
+      }
+    }
+    for (let v: number = 0; v < nVerts; ++v) {
+      const l: number = Math.hypot(nrm[3 * v]!, nrm[3 * v + 1]!, nrm[3 * v + 2]!);
+      if (l > 0) {
+        nrm[3 * v]! /= l;
+        nrm[3 * v + 1]! /= l;
+        nrm[3 * v + 2]! /= l;
+      }
+    }
+    const bandVerts: number[] = [];
+    for (let v: number = 0; v < nVerts; ++v)
+      if (made.owner(v) === "band.mouth")
+        bandVerts.push(v);
+    assert.ok(bandVerts.length > 0);
+    let maxAsym: number = 0;
+    for (const v of bandVerts) {
+      const x: number = pos[3 * v]!;
+      const y: number = pos[3 * v + 1]!;
+      const z: number = pos[3 * v + 2]!;
+      if (!(z > 0.0005)) continue;
+      let best: number = -1;
+      let bestD: number = Infinity;
+      for (const m of bandVerts) {
+        const d: number = Math.hypot(pos[3 * m]! - x, pos[3 * m + 1]! - y, pos[3 * m + 2]! + z);
+        if (d < bestD) {
+          bestD = d;
+          best = m;
+        }
+      }
+      if (best < 0 || bestD > 1e-4) continue;
+      const asym: number = Math.hypot(
+        nrm[3 * v]! - nrm[3 * best]!,
+        nrm[3 * v + 1]! - nrm[3 * best + 1]!,
+        nrm[3 * v + 2]! + nrm[3 * best + 2]!,
+      );
+      if (asym > maxAsym) maxAsym = asym;
+    }
+    assert.ok(maxAsym < 1e-4, `band.mouth L/R normal asymmetry ${maxAsym} exceeds 1e-4`);
+  });
+
+  test("F1 trunk.mouth sublabial relief is smooth and bilaterally symmetric", (): void => {
+    const mouthRelief = HUMAN_F1_TRUNK.reliefs!.find((r) => r.name === "trunk.mouth");
+    assert.ok(mouthRelief !== undefined);
+    const { rows, columns, heights, stations } = mouthRelief;
+    const ds: number = (stations.end - stations.start) / (rows - 1);
+    let maxAsym: number = 0;
+    for (let r: number = 0; r < rows; ++r)
+      for (let c: number = 0; c < columns; ++c)
+        maxAsym = Math.max(
+          maxAsym,
+          Math.abs(heights[r * columns + c]! - heights[r * columns + (columns - 1 - c)]!),
+        );
+    assert.equal(maxAsym, 0, `trunk.mouth L/R asymmetry ${maxAsym} mm`);
+    const mid: number = (columns - 1) / 2;
+    let maxSublabialSlope: number = 0;
+    for (let r: number = 6; r < 16; ++r)
+      maxSublabialSlope = Math.max(
+        maxSublabialSlope,
+        Math.abs(heights[(r + 1) * columns + mid]! - heights[r * columns + mid]!) / ds,
+      );
+    assert.ok(
+      maxSublabialSlope <= 1.0,
+      `trunk.mouth sublabial midline slope ${maxSublabialSlope.toFixed(3)} exceeds 1.0`,
+    );
   });
 });

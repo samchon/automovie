@@ -1124,7 +1124,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "475f0a35ce7eb9bbb2b81102420739f60c3083146f83544ddcb4b41b93041f12",
+          "7bfaa89523b5bd037c9198129e17678d22d5297578dd91a0745b870b03808bbc",
       },
     );
   });

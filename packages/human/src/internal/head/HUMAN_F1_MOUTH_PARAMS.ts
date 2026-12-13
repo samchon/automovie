@@ -30,7 +30,7 @@ export const HUMAN_F1_MOUTH_PARAMS: IHumanMouthConstructionParams = {
   valleyReachMm: 6,
   sac: {
     stepMm: 0.25,
-    shoulder: 0.8,
+    shoulder: 0.62,
     domeClearanceMm: 2,
     domeShares: [1, 0.7, 0.5, 0.35, 0.25, 0.16, 0.1, 0.06, 0.03, 0.012],
     archStepMm: 2,

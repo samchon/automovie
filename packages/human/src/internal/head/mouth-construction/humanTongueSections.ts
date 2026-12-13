@@ -56,6 +56,16 @@ export function humanTongueSections(
       "tongue requires a margin of positive half widths by increasing place",
     );
 
+  // Linear interpolation of the lingual support margin at station `x`, or
+  // `Infinity` outside its span.
+  function marginAt(x: number): number {
+    if (x < margin[0]![0] || x > margin.at(-1)![0]) return Infinity;
+    let k: number = 0;
+    while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
+    const [x0, z0]: [number, number] = margin[k]!;
+    const [x1, z1]: [number, number] = margin[k + 1]!;
+    return z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+  }
   // The scale minimising the squared gaps between the law's half widths and
   // the margin less the clearance, linear between its points, at the sections
   // beside it.
@@ -65,14 +75,9 @@ export function humanTongueSections(
     (share: number): number => tongue.back + share * length,
   );
   stations.forEach((x: number, i: number): void => {
-    if (x < margin[0]![0] || x > margin.at(-1)![0]) return;
-    let k: number = 0;
-    while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
-    const [x0, z0]: [number, number] = margin[k]!;
-    const [x1, z1]: [number, number] = margin[k + 1]!;
-    along +=
-      law.width[i]! *
-      (z0 + ((z1 - z0) * (x - x0)) / (x1 - x0) - law.clearance);
+    const bound: number = marginAt(x);
+    if (!Number.isFinite(bound)) return;
+    along += law.width[i]! * (bound - law.clearance);
     square += law.width[i]! * law.width[i]!;
   });
   if (!(square > 0))
@@ -105,7 +110,7 @@ export function humanTongueSections(
         centre: tongue.floor + adjusted,
         up: top(share) * height - level,
         down: (raised ? level : adjusted) - law.bottom[i]! * registered,
-        half: law.width[i]! * width,
+        half: Math.min(law.width[i]! * width, marginAt(stations[i]!) - law.clearance),
         shoulderUp: law.shoulderUp[i]!,
         shoulderDown: law.shoulderDown[i]!,
       };
@@ -114,6 +119,12 @@ export function humanTongueSections(
   const first: IHumanTongueSection = held[0]!;
   const last: IHumanTongueSection = held.at(-1)!;
   const before: IHumanTongueSection = held.at(-2)!;
+  // Keep the last held interval within `humanMouthTaperedEnd`'s elliptic
+  // closure slope bound (`q <= 0.44 < STEEPEST = 0.45`) so clamping `last`
+  // against an anterior crown cannot force the tip's taper to slow before `1`.
+  const maxBeforeHalf: number =
+    last.half * (1 + (0.44 * (last.share - before.share)) / (1 - last.share));
+  if (before.half > maxBeforeHalf) before.half = maxBeforeHalf;
   const tip: number = tongue.tipTop;
   const depth: number = 1 - last.share;
   const offset: number = centres.at(-1)! - neutral;

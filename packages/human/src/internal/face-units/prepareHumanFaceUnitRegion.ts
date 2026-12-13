@@ -166,11 +166,13 @@ export function prepareHumanFaceUnitRegion(input: {
   const lining: number[] = [];
   const rims: number[] = [];
   const vertexCount: number = input.positions.length / 3;
+  const stride: number =
+    vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
   for (let v: number = 0; v < vertexCount; ++v) {
     let head: number = 0;
-    for (let k: number = 0; k < 4; ++k)
-      if (subtree.has(input.boneIndices[4 * v + k]!))
-        head += input.weights[4 * v + k]!;
+    for (let k: number = 0; k < stride; ++k)
+      if (subtree.has(input.boneIndices[stride * v + k]!))
+        head += input.weights[stride * v + k]!;
     if (
       head <= 0 &&
       [0, 1, 2].some(

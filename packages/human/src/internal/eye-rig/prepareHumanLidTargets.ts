@@ -102,13 +102,16 @@ export function prepareHumanLidTargets(
     const near: Map<number, [gap: number, conform: number, radial: boolean]> = new Map();
     const face: Map<number, number> = new Map();
     const shares: Map<number, [number, number]> = new Map();
+    const vertexCount: number = positions.length / 3;
+    const stride: number =
+      vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
     side.vertices.forEach((v: number, i: number): void => {
       const gap: number = side.gaps[i]!;
       const conform: number = 1 - fade(gap);
       const bound: boolean = side.surface?.vertices.has(v) ?? false;
       if (conform > 0 || bound) near.set(v, [gap, conform, !bound]);
       const pair: [number, number] = [0, 0];
-      for (let s: number = 4 * v; s < 4 * v + 4; ++s) {
+      for (let s: number = stride * v; s < stride * v + stride; ++s) {
         const b: number = input.boneIndices[s]!;
         if (b === upperSlot) pair[0] += input.weights[s]!;
         else if (b === lowerSlot) pair[1] += input.weights[s]!;

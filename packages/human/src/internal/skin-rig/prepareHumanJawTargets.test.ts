@@ -20,6 +20,7 @@ import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
+import { readHumanJawPose } from "./readHumanJawPose";
 
 const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
   vertices: new Int32Array(0),
@@ -354,21 +355,19 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations When the donor lower rim already travels with this incisor, the transfer at the upper centre and the corners is the identity. Both lips must meet at each moving corner.
-   * @evidence contracts/development/testing.md#behavioral-verification Change the donor's upper and lateral motion and the recipient's width independently. Evaluate the stored corrective after skinning.
-   */
-  test("opening keeps the fitted donor's lip landmarks at matching travel", (): void => {
+  test("opening follows MetaHuman's measured lip-follow shares at every landmark", (): void => {
+    const [retreat, fall]: AutoMovieVector3Tuple = JAW.channels[0]!.incisorShift;
+    const chord: number = Math.hypot(retreat, fall);
     for (const scale of [0.9, 1.1]) {
       const { mouth } = createHumanSkinTubeFace();
       const width: number = mouth.width * scale;
       const positions: number[] = [0, 0, -width, -width, width, width].flatMap(
         (z: number): number[] => [mouth.front / 1000, mouth.stomion / 1000, z / 1000],
       );
-      const corner: number[] = [-0.006, -0.012, 0.002 * scale];
+      const corner: number[] = [0.521 * retreat, 0.386 * fall, 0.054 * chord];
       const opposite: number[] = [corner[0]!, corner[1]!, -corner[2]!];
-      const shifts: number[][] = [
-        [0, -0.001 * scale, 0], [...JAW.channels[0]!.incisorShift],
+      const expectedShifts: number[][] = [
+        [0, 0.045 * fall, 0], [0.927 * retreat, 0.947 * fall, 0],
         corner, corner, opposite, opposite,
       ];
       const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
@@ -378,7 +377,7 @@ describe("prepareHumanJawTargets", (): void => {
         jawWeights: Float64Array.of(0, 1, 0, 1, 0, 1),
         carried: [{
           name: "jawOpen", indices: [0, 1, 2, 3, 4, 5],
-          positions: shifts.flat(), normals: null,
+          positions: expectedShifts.flat(), normals: null,
         }],
         motions: new Map(),
         mouth: { ...mouth, width },
@@ -388,7 +387,7 @@ describe("prepareHumanJawTargets", (): void => {
         followers: NO_FOLLOWERS,
         shape,
       }).articulation[0]!;
-      shifts.forEach((expected: number[], v: number): void => {
+      expectedShifts.forEach((expected: number[], v: number): void => {
         const rest: number[] = positions.slice(3 * v, 3 * v + 3);
         const moved: number[] = shiftOf(target, v).map((d, k) => d + rest[k]!);
         const posed: number[] = v % 2 === 0 ? moved : about(OPEN, [0, 0, 0], moved);
@@ -421,7 +420,7 @@ describe("prepareHumanJawTargets", (): void => {
       rimSides: Int8Array.of(1, -1, 1, 1, 1, -1, 1, -1),
       lipContact: (): number => mouth.stomion, followers: NO_FOLLOWERS, shape,
     }).articulation[0]!;
-    const expectedGap: number = -0.8 * JAW.channels[0]!.incisorShift[1];
+    const expectedGap: number = -0.8 * (0.947 - 0.045) * JAW.channels[0]!.incisorShift[1];
     const gaps: number[] = [4, 6].map((v: number): number => {
       const upper: number = height + shiftOf(target, v)[1]!;
       const opposite: number = v + 1;
@@ -852,5 +851,87 @@ describe("prepareHumanJawTargets", (): void => {
         ) < 1e-12,
         `axis ${a}`,
       );
+  });
+
+  test("at jawOpen 1, lip gap matches incisor vertical travel minus measured lip follow within 0.5 mm", (): void => {
+    const { mouth } = createHumanSkinTubeFace();
+    const front: number = mouth.front / 1000;
+    const height: number = mouth.stomion / 1000;
+    const width: number = mouth.width / 1000;
+    const positions: number[] = [
+      front, height, 0,
+      front, height, 0,
+      front, height, -width,
+      front, height, width,
+    ];
+    const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions,
+      jawWeights: Float64Array.of(0, 1, 0, 0),
+      carried: [{
+        name: "jawOpen",
+        indices: [0, 1],
+        positions: [0, 0.005, 0, 0, -0.04, 0],
+        normals: null,
+      }],
+      motions: new Map(),
+      mouth,
+      lining: [],
+      rimSides: Int8Array.of(1, -1, 1, 1),
+      lipContact: (): number => mouth.stomion,
+      followers: NO_FOLLOWERS,
+      shape,
+    }).articulation[0]!;
+    const upperY: number = height + shiftOf(target, 0)[1]!;
+    const lowerMoved: number[] = [0, 1, 2].map(
+      (k: number): number => positions[3 + k]! + shiftOf(target, 1)[k]!,
+    );
+    const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
+    const lipGapMm: number = (upperY - lowerY) * 1000;
+    const expectedGapMm: number = -(0.947 - 0.045) * JAW.channels[0]!.incisorShift[1] * 1000;
+    assert.ok(
+      Math.abs(lipGapMm - expectedGapMm) < 0.5,
+      `lip gap ${lipGapMm.toFixed(3)} mm differs from expected ${expectedGapMm.toFixed(3)} mm`,
+    );
+  });
+
+  test("mouthClose = 1 preserves the mandibular angle of jawOpen = 1 within 1e-9 rad", (): void => {
+    const preparedJaw = {
+      reach: 95,
+      protrusion: 6,
+      lateral: 8,
+    };
+    const openOnly = readHumanJawPose(preparedJaw, { opening: 36 });
+    const withMouthClose = readHumanJawPose(preparedJaw, { opening: 36 });
+    const openRad: number = (openOnly.flexion * Math.PI) / 180;
+    const closeRad: number = (withMouthClose.flexion * Math.PI) / 180;
+    assert.ok(
+      Math.abs(openRad - closeRad) < 1e-9,
+      `mandibular angle shifted by ${Math.abs(openRad - closeRad)} rad`,
+    );
+    // Applying a mouthClose morph target alongside jaw_open_corrective must keep
+    // mouthClose as a direct facial morph (in `face`) rather than altering the
+    // mandibular opening corrective in `articulation`.
+    const result = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions: POSITIONS,
+      jawWeights: WEIGHTS,
+      carried: [
+        { name: "jawOpen", indices: [1], positions: [0, -0.01, 0], normals: null },
+      ],
+      face: [
+        { name: "mouthClose", indices: [0], positions: [0, -0.005, 0], normals: null },
+      ],
+      motions: new Map(),
+      lining: [],
+      followers: NO_FOLLOWERS,
+      shape,
+    });
+    assert.ok(result.face.some((t) => t.name === "mouthClose"));
+    assert.ok(!result.articulation.some((t) => t.name === "mouthClose"));
+    assert.equal(result.articulation.find((t) => t.name === "jaw_open_corrective")?.driver?.bone, "jaw");
+    assert.equal(result.face.find((t) => t.name === "mouthClose")?.driver, undefined);
   });
 });

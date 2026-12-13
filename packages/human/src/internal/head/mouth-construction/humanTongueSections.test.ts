@@ -73,3 +73,27 @@ test("the incisor must leave room for a free blade", (): void => {
     /molar/u,
   );
 });
+
+test("bounds every held tongue section half width by its lingual support minus clearance within 1e-9 m", (): void => {
+  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
+  const sections: IHumanTongueSection[] = humanTongueSections(tongue);
+  const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
+  const length: number = tongue.tip - tongue.back;
+  const { margin } = tongue;
+  const clearance: number = HUMAN_MOUTH_PRIOR_TONGUE.clearance;
+  for (const s of sections) {
+    if (!held.has(s.share)) continue;
+    const x: number = tongue.back + s.share * length;
+    if (x < margin[0]![0] || x > margin.at(-1)![0]) continue;
+    let k: number = 0;
+    while (k + 2 < margin.length && margin[k + 1]![0] < x) ++k;
+    const [x0, z0]: [number, number] = margin[k]!;
+    const [x1, z1]: [number, number] = margin[k + 1]!;
+    const bound: number = z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+    // Tolerance is 1e-9 m = 1e-6 mm.
+    assert.ok(
+      s.half <= bound - clearance + 1e-6,
+      `share ${s.share} (x=${x.toFixed(2)}): half ${s.half} exceeds bound - clearance ${(bound - clearance)} mm`,
+    );
+  }
+});

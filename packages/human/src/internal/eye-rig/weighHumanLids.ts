@@ -47,6 +47,8 @@ export function weighHumanLids(
   const index: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
   );
+  const stride: number =
+    coincident.length > 0 ? boneIndices.length / coincident.length : 4;
   for (const side of rig.sides)
     for (const v of side.vertices) {
       const u: number = rig.upper[v]!;
@@ -54,10 +56,10 @@ export function weighHumanLids(
       if (u <= 0 && l <= 0) continue;
       const pairs: [AutoMovieSkinJoint, number][] = [];
       let total: number = 0;
-      for (let s: number = 0; s < 4; ++s) {
-        const w: number = weights[4 * v + s]!;
+      for (let s: number = 0; s < stride; ++s) {
+        const w: number = weights[stride * v + s]!;
         if (w <= 0) continue;
-        const b: number = boneIndices[4 * v + s]!;
+        const b: number = boneIndices[stride * v + s]!;
         if (b === head) total += w;
         else pairs.push([palette[b]!, w]);
       }
@@ -67,11 +69,24 @@ export function weighHumanLids(
         [side.upper, total * u],
         [side.lower, total * l],
       );
-      const shared: IAutoMovieHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(pairs.filter(([, w]) => w > 0));
-      for (let s: number = 0; s < 4; ++s) {
-        boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
-        weights[4 * v + s] = shared.weights[s]!;
+      const positive: [AutoMovieSkinJoint, number][] = pairs.filter(([, w]) => w > 0);
+      if (stride === 4) {
+        const shared: IAutoMovieHumanSkinWeightBinding =
+          truncateAndNormalizeWeights(positive);
+        for (let s: number = 0; s < 4; ++s) {
+          boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
+          weights[4 * v + s] = shared.weights[s]!;
+        }
+      } else {
+        positive.sort((a, b) => b[1] - a[1]);
+        const kept = positive.slice(0, stride);
+        const sum: number = kept.reduce((acc, [, w]) => acc + w, 0);
+        const primary: number = index.get(kept[0]?.[0] ?? "head")!;
+        for (let s: number = 0; s < stride; ++s) {
+          const entry = kept[s];
+          boneIndices[stride * v + s] = entry ? index.get(entry[0])! : primary;
+          weights[stride * v + s] = entry && sum > 0 ? entry[1] / sum : 0;
+        }
       }
     }
 }

@@ -173,19 +173,22 @@ describe("humanMouthParts", (): void => {
     }
   });
 
-  test("rests the tongue's margins the law's clearance inside the lower crowns' lingual faces, its tip behind the incisors", (): void => {
+  test("rests the tongue's margins the law's clearance inside the crowns' lingual support, its tip behind the incisors", (): void => {
     const positions: ArrayLike<number> = realize(parts.at(-1)!).mesh.positions;
     const curve: [number, number][] = humanMouthLingualCurve(mouth.teeth);
-    const lingual = (x: number): number => {
-      const i: number = curve.findIndex(([b]: [number, number]): boolean => b >= x);
-      const [a, za] = curve[i - 1]!;
-      const [b, zb] = curve[i]!;
+    const interp = (pts: readonly [number, number][], x: number): number => {
+      const i: number = pts.findIndex(([b]: [number, number]): boolean => b >= x);
+      if (i < 0) return pts.at(-1)![1];
+      if (i === 0) return pts[0]![1];
+      const [a, za] = pts[i - 1]!;
+      const [b, zb] = pts[i]!;
       return za + ((zb - za) * (x - a)) / (b - a);
     };
+    const lingual = (x: number): number => interp(curve, x);
+    const bound = (x: number): number => interp(mouth.tongue.margin, x);
     // MetaHuman's margins stand 1 to 1.7 mm inside its crowns, the law's
-    // clearance at the median. One scale on the law's smooth widths cannot
-    // follow the lingual curve's corners from crown to crown, which leaves
-    // about a millimetre more or less.
+    // clearance at the median. Each held tongue section is bounded by the
+    // closed-form lingual support (`mouth.tongue.margin`) minus clearance.
     const { clearance } = HUMAN_MOUTH_PRIOR_TONGUE;
     const tolerance: number = 1.25;
     let front: number = -Infinity;
@@ -197,7 +200,7 @@ describe("humanMouthParts", (): void => {
       for (let i: number = 0; i < positions.length; i += 3)
         if (Math.abs(positions[i]! * 1000 - x) < 0.25) half = Math.max(half, Math.abs(positions[i + 2]! * 1000));
       assert.ok(half < lingual(x), `margin ${half} past the crowns' ${lingual(x)} at ${x}`);
-      assert.ok(Math.abs(half - (lingual(x) - clearance)) <= tolerance, `margin ${half} against ${lingual(x)} at ${x}`);
+      assert.ok(Math.abs(half - (bound(x) - clearance)) <= tolerance, `margin ${half} against ${bound(x)} at ${x}`);
     }
   });
 

@@ -437,12 +437,12 @@ export function prepareHumanJawTargets(
         : undefined;
     const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
       active ? paths?.(channel, carried) : undefined;
-    const compress: boolean = speech || (coupled && channel !== open);
+    const compress: boolean = speech || coupled;
     if (compress) prepareWalls();
     const relief: ReturnType<typeof prepareHumanLipCompression> | undefined =
       compress ? compression : undefined;
     const rigid: IBlend["apply"] | undefined =
-      relief && clearance ? placeJaw(1).apply : undefined;
+      (speech || channel !== open) && relief && clearance ? placeJaw(1).apply : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.
     for (const v of vertices) {
