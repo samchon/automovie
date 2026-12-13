@@ -89,6 +89,13 @@ test("The equipment plan shares one travel with the five material contacts", asy
     const t: number = stroke.events.find((event) => event.name === name)!.time;
     assert.ok(nclose(rawSeat(t), s, 1e-8) && nclose(rawHandle(t), h, 1e-8));
   }
+  for (const at of [stroke.end, 0, stroke.end - Number.EPSILON * stroke.end, stroke.end]) {
+    assert.ok(rawSeat(at) >= 0 && rawHandle(at) >= 0, `negative slider travel at ${at}`);
+    if (at === stroke.end) {
+      assert.ok(nclose(rawSeat(at), 0, 1e-12));
+      assert.ok(nclose(rawHandle(at), 0, 1e-12));
+    }
+  }
   const materials = stroke.contacts.flatMap(({ support }) => support.kind === "prop" && support.subject === "erg" ? [support.point] : []);
   for (const site of ["seat", "leftFoot", "rightFoot", "leftGrip", "rightGrip"])
     assert.ok(materials.includes(site), site);

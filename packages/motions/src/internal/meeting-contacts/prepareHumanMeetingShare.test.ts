@@ -154,6 +154,31 @@ test("both high-five palms face each other with fingers pointing up after a turn
   }
 });
 
+test("the glass stays upright and its lip faces the other glass across the table", async () => {
+  const { context }: Awaited<ReturnType<typeof performer>> = await performer({});
+  const shared: IAutoMovieMotionHumanMeeting.IShared = requireMotionValue(share({
+    ...context,
+    meeting: (): IAutoMovieMotionMeeting.IResult => ({ success: true, value: {
+      kind: "toast",
+      frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 90 },
+      contacts: { initiator: { x: 0, y: 1.2, z: 0 }, responder: { x: 0, y: 1.2, z: 0 } },
+      normals: { initiator: { x: 0, y: 0, z: 1 }, responder: { x: 0, y: 0, z: -1 } },
+      instants: { ready: 1, stroke: 1, relax: 1.1 },
+      roles: ROLES,
+      solid: true,
+    } }),
+  }, { kind: "toast" }));
+  for (const [role, x] of [["initiator", 1], ["responder", -1]] as const) {
+    const { rotation }: typeof shared.frames[string] = shared.frames[role]!;
+    const up: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+    const lip: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    assert.ok(vclose(up, { x: 0, y: 1, z: 0 }, 1e-12), role);
+    assert.ok(vclose(lip, { x, y: 0, z: 0 }, 1e-12), role);
+  }
+});
+
 test("refuses a contact that falls before this action starts", async () => {
   const { context } = await performer({ offset: 5, stroke: 3 });
   assert.equal(assertRefusal(share(context), "roles").value, 3);

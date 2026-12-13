@@ -115,7 +115,6 @@ export function prepareChoose(
       hand.body,
       side,
       "palm",
-      "flat",
     )().point;
     const placeOf: ReturnType<typeof preparePlaceHumanHandSurface> =
       preparePlaceHumanHandSurface(palm);

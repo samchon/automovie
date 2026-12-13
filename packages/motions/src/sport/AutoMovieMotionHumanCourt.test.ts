@@ -140,7 +140,7 @@ test("the guard follows a driving opponent along the defended line", async () =>
   assert.equal(failure?.kind, "reach");
   const feasible = failure?.feasible;
   assert.ok(feasible?.kind === "range" && feasible.maximum !== null);
-  assert.ok(nclose(feasible.maximum, gap / 2));
+  assert.ok(nclose(feasible.maximum, gap / 2), JSON.stringify(failure));
   assert.deepEqual(blocked.value.segments("guard"), []);
 });
 
@@ -771,7 +771,7 @@ describe("sport court catch moving", () => {
       });
 
     // 1.
-    assert.deepStrictEqual(ballPossessions(take.play("ball")), ["hold:passer:false", "launch:passer", "hold:receiver:true"], "the pass's possession chain");
+    assert.deepStrictEqual(ballPossessions(take.play("ball")), ["hold:passer:false", "launch:passer", "hold:receiver:true"], `the pass's possession chain: ${JSON.stringify(take.errors)}`);
 
     // 2.
     const flight = take.flights("ball")[0]!;
@@ -1182,7 +1182,7 @@ describe("sport stock court deflection", () => {
           flight.contact.outcome === "bounce" &&
           flight.end < arrival &&
           flight.capturedAt !== undefined &&
-          nclose(flight.capturedAt, arrival, 1e-10), "the staged catch takes the reachable reflection at the named time");
+          nclose(flight.capturedAt, arrival, 1e-10), `the staged catch takes the reachable reflection at the named time: ${JSON.stringify(take.errors)}`);
       reflectionSamples.push(
         [0.3, 0.4].map((after) => prop(flight.launch + after).position),
       );

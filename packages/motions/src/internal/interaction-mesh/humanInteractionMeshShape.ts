@@ -58,14 +58,14 @@ export function humanInteractionMeshShape(
   ];
   const edges: IInteractionMeshOffsetEdge[][] = Array.from(
     { length: n },
-    (_: unknown, p: number): IInteractionMeshOffsetEdge[] =>
-      links.flatMap(({ from, to, by }: IInteractionMeshLink): IInteractionMeshOffsetEdge[] => [
-        ...(from === p ? [{ index: to, by }] : []),
-        ...(to === p
-          ? [{ index: from, by: by.map((v: number): number => -v) }]
-          : []),
-      ]),
+    (): IInteractionMeshOffsetEdge[] => [],
   );
+  // Each link contributes to just its two incident points. Insert in
+  // contact-then-bone order so the same path wins when a cycle closes.
+  for (const { from, to, by } of links) {
+    edges[from]!.push({ index: to, by });
+    edges[to]!.push({ index: from, by: by.map((v: number): number => -v) });
+  }
   const found: Uint8Array = new Uint8Array(n);
   const result: Float64Array = new Float64Array(reference.length);
   const visited: number[] = [0];

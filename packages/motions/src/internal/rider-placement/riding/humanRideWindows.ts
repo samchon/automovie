@@ -46,11 +46,25 @@ export function humanRideWindows(
             ...(foot.socket === undefined ? {} : { socket: foot.socket }),
           },
     );
-  for (const side of input.placed)
+  for (const { side, id } of input.placed)
     contacts.push({
       ...bears(side === "left" ? "leftFoot" : "rightFoot", "plant"),
+      support: { kind: "prop", subject: on, point: id },
       start: input.take / end,
     });
+  // Both hands have reached their handles by the end of acquisition.
+  // The carrier drives these sites, never the hands that grip them.
+  for (const side of ["left", "right"] as const) {
+    const point: string | undefined = input.hands?.[side];
+    if (point !== undefined)
+      contacts.push({
+        part: `${side}Hand`,
+        kind: "grip",
+        start: input.take / end,
+        end: 1,
+        support: { kind: "prop", subject: on, point, carries: false },
+      });
+  }
   if (input.offSeat !== undefined) {
     const [lift, settle]: readonly [number, number] = input.offSeat;
     contacts.unshift(

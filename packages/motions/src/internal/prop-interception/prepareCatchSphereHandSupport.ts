@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { bisectCatchSphereHandOffset } from "./bisectCatchSphereHandOffset";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
@@ -30,10 +31,10 @@ export function prepareCatchSphereHandSupport(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (radius: number) => number | undefined {
-  const socket: ReturnType<typeof readCatchSpherePalm> = readCatchSpherePalm(
-    body,
-    side,
-  );
+  // Calibrate from the same flat palm used to place the wrist. Starting at
+  // the anatomical socket would add its depth to the clearance twice.
+  const socket: ReturnType<typeof readCatchSpherePalm> =
+    humanBearingPlane(body, readCatchSpherePalm(body, side));
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
   const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
     AutoMovieEngineQuaternion.identity();

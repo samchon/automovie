@@ -14,11 +14,12 @@ export function prepareReadHumanSupports(
   segment:
     | Pick<IAutoMovieMotionHumanSegment, "offset" | "motion">
     | undefined,
+  height: number = 0,
 ): (t: number) => IAutoMovieMotionHumanEntryState.ISupport[] {
   if (segment === undefined)
     return (): IAutoMovieMotionHumanEntryState.ISupport[] => [
-      { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
-      { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+      { part: "leftFoot", kind: "plant", support: { kind: "ground", ...(height === 0 ? {} : { height }) } },
+      { part: "rightFoot", kind: "plant", support: { kind: "ground", ...(height === 0 ? {} : { height }) } },
     ];
   const { offset }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
   const { end: total, events }: IAutoMovieMotionHumanSegment["motion"] =

@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { ZERO } from "../../reference-frames/ZERO";
 import { HUMAN_HOLD_MESH_LIMBS } from "../HUMAN_HOLD_MESH_LIMBS";
 import { humanInteractionMeshAdapt } from "../humanInteractionMeshAdapt";
@@ -82,8 +83,20 @@ export function prepareAdapt(
           bones.push({ from: a, to: b, length });
       }
     });
-    const adapted: ReturnType<typeof humanInteractionMeshAdapt> =
-      humanInteractionMeshAdapt({
+    // A reference pose with its original contacts and bone lengths already
+    // satisfies the mesh. Only adapted roles consume the points, so there
+    // is no need to tetrahedralize an unchanged pose.
+    const unchanged: boolean =
+      points.length >= 4 && anchors === undefined &&
+      contacts.every(({ offset }): boolean => offset === undefined) &&
+      key.every(({ body }, role: number): boolean => body === to[role]) &&
+      bones.every(({ from, to: parent, length }): boolean =>
+        length > 0 &&
+        Math.abs(AutoMovieEngineVector3.distance(points[from]!, points[parent]!) - length)
+          <= HUMAN_BODY_FIT_TOLERANCE,
+      );
+    const adapted: ReturnType<typeof humanInteractionMeshAdapt> | undefined =
+      unchanged ? undefined : humanInteractionMeshAdapt({
         reference: points,
         bones,
         contacts: contacts.map(
@@ -110,9 +123,9 @@ export function prepareAdapt(
               ),
             }),
       });
-    if (!adapted.success) return adapted;
-    const result: IAutoMovieMotionHumanInteractionMesh.IResult = adapted.value;
-    return { ...adapted, value: key.map(
+    if (adapted?.success === false) return adapted;
+    const solved: readonly IAutoMovieVector3[] = adapted?.value.points ?? points;
+    return { ...adapted, success: true, value: key.map(
       (
         own: IAutoMovieMotionHumanMeeting.IMeshKey,
         role: number,
@@ -121,7 +134,7 @@ export function prepareAdapt(
         for (const { bone } of own.body.skeleton.bones)
           if (own.bones[AutoMovieEngineBoneIndex[bone]] !== undefined)
             joints[AutoMovieEngineBoneIndex[bone]] =
-              result.points[at(role, bone)]!;
+              solved[at(role, bone)]!;
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
         for (const [limb, end, middle] of HUMAN_HOLD_MESH_LIMBS) {
           const point: IAutoMovieVector3 | undefined =

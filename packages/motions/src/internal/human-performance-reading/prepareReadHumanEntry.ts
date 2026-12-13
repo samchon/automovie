@@ -54,7 +54,7 @@ export function prepareReadHumanEntry(
   const step: number = HUMAN_SEGMENT_CLOCK_STEP;
   const rig: IAutoMoviePoseRig = humanRig(body);
   const supportsAt: ReturnType<typeof prepareReadHumanSupports> =
-    prepareReadHumanSupports(previous);
+    prepareReadHumanSupports(previous, person.performer.at.y);
   const holdsAt: ReturnType<typeof prepareHeld> = prepareHeld(person.holds);
   const sampled: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity

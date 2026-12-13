@@ -51,7 +51,7 @@ export function prepareWalkFootSwing(
   // A runner folds the knee high past the supporting thigh. Open the
   // knee's plane by one standing toe-out through flight, returning to the
   // authored footprint at contact. The knee follows the foot heading.
-  const opening: number = props.impact === false && !stiff
+  const opening: number = props.flight === true && !stiff
     ? (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT)
     : 0;
   const release: number =
@@ -99,7 +99,8 @@ export function prepareWalkFootSwing(
   const levelTime: number = WALK_FOOT_LEVEL * end;
   const lowest: ReturnType<typeof prepareWalkFootTakeoff> | undefined =
     release > 0 ? prepareWalkFootTakeoff(body, side) : undefined;
-  const departure: IWalkFootTakeoffDeparture | undefined = lowest?.(props.from);
+  const departure: IWalkFootTakeoffDeparture | undefined =
+    props.airborne === true ? undefined : lowest?.(props.from);
   const arrival: IWalkFootTakeoffDeparture | undefined =
     props.settles === false ? lowest?.(props.to) : undefined;
   const landingSole: ReturnType<typeof prepareHumanFootPoint> | undefined =

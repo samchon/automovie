@@ -150,9 +150,10 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     body,
     humanHandFrameBones(body, side, "palm"),
   );
-  // A clasp closes around the anatomical site. Only a flat strike bears
-  // against a support plane through the heel of the hand.
-  const contactShape: "flat" | "relaxed" = clasp === undefined ? "flat" : "relaxed";
+  // An offered hand and the clasp that can follow it share one anatomical
+  // site. A flat strike approaches the heel's support plane from setback.
+  const contactShape: "flat" | "relaxed" =
+    clasp === undefined && setback > 0 ? "flat" : "relaxed";
   const palm: ReturnType<typeof humanHandPreparePoint> =
     humanHandPreparePoint(body, side, "palm", contactShape);
   const flattened: IAutoMoviePose = assemble(flat).pose;

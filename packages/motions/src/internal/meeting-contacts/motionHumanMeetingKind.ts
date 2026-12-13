@@ -72,6 +72,7 @@ export function motionHumanMeetingKind(
   context: IAutoMovieMotionHumanActionContext,
   entry: IAutoMovieMotionHumanMeeting.IKind,
   props: IAutoMovieMotionHumanMeeting.IShare,
+  fixed?: IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> {
   for (const [i, role] of props.roles.entries()) {
       if (
@@ -108,6 +109,7 @@ export function motionHumanMeetingKind(
   // Where the contact lies, refused beyond a role's reach. A site role is
   // put first, so `a` pivots on its sphere when either does.
   function place(first: IHumanMeetingKindMet, second: IHumanMeetingKindMet): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    if (fixed !== undefined) return { success: true, value: fixed };
     const flipped: boolean = second.declared.site;
     const a: IHumanMeetingKindMet = flipped ? second : first;
     const b: IHumanMeetingKindMet = flipped ? first : second;

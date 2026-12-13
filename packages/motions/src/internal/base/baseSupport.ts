@@ -6,6 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
@@ -29,12 +31,20 @@ export function baseSupport<Instant extends string>(
 > {
   if ("stances" in props) {
     const { ends, balance, eventsOf, ...params } = props;
-    const planned: IAutoMovieResult<ReturnType<typeof planSupport>, IAutoMovieMotionError, null> = readHumanValidation(context, () => planSupport(
-      { ...context, params },
-      undefined,
-      false,
-      eventsOf,
-    ));
+    const handover: IFixedHumanHandover | undefined = context.handover;
+    // A floor sequence depends only on the entered pose and its stances.
+    // Surface readers and paired assistance stay live until settlement.
+    const floor: boolean =
+      params.assist === undefined && params.on === undefined && eventsOf === undefined &&
+      params.stances.every(({ contacts }): boolean =>
+        contacts.every(({ target }): boolean => target === undefined));
+    const planned: IAutoMovieResult<ReturnType<typeof planSupport>, IAutoMovieMotionError, null> =
+      readHumanValidation(context, () => prepareFixedHumanPlan(
+        context,
+        floor ? handover?.fixed?.support : undefined,
+        params.stances,
+        (): ReturnType<typeof planSupport> => planSupport({ ...context, params }, undefined, false, eventsOf),
+      ));
     if (!planned.success) return planned;
     const plan: ReturnType<typeof planSupport> = planned.value;
     if (!plan.success && plan.value === null) return { ...plan, value: null };

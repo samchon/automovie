@@ -309,11 +309,7 @@ export function prepareHumanContext(
   function settle(
     placed: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanActionContext {
-    const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(
-      self,
-      props.meetings,
-      placed,
-    );
+    const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(self, placed);
     if (carrier === undefined || prior === undefined) return settled;
     const holds: IAutoMovieMotionHumanSegment.IHeld[] = person.holds
       .filter(({ source }) => source === undefined || prior.has(source.entry))

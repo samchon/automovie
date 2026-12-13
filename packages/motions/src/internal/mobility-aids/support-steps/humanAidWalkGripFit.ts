@@ -72,10 +72,9 @@ export function humanAidWalkGripFit(
       : [0];
     const palm: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[side === "left" ? "palmLeft" : "palmRight"];
-    const measured: IAutoMovieMotionHumanHand.IFrame | undefined =
-      kind === "crutch"
-        ? humanHandPrepareOffset(body, side, "palm")()
-        : undefined;
+    // Use the same measured palm surface for placement and rod clearance.
+    const measured: IAutoMovieMotionHumanHand.IFrame =
+      humanHandPrepareOffset(body, side, "palm")();
     const center: IAutoMovieVector3 = prepareHumanAidWalkGripTarget(affordance, 0, 0)(start).point;
     const solid: IAutoMoviePhysicalShape | undefined = shapes.reduce<
       IAutoMoviePhysicalShape | undefined
@@ -165,7 +164,7 @@ export function humanAidWalkGripFit(
       affordance,
       offset: best.offset,
       angle: best.angle,
-      ...(measured === undefined ? {} : { palm: measured }),
+      palm: measured,
       digits: prepareHumanMountRiderClosed(
         body,
         side,

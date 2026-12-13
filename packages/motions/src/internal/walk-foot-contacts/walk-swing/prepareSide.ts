@@ -110,6 +110,7 @@ export function prepareSide(
       // to stand (`walkFootStance`), at rest from its high lift.
       settles: impact || walking || closing(side, swing.on),
       impact,
+      flight: gait.swing > 1 && !walking,
     });
   };
 }

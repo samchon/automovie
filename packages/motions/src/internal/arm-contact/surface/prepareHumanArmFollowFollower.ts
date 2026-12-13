@@ -79,6 +79,10 @@ export function prepareHumanArmFollowFollower(
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
   before: IAutoMovieMotionHumanPrimitive.Reader,
 ): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
+  // Without a separate perception both goals are the same read of one
+  // pose. Their difference and the initial correction are identically zero.
+  const perceived: typeof carry.perceived = carry.perceived;
+  if (perceived === undefined || perceived === carry.goal) return trajectory;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     prepareHumanArmSetup(body, carry.side);
   const { start, end }: IAutoMovieMotionHumanArmPlanned.ISpan = span;
@@ -109,18 +113,25 @@ export function prepareHumanArmFollowFollower(
       planned: undefined,
     },
   ];
+  let previous: IFrame = frames[0]!;
   for (let j: number = 1; start + j * STEP <= end; ++j) {
-    const made: IFrame = frame(start + j * STEP, frames[j - 1]!);
-    frames.push(made);
+    const made: IFrame = frame(start + j * STEP, previous);
+    // Keep only the final zero knot before the first correction. Its
+    // original time anchors interpolation without shifting the sample clock.
+    if (frames.length === 1 && still(made.correction)) frames[0] = made;
+    else frames.push(made);
     if (made.settled) break;
+    previous = made;
   }
+  if (frames.length === 1) return trajectory;
+  const onset: number = frames[0]!.time;
   const last: number = frames.length - 1;
   const { time, settled, correction }: IFrame = frames[last]!;
   const held: readonly number[] = settled ? ZERO : correction;
   return (t: number): IAutoMovieMotionHumanArmClearance.IArm => {
-    if (t <= start) return trajectory(t);
+    if (t <= onset) return trajectory(t);
     const corrected: readonly number[] =
-      t >= time ? held : interpolated(frames, last, start, t);
+      t >= time ? held : interpolated(frames, last, onset, t);
     return still(corrected)
       ? trajectory(t)
       : decode(add(encode(trajectory(t)), corrected));
@@ -137,7 +148,7 @@ function interpolated(
   t: number,
 ): number[] {
   const j: number = Math.min(last - 1, Math.floor((t - start) / STEP));
-  const u: number = (t - (start + j * STEP)) / STEP;
+  const u: number = (t - frames[j]!.time) / STEP;
   const next: readonly number[] = frames[j + 1]!.correction;
   return frames[j]!.correction.map(
     (v: number, i: number): number => v + (next[i]! - v) * u,
@@ -192,25 +203,16 @@ function prepareFrame(
   return (t: number, previousFrame: IFrame): IFrame => {
     const previous: readonly number[] = previousFrame.correction;
 
-    // A correction still at zero stays there wherever the step is zero by
-    // construction, so the frame is settled without reading anything.
-    // On the hold of a carry with no perceived goal the two goals `moved`
-    // compares are one callback read twice with the same arguments on the
-    // same pose, so their sites' difference is exactly zero. After the hold
-    // the step is the correction's own negation, zero, which the travel
-    // bound cannot scale and the depth test cannot refuse.
-    if (still(previous) && (t >= relax || carry.perceived === undefined))
+    // After release the correction decays to zero and stays there.
+    if (t >= relax && still(previous))
       return {
         ...previousFrame,
         time: t,
         correction: ZERO,
-        settled: t >= relax,
+        settled: true,
         planned: undefined,
       };
     const posture: IAutoMovieMotionHumanPosture = before(t, undefined, project);
-    const here: number[] = planned(t);
-    const there: readonly number[] =
-      previousFrame.planned ?? planned(previousFrame.time);
     const read: IHumanArmObservationMoved | undefined =
       t < relax ? moved(posture, t, project) : undefined;
     if (
@@ -224,8 +226,11 @@ function prepareFrame(
         correction: ZERO,
         settled: false,
         aimed: { x: 0, y: 0, z: 0 },
-        planned: here,
+        planned: undefined,
       };
+    const here: number[] = planned(t);
+    const there: readonly number[] =
+      previousFrame.planned ?? planned(previousFrame.time);
     const context: IHumanArmTrajectoryModelContext = contextOf({
       body,
       times: [t],

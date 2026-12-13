@@ -21,7 +21,7 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 import type { IHumanFrame } from "../IHumanFrame";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-style/skill";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
-import type { HumanMeetingIndex } from "./HumanMeetingIndex";
+import { HumanMeetingIndex } from "./HumanMeetingIndex";
 import type { IPartner as IPartnerType } from "./IPartner";
 import type { IReaderContext } from "./IReaderContext";
 import type { ReaderPartner } from "./ReaderPartner";
@@ -65,6 +65,10 @@ export function reader(
   meetings: HumanMeetingIndex,
   anchor?: string,
 ): IAutoMovieMotionHumanActionContext["meeting"] {
+  // Each occurrence keeps the exact agreements its roles consumed. Later
+  // occurrences of the same cast can advance the performance's index without
+  // changing an earlier action when it is settled.
+  let agreed: HumanMeetingIndex | undefined;
   // Each role's skill for this family, so a kind's timing reads every
   // role's approach at its own performer's skill whichever role plans.
   function skill(
@@ -106,6 +110,15 @@ export function reader(
       subject,
       ...others.map((o: IPartnerType): string => o.subject),
     ]);
+    const ownAgreement: IAutoMovieMotionMeeting | undefined =
+      agreed?.last(kind.name, cast, window)?.meeting;
+    if (ownAgreement !== undefined) return { success: true, value: ownAgreement };
+    function remember(meeting: IAutoMovieMotionMeeting): IAutoMovieMotionMeeting {
+      (agreed ??= new HumanMeetingIndex()).push({
+        act: kind.name, cast, window, subject, meeting,
+      });
+      return meeting;
+    }
     function reused(): IAutoMovieMotionMeeting | undefined {
       const kept:
         | IAutoMovieMotionHumanPerformanceState.IMeetingRecord
@@ -113,7 +126,7 @@ export function reader(
       return kept !== undefined &&
         kept.subject !== subject &&
         kept.meeting.instants.relax > start
-        ? kept.meeting
+        ? remember(kept.meeting)
         : undefined;
     }
     const early: IAutoMovieMotionMeeting | undefined = reused();
@@ -172,7 +185,7 @@ export function reader(
       window,
     );
     if (meeting.success)
-      meetings.push({ act: kind.name, cast, window, subject, meeting: meeting.value, anchor });
+      meetings.push({ act: kind.name, cast, window, subject, meeting: remember(meeting.value), anchor });
     return withContactWarnings(meeting, placed);
   };
 }

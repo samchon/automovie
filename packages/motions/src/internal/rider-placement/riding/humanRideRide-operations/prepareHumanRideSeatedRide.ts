@@ -250,9 +250,8 @@ export function prepareHumanRideSeatedRide(
       end: duration,
       kept: kept.contacts,
       resting,
-      placed: placed.map(
-        (foot: (typeof placed)[number]): AutoMovieHumanSide => foot.side,
-      ),
+      placed,
+      hands: context.params.hands,
       take: HUMAN_RIDE_TAKE,
       ...(equestrian?.offSeat === undefined
         ? {}

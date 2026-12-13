@@ -51,16 +51,14 @@ export function prepareHumanHighFive(
       ],
       ...(params.prop === undefined ? {} : { prop: params.prop }),
       ...(params.window === undefined ? {} : { window: params.window }),
+      ...(params.at === undefined ? {} : { at: params.at }),
     });
   if (!result.success) return result;
   const shared: IAutoMovieMotionHumanMeeting.IShared = result.value;
   const frame: IAutoMovieRigidTransform = shared.frames[role]!;
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform:
-      params.at === undefined
-        ? frame
-        : { position: params.at, rotation: frame.rotation },
+    transform: frame,
   };
   // Only a hand that strikes takes the stretch along the normal: a low
   // five's initiator raises its held palm onto the contact from below.
@@ -77,7 +75,9 @@ export function prepareHumanHighFive(
         : { type: "held", prop: params.prop, site: params.point ?? "lip" },
     target,
     align: "frame",
-    approach: { x: 0, y: 1, z: 0 },
+    approach: params.prop === undefined
+      ? { x: 0, y: 1, z: 0 }
+      : { x: 0, y: 0, z: 1 },
     track: "frozen",
     ...(clearance === undefined ? {} : { setback: clearance, retreat: clearance }),
   };

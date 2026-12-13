@@ -29,6 +29,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
+import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
@@ -46,6 +47,7 @@ import type { IForm } from "./IForm";
 import type { TouchInstant } from "./TouchInstant";
 import { drawn } from "./drawn";
 import { gripped } from "./gripped";
+import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
@@ -302,9 +304,16 @@ export function act(
       goal.track = "live";
       goal.delay = 0;
     }
-    if (clearance > 0)
+    const site: IAutoMovieMotionTarget | undefined = side === first ? p.target : p.other;
+    const offset: number =
+      still && p.clear === undefined && effector.type === "hand" &&
+      (p.effector ?? "palm") === "palm" &&
+      (site?.kind === "self" || (site?.kind === "person" && site.subject === context.subject))
+        ? -palmRecess(context.body, side)
+        : clearance;
+    if (offset !== 0)
       goal.offset = {
-        position: { x: 0, y: clearance, z: 0 },
+        position: { x: 0, y: offset, z: 0 },
         rotation: IDENTITY,
       };
     return goal;
@@ -580,6 +589,12 @@ export function act(
         .map((q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use),
     ),
   ];
+  // A held tip is the moving effector. The entered grip follows its
+  // authoring hand throughout the stroke and survives the return.
+  if (p.prop !== undefined && reach?.success === true)
+    parts.push(AutoMovieMotionHumanCustody.prepareCarry(context, {
+      phases, prop: p.prop, sides: [first], start: "start", end: "end",
+    }));
   const balance: typeof p.balance = p.balance;
   const kept: ReturnType<typeof AutoMovieMotionHumanBalance.keep> | undefined =
     reach?.success === true && balance !== undefined

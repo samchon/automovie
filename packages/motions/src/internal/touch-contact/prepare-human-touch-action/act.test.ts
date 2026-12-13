@@ -30,7 +30,24 @@ import {
 } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
+import { heldToolContext } from "../../test/motions/heldToolContext";
 import { act } from "./act";
+
+test("a tap with the tool tip keeps the entered grip and leaves the other hand alone", async (): Promise<void> => {
+  const fixture: heldToolContext.IFixture = await heldToolContext();
+  const tap: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTouch.touch(
+    fixture.context<IAutoMovieMotionHumanTouch.IParams>({
+      kind: "tap",
+      prop: "tool",
+      point: "tip",
+      count: 2,
+      target: { kind: "point", frame: "world", at: fixture.surface.transform.position, normal: { x: 0, y: 1, z: 0 } },
+    }),
+  ));
+  assert.ok(fixture.grips(tap, "tool", "right"));
+  assert.ok(tap.holds.some(({ prop, side }: typeof tap.holds[number]): boolean => prop === "tool" && side === "right"));
+  assert.equal(humanMotionDrives(tap, "left"), false);
+});
 
 test("an absent handhold cannot publish a grip or a contact", async (): Promise<void> => {
   const result: ReturnType<typeof act> = act(

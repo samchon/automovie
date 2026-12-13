@@ -965,7 +965,7 @@ function assertObstruction(blocked: IAutoMovieMotionError | undefined, effector:
   const value: unknown = blocked?.value;
   assert.ok(blocked?.kind === "affordance" && blocked.axis === "holds[0]" &&
     typeof value === "object" && value !== null && "distance" in value &&
-    typeof value.distance === "number" && value.distance < -AutoMovieEngineFilmTolerance.SELF, `coincident ${effector} sites cannot waive inter-body clearance`);
+    typeof value.distance === "number" && value.distance < -AutoMovieEngineFilmTolerance.SELF, `coincident ${effector} sites cannot waive inter-body clearance: ${JSON.stringify(blocked)}`);
 }
 
 interface IBearingStaging {

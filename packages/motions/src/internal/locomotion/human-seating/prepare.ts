@@ -54,6 +54,8 @@ import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/
 import { prepareSeatedMaterial } from "../../material-contact/geometry/prepareSeatedMaterial";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../../action-preparation/prepareFixedHumanPlan";
 import { HumanMountOnPlan as planMountOn } from "../../rider-placement/mount-transfers/HumanMountOnPlan";
 import { prepareSeatedPalms } from "../../rider-placement/mount-transfers/prepareSeatedPalms";
 import { prepareSitBalance } from "../../seated-placement/prepareSitBalance";
@@ -199,8 +201,20 @@ export function prepare(
     });
     if (!seated.success) return seated;
   }
-  if (seatedHigh(body, seat, under) || seat.astride === true)
-    return planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing);
+  if (seatedHigh(body, seat, under) || seat.astride === true) {
+    // A world seat includes the resolved footrest points. A named carrier
+    // instead needs its live material frame and cannot reuse a static climb.
+    const handover: IFixedHumanHandover | undefined = context.handover;
+    return prepareFixedHumanPlan(
+      context,
+      seat.carrier === undefined && context.params.manner === undefined
+        ? handover?.fixed?.mount
+        : undefined,
+      { seat, back, turn, under, timing, hold: context.params.hold },
+      (): ReturnType<typeof planMountOn> =>
+        planMountOn(context, seat, SIT_PLACE_BACKS[back], turn, under, timing),
+    );
+  }
   // The feet stand on that floor.
   const stance: ReturnType<ReturnType<typeof prepareStandFeet>> =
     prepareStandFeet(body)(context.entry, context.entry.posture.yaw);

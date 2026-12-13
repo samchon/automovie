@@ -31,7 +31,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 /** Resolve the shared meeting geometry independently of the asking role. */
 export function prepareHumanMeetingShare(
   context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanMeeting.IShare,
+  props: IAutoMovieMotionHumanMeeting.IShare & { at?: IAutoMovieVector3 },
 ): IAutoMovieResult<IAutoMovieMotionHumanMeeting.IShared, IAutoMovieMotionError, null> {
   const own: number = props.roles.findIndex(
     (role: IAutoMovieMotionHumanMeeting.IShareRole): boolean =>
@@ -92,6 +92,8 @@ export function prepareHumanMeetingShare(
     context,
     entry,
     hold === undefined ? props : { ...props, hold },
+    // Without a fixed second the pair keeps its natural approach clock.
+    time === undefined ? undefined : props.at,
   );
   if (!declared.success) return declared;
   const kind: IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> =
@@ -179,7 +181,7 @@ export function prepareHumanMeetingShare(
         : AutoMovieEngineQuaternion.rotateVector(heading, normal);
     const turn: number | undefined = meeting.turns?.[name];
     frames[name] = {
-      position: place(local),
+      position: props.at ?? place(local),
       rotation:
         world === undefined
           ? heading
@@ -196,7 +198,14 @@ export function prepareHumanMeetingShare(
                   world,
                   UP,
                 )
-              : AutoMovieEngineQuaternion.multiply(arc(world), heading),
+              : props.kind === "toast"
+                // A glass is upright (+Y) with the lip along +Z.
+                ? AutoMovieEngineMath.quaternionFromBasis(
+                    AutoMovieEngineVector3.cross(UP, world),
+                    UP,
+                    world,
+                  )
+                : AutoMovieEngineQuaternion.multiply(arc(world), heading),
     };
   }
   return {

@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
@@ -25,6 +26,13 @@ test("stands on both feet before any action", () => {
     prepareReadHumanSupports(undefined)(0).map(({ part }) => part),
     ["leftFoot", "rightFoot"],
   );
+});
+
+test("initial foot plants bear on the authored launch level", () => {
+  for (const { support } of prepareReadHumanSupports(undefined, 2.35)(0)) {
+    assert.equal(support.kind, "ground");
+    assert.ok(nclose(support.height!, 2.35, 1e-12));
+  }
 });
 
 test("opens each bearing window at its share of the placed segment, grips aside", () => {

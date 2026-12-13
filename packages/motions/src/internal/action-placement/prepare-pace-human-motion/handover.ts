@@ -17,6 +17,9 @@ export function handover(
     previous?.arms ?? [];
   return {
     ...stationarySeatAdmissionHandover(previous?.seats),
+    fixed: refuse === undefined && previous?.fixed !== undefined
+      ? previous.fixed
+      : { walk: {}, support: {}, mount: {} },
     mount: previous?.mount,
     warm,
     last: [...warm],

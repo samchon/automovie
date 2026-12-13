@@ -55,7 +55,8 @@ export function humanCoupledSupportingWalk(
     on: { type: "site", site: side === "left" ? "kidneyLeft" : "kidneyRight" },
     kind: "bear",
   };
-  // Each hand's way to its region, arriving as the hold closes.
+  // Only the arrival belongs to the approach. The link takes over at
+  // that instant and follows both material sites on the shared gait keys.
   const approach = (
     hand: AutoMovieHumanSide,
     hold: IAutoMovieMotionHumanMeeting.ILinkHold,
@@ -68,7 +69,7 @@ export function humanCoupledSupportingWalk(
         goal: {
           effector: hold.effector,
           target: { ...hold.on, entity: helped },
-          track: "live",
+          track: "frozen",
         },
         start: "walk",
       },

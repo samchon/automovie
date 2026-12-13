@@ -81,7 +81,8 @@ export function prepareStandSwing(
     end: transition.duration,
     lift: WALK_NATIVE_SWING_LIFT,
     // A foot already in flight has no toe-off anchor to hold.
-    settles: low(from, from.toes) - floor <= HUMAN_FOOT_BEARING,
+    airborne: low(from, from.toes) - floor > HUMAN_FOOT_BEARING,
+    settles: true,
     impact: false,
     clearanceAt: (placement: IAutoMovieMotionHumanFoot.IPlacement, flexion: number): number =>
       low(placement, flexion) - floor,

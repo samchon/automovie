@@ -169,6 +169,7 @@ describe("coupled support walk", () => {
     ];
     for (const [label, bodies] of casts) {
       const take: AutoMovieMotionHumanPerformance = play(bodies);
+      assert.deepEqual(take.errors, [], label);
       for (const role of humanCoupledSupportWalk.roles)
         assert.ok(take.segments(CAST[role]).length === 2, `${label}: ${role} plays its act`);
       const walk: IAutoMovieMotionHumanSegment = take.segments(CAST.helped)[1]!;

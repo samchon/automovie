@@ -8,6 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
@@ -48,6 +50,19 @@ export function stepPrepareWalk(
     (props.facing?.type === "yaw" && (props.facing.keys?.length ?? 0) > 0) ||
     (props.facing?.type === "toward" && props.facing.turn !== undefined) ||
     (context.tempo !== undefined && context.tempo !== 1);
+  // A level route with no peers has no scene-dependent targets. Its own
+  // streams, body, entry and clock determine the complete foot schedule.
+  const handover: IFixedHumanHandover | undefined = context.handover;
+  if (!useGaitClock && props.avoid === undefined && context.beneath === undefined)
+    return prepareFixedHumanPlan(context, handover?.fixed?.walk, {
+      props,
+      subject: context.subject,
+      skill: context.skill,
+      attributes: context.attributes,
+      random: context.random,
+      series: context.series,
+      obstacles: context.obstacles,
+    }, (): WalkResult => prepareWalk({ ...context, params: props }, props, false));
   const avoidance = useGaitClock || props.avoid === undefined
     ? undefined
     : prepareHumanTravelAvoidance({ ...context, params: props }, Math.sqrt(
