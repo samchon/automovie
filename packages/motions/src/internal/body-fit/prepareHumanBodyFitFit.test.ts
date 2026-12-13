@@ -20,6 +20,8 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IHumanBodyFitExterior } from "./exterior/IHumanBodyFitExterior";
+import type { IHumanFitExteriorPair } from "./exterior/IHumanFitExteriorPair";
 import { prepareHumanBodyFitExterior } from "./exterior/prepareHumanBodyFitExterior";
 import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 
@@ -157,6 +159,57 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     position: hip,
     rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   };
+
+  test("increases an explicit soft price until a reachable translation holds", (): void => {
+    // At 0.25 m the pull's slope is 10,000 x 0.25 / 1,000 = 2.5 per mm.
+    // A price of 0.1 alone stops at 0.01 m. The penalty loop can exceed
+    // 2.5 without changing the relative price of the goal.
+    const goal: IAutoMovieVector3 = { ...hip, x: hip.x + 0.25 };
+    const fit: IAutoMovieMotionHumanBodyFitTypes.IResult = prepareHumanBodyFitFit({
+      body,
+      variables: [{ kind: "place", axis: "x" }],
+    })({ posture, targets: [{ bone: "hips", goal, price: 0.1 }] });
+    assert.ok(fit.feasible && fit.converged);
+    assert.ok(nclose(hipOf(body, fit.posture).x, goal.x, HUMAN_BODY_FIT_TOLERANCE));
+  });
+
+  test("linearises a fixed contact once across penalties and reads the next pose afresh", (): void => {
+    // Two spheres overlap by one millimetre. Turning the head cannot
+    // change this gap, so all penalties refer to one exact reading.
+    const overlap: number = 0.001;
+    const obstacle: IAutoMovieVector3 = { ...hip, x: hip.x + 2 * RADIUS - overlap };
+    const source: IHumanBodyFitExterior = requireMotionValue(
+      prepareHumanBodyFitExterior(body, surrounding(obstacle)),
+    );
+    let derivatives: number = 0;
+    const readFit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body, variables: [{ kind: "angle", bone: "head", axis: 0 }] },
+      {
+        bones: source.bones,
+        read: (bones: IAutoMovieResolvedBones): IHumanFitExteriorPair[] =>
+          source.read(bones).map((pair: IHumanFitExteriorPair): IHumanFitExteriorPair => ({
+            ...pair,
+            get segment(): number {
+              ++derivatives;
+              return pair.segment;
+            },
+          })),
+      },
+    );
+    const fixed: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({ posture });
+    assert.equal(fixed.reason, "penaltyIterationLimit");
+    assert.ok(!fixed.feasible);
+    assert.ok(nclose(fixed.exterior!.separation, -overlap, ROUNDOFF));
+    assert.equal(derivatives, 1);
+    const clear: IAutoMovieMotionHumanBodyFitTypes.IResult = readFit({
+      posture: { ...posture, root: { ...posture.root, x: -2 * overlap } },
+    });
+    assert.ok(clear.feasible && clear.converged);
+    assert.ok(nclose(clear.exterior!.separation, overlap, ROUNDOFF));
+    // The preferred pose has zero pull and no contact violation. Its
+    // optimality follows from the exact reading without a derivative.
+    assert.equal(derivatives, 1);
+  });
 
   test("moves the root outward to the physical boundary of an overlapping obstacle", () => {
     const separation: number = 3 / 16;

@@ -13,6 +13,7 @@ import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareRe
 import { prepareHumanFitTargetsResidual } from "../fit-targets/prepareHumanFitTargetsResidual";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanQuadraticInteriorSessionSession } from "../quadratic/IHumanQuadraticInteriorSessionSession";
+import type { IHumanQuadraticPreparationOwner } from "../quadratic/IHumanQuadraticPreparationOwner";
 import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
 import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
 import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
@@ -37,6 +38,7 @@ import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 import { prepareHumanFitPairRow } from "./pairs/prepareHumanFitPairRow";
 import type { Fixed } from "./prepare-human-body-fit-fit/Fixed";
 import type { IEvaluation } from "./prepare-human-body-fit-fit/IEvaluation";
+import type { ILinearisation } from "./prepare-human-body-fit-fit/ILinearisation";
 import { NEAR } from "./prepare-human-body-fit-fit/NEAR";
 import {
   exteriorResidual,
@@ -187,34 +189,37 @@ export function prepareHumanBodyFitFit(
       };
     }
 
-    const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
-    Float64Array,
-    IEvaluation
-  > = {
-    // getClosestFeasiblePoint: each variable brought into its range by the
-    // least step its range rows allow from it.
-    closest: (x: Float64Array): Float64Array =>
-      moved(
-        x,
-        Float64Array.from(
-          bounds(x, Infinity),
-          (row: IAutoMovieMotionHumanQuadraticProgram.IRow): number =>
-            Math.min(row.u, Math.max(row.l, 0)),
-        ),
-      ),
-    evaluate,
-    convexify: (
-      x: Float64Array,
-      e: IEvaluation,
-      coefficient: number,
-    ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
+    const previous: IHumanQuadraticPreparationOwner = {};
+    function linearise(x: Float64Array, e: IEvaluation): ILinearisation["atPrice"] {
+      // SciPy e29dcb65, optimize/_lsq/lsq_linear.py, lsq_linear. Test the
+      // unconstrained minimum first. At the preferred pose the pull is
+      // zero. Nonnegative penalties cannot improve on zero violation.
+      const preferred: boolean =
+        n > 0 && e.objective === 0 &&
+        x.every((v: number, i: number): boolean => v === key[i]);
+      function stationary(
+        coefficient: number,
+      ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> {
+        return {
+          solve: (): IAutoMovieMotionHumanSequentialConvex.IStep<Float64Array> => ({
+            trial: x,
+            merit: coefficient * e.violation,
+            failed: false,
+          }),
+        };
+      }
+      if (
+        preferred && e.violation === 0 &&
+        targets.every((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+          t.required === true || (t.price ?? HUMAN_BODY_FIT_PRICE) >= 0,
+        ) &&
+        angles.every((a: IAutoMovieMotionHumanFitGoals.IAngle): boolean =>
+          (a.price ?? HUMAN_BODY_FIT_PRICE) >= 0,
+        ) &&
+        (props.centre?.price ?? HUMAN_BODY_FIT_PRICE) >= 0
+      )
+        return stationary;
       const at: IHumanBodyFitRowsReading = e.r;
-
-      // The interior-point solves of one linearisation share a session: its
-      // scales, its scratch, and its last converged point as the start of the
-      // next program of the same rows (a smaller box). A new linearisation has
-      // other rows and is scaled on its own.
-      let session: IHumanQuadraticInteriorSessionSession = {};
       const step: IHumanBodyFitRowsStep = {
         body,
         at,
@@ -224,7 +229,7 @@ export function prepareHumanBodyFitFit(
         targets,
         angles,
         ...(props.centre === undefined ? {} : { centre: props.centre }),
-        price: coefficient,
+        price: HUMAN_BODY_FIT_PRICE,
         touching: e.touching,
       };
       const touching: Set<number> = new Set(e.touching);
@@ -256,45 +261,107 @@ export function prepareHumanBodyFitFit(
       if (e.exterior !== undefined && exteriorRow !== undefined)
         for (const pair of e.exterior) rows.push(exteriorRow(step, pair));
 
+      // SciPy e29dcb65, optimize/_linprog_util.py, _presolve. A zero row
+      // cannot move. A missed soft zero row adds a constant to this model.
+      // When all other intervals contain zero, no step can lower its cost.
+      // A missed hard row still needs the solver's infeasibility result.
+      if (
+        preferred &&
+        rows.every((row: IAutoMovieMotionHumanQuadraticProgram.IRow): boolean =>
+          (row.weight === undefined || row.weight >= 0) &&
+          ((row.l <= 0 && row.u >= 0) ||
+            (row.weight !== undefined && row.l <= row.u &&
+              row.l < Infinity && row.u > -Infinity &&
+              row.coef.every((v: number): boolean => v === 0))),
+        )
+      )
+        return stationary;
+
       // The objective's slope at the iterate, in solved units.
       const q: Float64Array = Float64Array.from(
         weights,
         (weight: number, i: number): number =>
           weight * units[i]! * (x[i]! - key[i]!),
       );
-      const qp: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
-        n,
-        band: n - 1,
-        p: curvature,
-        q,
-        rows,
-      };
-      const interior = prepareHumanQuadraticInteriorBox(qp, bounds(x, Infinity));
-      const value = prepareHumanQuadraticValue(qp, 0);
-      return {
-        solve: (
-          box: number,
-        ): IAutoMovieMotionHumanSequentialConvex.IStep<Float64Array> => {
-          // setTrustBoxConstraints: the box intersected with the ranges.
-          const ended: ReturnType<typeof interior> = interior(bounds(x, box), session);
-          session = ended.session ?? session;
-          const solved: Float64Array | undefined = ended.state?.x;
-          if (solved === undefined)
-            return { trial: x, merit: Infinity, failed: true };
+      const trust: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] =
+        bounds(x, Infinity);
+      return (
+        coefficient: number,
+      ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
+        // TrajOpt 23335de0, trajopt_sco/src/optimizers.cpp, cntsToCosts.
+        // Price the model in the same proportions as the exact merit.
+        // A required target stays hard at every penalty.
+        const qp: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
+          n,
+          band: n - 1,
+          p: curvature,
+          q,
+          rows: rows.map(
+            (row: IAutoMovieMotionHumanQuadraticProgram.IRow): IAutoMovieMotionHumanQuadraticProgram.IRow =>
+              row.weight === undefined
+                ? row
+                : { ...row, weight: (row.weight / HUMAN_BODY_FIT_PRICE) * coefficient },
+          ),
+        };
+        // Clarabel.rs b6aa0421, default/data_updating.rs, update_A.
+        // Only the copied preparation crosses models. Admission compares
+        // sparsity and numeric data before sharing either. Keep warm starts
+        // and fixed scales local to retries of this trust region.
+        let session: IHumanQuadraticInteriorSessionSession = {};
+        const interior: ReturnType<typeof prepareHumanQuadraticInteriorBox> =
+          prepareHumanQuadraticInteriorBox(qp, trust, previous);
+        const value: ReturnType<typeof prepareHumanQuadraticValue> =
+          prepareHumanQuadraticValue(qp, 0);
+        return {
+          solve: (
+            box: number,
+          ): IAutoMovieMotionHumanSequentialConvex.IStep<Float64Array> => {
+            const ended: ReturnType<typeof interior> = interior(bounds(x, box), session);
+            session = ended.session ?? session;
+            previous.prepared = session.prepared;
+            const solved: Float64Array | undefined = ended.state?.x;
+            if (solved === undefined)
+              return { trial: x, merit: Infinity, failed: true };
 
-          // The model merit: the pull's quadratic about the iterate and the
-          // priced linearised rows at the solution, plus the pull's value at
-          // the iterate, the constant the model omits.
-          return {
-            trial: moved(x, solved),
-            merit:
-              e.objective + value(solved),
-            failed: false,
-          };
-        },
+            // The quadratic omits the pull's value at the iterate.
+            return {
+              trial: moved(x, solved),
+              merit: e.objective + value(solved),
+              failed: false,
+            };
+          },
+        };
       };
-    },
-  };
+    }
+
+    let linearisation: ILinearisation | undefined;
+    const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
+      Float64Array,
+      IEvaluation
+    > = {
+      closest: (x: Float64Array): Float64Array =>
+        moved(
+          x,
+          Float64Array.from(
+            bounds(x, Infinity),
+            (row: IAutoMovieMotionHumanQuadraticProgram.IRow): number =>
+              Math.min(row.u, Math.max(row.l, 0)),
+          ),
+        ),
+      evaluate,
+      convexify: (
+        x: Float64Array,
+        e: IEvaluation,
+        coefficient: number,
+      ): IAutoMovieMotionHumanSequentialConvex.IModel<Float64Array> => {
+        // Ceres 70d6efc7, include/ceres/evaluation_callback.h,
+        // new_evaluation_point. Each accepted step has its own reading.
+        // A penalty increase keeps the reading, contacts and Jacobian.
+        if (linearisation?.evaluation !== e)
+          linearisation = { evaluation: e, atPrice: linearise(x, e) };
+        return linearisation.atPrice(coefficient);
+      },
+    };
 
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
