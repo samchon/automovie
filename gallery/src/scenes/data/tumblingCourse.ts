@@ -88,7 +88,9 @@ export function handspringVault(
     feet: { left: surface(mat, 0.13), right: surface(mat, -0.13) },
     kick: { seconds: 0.32, posture: posture(28, 0, 0, 130) },
     handsDown: { seconds: 0.36, posture: posture(140, 0, 0, 160) },
-    inverted: { seconds: 0.2, posture: posture(180, 0, 0, 180) },
+    // The root is still rising at hand contact. Reach inversion while
+    // that touchdown velocity fits the remaining vertical travel.
+    inverted: { seconds: 0.15, posture: posture(180, 0, 0, 180) },
     release: { seconds: 0.16, posture: posture(220, 0, 0, 155) },
     feetDown: { seconds: 0.52, posture: posture(20, 0, 0) },
     relax: { seconds: 0.45, posture: posture(0, 0, 0) },
