@@ -21,7 +21,8 @@ const FAR_CACHE: WeakMap<Float64Array, Uint8Array | null> = new WeakMap();
  * selection or already be in the output. Omission selects every row.
  * @param output Reusable frames. Unselected rows keep their values.
  * @returns A composer whose call-owned frame buffer takes precedence over
- * the preparation's output.
+ * the preparation's output. A reading may ask for one row of that pass
+ * and just its position or rotation once its parent channels are ready.
  */
 export function prepareComposePoseFrames(
   tables: IPoseCompositionTables,
@@ -32,6 +33,8 @@ export function prepareComposePoseFrames(
   rootRotation: IAutoMovieQuaternion,
   rootTranslation: IAutoMovieVector3,
   into?: IPoseFrames,
+  row?: number,
+  channel?: "position" | "rotation",
 ) => IPoseFrames {
   const parents: Int32Array = tables.parents;
   const rests: Float64Array = tables.rests;
@@ -46,6 +49,8 @@ export function prepareComposePoseFrames(
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
     into?: IPoseFrames,
+    row?: number,
+    channel?: "position" | "rotation",
   ): IPoseFrames => {
     const work: IPoseFrames = into ?? output ?? createPoseFrames(tableCount);
     const { local, rotation: world, position: place }: IPoseFrames = work;
@@ -56,28 +61,11 @@ export function prepareComposePoseFrames(
     const originX: number = rootTranslation.x;
     const originY: number = rootTranslation.y;
     const originZ: number = rootTranslation.z;
-    for (let ordinal: number = 0; ordinal < count; ++ordinal) {
+    const stop: number = row === undefined ? count : row + 1;
+    for (let ordinal: number = row ?? 0; ordinal < stop; ++ordinal) {
       const index: number = rows === undefined ? ordinal : rows[ordinal]!;
       const q: number = 4 * index;
       const v: number = 3 * index;
-
-      // local = rest x articulation
-      const ax: number = rests[q]!;
-      const ay: number = rests[q + 1]!;
-      const az: number = rests[q + 2]!;
-      const aw: number = rests[q + 3]!;
-      const bx: number = articulations[q]!;
-      const by: number = articulations[q + 1]!;
-      const bz: number = articulations[q + 2]!;
-      const bw: number = articulations[q + 3]!;
-      const lx: number = aw * bx + ax * bw + ay * bz - az * by;
-      const ly: number = aw * by - ax * bz + ay * bw + az * bx;
-      const lz: number = aw * bz + ax * by - ay * bx + az * bw;
-      const lw: number = aw * bw - ax * bx - ay * by - az * bz;
-      local[q] = lx;
-      local[q + 1] = ly;
-      local[q + 2] = lz;
-      local[q + 3] = lw;
 
       // The parent's frame, or the root for a bone without one.
       const parent: number = parents[index]!;
@@ -100,11 +88,32 @@ export function prepareComposePoseFrames(
         oz = place[pv + 2]!;
       }
 
-      // world = parent x local
-      world[q] = pw * lx + px * lw + py * lz - pz * ly;
-      world[q + 1] = pw * ly - px * lz + py * lw + pz * lx;
-      world[q + 2] = pw * lz + px * ly - py * lx + pz * lw;
-      world[q + 3] = pw * lw - px * lx - py * ly - pz * lz;
+      if (channel !== "position") {
+        // local = rest x articulation
+        const ax: number = rests[q]!;
+        const ay: number = rests[q + 1]!;
+        const az: number = rests[q + 2]!;
+        const aw: number = rests[q + 3]!;
+        const bx: number = articulations[q]!;
+        const by: number = articulations[q + 1]!;
+        const bz: number = articulations[q + 2]!;
+        const bw: number = articulations[q + 3]!;
+        const lx: number = aw * bx + ax * bw + ay * bz - az * by;
+        const ly: number = aw * by - ax * bz + ay * bw + az * bx;
+        const lz: number = aw * bz + ax * by - ay * bx + az * bw;
+        const lw: number = aw * bw - ax * bx - ay * by - az * bz;
+        local[q] = lx;
+        local[q + 1] = ly;
+        local[q + 2] = lz;
+        local[q + 3] = lw;
+
+        // world = parent x local
+        world[q] = pw * lx + px * lw + py * lz - pz * ly;
+        world[q + 1] = pw * ly - px * lz + py * lw + pz * lx;
+        world[q + 2] = pw * lz + px * ly - py * lx + pz * lw;
+        world[q + 3] = pw * lw - px * lx - py * ly - pz * lz;
+        if (channel === "rotation") continue;
+      }
 
       // position = parent position + parent-rotated rest offset
       const vx: number = offsets[v]!;

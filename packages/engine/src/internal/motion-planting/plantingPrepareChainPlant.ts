@@ -40,8 +40,9 @@ export function plantingPrepareChainPlant(
   const upperIndex: number = AutoMovieEngineBoneIndex[chain.upper];
   const lowerIndex: number = AutoMovieEngineBoneIndex[chain.lower];
   const effectorIndex: number = AutoMovieEngineBoneIndex[chain.effector];
+  const requested: AutoMovieHumanoidBone[] = [chain.upper, chain.lower, chain.effector];
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
-    poseResolution?.prepareBones([chain.upper, chain.lower, chain.effector]);
+    poseResolution?.prepareBones(requested);
   const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
     demand === undefined
       ? prepareBoneMap(
@@ -49,6 +50,7 @@ export function plantingPrepareChainPlant(
           props.topology,
           props.jointAxes,
           props.restFrames,
+          requested,
         )
       : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
   const descends: boolean =

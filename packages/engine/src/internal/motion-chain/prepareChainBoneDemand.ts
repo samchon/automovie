@@ -10,8 +10,8 @@ import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 
 /**
  * Prepare the frames a chain fit reads of a complete pose: the requested bones
- * and their ancestors through the rig's immutable pose resolution where the
- * caller holds one, and full forward kinematics otherwise.
+ * and their ancestors, with ordered admission of the complete pose whether
+ * the caller supplies a prepared rig or the original skeleton.
  *
  * @param props The rig and its merged clinical tables.
  * @param poseResolution The rig's immutable pose resolution, where held.
@@ -32,6 +32,7 @@ export function prepareChainBoneDemand(
       props.topology,
       props.jointAxes,
       props.restFrames,
+      requested,
     );
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     poseResolution.prepareBones(requested);

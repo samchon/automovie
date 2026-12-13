@@ -35,6 +35,9 @@ export interface IPrepared {
    */
   chain: IAutoMovieHingedChainGeometry;
 
+  /** The same target geometry that yielded the bend branches. */
+  posed: IAutoMovieHingedArmSwivel.IPreparedTarget;
+
   /**
    * The bend branches in `IAutoMovieHingedArmSwivel.IPreparedTarget.branches` order, at least one.
    */

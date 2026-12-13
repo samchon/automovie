@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
@@ -25,9 +24,7 @@ export function preparePoseBones(
       const own: IPreparedPoseReading = reading as IPreparedPoseReading;
       if (own.owner !== own || own.rig !== rig)
         throw new Error("The prepared bone demand needs its own rig reading");
-      const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-      for (const row of demand.rows) bones[rig.bones[row]!] = own.bone(row);
-      return bones;
+      return own.select(demand);
     },
   };
 }

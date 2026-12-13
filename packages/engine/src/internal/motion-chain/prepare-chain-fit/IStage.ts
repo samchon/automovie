@@ -20,8 +20,8 @@ export interface IStage {
   constants: IAutoMoviePrepareChainRigConstants.IRig;
 
   /**
-   * The chain's swivel geometry before a root frame; null for a chain without
-   * rest geometry.
+   * The swivel geometry before a root frame, only for a hinged chain with
+   * known rest geometry.
    */
   swivel:
     | ((
