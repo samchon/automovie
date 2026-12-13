@@ -26,6 +26,12 @@ export namespace IAutoMovieFitDigitDescent {
      * retained.
      */
     project: (x: readonly number[]) => number[];
+    /**
+     * Equivalent single-axis projection for independent bounds. Omit when
+     * the projected coordinate also depends on other variables. The solver
+     * still applies project to the complete starting pose and each trial.
+     */
+    projectCoordinate?: (index: number, value: number) => number;
 
     /**
      * Positive finite variable resolution: the finite-difference step and the

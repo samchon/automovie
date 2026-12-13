@@ -142,6 +142,7 @@ export function prepareSupportKeySolved(
     // Select the less violated of the previous solution and the geometrically
     // placed preference before the one SQP solve. This is a seed selection,
     // not a retry: both candidates are measured on the same full merit rows.
+    const key: Float64Array = vector(preferred);
     const merit: IHumanBodyFitMeritMerit = prepareHumanBodyFitMerit({
       body,
       posture: preferred,
@@ -150,17 +151,15 @@ export function prepareSupportKeySolved(
       angles: [],
       bearing,
       pairs,
-      key: vector(preferred),
+      key,
       price: HUMAN_BODY_FIT_PRICE,
     });
-    if (repeated !== undefined) {
+    if (repeated !== undefined && repeated !== preferred) {
       const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(repeated));
       if (merit.holds(previousShape.misses))
         return { success: true, value: admittedSupportPosture(repeated, previousShape.r.written) };
     }
-    const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(
-      vector(preferred),
-    );
+    const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(key);
     if (merit.holds(stated.misses))
       return { success: true, value: admittedSupportPosture(preferred, stated.r.written) };
     if (swings.length === 0) {
@@ -181,18 +180,8 @@ export function prepareSupportKeySolved(
     let start: IAutoMovieMotionHumanPosture =
       stated.violation < previous.violation ? preferred : from;
     let least: number = Math.min(stated.violation, previous.violation);
-    // An earlier key on the same parts already bore where this one is placed
-    // when the stance returns to its places; it joins the same seed
-    // selection, measured on the same merit rows.
-    for (const seed of earlier) {
-      const evaluated: IHumanBodyFitMeritEvaluation = merit.evaluate(
-        vector(seed),
-      );
-      if (evaluated.violation < least) {
-        start = seed;
-        least = evaluated.violation;
-      }
-    }
+    let alignedSeed: IAutoMovieMotionHumanPosture | undefined;
+    let alignedViolation: number = Infinity;
     if (!merit.holds(previous.misses)) {
       if (swings.length === 0) {
         const closed: ReturnType<typeof raisedKnee> = raisedKnee(
@@ -216,9 +205,24 @@ export function prepareSupportKeySolved(
         );
         if (merit.holds(corrected.misses))
           return { success: true, value: admittedSupportPosture(aligned, corrected.r.written) };
-        if (corrected.violation < least) start = aligned;
+        alignedSeed = aligned;
+        alignedViolation = corrected.violation;
       }
     }
+    // An earlier key on the same parts already bore where this one is placed
+    // when the stance returns to its places; it joins the same seed
+    // selection, measured on the same merit rows.
+    for (const seed of earlier) {
+      if (seed === from || seed === preferred) continue;
+      const evaluated: IHumanBodyFitMeritEvaluation = merit.evaluate(
+        vector(seed),
+      );
+      if (evaluated.violation < least) {
+        start = seed;
+        least = evaluated.violation;
+      }
+    }
+    if (alignedSeed !== undefined && alignedViolation < least) start = alignedSeed;
     function fitted(
       on: IAutoMovieMotionHumanBodyFitTypes.ITarget[],
       seed: IAutoMovieMotionHumanPosture = start,
@@ -228,7 +232,7 @@ export function prepareSupportKeySolved(
         start: seed,
         targets: on,
         bearing,
-      });
+      }, undefined, on === targets ? { key, merit, stated } : undefined);
     }
     function misses(r: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
       return contacts.some((_contact, k: number): boolean => {

@@ -151,27 +151,32 @@ export function supportPlan(
   // A trajectory's level feet stay flat on their fixture at the keys and
   // through every interval that holds them at both ends.
   // Each stepping foot's stretch, carried by the root between its keys.
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const leftSeed: ReturnType<typeof prepareSupportLimbSeed> =
-    prepareSupportLimbSeed(body, "leftLeg");
-  const rightSeed: ReturnType<typeof prepareSupportLimbSeed> =
-    prepareSupportLimbSeed(body, "rightLeg");
-  const poses: readonly (IAutoMoviePose | undefined)[] = keys.map(
+  const legs: Set<AutoMovieHumanSide> = new Set();
+  for (const span of spans) for (const leg of span.b.legs) legs.add(leg.side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined =
+    legs.size === 0 ? undefined : prepareResolveHumanPosture(body);
+  const leftSeed: ReturnType<typeof prepareSupportLimbSeed> | undefined =
+    legs.has("left") ? prepareSupportLimbSeed(body, "leftLeg") : undefined;
+  const rightSeed: ReturnType<typeof prepareSupportLimbSeed> | undefined =
+    legs.has("right") ? prepareSupportLimbSeed(body, "rightLeg") : undefined;
+  const poses: readonly (IAutoMoviePose | undefined)[] = resolve === undefined ? [] : keys.map(
     (key, index) =>
       key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
         ? resolve(key.posture).pose
         : undefined,
   );
-  const swung: SupportTrajectoryWrite[] = spans.map(
+  // Adjacent waypoint stretches share the same endpoint skeleton reading.
+  const readings: readonly (IAutoMovieSkeletonPoseResolution.IReading | undefined)[] =
+    poses.map((pose: IAutoMoviePose | undefined) => pose === undefined ? undefined : body.poseResolution.read(pose));
+  const swung: SupportTrajectoryWrite[] = legs.size === 0 ? [] : spans.map(
     ({ a, b }: ISpan, index: number): SupportTrajectoryWrite => {
       if (b.legs.length === 0) return prepareSupportTrajectoryApply(undefined);
       const from: IAutoMoviePose = poses[index]!;
       const to: IAutoMoviePose = poses[Math.min(index + 1, keys.length - 1)]!;
       const departed: IAutoMovieSkeletonPoseResolution.IReading =
-        body.poseResolution.read(from);
+        readings[index]!;
       const arrived: IAutoMovieSkeletonPoseResolution.IReading =
-        from === to ? departed : body.poseResolution.read(to);
+        readings[Math.min(index + 1, keys.length - 1)]!;
       return prepareSupportTrajectoryApply(
         b.legs.map((leg: ISupportTrajectoryLeg): SupportTrajectoryWrite => {
           // The foot turns from the rotation its key before solved to the
@@ -195,7 +200,7 @@ export function supportPlan(
           // (`prepareSupportLimbSeed`), so no instant's own fit turns the knee
           // onto another bend.
           const seed: ((ratio: number) => IAutoMovieSwivelSeed) | undefined = (
-            left ? leftSeed : rightSeed
+            left ? leftSeed! : rightSeed!
           )(from, to);
           if (seed === undefined) return write;
           return (
@@ -235,11 +240,11 @@ export function supportPlan(
     trajectory,
     keys,
   );
-  const flatKeys: readonly SupportTrajectoryWrite[] = keys.map(
+  const flatKeys: readonly SupportTrajectoryWrite[] = flat === undefined ? [] : keys.map(
     (_: ISupportPlanKey, k: number): SupportTrajectoryWrite =>
       prepareSupportTrajectoryApply(flat?.keys[k]),
   );
-  const flatIntervals: readonly SupportTrajectoryWrite[] = spans.map(
+  const flatIntervals: readonly SupportTrajectoryWrite[] = flat === undefined ? [] : spans.map(
     (_: ISpan, i: number): SupportTrajectoryWrite =>
       prepareSupportTrajectoryApply(flat?.intervals[i]),
   );
@@ -253,14 +258,14 @@ export function supportPlan(
     const span: number = b.time - a.time;
     const last: boolean = index + 1 >= spans.length;
     const { write }: ISupportInterval = intervals[index]!;
-    const level: SupportTrajectoryWrite = flatIntervals[index]!;
-    const swing: SupportTrajectoryWrite = swung[index]!;
+    const level: SupportTrajectoryWrite | undefined = flatIntervals[index];
+    const swing: SupportTrajectoryWrite | undefined = swung[index];
     const opening: IAutoMovieMotionHumanPosture =
-      index === 0 ? entry : flatKeys[index]!(a.posture, 0);
+      index === 0 ? entry : flatKeys[index]?.(a.posture, 0) ?? a.posture;
     // The last key is where the last interval arrives, never read as a key.
     const closing: IAutoMovieMotionHumanPosture = last
       ? b.posture
-      : flatKeys[index + 1]!(b.posture, 0);
+      : flatKeys[index + 1]?.(b.posture, 0) ?? b.posture;
     return (
       t: number,
       followAt: SupportHelperRead | undefined,
@@ -277,7 +282,8 @@ export function supportPlan(
       if (w === 1 && !last && (!material || t === b.time)) return closing;
 
       const posed: IAutoMovieMotionHumanPosture = write(w, t, projection);
-      const supported: IAutoMovieMotionHumanPosture = level(swing(posed, w), 0);
+      const moving: IAutoMovieMotionHumanPosture = swing?.(posed, w) ?? posed;
+      const supported: IAutoMovieMotionHumanPosture = level?.(moving, 0) ?? moving;
       return followAt?.(supported, t) ?? supported;
     };
   }
@@ -306,9 +312,13 @@ export function supportPlan(
     );
     const start: number = span.a.time;
     const end: number = keys[index + 1]?.time ?? duration;
+    // A fixed hold has one interior and possibly distinct entry/exit poses.
+    // Prepare their clearance directly instead of sampling a constant curve.
+    const held: boolean = follow === undefined && trajectory === undefined &&
+      span.a.posture === span.b.posture && span.b.legs.length === 0 && start < end;
     // The interval's hanging arms, cleared of the keys' legs and trunk once.
     const arms: ((t: number) => HumanArmSwingAngles) | undefined =
-      follow === undefined && !material && start < end
+      !held && follow === undefined && !material && start < end
         ? prepareSwingHumanArmTrajectory(
             body,
             start,
@@ -318,20 +328,35 @@ export function supportPlan(
           )
         : undefined;
     return (channels, followAt): IAutoMovieMotionHumanActionPlan.Read => {
-      const swings: boolean =
-        channels === undefined ||
-        channels.some(
-          (channel: AutoMovieMotionHumanChannel): boolean =>
-            (!left && channel === "leftArm") ||
-            (!right && channel === "rightArm"),
+      const requested: AutoMovieHumanSide[] = channels === undefined ? sides :
+        sides.filter((side: AutoMovieHumanSide): boolean =>
+          channels.includes(side === "left" ? "leftArm" : "rightArm"),
         );
+      if (requested.length === 0)
+        return (t, projection) => interval(t, followAt, projection);
+      const clear: ReturnType<typeof prepareHumanArmSwing> =
+        requested.length === sides.length ? swing : prepareHumanArmSwing(body, requested);
+      if (held) {
+        const inside: IAutoMovieMotionHumanPosture = interval((start + end) / 2, undefined);
+        const still: IAutoMovieMotionHumanPosture = clear(inside);
+        const opening: IAutoMovieMotionHumanPosture = interval(start, undefined);
+        const first: IAutoMovieMotionHumanPosture = opening === inside ? still : clear(opening);
+        const closing: IAutoMovieMotionHumanPosture = interval(end, undefined);
+        const last: IAutoMovieMotionHumanPosture = closing === inside ? still :
+          closing === opening ? first : clear(closing);
+        return (t, projection): IAutoMovieMotionHumanPosture => {
+          const carried: IAutoMovieMotionHumanPosture = interval(t, undefined, projection);
+          return carried === inside ? still : carried === opening ? first :
+            carried === closing ? last : clear(carried);
+        };
+      }
       return (t, projection): IAutoMovieMotionHumanPosture => {
         const carried: IAutoMovieMotionHumanPosture = interval(
           t,
           followAt,
           projection,
         );
-        return swings ? swing(carried, undefined, arms?.(t)) : carried;
+        return clear(carried, undefined, arms?.(t));
       };
     };
   }

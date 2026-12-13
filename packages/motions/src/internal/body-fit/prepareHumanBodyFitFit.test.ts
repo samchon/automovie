@@ -88,6 +88,27 @@ describe("prepareHumanBodyFitFit", async () => {
     }
   });
 
+  test("a translated set of handles preserves free arm angles", (): void => {
+    const translate: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body, variables: [{ kind: "place", axis: "x" }, { kind: "place", axis: "z" }, ...ARM] },
+      undefined,
+      "support",
+    );
+    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = translate({
+      posture: standing,
+      targets: (["leftHand", "rightHand"] as const).map(
+        (bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return { bone, goal: { ...at, x: at.x + 0.125, z: at.z - 0.0625 } };
+        },
+      ),
+    });
+    assert.ok(result.feasible);
+    assert.ok(Math.abs(result.posture.root.x - 0.125) < 1e-12);
+    assert.ok(Math.abs(result.posture.root.z + 0.0625) < 1e-12);
+    assert.deepEqual(result.posture.joints.leftUpperArm, standing.joints.leftUpperArm);
+  });
+
   test("keeps the preferred posture, feasible, with no target", () => {
     const still: IAutoMovieMotionHumanBodyFitTypes.IResult = fit();
     assert.ok(still.feasible);

@@ -12,14 +12,32 @@ export function prepareJacobian(
   x: readonly number[],
   analytic?: readonly (readonly number[] | undefined)[],
   current?: readonly number[],
+  coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
 ) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
     x: readonly number[],
     analytic?: readonly (readonly number[] | undefined)[],
     current?: readonly number[],
+    coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
   ): number[][] => {
     function difference(i: number): number[] {
+      if (coordinate !== undefined && current !== undefined) {
+        const higher: number = coordinate(i, x[i]! + step);
+        const lower: number = coordinate(i, x[i]! - step);
+        if (higher === lower) return new Array<number>(current.length).fill(0);
+        function probe(value: number): readonly number[] {
+          if (value === x[i]) return current!;
+          const trial: number[] = [...x];
+          trial[i] = value;
+          return f(trial);
+        }
+        const a: readonly number[] = probe(higher);
+        const b: readonly number[] = probe(lower);
+        const span: number = higher === x[i]! + step && lower === x[i]! - step
+          ? 2 * step : higher - lower;
+        return a.map((v: number, k: number): number => (v - b[k]!) / span);
+      }
       const up: number[] = [...x];
       const down: number[] = [...x];
       up[i] = up[i]! + step;

@@ -38,6 +38,37 @@ describe("prepareFitDigitDescent", () => {
     assert.equal(reads, 1);
   });
 
+  test("projects only the affected axis while retaining every admission row", (): void => {
+    let vectors: number = 0;
+    const probes: number[] = [];
+    const fit: ReturnType<typeof prepareFitDigitDescent> = prepareFitDigitDescent(3, {
+      step: 1e-6,
+      stopAtTolerance: true,
+      project: (x: readonly number[]): number[] => {
+        ++vectors;
+        return [...x];
+      },
+      projectCoordinate: (i: number, value: number): number => {
+        probes.push(i);
+        return value;
+      },
+      read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [x[0]!, 0],
+        secondary: [],
+        jacobian: (): number[][] => [[1, 0, 0], [0, 0, 0]],
+      }),
+      tolerance: (_x: readonly number[], rows: readonly (readonly number[])[]): number => {
+        assert.deepEqual(rows, [[1, 0, 0], [0, 0, 0]]);
+        return 0.01;
+      },
+    });
+    const result: number[] = fit([1, 3, 7]);
+    assert.ok(Math.abs(result[0]!) < 0.01);
+    assert.deepEqual(result.slice(1), [3, 7]);
+    assert.deepEqual(probes, [0]);
+    assert.equal(vectors, 2);
+  });
+
   for (const analytic of [false, true])
     test(analytic ? "probes only the column the reader does not supply" : "probes both columns numerically", () => {
       let reads = 0;

@@ -69,10 +69,6 @@ export function prepareSupportStep(
   fixed: ISupportStepFixed,
 ): (props: ISupportStepProps) => IStepResult {
   const { body, form, solve, heels, record, trajectory } = fixed;
-  const headingLeft: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
-    prepareSupportTrajectoryFootHeading(body, "left");
-  const headingRight: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
-    prepareSupportTrajectoryFootHeading(body, "right");
   const liftFeet: ReturnType<typeof prepareLiftedFeet> = prepareLiftedFeet(body);
   const leftFoot: IFoot = footOf(body, "left");
   const rightFoot: IFoot = footOf(body, "right");
@@ -155,8 +151,6 @@ export function prepareSupportStep(
     // A stepping foot's trajectory keeps the heading it leaves with (turned out
     // from the body's), read once from the key it leaves.
     const first: IAutoMovieMotionHumanPosture = props.before;
-    const left: number = headingLeft(first);
-    const right: number = headingRight(first);
     // A body the step's kept supports seat on its seat, and carry on no foot,
     // turns toward the arriving stance's heading over the lift keys, by each
     // key's ratio of the step: turning about its seat keeps its centre of mass
@@ -204,7 +198,7 @@ export function prepareSupportStep(
           );
     const route: ReturnType<typeof prepareSupportTrajectorySwings> =
       prepareSupportTrajectorySwings(
-        (foot: AutoMovieHumanSide): number => (foot === "left" ? left : right),
+        (foot: AutoMovieHumanSide): number => prepareSupportTrajectoryFootHeading(body, foot)(first),
         crossings,
         steps,
         oldPlace,
@@ -233,16 +227,6 @@ export function prepareSupportStep(
       (crossing: ICrossing): boolean =>
         crossing.cleared && crossing.onto === null,
     );
-    const ends: ReturnType<typeof prepareSupportContactPoints> =
-      prepareSupportContactPoints(
-        body,
-        cleared.map(
-          ({ contact }: ICrossing): ISupportContactPoint => ({
-            contact,
-            at: null,
-          }),
-        ),
-      );
     // A cleared foot's heel over its old place leaves first, as the forefoot
     // rocker lifts it: risen as far as keeps its ankle within a weightless
     // ankle's dorsiflexion over the shank the foot stood on.
@@ -334,7 +318,12 @@ export function prepareSupportStep(
         warnings.push(...(set.warnings ?? []));
         if (!set.success) return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
         landed = set.value;
-        above = ends(set.value).map(up);
+        // Only unnamed, dynamically placed feet need their achieved
+        // landing points. The fixed transfer already owns both end frames.
+        above = prepareSupportContactPoints(
+          body,
+          cleared.map(({ contact }: ICrossing): ISupportContactPoint => ({ contact, at: null })),
+        )(set.value).map(up);
       }
       const edge: IAutoMovieResolvedBones | undefined =
         cleared.length === 0 || (l !== 0 && landed === undefined)

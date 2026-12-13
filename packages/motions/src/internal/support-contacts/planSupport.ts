@@ -47,6 +47,7 @@ import { prepareSupportStep } from "./prepareSupportStep";
 import { prepareSupportTrajectoryLevels } from "./prepareSupportTrajectoryLevels";
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
+import { supportTransition } from "./supportTransition";
 
 /**
  * Plan a support sequence.
@@ -278,14 +279,17 @@ export function planSupport(
       : (contact) => contact.identity === heel.identity,
     context,
   );
-  const step: ReturnType<typeof prepareSupportStep> = prepareSupportStep({
-    body,
-    form,
-    solve,
-    heels,
-    record: floor.record,
-    trajectory,
-  });
+  const transfers: ReturnType<typeof supportTransition>[] =
+    stances.slice(0, available).map(supportTransition);
+  const step: ReturnType<typeof prepareSupportStep> | undefined =
+    transfers.some(({ moved }): boolean => moved.length !== 0) ? prepareSupportStep({
+      body,
+      form,
+      solve,
+      heels,
+      record: floor.record,
+      trajectory,
+    }) : undefined;
 
   // A key's solve starts from the nearest posture that already bears on
   // its contacts: an l1 penalty method started from a far parent can stop
@@ -344,46 +348,19 @@ export function planSupport(
     const move: number = stance.duration ?? SUPPORT_SECONDS;
     const located: SupportStepLocated = locate(i, ends[i]!);
     const before: ISupportStepKey = keys[keys.length - 1]!;
-    // A part the stance lets go free bears no more from its start: it is
-    // neither held through the move nor kept beside the new contacts.
-    const previous: readonly ISupportContactPlaced[] =
-      i === 0
-        ? []
-        : stances[i - 1]!.contacts.filter(
-            (c: ISupportContactPlaced): boolean =>
-              stance.free?.includes(c.part) !== true,
-          );
-    const leaving: ReturnType<typeof supportContactsByIdentity> =
-      supportContactsByIdentity(previous);
-    const arriving: ReturnType<typeof supportContactsByIdentity> =
-      supportContactsByIdentity(stance.contacts);
-    const added: ISupportContactPlaced[] = stance.contacts.filter(
-      (c: ISupportContactPlaced): boolean => leaving[c.identity] === undefined,
-    );
-    // A limb set down anew (another target, a foot to its knee, a `step`)
-    // lets go, swings over the middle of its step clear of the surface and
-    // sets down while the rest bear: a contact broken, then made (Escande,
-    // Kheddar and Miossec 2013); a limb never bears in two places at once.
-    const left: readonly ISupportContactPlaced[] = previous.filter(
-      (p: ISupportContactPlaced): boolean =>
-        arriving[p.identity] === undefined,
-    );
-    // The contact each limb leaves, by the limb's index.
-    const from: (ISupportContactPlaced | undefined)[] = [];
-    for (const p of left) if (from[p.limb] === undefined) from[p.limb] = p;
-    const moved: ISupportContactPlaced[] = added.filter(
-      (c: ISupportContactPlaced): boolean => from[c.limb] !== undefined,
-    );
-    const kept: ISupportContactPlaced[] = previous.filter(
-      (p: ISupportContactPlaced): boolean =>
-        !(
-          arriving[p.identity] === undefined &&
-          moved.some((m: ISupportContactPlaced): boolean => m.limb === p.limb)
-        ),
-    );
+    const { previous, kept, added, moved, from, stationary } = transfers[i]!;
+    if (stationary && i > first && trajectory === undefined && paired === undefined && heel === undefined) {
+      time = ends[i]!;
+      keys.push({
+        posture: before.posture, time, name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts, located, legs: [],
+      });
+      events?.push({ stance: keys.length - 2, bear: undefined });
+      return { success: true, value: undefined };
+    }
     const prefer: ReturnType<typeof preference> = preference(stance);
     let bear: number | undefined;
-    if (i > 0 && moved.length > 0) {
+    if (step !== undefined && moved.length > 0) {
       // The lift still stands in the stance it leaves: it keeps that
       // stance's posture and starts from the key before; the set-down
       // places the limb where the stance it arrives at lays it, from the
@@ -393,8 +370,7 @@ export function planSupport(
         before: before.posture,
         laid,
         moved,
-        from: (contact: ISupportContactPlaced): ISupportContactPlaced =>
-          from[contact.limb]!,
+        from,
         kept,
         added,
         stance,

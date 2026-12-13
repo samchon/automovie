@@ -14,6 +14,7 @@ export function prepareFitDigitDescent(
       start,
       read,
       tolerance,
+      ...(props.projectCoordinate ? { projectCoordinate: props.projectCoordinate } : {}),
       ...(stopAtTolerance === true ? { stopAtTolerance } : {}),
       ...(jacobian ? { jacobian } : {}),
     }).values;

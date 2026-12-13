@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanLimb,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -75,8 +76,7 @@ export function prepareSupportInterval(
   station?: ReturnType<typeof prepareSupportStationInterval>,
   keys?: readonly IKey[],
 ): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
-  const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
-    prepareSupportHeldFrames(body, socket);
+  const demand: Set<AutoMovieHumanLimb> = new Set<AutoMovieHumanLimb>();
   // The plan fixes the chain sets up front. A standalone interval can
   // instead select its single reader directly from the actual held frames.
   const readers: (IPrepareSupportHeldLegsReader | null)[] = [];
@@ -88,7 +88,8 @@ export function prepareSupportInterval(
       let mask: number = 0;
       for (const { part, identity, limb } of keys[i]!.contacts)
         if (next[identity] !== undefined && (part.endsWith("Foot") || part.endsWith("Hand"))) {
-          const chain: string = PREPARE_SUPPORT_HELD_FRAMES_LIMBS[limb]!.limb;
+          const chain: AutoMovieHumanLimb = PREPARE_SUPPORT_HELD_FRAMES_LIMBS[limb]!.limb;
+          demand.add(chain);
           if (chain === "leftLeg") mask |= 1;
           if (chain === "rightLeg") mask |= 2;
         }
@@ -102,6 +103,8 @@ export function prepareSupportInterval(
         ).map((limb) => ({ limb })),
       );
   }
+  const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
+    prepareSupportHeldFrames(body, socket, keys === undefined ? undefined : demand);
   function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
     let mask: number = 0;
     for (const { limb } of frames)

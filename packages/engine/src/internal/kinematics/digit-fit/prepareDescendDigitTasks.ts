@@ -64,7 +64,7 @@ export function prepareDescendDigitTasks(
         props.jacobian?.(at) ??
         completeJacobian(together, at, reading.jacobianColumns?.(), [
           ...reading.primary, ...reading.secondary,
-        ])
+        ], props.projectCoordinate)
       );
     }
     let J: number[][] = jacobian(x, opening);
@@ -120,19 +120,43 @@ export function prepareDescendDigitTasks(
       // bound, so every damped/backtracked trial would be rejected without
       // changing x.
       if (served && secondarySquared === 0) return null;
-      const primaryGradient: number[] = times(J1, all, r1);
+      // As in scipy.optimize._linprog_util._presolve (e29dcb65), remove
+      // zero rows and columns from the linear solve only. A zero column
+      // with diagonal damping takes a zero step, unless a secondary task
+      // needs it. The full residual and Jacobian still govern admission.
+      const primary: number[][] = [];
+      const active: Uint8Array = new Uint8Array(n);
+      const primaryGradient: number[] = new Array<number>(n).fill(0);
+      for (let r: number = 0; r < J1.length; ++r) {
+        const row: number[] = J1[r]!;
+        let present: boolean = false;
+        for (let i: number = 0; i < n; ++i) {
+          const slope: number = row[i]!;
+          if (slope === 0) continue;
+          present = true;
+          active[i] = 1;
+          primaryGradient[i] = primaryGradient[i]! + slope * r1[r]!;
+        }
+        if (present) primary.push(row);
+      }
       const secondaryGradient: number[] | undefined =
         J2.length === 0 || !served ? undefined : times(J2, all, r2);
       const free: number[] = [];
       for (let i: number = 0; i < n; ++i) {
+        if (!useSecondary && active[i] === 0) continue;
         const gradient: number =
           primaryGradient[i]! + (secondaryGradient?.[i] ?? 0);
         if (gradient === 0) {
           free.push(i);
           continue;
         }
+        const value: number = x[i]! - Math.sign(gradient) * step;
+        if (props.projectCoordinate !== undefined) {
+          if (Math.abs(props.projectCoordinate(i, value) - x[i]!) >= step / 2) free.push(i);
+          continue;
+        }
         const probe: number[] = x.slice();
-        probe[i] = x[i]! - Math.sign(gradient) * step;
+        probe[i] = value;
         if (Math.abs(project(probe)[i]! - x[i]!) >= step / 2) free.push(i);
       }
       if (free.length === 0) return null;
@@ -169,7 +193,7 @@ export function prepareDescendDigitTasks(
         free,
         local,
         places,
-        gram: gram(J1, free),
+        gram: gram(primary, free),
         right,
         secondary,
       };
