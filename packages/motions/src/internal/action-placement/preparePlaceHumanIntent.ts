@@ -146,6 +146,9 @@ export function preparePlaceHumanIntent(
     const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
     let notices: Set<IAutoMovieMotionError> | undefined;
+    // The current preparation may supply a display even when it failed.
+    // A later placement refusal must retain those earlier findings too.
+    let refusals: readonly IAutoMovieMotionError[] = [];
     function entryPoint(): IAutoMovieVector3 {
       const prior = prepareFindEnteredHumanSegment(person.segments)(start);
       return prepareReadHumanEntry(person, prior)(start, 0).posture.root;
@@ -202,7 +205,9 @@ export function preparePlaceHumanIntent(
                 (notices ??= new Set()).add(finding);
               },
             };
-      return { ...pace(authoring, results), rebase, settle };
+      const attempt: ReturnType<typeof pace> = pace(authoring, results);
+      refusals = attempt.motion.success ? [] : attempt.motion.errors;
+      return { ...attempt, rebase, settle };
     }
     function incomplete(
       point: IAutoMovieVector3,
@@ -214,7 +219,8 @@ export function preparePlaceHumanIntent(
       const where = readHumanPerformanceWhere(self, intent);
       const findings: (IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"])[] = [];
       const warnings: IAutoMovieMotionError[] = [];
-      const rejected = new Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]>(errors);
+      const rejected: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> =
+        new Set([...refusals, ...errors]);
       for (const finding of new Set([...authoredWarnings, ...(notices ?? [])]))
         if (finding.severity === "error") rejected.add(finding);
         else warnings.push(locatedNotice(finding, where, point));
@@ -480,15 +486,15 @@ export function preparePlaceHumanIntent(
     }
     const admittedEvents: ReturnType<typeof admitHumanEvents> = admitHumanEvents(name, proposed);
     const where: IHumanMotionAbortPlace = readHumanPerformanceWhere(self, intent);
-    const findings: readonly IAutoMovieMotionError[] = [
+    refusals = [
       ...(authored.success ? [] : authored.errors),
       ...(admittedEvents.success ? [] : admittedEvents.errors),
     ];
     const admittedMotion: typeof admittedEvents.value = admittedEvents.value;
-    if (admittedMotion === null)
-      return incomplete(context.entry.posture.root, findings, authored.warnings);
+    if (admittedMotion === null || (trial && refusals.length > 0))
+      return incomplete(context.entry.posture.root, [], authored.warnings);
     let entrySecond: number = firstEntry;
-    if (findings.length === 0 && proposed !== first.motion.value && cut !== undefined) {
+    if (refusals.length === 0 && proposed !== first.motion.value && cut !== undefined) {
       const entered = humanSegmentCutEntry(proposed, cut);
       if (!entered.success) return incomplete(context.entry.posture.root, entered.errors);
       entrySecond = entered.value;
@@ -510,7 +516,7 @@ export function preparePlaceHumanIntent(
       : {
           success: false,
           value: timing,
-          errors: findings.map((finding: IAutoMovieMotionError): IAutoMovieMotionError =>
+          errors: refusals.map((finding: IAutoMovieMotionError): IAutoMovieMotionError =>
             locatedNotice(finding, where, context.entry.posture.root),
           ),
         };

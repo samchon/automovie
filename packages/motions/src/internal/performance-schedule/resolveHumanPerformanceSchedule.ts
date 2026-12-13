@@ -215,6 +215,7 @@ export function resolveHumanPerformanceSchedule(
         )(target + readHumanScheduleLatency(self, intent, context, where));
         if (!aligned.success) {
           for (const finding of aligned.errors) collect(finding, target);
+          for (const warning of aligned.warnings ?? []) collect(warning, target);
           return undefined;
         }
         return aligned.value;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
+import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieEngineComposition } from "./AutoMovieEngineComposition";
 import { AutoMovieEngineSchedule } from "./AutoMovieEngineSchedule";
@@ -517,6 +517,53 @@ describe("AutoMovieEngineSchedule.resolveResult index events", (): void => {
     assert.ok(failure.domain === "schedule" && failure.kind === "callback" && failure.axis === "instants" &&
       failure.value === payload && failure.site.placement === alignment &&
       failure.site.slot === 2 && failure.site.start === 2 && failure.site.ordinal === 3, "demand retains the first callback refusal");
+  });
+
+  test("only playable attempts advance the clock and only admitted actions publish state", (): void => {
+    const refusal: IAutoMovieMotionError = {
+      domain: "motion", kind: "reach", severity: "error",
+      performer: "actor", act: "touch", instance: 1,
+      path: "target", axis: "target", value: 2, feasible: null,
+      expected: "within reach", reason: "The hand stops short.", fix: "Bring the target closer.",
+    };
+    const missing: IAutoMovieMotionError = {
+      ...refusal, kind: "participant", act: "meet", path: "partner", axis: "partner",
+      value: "other", expected: "a placed partner", reason: "No partner is present.", fix: "Place the partner.",
+    };
+    const warning: IAutoMovieMotionError = {
+      ...refusal, kind: "parameter", severity: "warning", path: "sway", axis: "sway",
+      value: 0.4, expected: "a quiet stance", reason: "Wide sway.", fix: "Reduce the sway.",
+    };
+    const published: string[] = [];
+    const result: AutoMovieEngineSchedule.PlacementResult = AutoMovieEngineSchedule.resolveResult(
+      AutoMovieEngineComposition.sequence(
+        { subject: "actor", capability: "touch", anchor: "attempt" },
+        { subject: "actor", capability: "meet", anchor: "absent" },
+        { subject: "actor", capability: "stand", anchor: "next" },
+      ),
+      {
+        timing(intent: IAutoMovieIntent): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+          if (intent.capability === "touch") return {
+            success: false, errors: [refusal], warnings: [warning],
+            value: { duration: 2, contact: "tap", events: [{ name: "tap", time: 1 }] },
+          };
+          if (intent.capability === "meet")
+            return { success: false, errors: [missing], value: null };
+          return { success: true, value: { duration: 1 } };
+        },
+        state(entry: IAutoMovieScheduleEntry): void {
+          published.push(entry.intent.capability);
+        },
+      },
+    );
+    assert.ok(!result.success && result.value !== null);
+    assert.deepEqual(result.errors, [refusal, missing]);
+    assert.deepEqual(result.warnings, [warning]);
+    assert.deepEqual(published, ["stand"]);
+    assert.deepEqual(result.value.entries.map(({ intent, start, end }) => [intent.anchor, start, end]), [
+      ["next", 2, 3],
+    ]);
+    assert.equal(result.value.end, 3);
   });
 
   test("a reentrant duplicate anchor leaves only the admitted entry", (): void => {

@@ -250,9 +250,13 @@ test("a conflicting initial grip preserves both admissible held props", async ()
   assert.deepEqual(result.value.segments(performer.subject).map(({ id }) => id), ["inspection"]);
   const first: IAutoMovieRigidTransform = result.value.prop("left")(0);
   const second: IAutoMovieRigidTransform = result.value.prop("right")(0);
-  const left: IAutoMovieVector3 = first.position;
-  const right: IAutoMovieVector3 = second.position;
   assert.ok(ball.shapes?.length);
+  // The model origin is on the floor. Each grip rotates the offset to the sphere centre.
+  const sphere: IAutoMoviePhysicalShapeSphere | undefined =
+    ball.shapes.find((shape) => shape.kind === "sphere");
+  assert.ok(sphere);
+  const left: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(first)(sphere.transform.position);
+  const right: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(second)(sphere.transform.position);
   for (const a of ball.shapes)
     for (const b of ball.shapes)
       assert.ok(
@@ -260,6 +264,8 @@ test("a conflicting initial grip preserves both admissible held props", async ()
         "both balls clear one another on entry",
       );
   assert.ok(Math.abs(left.x - right.x) > 0.2, `the left and right balls follow opposite hands: ${JSON.stringify({ left, right })}`);
+  assert.ok(Math.min(left.x, right.x) <= -sphere.radius && Math.max(left.x, right.x) >= sphere.radius);
+  assert.ok(first.position.y > 0.5 && second.position.y > 0.5);
   assert.ok(left.y > 0.5 && right.y > 0.5, "both fitted grips keep their balls above the floor");
 });
 
@@ -590,6 +596,65 @@ test("keeps a playable attempt separate from the following schedule entry", asyn
   ]);
   assert.equal(result.value.time({ of: "attempt", event: "end" }).success, false);
 });
+
+test.each(["overlay", "aligned attempt", "aligned refusal"] as const)(
+  "retains both template findings when placement rejects the %s",
+  async (placement: string): Promise<void> => {
+    const { state }: standingPerformanceState.IResult = await standingPerformanceState();
+    const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
+    const chain: ReturnType<typeof AutoMovieMotionHumanChain.subject> =
+      AutoMovieMotionHumanChain.subject(performer.subject);
+    const attempt: IAutoMovieMotionHumanPlaying = {
+      name: "reach-attempt",
+      anchor: "attempt",
+      params: { hold: 0.25 },
+      template(context: IAutoMovieMotionHumanActionContext): IAutoMovieResult.IFailure<
+        IAutoMovieMotionHumanPrepared | null, IAutoMovieMotionError
+      > {
+        return {
+          success: false,
+          value: placement === "aligned refusal"
+            ? null
+            : requireMotionValue(AutoMovieMotionHumanEveryday.stand(context)),
+          errors: [toHumanMotionError({
+            kind: "reach", axis: "target", value: 2,
+            reason: "The target exceeds the available reach.",
+            fix: "Move the target closer.",
+          })],
+          warnings: [toHumanMotionError({
+            kind: "parameter", axis: "sway", value: 0.4,
+            reason: "The requested stance has unusually wide sway.",
+            fix: "Use a smaller sway for a quiet stance.",
+          }, undefined, undefined, "warning")],
+        };
+      },
+    };
+    const overlay: boolean = placement === "overlay";
+    const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> =
+      AutoMovieMotionHumanPerformance.prepare({
+        seed: placement,
+        performers: [performer],
+        cues: { bell: [{ name: "beat", time: 1 }] },
+        composition: overlay
+          ? chain.play({
+            name: "stand", anchor: "carrier", params: { hold: 0.5 },
+            template: AutoMovieMotionHumanEveryday.stand,
+          }).over((part) => part.play(attempt)).node
+          : chain.play(attempt).sync({ of: "bell", event: "beat", align: "end" }).node,
+      });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ axis }) => axis), overlay ? ["target", "over"] : ["target"]);
+    assert.deepEqual(result.warnings?.map(({ axis }) => axis), ["sway"]);
+    for (const finding of [...result.errors, ...result.warnings!]) {
+      assert.equal(finding.location?.subject, performer.subject);
+      assert.equal(finding.location?.act, attempt.name);
+      assert.equal(finding.location?.filmTime, overlay ? 0 : 1);
+      assert.ok(finding.location?.point);
+    }
+    assert.deepEqual(result.value.schedule.entries.map(({ intent }) => intent.anchor), overlay ? ["carrier"] : []);
+    assert.ok(!result.value.time({ of: "attempt", event: "end" }).success);
+  },
+);
 
 test("carries an independent warning when the action cannot produce a pose", async () => {
   const { state } = await standingPerformanceState();
