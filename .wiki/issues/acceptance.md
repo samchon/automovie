@@ -6,6 +6,14 @@ On December 13, 2026 at 23:28 KST, 153 of the 205 [indexed issues](#issue-index)
 
 I compared both paths in every index row against the tree and the diff from `d583548049` to `6e5eef9ea8`. Of 205 rows, 32 changed only the selected implementation, 19 only the selected check, 20 both and 134 neither. One removed workflow accounts for all three rows with a missing path. [a895dc2f75](https://github.com/samchon/automovie/commit/a895dc2f75) retired the startup job selected by #5019, #5069 and #5033. The other 202 rows still have both paths. These counts include shared files and do not establish behavior.
 
+### First focused round on December 14
+
+[Issue #5035](https://github.com/samchon/automovie/issues/5035#issuecomment-7674759811) closed after checking emitters for all 15 diagnostic codes, the five cited documentation sites and the grammar, shot contract and motion validation suites. These paths did not change between `d0d724c120` and `895880de27`.
+
+The local motion selection at 00:09:31 KST passed 17 of 19 tests on the shared tree at `08a4d99555`, including 12 of the 14 previously failing motion cases in the selection. The remaining failures involved a two-person handover and loading laundry. A separate in-memory probe reproduced a 25.55 mm displacement and an 88.21° attitude error at 0.55 and 0.75 s. Substituting only the two generic scalar curve functions from `6e5eef9ea8` restored the laundry placement. Commit `895880de27` restricted that change to machine sliders after the motion selection. The integrated household check remains unverified.
+
+The 00:11 engine selection passed 41 of 42 tests. The stride test passed the gap check and failed the later exhausted foothold assertion. The shared type watch completed at 00:09:50. Neither local selection establishes a green package.
+
 ### Integrated checks
 
 [Test 49115520632](https://github.com/samchon/automovie/actions/runs/49115520632/job/151084898347) passed 25,063 unit tests and failed 111 in 68 files. The four integration scenarios passed, including the ordinary prop exchange and public name checks. [Test build](https://github.com/samchon/automovie/actions/runs/49115520523) passed. The [installed SDK](https://github.com/samchon/automovie/actions/runs/49115520547) still failed two cases. Keep the [website profile](../ci/motion-profiles.md) separate from unit test timing.

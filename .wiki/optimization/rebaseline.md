@@ -42,6 +42,12 @@ The first support pass compared the sources at `041b1bd5c3` against a working tr
 
 For each action, the 121 poses at seconds `i / 12` matched their copies on reverse and shuffled reads, with the shuffle taking indices `(37 * i + 19) % 121`. That checks order independence. The push-up reads took longer. Both preparations remain above 100 ms.
 
+### Rigid slider
+
+At 00:09 KST on December 14 a paired probe used the shared tree at `08a4d99555` and swapped only the operation plan, lean and elbow preparation between `6e5eef9ea8` and `ee40061c64`. It used the rigid [affordance fixture](../../packages/motions/src/affordance/AutoMovieMotionHumanAffordance.test.ts), an `m-average` performer, 8° entry pitch and 0.04 m travel. The median of 19 alternating trials after three warm-ups moved from 121.269 to 121.957 ms for preparation. Shoulder-only pose reads fell from 22 to two, one for the elbow knots and one for the standing reach bounds.
+
+The 121 root and trunk reads at shares `((37 * i + 19) % 121) / 120` took 1.9105 → 1.9169 ms in total, with no shoulder reads on either path. The first pose and summed root heights matched exactly. Fewer shoulder reads did not give a measurable elapsed gain here. The elbow search, full arm plan and live contacts still need separate attribution.
+
 ### SDK placement and settlement
 
 At 00:03 KST on December 14 the SDK probe compared `041b1bd5c3` with the working tree based on `e6b794cc72`. Use a trained `m-average` performer and the seed `timing`. Each action made two callbacks. Read the bones at 300 permuted shares `(73 * i % 300) / 299`. The first pose replayed exactly after the reads. The table includes concurrent support changes, so only the settlement column isolates that stage. Times are milliseconds.
