@@ -30,6 +30,7 @@ import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
 import { UPPER } from "./prepare-human-over-head-route/UPPER";
 import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { readHelmetCrownHeight } from "./readHelmetCrownHeight";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -77,14 +78,16 @@ function prepareRoute(
   })(0);
   if (!crownFrame.success) return withContactWarnings(crownFrame, handFrame);
   const crown: IAutoMovieRigidTransform = crownFrame.value;
-  const placed: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear))({
-      position: crown.position,
-      rotation: AutoMovieEngineQuaternion.multiply(
-        crown.rotation,
-        HUMAN_REACH_OPPOSED,
-      ),
-    });
+  const actor: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    prepareHumanCollidersPlaced(context.body, UPPER)(
+      preparePoseBones(context.body, UPPER)(context.entry.pose),
+    );
+  const receiving: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    partner === undefined
+      ? []
+      : prepareHumanCollidersPlaced(partner.body, UPPER)(
+          partner.prepareBones(UPPER)(context.offset),
+        );
   // The wear socket's inward +Y measures the shell above its rim.
   const depth: number = custodySiteExtent(reader.prop, wear.frame, "above");
   const upward: IAutoMovieVector3 =
@@ -92,6 +95,23 @@ function prepareRoute(
       x: 0,
       y: 1,
       z: 0,
+    });
+  // The anatomical marker can lie below a vertex of the displayed head.
+  // Seat the flat inner cap on the same support plane used for removal.
+  const socket: IAutoMovieRigidTransform = {
+    position: crown.position,
+    rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, HUMAN_REACH_OPPOSED),
+  };
+  const height: number = readHelmetCrownHeight(socket, own ? actor : receiving);
+  if (!Number.isFinite(height) || Math.abs(height) > AutoMovieEngineFilmTolerance.SITE)
+    return withContactWarnings(
+      refuseWear(props.wear, "the displayed head must support the helmet at the crown"),
+      handFrame, crownFrame,
+    );
+  const placed: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear))({
+      position: AutoMovieEngineVector3.addScaled(crown.position, upward, height),
+      rotation: socket.rotation,
     });
   const lifted: IAutoMovieRigidTransform = {
     rotation: placed.rotation,
@@ -103,16 +123,6 @@ function prepareRoute(
       ),
     ),
   };
-  const actor: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    prepareHumanCollidersPlaced(context.body, UPPER)(
-      preparePoseBones(context.body, UPPER)(context.entry.pose),
-    );
-  const receiving: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    partner === undefined
-      ? []
-      : prepareHumanCollidersPlaced(partner.body, UPPER)(
-          partner.prepareBones(UPPER)(context.offset),
-        );
   const sweep: IOverheadSweep = prepareHumanOverHeadClearance(
     reader.prop.shapes ?? [],
     [...actor, ...receiving],

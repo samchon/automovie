@@ -44,7 +44,7 @@ export function certifyLift(
         place(raised),
         0,
       );
-    let witness: AutoMovieEnginePhysicsGjkTypes.ISolid | null | undefined;
+    let witness: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined;
     for (const obstacle of body) {
       const bound: AutoMovieEnginePhysicsGjkTypes.IBound = distance(
         swept,
@@ -53,7 +53,7 @@ export function certifyLift(
       if (bound.lower >= floor) continue;
       if (bound.upper >= floor) {
         if (witness === undefined) witness = raisedWitness(swept, upward);
-        if (witness !== null && separates(witness, obstacle, upward).lower > 0)
+        if (separates(witness, obstacle, upward).lower > 0)
           continue;
       }
       return refuse(

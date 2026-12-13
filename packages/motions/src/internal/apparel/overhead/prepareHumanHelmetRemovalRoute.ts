@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -31,6 +30,7 @@ import { UPPER } from "./prepare-human-helmet-removal-route/UPPER";
 import { certifyLift } from "./prepare-human-helmet-removal-route/certifyLift";
 import { refuse } from "./prepare-human-helmet-removal-route/refuse";
 import { site } from "./prepare-human-helmet-removal-route/site";
+import { readHelmetCrownHeight } from "./readHelmetCrownHeight";
 
 /** Reverse the shell's crown-normal descent from its actual worn registration. */
 function prepareRoute(
@@ -101,19 +101,7 @@ function prepareRoute(
     return refuse("affordance", "wear", props.wear, "the worn socket must sit on the displayed crown and face into it");
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
-  const project: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(socket);
-  let crownHeight: number = -Infinity;
-  for (const { bone, pose, shapes } of colliders) {
-    if (bone !== "head") continue;
-    const at: IAutoMovieRigidTransform = project(pose);
-    for (const shape of shapes) {
-      const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
-        at,
-      );
-      crownHeight = Math.max(crownHeight, -bounds.min.y);
-    }
-  }
+  const crownHeight: number = readHelmetCrownHeight(socket, colliders);
   if (crownHeight === -Infinity)
     return refuse("affordance", "wear", props.wear, "the displayed head needs collision geometry");
   const height: number =

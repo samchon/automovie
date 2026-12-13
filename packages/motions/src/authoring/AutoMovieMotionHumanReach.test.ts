@@ -115,7 +115,6 @@ import {
 import {
   wardrobeTemplatePlanFixtures,
 } from "../internal/test/motions/authoring/wardrobeTemplatePlanFixtures";
-import { captureRefusal } from "../internal/test/motions/captureRefusal";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { AutoMovieMotionHumanBody } from "../body/AutoMovieMotionHumanBody";
 import {
@@ -140,7 +139,6 @@ import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanClearance } from "./AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
-import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
 
 test("a reach reports a missing target at the measured second", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -2452,6 +2450,7 @@ describe("reach neck loop", () => {
       },
     );
     for (const t of [
+      ...Array.from({ length: 54 }, (_, i: number): number => i / 24),
       0.5,
       1,
       (1 + assistRelease.time) / 2,
@@ -2591,7 +2590,9 @@ describe("reach over head", () => {
     bones: IAutoMovieResolvedBones,
     helmet: IAutoMovieMotionHumanProp,
     frame: IAutoMovieRigidTransform,
+    seated: boolean,
   ): void {
+    let crownGap: number = Infinity;
     for (const segment of body.colliders.segments) {
       if (segment.bone !== "head" &&
           !/^(left|right)(Thumb|Index|Middle|Ring|Little)/.test(segment.bone))
@@ -2611,8 +2612,11 @@ describe("reach over head", () => {
             gap >= -AutoMovieEngineFilmTolerance.RIGID,
             `${segment.bone} penetrates the shell by ${-gap} m`,
           );
+          if (segment.bone === "head" && shell.id === "shell")
+            crownGap = Math.min(crownGap, gap);
         }
     }
+    if (seated) assert.ok(Math.abs(crownGap) <= 1e-6, `seated cap gap ${crownGap} m`);
   }
 
   function sample(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameSample {
@@ -2739,7 +2743,7 @@ describe("reach over head", () => {
           ),
         ),
       );
-      checkMaterial(body, bones, helmet, frame);
+      checkMaterial(body, bones, helmet, frame, time >= 3);
       for (const { side, site, point, local } of contacts) {
         const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
         const displayed = AutoMovieEngineRigidTransform.preparePoint({
@@ -3528,16 +3532,30 @@ describe("reach remove helmet", () => {
       crown,
     );
     const wear = stage.affordances!.find(({ id }): boolean => id === "wear")!;
+    const head = body.poseResolution.prepareBones(["head"]).map(
+      entry.entry.pose,
+    )[AutoMovieEngineBoneIndex.head]!;
+    const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
+      ({ bone }): boolean => bone === "head",
+    )!;
+    const headFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+      AutoMovieEngineRigidTransform.bone(head),
+    )({ position: collider.offset, rotation: collider.rotation });
+    // Start from a helmet already resting on the head. The crown site gives
+    // the axis, and the topmost vertex fixes the plane of the flat inner cap.
+    const relative: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.prepareRelative(crown)(headFrame);
+    const top: number = Math.max(...collider.shapes.map((shape): number =>
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(relative).max.y,
+    ));
+    assert.ok(Math.abs(top) <= AutoMovieEngineFilmTolerance.SITE);
     const seated: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareParent({
       position: wear.frame.translation,
       rotation: wear.frame.rotation,
     })({
-      position: crown.position,
+      position: AutoMovieEngineRigidTransform.preparePoint(crown)({ x: 0, y: top, z: 0 }),
       rotation: AutoMovieEngineQuaternion.multiply(crown.rotation, { x: 0, y: 0, z: 1, w: 0 }),
     });
-    const head = body.poseResolution.prepareBones(["head"]).map(
-      entry.entry.pose,
-    )[AutoMovieEngineBoneIndex.head]!;
     const helmet: IAutoMovieMotionHumanProp = {
       ...stage,
       worn: {
@@ -3553,10 +3571,7 @@ describe("reach remove helmet", () => {
       wear: "wear",
       direction: "off",
     } as const;
-    const observations: {
-      reader?: IAutoMovieMotionHumanPropReader;
-      holds?: IAutoMovieMotionHumanActionContext["entry"]["holds"];
-    } = {};
+    const observations: IAutoMovieMotionHumanActionContext[] = [];
     const work: IAutoMovieMotionHumanWork[] = [];
     function place(prop: IAutoMovieMotionHumanProp): AutoMovieMotionHumanPerformance {
       return new AutoMovieMotionHumanPerformance({
@@ -3568,7 +3583,7 @@ describe("reach remove helmet", () => {
         props: [prop],
         composition: AutoMovieMotionHumanChain.subject(ACTOR).play({
           name: "remove-helmet", anchor: "remove-helmet", params: {},
-          template: (base: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared => {
+          template: (base: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
             const context: IAutoMovieMotionHumanActionContext = {
               ...base, work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
             };
@@ -3592,25 +3607,20 @@ describe("reach remove helmet", () => {
             assert.equal(reversed.axis, "times");
 
             const beforePreparation: number = work.length;
-            const removal: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanReach.overHead(context, props));
+            const removal: ReturnType<typeof AutoMovieMotionHumanReach.overHead> =
+              AutoMovieMotionHumanReach.overHead(context, props);
+            if (!removal.success) return removal;
             const prepared: readonly IAutoMovieMotionHumanWork[] = work.slice(beforePreparation);
             assert.equal(prepared.filter(({ operation }): boolean => operation === "fitHumanLimb").length, 8);
             assert.equal(prepared.filter(({ operation }): boolean => operation === "closeHumanGrip").length, 2);
-            return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-              phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [removal],
-            }));
+            return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+              phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [removal.value],
+            });
           },
         }).play({
           name: "observe-carried-helmet", params: {},
           template: (context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared => {
-            observations.reader = context.prop(helmet.subject);
-            observations.holds = context.entry.holds;
-            const stale = readMotionFinding(
-              AutoMovieMotionHumanReach.measureOverHead({
-                ...context, entry: { ...context.entry, holds: {} },
-              }, input),
-            );
-            assert.equal(stale.axis, "wear");
+            observations.push(context);
             return preparedMotion.of([]);
           },
         }).node,
@@ -3627,23 +3637,29 @@ describe("reach remove helmet", () => {
         rotation: stage.frame.rotation,
       },
     };
-    const collider: IAutoMovieMotionHumanColliders.ISegment = body.colliders.segments.find(
-      ({ bone }): boolean => bone === "head",
-    )!;
-    const headFrame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-      AutoMovieEngineRigidTransform.bone(head),
-    )({ position: collider.offset, rotation: collider.rotation });
     assert.ok(collider.shapes.some((shape): boolean =>
       AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, blocked)(headFrame, seated) <
         -AutoMovieEngineFilmTolerance.RIGID,
     ), "the obstructing insert intersects the displayed head at the fitted seat");
-    const obstructed = captureRefusal(isHumanMotionAbort, () =>
-      place({ ...helmet, shapes: [...helmet.shapes!, blocked] }),
-    );
-    assert.equal(obstructed?.kind, "reach", obstructed?.message);
-    assert.equal(obstructed?.axis, "prop");
+    const obstructed: AutoMovieMotionHumanPerformance = place({
+      ...helmet, shapes: [...helmet.shapes!, blocked],
+    });
+    assert.ok(obstructed.errors.some((error): boolean =>
+      error.kind === "reach" && error.axis === "prop" &&
+      error.reason.includes("intersects the displayed head"),
+    ), JSON.stringify(obstructed.errors));
 
+    observations.length = 0;
     const film: AutoMovieMotionHumanPerformance = place(helmet);
+    assert.deepEqual(film.errors, []);
+    const observed: IAutoMovieMotionHumanActionContext | undefined = observations.at(-1);
+    assert.ok(observed);
+    const stale = readMotionFinding(
+      AutoMovieMotionHumanReach.measureOverHead({
+        ...observed, entry: { ...observed.entry, holds: {} },
+      }, input),
+    );
+    assert.equal(stale.axis, "wear");
     const action: string = "remove-helmet";
     const capture: number = requireMotionValue(film.time({ of: action, event: "capture" }));
     const clear: number = requireMotionValue(film.time({ of: action, event: "lifted" }));
@@ -3666,12 +3682,12 @@ describe("reach remove helmet", () => {
       assert.equal(segment.offset + grip.start * segment.motion.end, capture);
       assert.equal(grip.support.point, site);
       assert.equal(grip.support.carries, true);
-      assert.equal(observations.holds?.[side], helmet.subject);
+      assert.equal(observed.entry.holds[side], helmet.subject);
     }
 
     const before: number = capture - 1e-5;
     const after: number = capture + 1e-5;
-    const reader: IAutoMovieMotionHumanPropReader | undefined = observations.reader;
+    const reader: IAutoMovieMotionHumanPropReader | undefined = observed.prop(helmet.subject);
     assert.ok(reader);
     assert.deepEqual(reader.wearerAt?.(before), { subject: ACTOR, bone: "head" });
     assert.equal(reader.wearerAt?.(capture), undefined);
