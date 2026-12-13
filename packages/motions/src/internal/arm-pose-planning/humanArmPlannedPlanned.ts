@@ -8,7 +8,9 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResult,
+  IAutoMovieSeededChainFit,
 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
@@ -106,11 +108,33 @@ export function humanArmPlannedPlanned(
   type Result = ReturnType<typeof humanArmPlannedPlanned>;
   const certificateOnly: boolean = decision?.certificateOnly === true;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  type Project = ReturnType<typeof prepareProjectHumanLimb>;
+  const projects: readonly Project[] = carries.map(
+    ({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): Project =>
+      prepareProjectHumanLimb(body, side === "left" ? "leftArm" : "rightArm"),
+  );
+  // A single arm's reach measures the same cold fit the hold opens on.
+  // Keep that projection for this trial only, as Ceres 2.2.0 reuses the
+  // evaluated point in internal/ceres/line_search_minimizer.cc. The
+  // checked reader still admits the goal, reach and resulting seed.
+  const share: boolean = still !== true && carries.length === 1 &&
+    span.ready > span.start && carries[0]!.hold === undefined;
+  let opening: IAutoMovieSeededChainFit | undefined;
+  function measure(...args: Parameters<Project>): IAutoMovieSeededChainFit {
+    const fit: IAutoMovieSeededChainFit = projects[0]!(...args);
+    if (args[0] === ready) opening = fit;
+    return fit;
+  }
+  function projectChecked(...args: Parameters<Project>): IAutoMovieSeededChainFit {
+    const [pose, , placed, rival, near]: Parameters<Project> = args;
+    return opening !== undefined && pose === ready && rival === undefined &&
+      near === undefined && placed.length === 2
+      ? opening
+      : projects[0]!(...args);
+  }
   const prepared: Parameters<typeof motionHumanArmPlannedReads>[1] = {
     resolve: prepareResolveHumanPosture(body),
-    fits: carries.map(({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): ReturnType<typeof prepareProjectHumanLimb> =>
-      prepareProjectHumanLimb(body, side === "left" ? "leftArm" : "rightArm"),
-    ),
+    fits: share ? [measure] : projects,
   };
   const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
     body,
@@ -124,6 +148,9 @@ export function humanArmPlannedPlanned(
     before,
     projection,
   }, prepared);
+  // Each prefix pose identifies an exact instant. Within one trial it
+  // fixes the arm's goal too, including the family's candidate values.
+  const ready: IAutoMoviePose | undefined = share ? written.at(span.ready).pose : undefined;
   // The readings and the problem at a choice of the goals' families'
   // values, the law's own goals where none is given.
   function readAt(choice?: readonly (readonly number[])[]): IChosen {
@@ -181,6 +208,7 @@ export function humanArmPlannedPlanned(
   function lay(
     chosen: IChosen,
   ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
+    opening = undefined;
     // Goal-family trials share the body's geometry and each arm's chart.
     // The trajectory mirror uses the right arm first.
     trajectoryContext ??= prepareHumanArmTrajectoryContext(
@@ -201,8 +229,8 @@ export function humanArmPlannedPlanned(
         waypoints: chosen.readers.waypoints,
       },
       inheritedPace,
-      checkedFits ??= prepared.fits.map((project: ReturnType<typeof prepareProjectHumanLimb>, index: number): ReturnType<typeof prepareFitHumanLimb> =>
-        prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", project),
+      checkedFits ??= projects.map((project: Project, index: number): ReturnType<typeof prepareFitHumanLimb> =>
+        prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", share ? projectChecked : project),
       ),
       trajectoryContext,
       certificateOnly,
