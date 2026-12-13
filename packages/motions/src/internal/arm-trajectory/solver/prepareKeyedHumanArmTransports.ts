@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -15,6 +16,7 @@ import { ZERO } from "../../reference-frames/ZERO";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
 import type { IHumanArmSwivelKey } from "../kinematics/IHumanArmSwivelKey";
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
@@ -233,6 +235,50 @@ export function prepareKeyedHumanArmTransports(
         for (let a: number = 0; a < x.length; ++a) {
           const placed: ReturnType<ReturnType<(typeof resolveOf)[number]>> =
             resolveOf[a]!(c.frames[a]![m]!)(x[a]![m]!);
+          const checkOutgoing: boolean =
+            m + 1 < c.n &&
+            (m === run.to ||
+              (evaluation.swept[a]?.[m]?.some(
+                (sw): boolean =>
+                  1000 * (sw.lower - sw.clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE,
+              ) ??
+                false));
+          let outgoingAccept:
+            | ((coordinates: readonly number[]) => boolean)
+            | undefined;
+          if (checkOutgoing) {
+            const placeHere: ReturnType<
+              ReturnType<typeof preparePlaceHumanArm>
+            > = preparePlaceHumanArm(c.setups[a]!)(c.frames[a]![m]!);
+            const nextPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced =
+              evaluation.placed[a]?.[m + 1] ??
+              preparePlaceHumanArm(c.setups[a]!)(c.frames[a]![m + 1]!)(
+                x[a]![m + 1]!,
+              );
+            const outSweep: ReturnType<
+              ReturnType<typeof humanArmTrajectorySweepPrepareLinks>
+            > = humanArmTrajectorySweepPrepareLinks(c, a)(m, [m + 1]);
+            const placedSlice: IAutoMovieMotionHumanArmGeometry.IPlaced[] =
+              new Array(c.n);
+            placedSlice[m + 1] = nextPlaced;
+            outgoingAccept = (coordinates: readonly number[]): boolean => {
+              placedSlice[m] = placeHere(coordinates);
+              const sweptOut = outSweep(placedSlice, {
+                at: m + 1,
+                placed: nextPlaced,
+                path: [{ at: m + 1, placed: nextPlaced }],
+              });
+              for (let sIdx: number = 0; sIdx < sweptOut.length; ++sIdx) {
+                const sw = sweptOut[sIdx]!;
+                if (
+                  1000 * (sw.lower - sw.clear) >
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE
+                )
+                  return false;
+              }
+              return true;
+            };
+          }
           const clearAt = (point: IAutoMovieVector3): number[] | undefined => {
             const site: IHumanArmTrajectoryModelSite = {
               point,
@@ -262,6 +308,7 @@ export function prepareKeyedHumanArmTransports(
               a,
               m,
               m - 1,
+              outgoingAccept,
             )(x[a]![m - 1]!)[0];
           };
           let clear: number[] | undefined = clearAt(placed.wrist);

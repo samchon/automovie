@@ -36,6 +36,7 @@ import {
   prepareStandStance,
 } from "../../foot-support/prepareStandStance";
 import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
+import { prepareHumanArmObstacleShapes } from "../kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
 import type { IPrepareHumanArmRoomRead } from "../solver/IPrepareHumanArmRoomRead";
 import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
@@ -291,6 +292,8 @@ export function prepareHumanArmSwingClearance(
     side: AutoMovieHumanSide,
   ): ISwungArm {
     const left: boolean = side === "left";
+    const readers: ReturnType<typeof prepareHumanArmObstacleShapes> =
+      prepareHumanArmObstacleShapes(body, side);
     const arm: ISwungArm = {
       left,
       upper: left ? "leftUpperArm" : "rightUpperArm",
@@ -301,12 +304,12 @@ export function prepareHumanArmSwingClearance(
       otherUpper: left ? "rightUpperArm" : "leftUpperArm",
       otherLower: left ? "rightLowerArm" : "leftLowerArm",
       forearmRadius: body.measure.forearmRadius,
-      quiet: stance(body, side, standing),
+      quiet: stance(body, side, standing, readers),
       read: left ? READ_LEFT : READ_RIGHT,
       posed: left ? POSED_LEFT : POSED_RIGHT,
       roomed: prepareHumanArmRoom(body, side),
       obstacles: prepareHumanArmObstacles(body, [left ? "right" : "left"]),
-      overshoot: prepareHumanArmOvershoot(body, side, [], false),
+      overshoot: prepareHumanArmOvershoot(body, side, [], false, [], readers),
       tangle: autoMovieMotionHumanAuditTanglePrepareArm(body, side),
     };
     return arm;
@@ -680,6 +683,7 @@ function stance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   { bones, placed }: IPrepareHumanArmRoomRead,
+  readers: ReturnType<typeof prepareHumanArmObstacleShapes>,
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
   const left: boolean = side === "left";
   const lower: number =
@@ -687,7 +691,7 @@ function stance(
   const hand: number =
     AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"];
   return {
-    forearm: prepareHumanArmOvershoot(body, side, [], false)(
+    forearm: prepareHumanArmOvershoot(body, side, [], false, [], readers)(
       prepareHumanArmObstacles(body, [left ? "right" : "left"])(
         bones,
         placed,

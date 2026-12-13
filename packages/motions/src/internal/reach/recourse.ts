@@ -511,6 +511,17 @@ export function recourse(
         opened: leaveTime,
         openedName: stage.end ?? stage.start,
       };
+      // The first zero-length held key at the action start has already been
+      // verified to match the entered wrist pose (`stages.ts`). Do not refuse
+      // the arm's own entry extension against the reach margin.
+      if (
+        i === 0 &&
+        reachTime === trajectory.start &&
+        leaveTime === trajectory.start &&
+        goal.effector.type === "held" &&
+        (goal.setback ?? 0) === 0
+      )
+        return passed;
       const own: boolean =
         humanReachTrajectoryLive(context, goal.target) &&
         humanReachTrajectoryPartner(context, goal.target) === undefined;

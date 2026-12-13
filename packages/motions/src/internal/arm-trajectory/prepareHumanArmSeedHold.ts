@@ -315,20 +315,22 @@ export function prepareHumanArmSeedHold(
       given ?? proposed ?? point.rest,
     );
     if (continued !== undefined) return { success: true, value: continued };
-    // For a single arm with a fixed contact point and wrist rotation (no disc
-    // slack and not riding another arm), `componentCircles` already swept the
-    // full 1D swivel circle across both branches (Shimizu et al. 2008). For
-    // multi-arm, region-disc, or free-wrist holds, cap Halton restarts to 12
-    // (MoveIt2/TRAC-IK bounded deterministic restarts) instead of 80 SQP runs.
+    // For a single arm with a fully fixed contact pose (zero disc, fixed hand
+    // attitude, and not riding another arm), `componentCircles` already swept
+    // the full 1D swivel circle across both branches (Shimizu et al. 2008).
+    // For multi-arm, disc, or free-attitude holds, run the deterministic
+    // restart sequence; unreachable sites were already rejected by the reach
+    // envelope above before constructing any evaluators.
     const singleFixedCircle: boolean =
       chosen.length === 1 &&
       chosen[0] !== undefined &&
       chosen[0].on === undefined &&
       chosen[0].disc === 0 &&
-      chosen[0].rotation !== undefined;
+      chosen[0].rotation !== undefined &&
+      chosen[0].freedom?.type === "fixed";
     const maxRestarts: number = singleFixedCircle
       ? 0
-      : Math.min(HUMAN_ARM_SEED_RESTARTS_RESTARTS, 12);
+      : HUMAN_ARM_SEED_RESTARTS_RESTARTS;
     if (maxRestarts > 0) {
       const sampleRestart: ReturnType<typeof prepareHumanArmSeedRestarts> =
         (restart ??= prepareHumanArmSeedRestarts(point));

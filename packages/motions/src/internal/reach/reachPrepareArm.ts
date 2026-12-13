@@ -130,12 +130,19 @@ export function reachPrepareArm<Instant extends string>(
       : shaped(props.side, props.shape, trajectory, props.phases.end);
   const shapedPlan: boolean =
     props.keep?.onPartner !== undefined && fingers.length > 0;
-  // A single world-space hand target has only one reading if neither
-  // a timed touch, a changing pole nor an approach leg modifies it.
+  // A single-stage hand target whose frame is stationary (authored world target
+  // or a frozen target on an unrecruited static base) has only one goal reading
+  // if neither a timed touch, a changing pole nor an approach leg modifies it.
   const single = props.stages.length === 1 ? props.stages[0] : undefined;
+  const staticTarget: boolean =
+    single?.type === "goal" &&
+    (single.goal.target.type === "world" ||
+      (single.goal.track === "frozen" &&
+        recruits.length === 0 &&
+        !context.beneath?.length));
   const fixedGoal: boolean =
     single?.type === "goal" && single.touch !== true &&
-    single.goal.target.type === "world" && single.goal.effector.type === "hand" &&
+    staticTarget && single.goal.effector.type === "hand" &&
     (single.goal.setback ?? 0) === 0 && (single.goal.retreat ?? 0) === 0 &&
     (single.goal.freedom === undefined || single.goal.freedom.type === "fixed") &&
     props.elbow?.type !== "pole";

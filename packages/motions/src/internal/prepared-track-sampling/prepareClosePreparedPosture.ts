@@ -127,7 +127,9 @@ export function prepareClosePreparedPosture(
         goals,
         plants: solved.plants,
         seeds: solved.seeds,
-        bare: read.digits === undefined && read.rotation === undefined,
+        // Digit bones sit below the wrist and never alter the limb chains
+        // whose planted anchors `preparePlantPreparedPosture` preserves.
+        bare: read.rotation === undefined,
         weight,
       },
     };

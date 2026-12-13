@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripOnHeld } from "../grasp/IHumanGripOnHeld";
 import { prepareHumanGripBinding } from "../grasp/prepareHumanGripBinding";
 import { propOf } from "./propOf";
@@ -52,7 +53,7 @@ export function prepareGripAt(
       read.target.colliders,
     );
   const inside: [string, number] | undefined = Object.entries(closure.gaps).find(
-    ([, gap]: [string, number]): boolean => gap < 0,
+    ([, gap]: [string, number]): boolean => gap < -HUMAN_GRIP_CANDIDATES_CONTACT,
   );
   const free: IAutoMovieMotionContactFreedom | undefined = read.goal.freedom;
   const line: IAutoMovieMotionHumanGrip.ILine | undefined =

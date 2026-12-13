@@ -36,9 +36,11 @@ import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { GRASP_USE_TILTS } from "./GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "./GRASP_USE_TURNS";
 import type { IHumanGraspFrame } from "./IHumanGraspFrame";
+import type { IHumanGraspPlacement } from "./IHumanGraspPlacement";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
+import { graspPlacement } from "./graspPlacement";
 import { prepareGraspUse } from "./prepareGraspUse";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
@@ -215,9 +217,19 @@ export function prepareHumanGripChoice(
             };
           }
         };
+  // Deduplicate digit closure by wrist coordinates within this preparation
+  // call so candidate screening and search never close the same wrist twice.
+  const closedByKey: Map<string, boolean> = new Map();
   const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
     wrist: IAutoMovieMotionHumanHand.IWrist,
-  ): boolean => family.closed(wrist) !== null;
+  ): boolean => {
+    const key: string = `${wrist.point.x},${wrist.point.y},${wrist.point.z},${wrist.rotation.x},${wrist.rotation.y},${wrist.rotation.z},${wrist.rotation.w}`;
+    const known: boolean | undefined = closedByKey.get(key);
+    if (known !== undefined) return known;
+    const ok: boolean = family.closed(wrist) !== null;
+    closedByKey.set(key, ok);
+    return ok;
+  };
   function rank(
     tried: readonly number[],
     turned: readonly number[],
@@ -226,7 +238,7 @@ export function prepareHumanGripChoice(
     if (prepareUse === undefined)
       return search(
         wristAt, tried, stroke, turned, required, closes,
-        nearest && stroke !== undefined ? { carryTolerance: tolerance } : undefined,
+        nearest ? { carryTolerance: tolerance } : undefined,
       );
     const { use: _ready, ...reach } = search(
       wristAt,
@@ -241,6 +253,20 @@ export function prepareHumanGripChoice(
       },
     );
     return reach;
+  }
+  function rankPlacements(
+    placements: readonly IHumanGraspPlacement[],
+    nearest: boolean,
+  ): IAutoMovieMotionHumanGrasp.IReach {
+    return search(
+      placements,
+      [],
+      stroke,
+      [],
+      required,
+      closes,
+      nearest ? { carryTolerance: tolerance } : undefined,
+    );
   }
   // Without a use, the grasp as declared is taken where the arm holds it, and
   // every later placement it rides to, to the planner's own tolerances (a
@@ -287,7 +313,7 @@ export function prepareHumanGripChoice(
   );
   const approachLen: number = AutoMovieEngineVector3.length(perpApproach);
   const shoulderLen: number = AutoMovieEngineVector3.length(perpShoulder);
-  let thetaStar: number = 0;
+  let thetaStar: number | undefined;
   if (approachLen > 1e-6 && shoulderLen > 1e-6) {
     const a0: IAutoMovieVector3 = AutoMovieEngineVector3.scale(perpApproach, 1 / approachLen);
     const a1: IAutoMovieVector3 = AutoMovieEngineVector3.cross(targetAxis, a0);
@@ -429,110 +455,59 @@ export function prepareHumanGripChoice(
   // when the ranked grasps fail (`src/EGPlanner/onLineGraspInterface.cpp`,
   // 83a6d4c). Then the grasp the arm holds is taken, else one whose closure
   // ends clear, else the one the arm misses least.
-  // Order symmetric candidates by shoulder-facing azimuth and prune by the
-  // arm's exact two-bone reach annulus before running digit closure or 7-DOF
-  // IK (GraspIt reachability-first pruning concept, Miller et al. 2003).
+  // Prune symmetric candidates by the arm's exact two-bone reach annulus
+  // across the grasp and all carried placements before running digit closure
+  // or 7-DOF IK (GraspIt reachability-first pruning, Miller et al. 2003). For
+  // admissible searches, query the shoulder-facing hemisphere first in one
+  // `prepareHumanGraspSearch` call with `carryTolerance` early exit so
+  // `complete()` runs once and natural approaches are preferred over back-side wraps.
   function searchOrdered(
     triedTilts: readonly number[],
     turnedList: readonly number[],
     stopOnAdmissible: boolean,
-    upperBoundScore: number = Infinity,
   ): IAutoMovieMotionHumanGrasp.IReach {
     if (
       prepareUse !== undefined ||
       triedTilts.length * turnedList.length <= 1
     )
       return rank(triedTilts, turnedList, stopOnAdmissible);
-    interface IOrderedCandidate {
-      readonly turn: number;
-      readonly tilt: number;
-      readonly wrist: IAutoMovieMotionHumanHand.IWrist;
-      readonly lb: number;
-      readonly preference: number;
-      readonly facing: number;
-      readonly declared: boolean;
-    }
-    const reachable: IOrderedCandidate[] = [];
-    const unreachable: IOrderedCandidate[] = [];
-    for (const tilt of triedTilts) {
-      for (const turn of turnedList) {
+    const reachable: IHumanGraspPlacement[] = [];
+    const front: IHumanGraspPlacement[] = [];
+    for (const turn of turnedList) {
+      const facingFront: boolean =
+        thetaStar !== undefined &&
+        Math.abs(((((turn - thetaStar) % 360) + 540) % 360) - 180) <= 90;
+      for (const tilt of triedTilts) {
         const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(turn, tilt);
-        const lb: number = reachLowerBoundMm(wrist);
-        const preference: number = 0.01 * (Math.abs(turn) + Math.abs(tilt));
-        const deltaDeg: number = ((((turn - thetaStar) % 360) + 540) % 360) - 180;
-        const facing: number = Math.abs(deltaDeg) + Math.abs(tilt);
-        const entry: IOrderedCandidate = {
-          turn,
-          tilt,
-          wrist,
-          lb,
-          preference,
-          facing,
-          declared: stroke === undefined && turn === 0 && tilt === 0,
-        };
-        if (lb <= tolerance) reachable.push(entry);
-        else unreachable.push(entry);
+        if (reachLowerBoundMm(wrist) > tolerance) continue;
+        const placement: IHumanGraspPlacement = graspPlacement(turn, tilt, wrist);
+        reachable.push(placement);
+        if (facingFront) front.push(placement);
       }
     }
-    reachable.sort((a: IOrderedCandidate, b: IOrderedCandidate): number => {
-      if (a.declared !== b.declared) return a.declared ? -1 : 1;
-      if (!stopOnAdmissible) return a.preference - b.preference;
-      const diff: number = a.facing - b.facing;
-      return diff !== 0 ? diff : a.preference - b.preference;
-    });
-    let bestClosed: IAutoMovieMotionHumanGrasp.IReach | undefined;
-    let bestClosedScore: number = upperBoundScore;
-    const unclosed: IOrderedCandidate[] = [];
-    for (const c of reachable) {
-      if (!stopOnAdmissible && c.preference >= bestClosedScore) break;
-      if (!closes(c.wrist)) {
-        unclosed.push(c);
-        continue;
-      }
-      if (c.lb + c.preference >= bestClosedScore) continue;
-      const fit: IAutoMovieMotionHumanGrasp.IReach = rank([c.tilt], [c.turn]);
-      const score: number = fit.miss + c.preference;
-      if (stopOnAdmissible && fit.miss <= tolerance) return fit;
-      if (bestClosed === undefined || score < bestClosedScore) {
-        bestClosed = fit;
-        bestClosedScore = score;
-      }
+    if (reachable.length === 0)
+      return rank(triedTilts, turnedList, stopOnAdmissible);
+    if (
+      stopOnAdmissible &&
+      front.length > 0 &&
+      front.length < reachable.length
+    ) {
+      const near: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
+        front,
+        true,
+      );
+      if (near.miss <= tolerance && closes(near.wrist)) return near;
     }
-    unreachable.sort(
-      (a: IOrderedCandidate, b: IOrderedCandidate): number =>
-        a.lb + a.preference - (b.lb + b.preference),
+    const batched: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
+      reachable,
+      stopOnAdmissible,
     );
-    for (const c of unreachable) {
-      if (bestClosed !== undefined && c.lb + c.preference >= bestClosedScore)
-        break;
-      if (!closes(c.wrist)) {
-        unclosed.push(c);
-        continue;
-      }
-      const fit: IAutoMovieMotionHumanGrasp.IReach = rank([c.tilt], [c.turn]);
-      const score: number = fit.miss + c.preference;
-      if (bestClosed === undefined || score < bestClosedScore) {
-        bestClosed = fit;
-        bestClosedScore = score;
-      }
-    }
-    if (bestClosed !== undefined) return bestClosed;
-    unclosed.sort(
-      (a: IOrderedCandidate, b: IOrderedCandidate): number =>
-        a.lb + a.preference - (b.lb + b.preference),
-    );
-    let bestAny: IAutoMovieMotionHumanGrasp.IReach | undefined;
-    let bestAnyScore: number = Infinity;
-    for (const c of unclosed) {
-      if (bestAny !== undefined && c.lb + c.preference >= bestAnyScore) break;
-      const fit: IAutoMovieMotionHumanGrasp.IReach = rank([c.tilt], [c.turn]);
-      const score: number = fit.miss + c.preference;
-      if (bestAny === undefined || score < bestAnyScore) {
-        bestAny = fit;
-        bestAnyScore = score;
-      }
-    }
-    return bestAny ?? rank(triedTilts, turnedList, stopOnAdmissible);
+    if (
+      (batched.miss <= tolerance && closes(batched.wrist)) ||
+      reachable.length === triedTilts.length * turnedList.length
+    )
+      return batched;
+    return rank(triedTilts, turnedList, stopOnAdmissible);
   }
   function widened(): IFound {
     const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
@@ -545,14 +520,10 @@ export function prepareHumanGripChoice(
     const firstClosed: boolean = closes(first.wrist);
     if (firstClosed && first.miss <= tolerance)
       return { reach: first, other: false };
-    const firstScore: number = firstClosed
-      ? first.miss + 0.01 * (Math.abs(first.turn) + Math.abs(first.tilt))
-      : Infinity;
     const second: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
       family.other,
       turns,
       true,
-      firstScore,
     );
     const secondClosed: boolean = closes(second.wrist);
     return (secondClosed && second.miss <= tolerance) ||

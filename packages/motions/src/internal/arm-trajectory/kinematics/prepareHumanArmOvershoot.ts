@@ -193,7 +193,7 @@ function prepareCandidates(
       for (let i: number = 0; i < shapeCount; ++i) {
         const entry: IShapeReader = shapes[i]!;
         const bound: IHumanShapeFramingFramed = entry.shape.framed;
-        if (bound.faces !== undefined) {
+        if (bound.faces !== undefined || bound.hullFaces !== undefined) {
           const bc: IAutoMovieVector3 = bound.centre;
           const t: number =
             segLenSq > 0

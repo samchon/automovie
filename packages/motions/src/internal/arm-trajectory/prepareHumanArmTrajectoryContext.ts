@@ -166,6 +166,10 @@ export function prepareHumanArmTrajectoryContext(
     let lastBase: IHumanArmBase | undefined;
     let lastPoint: IHumanArmTrajectoryWaypoint | undefined;
     let lastRest: typeof rest | undefined;
+    const framesByBase: Map<
+      IHumanArmBase,
+      IAutoMovieMotionHumanArmGeometry.IFrame[]
+    > = new Map();
     const points: IHumanArmTrajectoryWaypoint[] = problem.times.map(
       (_: number, k: number): IHumanArmTrajectoryWaypoint => {
         // Each arm reads its own view of the base where it has one
@@ -178,11 +182,10 @@ export function prepareHumanArmTrajectoryContext(
         if (prior !== undefined && resting === lastRest &&
             problem.arms.every((arm, a): boolean => arm.sites[k] === prior.sites[a]))
           return prior;
-        lastBase = base;
-        lastRest = resting;
-        lastPoint = waypoint(
-          resting,
-          prior?.frames ?? framers.map(
+        let builtFrames: IAutoMovieMotionHumanArmGeometry.IFrame[] | undefined =
+          prior?.frames ?? framesByBase.get(base);
+        if (builtFrames === undefined) {
+          builtFrames = framers.map(
             (
               frame: ReturnType<typeof prepareHumanArmFrame>,
               a: number,
@@ -196,7 +199,14 @@ export function prepareHumanArmTrajectoryContext(
                 helds[a],
               );
             },
-          ),
+          );
+          framesByBase.set(base, builtFrames);
+        }
+        lastBase = base;
+        lastRest = resting;
+        lastPoint = waypoint(
+          resting,
+          builtFrames,
           problem.arms.map(
             (
               arm: IHumanArmTrajectoryContextProblem["arms"][number],

@@ -23,6 +23,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
 import { alongGrip } from "../grasp/alongGrip";
@@ -179,7 +180,7 @@ export function prepareAffordance<Instant extends string>(
   ).find(([digit, gap]: [string, number | undefined]): boolean =>
     (props.digits?.close === undefined ||
       props.digits.close.includes(digit as IAutoMovieMotionHumanGrip.Digit)) &&
-    (gap ?? 0) < 0) as
+    (gap ?? 0) < -HUMAN_GRIP_CANDIDATES_CONTACT) as
     | [string, number]
     | undefined;
   if (inside !== undefined)

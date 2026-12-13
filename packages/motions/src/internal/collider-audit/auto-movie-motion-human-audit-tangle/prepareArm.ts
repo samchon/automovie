@@ -366,7 +366,8 @@ function scoreDirection(
     posZ = recovered.z;
   }
 
-  // Cull individual shapes against the `from` part's bounding sphere in `to` space.
+  // Cull individual shapes against the `from` part's bounding sphere in `to` space
+  // and build the union AABB of surviving shapes for fast per-probe rejection.
   const fcx: number =
     posX + m00 * fromCentre.x + m01 * fromCentre.y + m02 * fromCentre.z;
   const fcy: number =
@@ -375,6 +376,12 @@ function scoreDirection(
     posZ + m20 * fromCentre.x + m21 * fromCentre.y + m22 * fromCentre.z;
   const activeShapes: number[] = work.activeShapes;
   let activeCount: number = 0;
+  let uMinX: number = Infinity;
+  let uMinY: number = Infinity;
+  let uMinZ: number = Infinity;
+  let uMaxX: number = -Infinity;
+  let uMaxY: number = -Infinity;
+  let uMaxZ: number = -Infinity;
   for (let s: number = 0; s < shapeCount; ++s) {
     const ball: IHumanAuditProbeBall = balls[s]!;
     const sdx: number = fcx - ball.centre.x;
@@ -388,6 +395,26 @@ function scoreDirection(
       Math.sqrt(ssq) >= reachSum
     )
       continue;
+    const b: number = s * 6;
+    const minX: number = bounds[b]!;
+    const minY: number = bounds[b + 1]!;
+    const minZ: number = bounds[b + 2]!;
+    const maxX: number = bounds[b + 3]!;
+    const maxY: number = bounds[b + 4]!;
+    const maxZ: number = bounds[b + 5]!;
+    // Exact sphere-vs-AABB broad-phase rejection for this shape (Arvo 1990).
+    const adx: number = fcx < minX ? minX - fcx : fcx > maxX ? fcx - maxX : 0;
+    const ady: number = fcy < minY ? minY - fcy : fcy > maxY ? fcy - maxY : 0;
+    const adz: number = fcz < minZ ? minZ - fcz : fcz > maxZ ? fcz - maxZ : 0;
+    const asq: number = adx * adx + ady * ady + adz * adz;
+    if (asq >= ORDINARY_MIN && asq <= ORDINARY_MAX && Math.sqrt(asq) >= fromRadius)
+      continue;
+    if (minX < uMinX) uMinX = minX;
+    if (minY < uMinY) uMinY = minY;
+    if (minZ < uMinZ) uMinZ = minZ;
+    if (maxX > uMaxX) uMaxX = maxX;
+    if (maxY > uMaxY) uMaxY = maxY;
+    if (maxZ > uMaxZ) uMaxZ = maxZ;
     activeShapes[activeCount++] = s;
   }
   if (activeCount === 0) return initialWorst;
@@ -395,6 +422,13 @@ function scoreDirection(
   let worst: number = initialWorst;
   const count: number = usePacked ? packedProbes.length : probes.length;
   const step: number = usePacked ? 4 : 1;
+  const singleShape: number = activeCount === 1 ? activeShapes[0]! : -1;
+  const singleBall: IHumanAuditProbeBall | undefined =
+    singleShape >= 0 ? balls[singleShape] : undefined;
+  const singleDistance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+    singleShape >= 0 ? distances[singleShape] : undefined;
+  const singlePlanes: Float64Array | undefined =
+    singleShape >= 0 ? localHulls[singleShape] : undefined;
 
   for (let k: number = 0; k < count; k += step) {
     let px: number;
@@ -414,24 +448,16 @@ function scoreDirection(
       pz = probe.z;
     }
     const lx: number = posX + m00 * px + m01 * py + m02 * pz;
+    if (lx < uMinX || lx > uMaxX) continue;
     const ly: number = posY + m10 * px + m11 * py + m12 * pz;
+    if (ly < uMinY || ly > uMaxY) continue;
     const lz: number = posZ + m20 * px + m21 * py + m22 * pz;
+    if (lz < uMinZ || lz > uMaxZ) continue;
     let local: IAutoMovieVector3 | undefined;
     let deepest: number = 0;
     const threshold: number = base + allowance;
-    for (let a: number = 0; a < activeCount; ++a) {
-      const s: number = activeShapes[a]!;
-      const b: number = s * 6;
-      if (
-        lx < bounds[b]! ||
-        lx > bounds[b + 3]! ||
-        ly < bounds[b + 1]! ||
-        ly > bounds[b + 4]! ||
-        lz < bounds[b + 2]! ||
-        lz > bounds[b + 5]!
-      )
-        continue;
-      const ball: IHumanAuditProbeBall = balls[s]!;
+    if (singleShape >= 0) {
+      const ball: IHumanAuditProbeBall = singleBall!;
       const bx: number = lx - ball.centre.x;
       const by: number = ly - ball.centre.y;
       const bz: number = lz - ball.centre.z;
@@ -446,27 +472,74 @@ function scoreDirection(
             ball.centre,
           );
       if (apart >= ball.radius) continue;
-      const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
-        distances[s];
-      if (distance !== undefined) {
+      if (singleDistance !== undefined) {
         const point: IAutoMovieVector3 = (local ??= { x: lx, y: ly, z: lz });
-        deepest = Math.max(deepest, -distance(point, point));
-        continue;
-      }
-      const planes: Float64Array = localHulls[s]!;
-      let inside: number = Infinity;
-      const planeLen: number = planes.length;
-      for (let f: number = 0; f < planeLen; f += 4) {
-        const d: number =
-          planes[f + 3]! -
-          (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
-        if (d < inside) {
-          inside = d;
-          // Each remaining plane can only lower the depth.
-          if (inside <= deepest || inside <= threshold) break;
+        deepest = Math.max(0, -singleDistance(point, point));
+      } else {
+        const planes: Float64Array = singlePlanes!;
+        let inside: number = Infinity;
+        const planeLen: number = planes.length;
+        for (let f: number = 0; f < planeLen; f += 4) {
+          const d: number =
+            planes[f + 3]! -
+            (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
+          if (d < inside) {
+            inside = d;
+            if (inside <= 0 || inside <= threshold) break;
+          }
         }
+        if (inside !== Infinity && inside > 0) deepest = inside;
       }
-      if (inside !== Infinity && inside > deepest) deepest = inside;
+    } else {
+      for (let a: number = 0; a < activeCount; ++a) {
+        const s: number = activeShapes[a]!;
+        const b: number = s * 6;
+        if (
+          lx < bounds[b]! ||
+          lx > bounds[b + 3]! ||
+          ly < bounds[b + 1]! ||
+          ly > bounds[b + 4]! ||
+          lz < bounds[b + 2]! ||
+          lz > bounds[b + 5]!
+        )
+          continue;
+        const ball: IHumanAuditProbeBall = balls[s]!;
+        const bx: number = lx - ball.centre.x;
+        const by: number = ly - ball.centre.y;
+        const bz: number = lz - ball.centre.z;
+        const squared: number = bx * bx + by * by + bz * bz;
+        const ordinary: boolean =
+          squared >= ORDINARY_MIN && squared <= ORDINARY_MAX;
+        if (ordinary && squared >= ball.outsideSquared) continue;
+        const apart: number = ordinary
+          ? Math.sqrt(squared)
+          : AutoMovieEngineVector3.distance(
+              (local ??= { x: lx, y: ly, z: lz }),
+              ball.centre,
+            );
+        if (apart >= ball.radius) continue;
+        const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+          distances[s];
+        if (distance !== undefined) {
+          const point: IAutoMovieVector3 = (local ??= { x: lx, y: ly, z: lz });
+          deepest = Math.max(deepest, -distance(point, point));
+          continue;
+        }
+        const planes: Float64Array = localHulls[s]!;
+        let inside: number = Infinity;
+        const planeLen: number = planes.length;
+        for (let f: number = 0; f < planeLen; f += 4) {
+          const d: number =
+            planes[f + 3]! -
+            (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
+          if (d < inside) {
+            inside = d;
+            // Each remaining plane can only lower the depth.
+            if (inside <= deepest || inside <= threshold) break;
+          }
+        }
+        if (inside !== Infinity && inside > deepest) deepest = inside;
+      }
     }
     const excess: number = deepest - base - allowance;
     if (excess <= 0) continue;

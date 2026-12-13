@@ -16,7 +16,7 @@ import type { IHumanShapeFramingFramed } from "./IHumanShapeFramingFramed";
 export function prepareHumanShapeFramingBeyond(
   shape: IHumanShapeFramingFramed,
 ): (p: IAutoMovieVector3, bound: number) => boolean {
-  const { centre, radius, faces } = shape;
+  const { centre, radius, faces, hullFaces } = shape;
   const cx0: number = centre.x;
   const cy0: number = centre.y;
   const cz0: number = centre.z;
@@ -29,7 +29,7 @@ export function prepareHumanShapeFramingBeyond(
     const sq: number = cx * cx + cy * cy + cz * cz;
     return sq > limit * limit && Math.sqrt(sq) - radius > bound;
   }
-  if (faces === undefined) return outside;
+  if (faces === undefined && hullFaces === undefined) return outside;
   const q: IAutoMovieQuaternion = shape.inverse!;
   const origin: IAutoMovieVector3 = shape.origin!;
   const ox: number = origin.x;
@@ -58,7 +58,33 @@ export function prepareHumanShapeFramingBeyond(
   const m20: number = 2 * (xz - wy);
   const m21: number = 2 * (yz + wx);
   const m22: number = 1 - 2 * (xx + yy);
-  const faceCount: number = faces.length;
+  if (faces !== undefined) {
+    const faceCount: number = faces.length;
+    return (p: IAutoMovieVector3, bound: number): boolean => {
+      const cx: number = p.x - cx0;
+      const cy: number = p.y - cy0;
+      const cz: number = p.z - cz0;
+      const limit: number = radius + bound;
+      if (limit < 0) return true;
+      const sq: number = cx * cx + cy * cy + cz * cz;
+      if (sq > limit * limit && Math.sqrt(sq) - radius > bound) return true;
+      const vx: number = p.x - ox;
+      const vy: number = p.y - oy;
+      const vz: number = p.z - oz;
+      const x: number = m00 * vx + m01 * vy + m02 * vz;
+      const y: number = m10 * vx + m11 * vy + m12 * vz;
+      const z: number = m20 * vx + m21 * vy + m22 * vz;
+      for (let f: number = 0; f < faceCount; f += 4)
+        if (
+          faces[f]! * x + faces[f + 1]! * y + faces[f + 2]! * z - faces[f + 3]! >
+          bound
+        )
+          return true;
+      return false;
+    };
+  }
+  const faceList = hullFaces!;
+  const count: number = faceList.length;
   return (p: IAutoMovieVector3, bound: number): boolean => {
     const cx: number = p.x - cx0;
     const cy: number = p.y - cy0;
@@ -73,12 +99,11 @@ export function prepareHumanShapeFramingBeyond(
     const x: number = m00 * vx + m01 * vy + m02 * vz;
     const y: number = m10 * vx + m11 * vy + m12 * vz;
     const z: number = m20 * vx + m21 * vy + m22 * vz;
-    for (let f: number = 0; f < faceCount; f += 4)
-      if (
-        faces[f]! * x + faces[f + 1]! * y + faces[f + 2]! * z - faces[f + 3]! >
-        bound
-      )
-        return true;
+    for (let f: number = 0; f < count; ++f) {
+      const face = faceList[f]!;
+      const n: IAutoMovieVector3 = face.normal;
+      if (n.x * x + n.y * y + n.z * z - face.offset > bound) return true;
+    }
     return false;
   };
 }

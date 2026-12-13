@@ -35,8 +35,8 @@ export function prepareHumanArmOvershootRoom(
     side === "left" ? "rightLowerArm" : "leftLowerArm";
   const out: IAutoMovieVector3 = { x: side === "left" ? 1 : -1, y: 0, z: 0 };
   const beside: IHumanArmOvershootRoomShape[] = [
-    ...framed(others, true, false),
-    ...framed(rests, true, true),
+    ...framed(others, true, false, readers),
+    ...framed(rests, true, true, readers),
   ];
   return (
     shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
