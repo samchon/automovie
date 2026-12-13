@@ -343,18 +343,10 @@ export function deriveHumanBodyRig(props: {
   // Weight shares.
   const families: IPreparedFamily[] = [];
   for (const law of weightLaws) {
-    const profiles: IProfile[] = law.members.map(
-      (member: IHumanBodyWeightLaw.IMember): IProfile => ({
-        member,
-        denominator: 2 * member.width * member.width,
-        angle: member.concentration === 0 ? 0 : member.angle / DEG,
-      }),
-    );
-    if (law.mirrored)
-      families.push(prepareFamily(law, profiles, segments, "left"));
+    if (law.mirrored) families.push(prepareFamily(law, segments, "left"));
     else
       for (const side of SIDES)
-        families.push(prepareFamily(law, profiles, segments, side));
+        families.push(prepareFamily(law, segments, side));
   }
   return {
     helpers,
@@ -379,23 +371,17 @@ interface IPlacedHelper extends IFrame {
   parent: IFrame;
 }
 
-interface IProfile {
-  member: IHumanBodyWeightLaw.IMember;
-  denominator: number;
-  angle: number;
-}
-
 interface IPreparedFamily {
   share(point: readonly [number, number, number], weights: Map<AutoMovieSkinJoint, number>): void;
 }
 
 /**
  * The share of a family's weight each member takes at a point: the softmax of
- * the members' Gaussian-times-von-Mises scores (`IHumanBodyWeightLaw`).
+ * the members' logits, quadratic along the segment and affine across it
+ * (`IHumanBodyWeightLaw`).
  */
 function prepareFamily(
   law: IHumanBodyWeightLaw,
-  profiles: readonly IProfile[],
   segments: IHumanBodyRig["segments"],
   side: "left" | "right",
 ): IPreparedFamily {
@@ -408,32 +394,31 @@ function prepareFamily(
         ];
   interface ISection {
     segment: IHumanBodySegment;
-    angular: boolean;
-    station: number;
-    angle: number;
+    along: number;
+    anterior: number;
+    outward: number;
   }
-  interface IScored extends IProfile {
+  interface IScored {
     joint: AutoMovieSkinJoint;
+    member: IHumanBodyWeightLaw.IMember;
     section: ISection;
   }
   const sections: Map<IHumanBodySegment, ISection> = new Map();
   const scored: IScored[] = [];
-  for (const { member, denominator, angle } of profiles) {
+  for (const member of law.members)
     for (const s of member.member === "bone" || !law.mirrored ? [side] : SIDES) {
       const segment: IHumanBodySegment = segments[s][law.segment];
       let section: ISection | undefined = sections.get(segment);
       if (section === undefined) {
-        section = { segment, angular: false, station: 0, angle: 0 };
+        section = { segment, along: 0, anterior: 0, outward: 0 };
         sections.set(segment, section);
       }
-      if (member.concentration !== 0) section.angular = true;
       const joint: AutoMovieSkinJoint = member.member === "bone"
         ? bones[0]!
         : `${s}${member.member}` as AutoMovieSkinJoint;
-      scored.push({ joint, member, section, denominator, angle });
+      scored.push({ joint, member, section });
     }
-  }
-  // All members on one side read the same station and polar angle.
+  // All members on one side read the same place on the segment.
   const coordinates: ISection[] = Array.from(sections.values());
   const scores: Float64Array = new Float64Array(scored.length);
   return {
@@ -447,18 +432,19 @@ function prepareFamily(
       for (const section of coordinates) {
         const segment: IHumanBodySegment = section.segment;
         const d: AutoMovieVector3Tuple = sub(point as AutoMovieVector3Tuple, segment.origin);
-        section.station = dot(d, segment.along) / segment.reference;
-        if (section.angular)
-          section.angle = Math.atan2(dot(d, segment.outward), dot(d, segment.anterior));
+        section.along = dot(d, segment.along) / segment.reference;
+        section.anterior = dot(d, segment.anterior) / segment.reference;
+        section.outward = dot(d, segment.outward) / segment.reference;
       }
       let best: number = -Infinity;
       scored.forEach((x: IScored, k: number): void => {
         const m: IHumanBodyWeightLaw.IMember = x.member;
-        const distance: number = x.section.station - m.station;
-        const angular: number = m.concentration === 0
-          ? 0
-          : m.concentration * (Math.cos(x.section.angle - x.angle) - 1);
-        const z: number = m.bias - (distance * distance) / x.denominator + angular;
+        const c: ISection = x.section;
+        const z: number =
+          m.bias +
+          c.along * (m.along + m.curvature * c.along) +
+          m.anterior * c.anterior +
+          m.outward * c.outward;
         scores[k] = z;
         if (z > best) best = z;
       });

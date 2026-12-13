@@ -20,6 +20,7 @@ import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "./HUMAN_BODY_WEIGHTS_METAHUMAN";
 import type { IHumanBodyHelperLaw } from "./IHumanBodyHelperLaw";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
 import type { IHumanBodySegment } from "./IHumanBodySegment";
@@ -343,6 +344,39 @@ test("a roll helper rejoins the arm before truncation and all seam copies use th
   for (const offset of [4, 8]) {
     assert.deepEqual(weights.slice(offset, offset + 4), weights.slice(0, 4));
     assert.deepEqual(boneIndices.slice(offset, offset + 4), boneIndices.slice(0, 4));
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A family's shares are a smooth function of position, including on its segment's axis, where a polar angle is undefined.
+ * @evidence contracts/development/testing.md#behavioral-verification Share each measured family's weight at two points a nanometre to either side of its segment axis, halfway along the segment, in both transverse directions.
+ * @evidence contracts/development/testing.md#independent-expectations The two points are two nanometres apart. A field whose gradient is bounded near the axis changes each share there by far less than a millionth.
+ */
+test("every family shares continuously across its segment axis", (): void => {
+  const { body }: IBody = build(1);
+  for (const law of HUMAN_BODY_WEIGHTS_METAHUMAN) {
+    const { origin, along, anterior, outward, reference }: IHumanBodySegment =
+      body.segments.left[law.segment];
+    const bone: AutoMovieSkinJoint = law.family === "UpperChest"
+      ? "upperChest"
+      : `left${law.family}` as AutoMovieSkinJoint;
+    for (const direction of [anterior, outward]) {
+      const shares: Map<AutoMovieSkinJoint, number>[] = [1e-9, -1e-9].map(
+        (offset: number): Map<AutoMovieSkinJoint, number> => {
+          const point: [number, number, number] = [0, 0, 0];
+          for (let d: number = 0; d < 3; ++d)
+            point[d] = origin[d]! + 0.5 * reference * along[d]! + offset * direction[d]!;
+          const weights: Map<AutoMovieSkinJoint, number> = new Map([[bone, 1]]);
+          body.share(point, weights);
+          return weights;
+        },
+      );
+      for (const [joint, share] of shares[0]!)
+        assert.ok(
+          Math.abs(share - (shares[1]!.get(joint) ?? 0)) < 1e-6,
+          `${law.family} ${joint}: ${share} against ${shares[1]!.get(joint)}`,
+        );
+    }
   }
 });
 
