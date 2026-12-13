@@ -8,13 +8,14 @@ import type { HumanBodySegmentName } from "./HumanBodySegmentName";
  * normalized exponential (softmax) of each member's logit, as in
  * multinomial logistic regression. The logit is read at the vertex's place
  * in the segment's frame, in units of the segment's reference length: `s`
- * along it, `a` anterior and `o` outward. It is
- * `bias + along s + curvature s^2 + anterior a + outward o`: quadratic
- * along the segment and affine across it. An affine logit across the
- * segment is a direction preference whose strength vanishes on the axis,
- * so the shares are smooth everywhere, the axis included. A polar angle
- * around the axis has no continuous extension there. The shares sum to one
- * and depend on the vertex's place alone.
+ * along it, `a` anterior and `o` outward. It is a full quadratic,
+ * `bias + along s + anterior a + outward o + alongAlong s^2
+ * + alongAnterior s a + alongOutward s o + anteriorAnterior a^2
+ * + anteriorOutward a o + outwardOutward o^2`, the logit of Gaussian class
+ * conditionals with their own covariances. A polynomial in the segment's
+ * coordinates is smooth everywhere, its axis included, where a polar angle
+ * around the axis has no continuous extension. The shares sum to one and
+ * depend on the vertex's place alone.
  */
 export interface IHumanBodyWeightLaw {
   /** The family's name, the bone whose weight it shares, such as `UpperArm`. */
@@ -33,7 +34,10 @@ export interface IHumanBodyWeightLaw {
   members: readonly IHumanBodyWeightLaw.IMember[];
 }
 export namespace IHumanBodyWeightLaw {
-  /** One joint sharing a family's weight. */
+  /**
+   * One joint sharing a family's weight: its log-odds against the first
+   * member, with coordinates in reference lengths.
+   */
   export interface IMember {
     /** `bone`, the family's bone, or a body helper's name without its side prefix. */
     member: string;
@@ -41,19 +45,34 @@ export namespace IHumanBodyWeightLaw {
     /** The MetaHuman joints the member measures. */
     metahuman: string;
 
-    /** Log-odds at the segment's joint, against the first member. */
+    /** Log-odds at the segment's joint. */
     bias: number;
 
-    /** Slope of the log-odds along the segment, per reference length. */
+    /** Coefficient of `s`. */
     along: number;
 
-    /** Curvature of the log-odds along the segment, per squared reference length. */
-    curvature: number;
-
-    /** Slope of the log-odds toward the front, per reference length. */
+    /** Coefficient of `a`. */
     anterior: number;
 
-    /** Slope of the log-odds toward the side, per reference length. */
+    /** Coefficient of `o`. */
     outward: number;
+
+    /** Coefficient of `s^2`. */
+    alongAlong: number;
+
+    /** Coefficient of `s a`. */
+    alongAnterior: number;
+
+    /** Coefficient of `s o`. */
+    alongOutward: number;
+
+    /** Coefficient of `a^2`. */
+    anteriorAnterior: number;
+
+    /** Coefficient of `a o`. */
+    anteriorOutward: number;
+
+    /** Coefficient of `o^2`. */
+    outwardOutward: number;
   }
 }

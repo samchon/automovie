@@ -377,7 +377,7 @@ interface IPreparedFamily {
 
 /**
  * The share of a family's weight each member takes at a point: the softmax of
- * the members' logits, quadratic along the segment and affine across it
+ * the members' logits, quadratic in the segment's frame
  * (`IHumanBodyWeightLaw`).
  */
 function prepareFamily(
@@ -439,12 +439,14 @@ function prepareFamily(
       let best: number = -Infinity;
       scored.forEach((x: IScored, k: number): void => {
         const m: IHumanBodyWeightLaw.IMember = x.member;
-        const c: ISection = x.section;
+        const s: number = x.section.along;
+        const a: number = x.section.anterior;
+        const o: number = x.section.outward;
         const z: number =
           m.bias +
-          c.along * (m.along + m.curvature * c.along) +
-          m.anterior * c.anterior +
-          m.outward * c.outward;
+          s * (m.along + m.alongAlong * s + m.alongAnterior * a + m.alongOutward * o) +
+          a * (m.anterior + m.anteriorAnterior * a + m.anteriorOutward * o) +
+          o * (m.outward + m.outwardOutward * o);
         scores[k] = z;
         if (z > best) best = z;
       });
