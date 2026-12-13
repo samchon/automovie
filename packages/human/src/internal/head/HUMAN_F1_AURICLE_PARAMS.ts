@@ -1,3 +1,4 @@
+import { HUMAN_F1_EAR_PORT } from "../native-body/f1/HUMAN_F1_EAR_PORT";
 import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
 import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
 import type { IHumanAuricleParams } from "./auricle/IHumanAuricleParams";
@@ -786,5 +787,19 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
     tangentPlaneCoupling: 0.72,
     poleReliefRows: 256,
     poleReliefColumns: 64,
+  },
+  // Superior auriculocephalic medial tuck (`t3` target = 4 deg, Fantini et al. SMC 2024
+  // `pinna-anthropometry-extraction`, MIT License) over the free pinna past `HUMAN_F1_EAR_PORT.rail`.
+  superiorTilt: {
+    targetVerticalTiltRad: (4 * Math.PI) / 180,
+    rootStationMm: HUMAN_F1_EAR_PORT.rail,
+    entryStartStationMm: 1.6,
+    entryEndStationMm: 3.4,
+    exitStartStationMm: 7.8,
+    exitEndStationMm: 9.8,
+    maxProtrusionFraction: 0.72,
+    medialAxis: [0, 0, -1],
+    rows: 32,
+    columns: 67,
   },
 };

@@ -987,9 +987,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       (target: IAutoMovieMeshMorphTarget): boolean =>
         target.name === "right_shoulder_overhead_axilla_corrective",
     ));
-    for (let i: number = 0; i < skin.weights.length; i += 4) {
+    const influences: number = skin.influences ?? 4;
+    for (let i: number = 0; i < skin.weights.length; i += influences) {
       let sum: number = 0;
-      for (let k: number = i; k < i + 4; ++k) {
+      for (let k: number = i; k < i + influences; ++k) {
         assert.ok(skin.joints[skin.boneIndices[k]!] !== undefined);
         sum += skin.weights[k]!;
       }

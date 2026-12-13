@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAuricleConchaFloorParams } from "./IHumanAuricleConchaFloorParams";
+import type { IHumanAuricleSuperiorTiltParams } from "./IHumanAuricleSuperiorTiltParams";
 
 /**
  * Injectable parameter structure for constructing a ring-lofted human auricle
@@ -43,4 +44,6 @@ export interface IHumanAuricleParams {
   readonly poleAxis: AutoMovieVector3Tuple;
   /** Concave paraboloid concha-floor bowl and polar cap closure parameters. */
   readonly conchaFloor: IHumanAuricleConchaFloorParams;
+  /** Optional superior auriculocephalic medial-tuck parameters bounding coronal flare `t3`. */
+  readonly superiorTilt?: IHumanAuricleSuperiorTiltParams;
 }
