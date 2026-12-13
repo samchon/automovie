@@ -88,6 +88,8 @@ export namespace AutoMovieEngineImplicitSkinning {
     vertexRegions: ArrayLike<number>;
     pairs: readonly (readonly [number, number])[];
     clearance: number;
+    /** Optional triangle indices for exact posed pseudonormal entry tests. */
+    indices?: ArrayLike<number> | null;
   }
 
   /** Project a posed surface onto the creases of overlapping field pairs. */

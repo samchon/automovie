@@ -285,9 +285,12 @@ export function prepareHumanImplicitContact(input: {
   };
 
   /**
-   * Own: the bone's segment runs from its rest joint to the mean of its
-   * children's, both ends joined; a leaf's runs on along its parent's
-   * direction to its region's farthest vertex, that end free.
+   * Own: a bone's carrying segment runs from its rest joint to the mean of its
+   * child contact regions (ignoring embedded sub-bones such as jaw/eyes that do
+   * not carry separate contact regions). A root whose contact children diverge
+   * in opposite directions (such as the pelvis between spine and thighs) fits
+   * as a closed part without end culling. A leaf runs along its parent's
+   * direction to its region's farthest vertex with its distal end free.
    */
   function carrierSegment(
     bone: AutoMovieHumanoidBone,
@@ -297,9 +300,33 @@ export function prepareHumanImplicitContact(input: {
     const parent: AutoMovieHumanoidBone | null =
       bones.get(bone)?.parent ?? null;
     const children: IAutoMovieResolvedBone[] = skeleton.bones
-      .filter((b: IAutoMovieBone): boolean => b.parent === bone)
+      .filter(
+        (b: IAutoMovieBone): boolean => b.parent === bone && numbers.has(b.bone),
+      )
       .map((b: IAutoMovieBone): IAutoMovieResolvedBone => restOf(b.bone));
     if (children.length > 0) {
+      if (parent === null && children.length > 1) {
+        let diverges: boolean = false;
+        for (let i: number = 0; i < children.length && !diverges; ++i) {
+          const ci = children[i]!.worldPosition;
+          const ax: number = ci.x - start.x;
+          const ay: number = ci.y - start.y;
+          const az: number = ci.z - start.z;
+          for (let j: number = i + 1; j < children.length; ++j) {
+            const cj = children[j]!.worldPosition;
+            if (
+              ax * (cj.x - start.x) +
+                ay * (cj.y - start.y) +
+                az * (cj.z - start.z) <
+              0
+            ) {
+              diverges = true;
+              break;
+            }
+          }
+        }
+        if (diverges) return { segment: null, joined: [false, false] };
+      }
       const end: number[] = [0, 0, 0];
       for (const child of children) {
         end[0] = end[0]! + child.worldPosition.x / children.length;

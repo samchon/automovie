@@ -7,7 +7,9 @@ import type {
 import type { AutoMovieEngineImplicitSkinning } from "../../skinning/AutoMovieEngineImplicitSkinning";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
+import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareRegionSurface } from "./prepareRegionSurface";
 
 /**
  * Prepare the contact projection of implicit skinning: posed vertices of one
@@ -70,6 +72,19 @@ export function prepareImplicitRegions(
     (field: IAutoMovieImplicitRegion, r: number): Grid | null =>
       partners[r]!.length === 0 ? null : prepareImplicitGrid(field),
   );
+  const surfaceFactories: ((() => IRegionSurfaceQuery) | null)[] = regions.map(
+    (_: IAutoMovieImplicitRegion, r: number): (() => IRegionSurfaceQuery) | null =>
+      partners[r]!.length === 0
+        ? null
+        : prepareRegionSurface(
+            input.restPositions,
+            lists[r]!,
+            input.vertexRegions,
+            r,
+            grids[r]!,
+            input.indices,
+          ),
+  );
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
   lists.forEach((list: Int32Array, self: number): void => {
@@ -89,7 +104,13 @@ export function prepareImplicitRegions(
     const active: number[][] = regions.map((): number[] => []);
     const needed: number[] = [];
     const by: number[] = [];
+    const invaders: number[] = [];
     const slopeOf: Float64Array = new Float64Array(3);
+    const winningGrad: Float64Array = new Float64Array(3);
+    const surfaces: (IRegionSurfaceQuery | null)[] = surfaceFactories.map(
+      (factory): IRegionSurfaceQuery | null => factory?.() ?? null,
+    );
+    const refitted: Uint8Array = new Uint8Array(regionCount);
     // The rigid carry of each region from rest to the pose, identity until the
     // first pose.
     const turns: IAutoMovieQuaternion[] = regions.map(
@@ -138,6 +159,7 @@ export function prepareImplicitRegions(
         const value: number = fieldAt(r, x, y, z, other);
         if (value > highest) {
           highest = value;
+          winningGrad.set(other);
           out.set(other);
         }
       }
@@ -301,6 +323,7 @@ export function prepareImplicitRegions(
       for (const r of needed) {
         candidates[r]!.length = 0;
         bounded[r] = 0;
+        refitted[r] = 0;
       }
       for (const a of needed)
         for (const b of active[a]!) {
@@ -317,23 +340,82 @@ export function prepareImplicitRegions(
           const y0: number = positions[3 * v + 1]!;
           const z0: number = positions[3 * v + 2]!;
           by.length = 0;
-          let cap: number = Infinity;
           for (const r of candidates[self]!) {
             if (!contains(posedBounds, 6 * r, x0, y0, z0)) continue;
             by.push(r);
-            cap = Math.min(cap, regions[r]!.radius / 4);
           }
           if (by.length === 0) continue;
+          // Fast implicit pre-check before touching posed surface BVHs.
+          const d0: number = excess(self, by, x0, y0, z0, slopeOf);
+          const norm20: number =
+            slopeOf[0]! * slopeOf[0]! +
+            slopeOf[1]! * slopeOf[1]! +
+            slopeOf[2]! * slopeOf[2]!;
+          if (!(norm20 > 0)) continue;
+          if (!(d0 - Math.max(rest, -clearance * Math.sqrt(norm20)) > 0))
+            continue;
+          // Geometric entry test (Bærentzen & Aanæs 2005 angle-weighted
+          // pseudonormal) + PBD geometric separation stop (PositionBasedDynamics
+          // solve_TrianglePointDistanceConstraint, MIT aa62c44f): reject any
+          // partner whose posed surface is strictly outside `clearance`, and
+          // stop the Newton march once the vertex clears every invading
+          // partner's posed surface by `clearance`.
+          invaders.length = 0;
+          let cap: number = Infinity;
+          let entryWeight: number = 0;
+          for (const r of by) {
+            const surface: IRegionSurfaceQuery | null = surfaces[r]!;
+            if (surface === null) {
+              invaders.push(r);
+              cap = Math.min(cap, regions[r]!.radius / 4);
+              entryWeight = 1;
+              continue;
+            }
+            if (!refitted[r]) {
+              surface.refit(positions);
+              refitted[r] = 1;
+            }
+            const signed: number = surface.signedDistance(
+              x0,
+              y0,
+              z0,
+              positions,
+              (qx: number, qy: number, qz: number, out: Float64Array): number =>
+                fieldAt(r, qx, qy, qz, out),
+            );
+            if (!(signed < gap)) continue;
+            invaders.push(r);
+            cap = Math.min(cap, regions[r]!.radius / 4);
+            // C1 entry ramp over [clearance, 2 * clearance]: full separation
+            // inside `clearance` (keeping chord clearance), smooth zero at
+            // `gap = 2 * clearance` so baked interpolation sees no step jump.
+            let w: number = 1;
+            if (signed > clearance && clearance > 0) {
+              const t: number = (gap - signed) / clearance;
+              w = t * t * (3 - 2 * t);
+            }
+            if (w > entryWeight) entryWeight = w;
+          }
+          if (invaders.length === 0 || !(entryWeight > 0)) continue;
           let x: number = x0;
           let y: number = y0;
           let z: number = z0;
           for (let step: number = 0; step < ITERATIONS; ++step) {
-            const d: number = excess(self, by, x, y, z, slopeOf);
+            const d: number = excess(self, invaders, x, y, z, slopeOf);
             const gx: number = slopeOf[0]!;
             const gy: number = slopeOf[1]!;
             const gz: number = slopeOf[2]!;
             const norm2: number = gx * gx + gy * gy + gz * gz;
             if (!(norm2 > 0)) break;
+            // Vaillant et al. 2013 section 4.5: stop when moving down
+            // `grad(F - f_self)` no longer descends out of the invading field.
+            if (
+              gx * winningGrad[0]! +
+                gy * winningGrad[1]! +
+                gz * winningGrad[2]! <=
+              0
+            )
+              break;
             // Newton's step on d down to the larger of its rest value and
             // `clearance` short of the crease, at most the invading field's reach.
             const target: number =
@@ -349,7 +431,11 @@ export function prepareImplicitRegions(
           }
           if (x === x0 && y === y0 && z === z0) continue;
           moved.push(v);
-          displacement.push(x - x0, y - y0, z - z0);
+          displacement.push(
+            (x - x0) * entryWeight,
+            (y - y0) * entryWeight,
+            (z - z0) * entryWeight,
+          );
         }
       }
       const order: number[] = moved

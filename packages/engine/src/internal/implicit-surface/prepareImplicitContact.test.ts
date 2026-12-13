@@ -8,8 +8,12 @@ import type {
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
+import { compactField } from "./compactField";
+import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
+import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareRegionSurface } from "./prepareRegionSurface";
 
 const RADIUS: number = 0.03;
 const HALF: number = 0.1;
@@ -368,5 +372,135 @@ describe("prepareImplicitContact", () => {
     };
     assert.throws(() => prepareImplicitContact({ ...input, pairs: [[1, 1]], clearance: CLEARANCE }), /two distinct regions/);
     assert.throws(() => prepareImplicitContact({ ...input, pairs: [[0, 1]], clearance: -1 }), /nonnegative clearance/);
+  });
+
+  test("preserves a free gap beyond a partial press", (): void => {
+    const project: ReturnType<typeof prepareImplicitContact> = apart.prepare();
+    for (const angle of [0, Math.PI / 4]) {
+      const q: IAutoMovieQuaternion = turn([1, 0, 0], angle);
+      const posed: IAutoMovieResolvedBone[] = [
+        bone([0, 0, 0], q),
+        bone(rotate(q, [0, 0, 0.07]), q),
+      ];
+      const points: Float64Array = apart.skin(posed);
+      const up: number[] = rotate(q, [0, 0, 1]);
+      for (let k: number = 0; k < points.length / 2; k += 3) {
+        const rise: number = 0.007 + 0.009 * Math.max(0, -points[k]! / HALF);
+        for (let j: number = 0; j < 3; ++j)
+          points[k + j] = points[k + j]! + rise * up[j]!;
+      }
+      assert.ok(apart.crossings(points) > 0);
+      const result: IProjected = project(posed, points);
+      assert.ok(result.vertices.some((v: number): boolean => points[3 * v]! < 0));
+      // Positive-x ring stays 3 mm clear of the upper capsule -> 0 mm move.
+      const at: number = (AROUND * (RINGS - 1) * 3) / 4 + AROUND / 4;
+      assert.ok(!result.vertices.includes(at));
+    }
+  });
+
+  test("closes a joined capsule cut end so the field falls below 1/2 past 20 mm outside the skin", (): void => {
+    const shape = capsule();
+    const count: number = shape.positions.length / 3;
+    const field: IAutoMovieImplicitRegion | null = fitImplicitRegion(
+      shape.positions,
+      shape.normals,
+      Array.from({ length: count }, (_, v: number): number => v),
+      [-HALF, 0, 0, HALF, 0, 0],
+      [true, true],
+      60,
+    );
+    assert.ok(field !== null);
+    const hermite = {
+      centres: Float64Array.from(field.centres),
+      alphas: Float64Array.from(field.alphas),
+      betas: Float64Array.from(field.betas),
+    };
+    const grid = prepareImplicitGrid(field);
+    const grad: Float64Array = new Float64Array(3);
+    // Cut plane is at x = -HALF + 0.05 * 2 * HALF = -0.09 m (and +0.09 m).
+    // 20 mm past the capsule skin (x = ±0.12 m), across the full annular
+    // cross-section, the closed field must read strictly below 1/2.
+    for (const x of [-HALF - 0.02, HALF + 0.02]) {
+      for (const [y, z] of [
+        [0, 0],
+        [RADIUS * 0.5, 0],
+        [0, RADIUS * 0.5],
+        [-RADIUS * 0.5, 0],
+        [0, -RADIUS * 0.5],
+      ] as const) {
+        const raw: number = compactField(
+          evaluateHermiteField(hermite, x, y, z, grad),
+          field.radius,
+          grad,
+        );
+        const sampled: number = grid(x, y, z);
+        assert.ok(raw < 0.5, `raw field at (${x}, ${y}, ${z}) = ${raw}`);
+        assert.ok(sampled < 0.5, `grid field at (${x}, ${y}, ${z}) = ${sampled}`);
+      }
+    }
+  });
+
+  test("returns the kept samples at the bake limit via worst-interval refinement", (): void => {
+    function bake(curved: boolean): ReturnType<typeof bakeImplicitInBetweens> {
+      const seen: Set<number> = new Set();
+      return bakeImplicitInBetweens({
+        from: 0,
+        to: 1,
+        tolerance: 1e-3,
+        limit: 3,
+        sample(angle: number): IProjected {
+          assert.ok(!seen.has(angle), `repeat at ${angle}`);
+          seen.add(angle);
+          const value: number = curved
+            ? 0.032 * angle * (1 - angle)
+            : 0.016 * Math.min(angle, 1 - angle);
+          return {
+            vertices: Int32Array.of(0),
+            shifts: Float64Array.of(value, 0, 0),
+          };
+        },
+      });
+    }
+    for (const curved of [false, true])
+      assert.deepEqual(
+        bake(curved).map((kept): number => kept.angle),
+        [0, 0.5, 1],
+      );
+  });
+
+  test("signs a convex wedge exterior positively regardless of triangle order (Baerentzen & Aanaes 2005)", (): void => {
+    // Two faces meeting along the z-axis at an acute 60-degree convex wedge,
+    // outward normals pointing toward +x and ±y.
+    const h: number = Math.sqrt(3) / 2;
+    const positions: number[] = [
+      0, 0, -1, // 0: spine bottom
+      0, 0, 1,  // 1: spine top
+      -0.5, h, -1, // 2: upper wing bottom
+      -0.5, h, 1,  // 3: upper wing top
+      -0.5, -h, -1, // 4: lower wing bottom
+      -0.5, -h, 1,  // 5: lower wing top
+    ];
+    const trisA: number[] = [0, 1, 3, 0, 3, 2, 0, 4, 5, 0, 5, 1];
+    const trisB: number[] = [0, 4, 5, 0, 5, 1, 0, 1, 3, 0, 3, 2];
+    const members: Int32Array = Int32Array.from([0, 1, 2, 3, 4, 5]);
+    const vr: Int32Array = new Int32Array(6);
+    // Outward field gradient points inward (-x), so -grad points outward (+x).
+    const restFieldGrad = (_x: number, _y: number, _z: number, out: Float64Array): number => {
+      out[0] = -1;
+      out[1] = 0;
+      out[2] = 0;
+      return 0.5;
+    };
+    for (const indices of [trisA, trisB]) {
+      const surface = prepareRegionSurface(positions, members, vr, 0, restFieldGrad, indices)!();
+      surface.refit(positions);
+      // Point strictly outside the acute apex edge (behind one wing's plane,
+      // outside the other): angle-weighted edge pseudonormal must sign it > 0.
+      const outEdge: number = surface.signedDistance(0.05, 0.08, 0, positions);
+      assert.ok(outEdge > 0, `expected positive exterior distance, got ${outEdge}`);
+      // Point strictly inside the wedge must sign negative.
+      const inside: number = surface.signedDistance(-0.2, 0, 0, positions);
+      assert.ok(inside < 0, `expected negative interior distance, got ${inside}`);
+    }
   });
 });
