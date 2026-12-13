@@ -21,10 +21,16 @@ export function validate(
   person: IAutoMovieMotionHumanSegment.IPerson,
   state: Pick<IHumanPerformanceState, "diagnostics" | "clipped">,
 ): void {
+  if (person.overlays.length === 0) return;
   const overlays: IAutoMovieMotionHumanSegment.IOverlay[] = [
     ...person.overlays,
-  ].sort((a, b): number => a.entryTime - b.entryTime || a.entry - b.entry);
-  let active: readonly IAutoMovieMotionHumanSegment.IOverlay[] = [];
+  ].sort(
+    (
+      a: IAutoMovieMotionHumanSegment.IOverlay,
+      b: IAutoMovieMotionHumanSegment.IOverlay,
+    ): number => a.entryTime - b.entryTime || a.entry - b.entry,
+  );
+  const active: IAutoMovieMotionHumanSegment.IOverlay[] = [];
   let cursor: number = 0;
   let clipped: boolean = false;
   for (const [index, carrier] of person.segments.entries()) {
@@ -35,13 +41,14 @@ export function validate(
     while (cursor < overlays.length && overlays[cursor]!.entryTime < next) {
       const overlay: IAutoMovieMotionHumanSegment.IOverlay =
         overlays[cursor++]!;
-      if (overlay.end > carrier.entryTime) active = [...active, overlay];
+      active.push(overlay);
     }
-    active = active.filter(
-      (overlay: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
-        overlay.end > carrier.entryTime,
-    );
+    // Stable compaction (libc++ remove_if, 3623fe661ae35c6c): write only
+    // into the visited prefix so diagnostics retain placement order.
+    let retained: number = 0;
     for (const overlay of active) {
+      if (overlay.end <= carrier.entryTime) continue;
+      active[retained++] = overlay;
       const start: number = Math.max(carrier.entryTime, overlay.entryTime);
       const end: number = Math.min(next, overlay.end);
       const errors: readonly IAutoMovieMotionError[] = humanPerformanceOverlaysRequireYielded(
@@ -57,6 +64,8 @@ export function validate(
       cutHolds(person, overlay.entry, overlay.end).apply();
       clipped = true;
     }
+    active.length = retained;
+    if (retained === 0 && cursor === overlays.length) break;
   }
   if (clipped) composeHumanPerson(person);
 }

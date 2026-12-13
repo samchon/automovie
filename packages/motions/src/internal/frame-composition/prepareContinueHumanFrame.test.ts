@@ -1,3 +1,4 @@
+import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -9,7 +10,7 @@ import type {
 
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
 
-test("keeps the displayed instant and samples its continued fits from either side", () => {
+test("keeps the displayed instant and samples its continued fits from either side", (): void => {
   const rig: IAutoMoviePoseRig = {
     skeleton: {
       id: "one-root",
@@ -30,7 +31,7 @@ test("keeps the displayed instant and samples its continued fits from either sid
   const fits: IAutoMovieMotionHumanComposed.IFits = { leaf: [], carried: {} };
   for (const side of ["before", "after"] as const) {
     const seconds: number[] = [];
-    const read = (
+    const read: IAutoMovieMotionHumanComposed["leaf"] = (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
     ): IAutoMovieMotionHumanComposed.IShown => {
@@ -53,7 +54,8 @@ test("keeps the displayed instant and samples its continued fits from either sid
         },
       };
     };
-    const posed = (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => ({
+    const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+      (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => ({
       skeleton: rig.skeleton.id,
       root: {
         translation: posture.root,
@@ -62,7 +64,12 @@ test("keeps the displayed instant and samples its continued fits from either sid
       },
       joints: [],
     });
-    const { state, samples } = prepareContinueHumanFrame(read, posed, side, rig)(1, 0.4);
+    const sample: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity> =
+      AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
+        AutoMovieEngineKinematics.preparePoseJointCodec(rig), 0.001, side,
+      );
+    const { state, samples }: ReturnType<ReturnType<typeof prepareContinueHumanFrame>> =
+      prepareContinueHumanFrame(read, posed, side, sample)(1, 0.4);
     const sign: number = side === "before" ? -1 : 1;
     assert.deepEqual(seconds, [1, 1, 1 + sign * 0.001, 1 + sign * 0.002]);
     assert.equal(state.pose.root?.translation.x, 3);

@@ -10,6 +10,21 @@ import { requireUnclaimed } from "./requireUnclaimed";
 import { requireYielded } from "./requireYielded";
 import { validate } from "./validate";
 
+test("an unlayered performer needs no carrier traversal", async (): Promise<void> => {
+  const { state }: standingPerformanceState.IResult = await standingPerformanceState();
+  const actor: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  let traversals: number = 0;
+  const person: IAutoMovieMotionHumanSegment.IPerson = {
+    ...actor,
+    get segments(): IAutoMovieMotionHumanSegment[] {
+      ++traversals;
+      return actor.segments;
+    },
+  };
+  validate(person, state);
+  assert.equal(traversals, 0);
+});
+
 test("a later carrier takes the supporting arm only from its first loaded instant", async (): Promise<void> => {
   const { state }: standingPerformanceState.IResult = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;

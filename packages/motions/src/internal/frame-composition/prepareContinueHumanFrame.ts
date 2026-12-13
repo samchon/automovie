@@ -1,14 +1,14 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieMotionSampleSide,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMoviePoseRig,
 } from "@automovie/interface";
 
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../action-placement/human-segment-clock/STEP";
 import type { IContinued as IPrepareContinueHumanFrameContinued } from "./prepare-continue-human-frame/IContinued";
-import { prepareContinueHumanFrameWithCodec } from "./prepareContinueHumanFrameWithCodec";
+import type { Samples as PrepareContinueHumanFrameSamples } from "./prepare-continue-human-frame/Samples";
 
 /**
  * A one-sided shown-pose state: the instant is fitted on its own; its rate
@@ -22,12 +22,39 @@ export function prepareContinueHumanFrame(
   read: IAutoMovieMotionHumanComposed["leaf"],
   posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose,
   side: AutoMovieMotionSampleSide,
-  rig: IAutoMoviePoseRig,
+  sampled: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity>,
 ): (t: number, duration: number) => IPrepareContinueHumanFrameContinued {
-  return prepareContinueHumanFrameWithCodec(
-    read,
-    posed,
-    side,
-    AutoMovieEngineKinematics.preparePoseJointCodec(rig),
-  );
+  const step: number = HUMAN_SEGMENT_CLOCK_STEP;
+  const way: number = side === "before" ? -1 : 1;
+  const near: number = way * step;
+  const far: number = way * 2 * step;
+  return (
+    t: number,
+    duration: number,
+  ): IPrepareContinueHumanFrameContinued => {
+    const instant: IAutoMovieMotionHumanComposed.IShown = read(t);
+    const continued: IAutoMovieMotionHumanComposed.INear = {
+      fits: instant.fits,
+      tolerance: AutoMovieEngineMotionSampling.samplePoseVelocityTolerance(
+        step,
+        duration,
+      ),
+    };
+    const shown: IAutoMoviePose = posed(instant.posture);
+    const samples: PrepareContinueHumanFrameSamples = [
+      posed(read(t, continued).posture),
+      posed(read(t + near, continued).posture),
+      posed(read(t + far, continued).posture),
+    ];
+    return {
+      state: sampled(
+        (): IAutoMoviePose => shown,
+        t,
+        (at: number): IAutoMoviePose =>
+          at === t ? samples[0] : at === t + near ? samples[1] : samples[2],
+      ),
+      samples,
+      posture: instant.posture,
+    };
+  };
 }

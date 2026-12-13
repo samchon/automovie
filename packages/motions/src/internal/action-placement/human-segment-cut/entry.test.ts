@@ -1,12 +1,17 @@
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
 
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { entry } from "./entry";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
 
-describe("entry", () => {
-  const motion = {
+describe("entry", (): void => {
+  const motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "end"> = {
     end: 4,
     events: [
       { name: "strike2", time: 3 },
@@ -15,28 +20,38 @@ describe("entry", () => {
       { name: "settle", time: 2 },
     ],
   };
-  // Only the row's kind, marker and entry are read.
-  const row = (fields: object): IAutoMovieMotionHumanInterruptRow => fields as IAutoMovieMotionHumanInterruptRow;
+  const window: IAutoMovieMotionHumanInterruptRow.IWindow = { start: 0, end: 1 };
 
-  test("enters a phase cut at the earliest event carrying its marker", () => {
-    assert.equal(entry(motion, row({ kind: "phase", marker: "strike", entry: 0 })), 1.5);
+  test("enters a phase cut at the earliest event carrying its marker", (): void => {
+    const result: ReturnType<typeof entry> = entry(motion, {
+      window, kind: "phase", marker: "strike", entry: 0,
+    });
+    assert.equal(requireMotionValue(result), 1.5);
   });
 
-  test("enters a cut without a marker at its own instant", () => {
-    assert.equal(entry(motion, row({ kind: "time", entry: 0.25 })), 1);
-    assert.equal(entry(motion, row({ kind: "time", entry: "settle" })), 2);
+  test("enters a cut without a marker at its own instant", (): void => {
+    const share: ReturnType<typeof entry> = entry(motion, {
+      window, kind: "inertialize", entry: 0.25,
+    });
+    const event: ReturnType<typeof entry> = entry(motion, {
+      window, kind: "inertialize", entry: "settle",
+    });
+    assert.equal(requireMotionValue(share), 1);
+    assert.equal(requireMotionValue(event), 2);
   });
 
-  test("refuses a marker the target action never publishes, offering its events", () => {
-    assert.throws(
-      () => entry(motion, row({ kind: "phase", marker: "kick", entry: 0 })),
-      (error: unknown): boolean =>
-        isHumanMotionAbort(error) &&
-        error.kind === "cut" &&
-        error.axis === "event" &&
-        error.value === "kick" &&
-        JSON.stringify(error.feasible) ===
-          JSON.stringify({ kind: "alternatives", values: ["strike2", "strike", "strikeEnd", "settle"] }),
-    );
+  test("refuses a marker the target action never publishes, offering its events", (): void => {
+    const result: ReturnType<typeof entry> = entry(motion, {
+      window, kind: "phase", marker: "kick", entry: 0,
+    });
+    const error: IAutoMovieMotionError = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.equal(error.kind, "cut");
+    assert.equal(error.axis, "event");
+    assert.equal(error.value, "kick");
+    assert.deepEqual(error.feasible, {
+      kind: "alternatives",
+      values: ["strike2", "strike", "strikeEnd", "settle"],
+    });
   });
 });
