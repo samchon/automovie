@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
@@ -14,7 +15,11 @@ export function humanMouthArchBeta(
 ): number {
   const s: number = lateral / a.width;
   const q: number = Math.max(0, (0.5 + s) * (0.5 - s));
-  return BETA * a.depth * q ** HUMAN_MOUTH_PRIOR_ARCH_POWER;
+  return (
+    BETA *
+    a.depth *
+    AutoMovieEngineMath.pow(q, HUMAN_MOUTH_PRIOR_ARCH_POWER)
+  );
 }
 
 /**

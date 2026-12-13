@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { IHermiteField } from "./IHermiteField";
 
@@ -32,7 +33,7 @@ export function fitHermiteField(
       const r: number = Math.hypot(ux, uy, uz);
       // phi = r^3, grad phi = 3 r u, and the Hessian of phi is
       // 3 (u u^T / r + r I), zero at r = 0.
-      value.push(r ** 3, 3 * r * ux, 3 * r * uy, 3 * r * uz);
+      value.push(powBinary64(r, 3), 3 * r * ux, 3 * r * uy, 3 * r * uz);
       for (let b: number = 0; b < 3; ++b) {
         gradient[b]!.push(3 * r * u[b]!);
         for (let a: number = 0; a < 3; ++a)
