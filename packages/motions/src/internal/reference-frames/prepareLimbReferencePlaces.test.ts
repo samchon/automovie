@@ -83,7 +83,7 @@ const fixture = humanFixtureBody("m-average").then((body) => {
   };
 });
 
-test("clears the trunk at the first quarter degree and carries the grip on the live posture", async (): Promise<void> => {
+test("clears the trunk at the first sixteenth of a degree and carries the grip on the live posture", async (): Promise<void> => {
   const { body, neutral, context, bones } = await fixture;
   const elbow = AutoMovieMotionHumanDefaults.number(context, { key: "carry.elbow" }).value;
   const forearm = body.colliders.segments.filter((part) => part.bone === "rightLowerArm");
@@ -113,8 +113,10 @@ test("clears the trunk at the first quarter degree and carries the grip on the l
     return pairs.every(({ arm, trunk, distance }) =>
       distance(collider(arm, posed), collider(trunk, posed)) >= AutoMovieEngineFilmTolerance.SELF);
   }
-  let angle = 0;
-  while (angle < 60 && !clears(angle)) angle += 0.25;
+  // A quarter degree can rotate the socket's unit axis by 0.00436.
+  // Resolve the independent crossing more finely than the 0.002 bound.
+  let angle: number = 0;
+  while (angle < 60 && !clears(angle)) angle += 1 / 16;
   assert(clears(angle));
   const rest = carrying(angle);
   const moved = { ...rest, root: { ...rest.root, z: rest.root.z + 0.4 }, yaw: 30 };

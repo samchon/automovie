@@ -21,6 +21,7 @@ import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepare
 import type { IReachObservation } from "./IReachObservation";
 import type { ITrajectory } from "./ITrajectory";
 import { bareContact } from "./bareContact";
+import { freezeHumanReachTargets } from "./freezeHumanReachTargets";
 import { goalAtEntry } from "./goalAtEntry";
 import { keyedLimb } from "./keyedLimb";
 import { movingReachSite } from "./movingReachSite";
@@ -60,6 +61,10 @@ export function reachPrepareArm<Instant extends string>(
       : withParts(context, [beneath]);
   const nominal: IAutoMovieMotionHumanActionContext =
     observation?.nominal ?? staged;
+  const frozen: ReturnType<typeof freezeHumanReachTargets<Instant>> =
+    freezeHumanReachTargets(nominal, props);
+  if (!frozen.success) return withContactWarnings(frozen, observed);
+  props = frozen.value;
   const planned: ReturnType<typeof stagesInternal> = stagesInternal(
     nominal,
     props,
@@ -76,7 +81,7 @@ export function reachPrepareArm<Instant extends string>(
       }),
     entry.rotation,
   );
-  if (!planned.success) return withContactWarnings(planned, observed);
+  if (!planned.success) return withContactWarnings(withContactWarnings(planned, frozen), observed);
   const trajectory: ITrajectory = planned.value;
   const recruited: ReturnType<typeof recourse> = recourse(
     nominal,
@@ -85,7 +90,7 @@ export function reachPrepareArm<Instant extends string>(
     uses,
   );
   const warnings: readonly IAutoMovieMotionError[] = [
-    ...(observed?.warnings ?? []), ...(planned.warnings ?? []), ...(recruited.warnings ?? []),
+    ...(observed?.warnings ?? []), ...(frozen.warnings ?? []), ...(planned.warnings ?? []), ...(recruited.warnings ?? []),
   ];
   if (!recruited.success)
     return { ...recruited, ...(warnings.length === 0 ? {} : { warnings }) };

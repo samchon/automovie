@@ -434,6 +434,10 @@ export function humanArmCarryCarried(
       const onPlan: boolean =
         span !== undefined && t >= span.start && t <= planEnd;
       if (onPlan) out = placed(t);
+      // At rest the prepared joint curve replaces this arm's goal and
+      // the carry has no chain correction. Do not resolve a discarded goal.
+      else if (trajectory !== undefined && weight <= 0)
+        out = trajectory(t, posture, weight);
       else {
         const carried: IHumanArmJointTrajectoryInput = input(
           posture,

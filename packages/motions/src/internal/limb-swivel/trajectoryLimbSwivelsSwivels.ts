@@ -1,4 +1,6 @@
 import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
   AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMath,
@@ -628,9 +630,17 @@ export function trajectoryLimbSwivelsSwivels(
       const seed: IAutoMovieSwivelSeed | null = (
         limb === "leftArm" ? leftSeed : rightSeed
       )(posture, arm);
-      // A planned stretch is no continuation to stride from.
-      return {
-        knot: fit(
+      // The swivel is measured about the shoulder-to-wrist axis. At an
+      // authored jump the two axes disagree, even on the same elbow branch.
+      // Keep the earlier seed until the instant its goal actually changes.
+      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+      const prior: IAutoMovieHumanLimbGoal | undefined =
+        stops[k] && k > 0 && goal !== undefined
+          ? goals(AutoMovieEngineMath.adjacentFloat64(times[k]!, false)).limbs[limb]
+          : undefined;
+      const jump: boolean = goal !== undefined && prior !== undefined &&
+        AutoMovieEngineVector3.distance(prior.point, goal.point) > AutoMovieEngineFilmTolerance.SITE;
+      const knot: IFit = fit(
           times[k]!,
           posture,
           before.knot,
@@ -641,7 +651,10 @@ export function trajectoryLimbSwivelsSwivels(
               ? [seed]
               : [undefined, seed],
           1,
-        ),
+        );
+      // A planned stretch is no continuation to stride from.
+      return {
+        knot: jump ? { ...knot, jump: limb } : knot,
         fitted: [],
         ahead: undefined,
         stride: 1,

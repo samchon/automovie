@@ -7,5 +7,5 @@ import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid"
 export interface IHumanClearanceSubjectReader {
   /** Fixed shapes by their profile index, kept even if placements omit a bone. */
   profile?: IHumanClearanceObstacleReader["profile"] | undefined;
-  read: (t: number) => IAutoMovieResult<IHumanClearanceSubjectsLaid, IAutoMovieMotionError, null>;
+  read: (t: number) => IAutoMovieResult<IHumanClearanceSubjectsLaid, IAutoMovieMotionError, IHumanClearanceSubjectsLaid | null>;
 }

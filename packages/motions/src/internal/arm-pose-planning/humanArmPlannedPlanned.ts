@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieSeededChainFit,
 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
@@ -18,7 +17,6 @@ import { placeHumanArmFamily } from "../arm-targeting/placeHumanArmFamily";
 import { prepareHeld as humanArmSeedPrepareHeld } from "../arm-trajectory/clearance/human-arm-seed/prepareHeld";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
-import type { IHumanArmTrajectoryContextProblem } from "../arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
@@ -118,15 +116,9 @@ export function humanArmPlannedPlanned(
   // Match prepareEntered's boundary for a reach without an entry seed.
   const share: boolean = still !== true && carries.length === 1 &&
     span.ready > span.start + 1e-9 && carries[0]!.hold === undefined;
-  let opening: IAutoMovieSeededChainFit | undefined;
-  function measure(...args: Parameters<Project>): IAutoMovieSeededChainFit {
-    return opening !== undefined && args[0] === ready
-      ? opening
-      : projects[0]!(...args);
-  }
   const prepared: Parameters<typeof motionHumanArmPlannedReads>[1] = {
     resolve: prepareResolveHumanPosture(body),
-    fits: share ? [measure] : projects,
+    fits: projects,
   };
   const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
     body,
@@ -195,7 +187,13 @@ export function humanArmPlannedPlanned(
   // The trajectory an animation system lays (`AutoMovieMotionHumanArmTrajectory`)
   // on a reading, kept when the model's own reading admits it; otherwise
   // the optimiser's seed.
-  let trajectoryContext: ReturnType<typeof prepareHumanArmTrajectoryContext> | undefined;
+  const trajectoryContext: ReturnType<typeof prepareHumanArmTrajectoryContext> =
+    prepareHumanArmTrajectoryContext(
+      body,
+      carries.map(({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
+        still === true || carries[0]!.side === "right" ? side : side === "left" ? "right" : "left",
+      ),
+    );
   const checkedFits: readonly Fit[] = still === true ? [] : projects.map(
     (project: Project, index: number): Fit =>
       prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", project),
@@ -210,30 +208,18 @@ export function humanArmPlannedPlanned(
     const fit: Fit = checkedFits[0]!;
     const first: ReturnType<Fit> = fit(ready, chosen.reads.aimed(0)(span.ready), ["left", "right"]);
     if (!first.success) return first;
-    opening = first.value;
-    try {
-      return trace(chosen, [
-        (...args: Parameters<Fit>): ReturnType<Fit> =>
-          args[0] === ready && args[3] === undefined && args[4] === undefined
-            ? first
-            : fit(...args),
-      ]);
-    } finally {
-      opening = undefined;
-    }
+    return trace(chosen, [
+      (...args: Parameters<Fit>): ReturnType<Fit> =>
+        args[0] === ready && args[3] === undefined && args[4] === undefined
+          ? first
+          : fit(...args),
+    ], first.value.pose);
   }
   function trace(
     chosen: IChosen,
     fits: readonly Fit[],
+    opening?: IAutoMoviePose,
   ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
-    // Goal-family trials share the body's geometry and each arm's chart.
-    // The trajectory mirror uses the right arm first.
-    trajectoryContext ??= prepareHumanArmTrajectoryContext(
-      body,
-      carries.map(({ side }): AutoMovieHumanSide =>
-        carries[0]!.side === "right" ? side : side === "left" ? "right" : "left",
-      ),
-    );
     return prepareHumanArmTrajectoryTrajectory(
       {
         body,
@@ -243,7 +229,7 @@ export function humanArmPlannedPlanned(
         at: chosen.reads.at,
         aimed: chosen.reads.aimed,
         problem: chosen.readers.problem,
-        waypoints: chosen.readers.waypoints,
+        waypoints: (): number[] => chosen.readers.waypoints(opening),
       },
       inheritedPace,
       fits,
@@ -259,24 +245,9 @@ export function humanArmPlannedPlanned(
   // The still problem is read of this body and these carries' sides, which
   // are the sides the context is prepared for, so the prepared setups, bounds
   // and tangle model serve every problem it is given.
-  const contextOf:
-    | ((
-        problem: IHumanArmTrajectoryContextProblem,
-        previous?: IHumanArmTrajectoryModelContext,
-      ) => IHumanArmTrajectoryModelContext)
-    | undefined =
-    still === true
-      ? prepareHumanArmTrajectoryContext(
-          body,
-          carries.map(
-            (c: IAutoMovieMotionHumanArmPlanned.IPlanned): AutoMovieHumanSide =>
-              c.side,
-          ),
-        )
-      : undefined;
   function stands(chosen: IChosen): ReturnType<ReturnType<typeof humanArmSeedPrepareHeld>> {
     const read: IHumanArmTrajectoryProblem = chosen.readers.problem(instants);
-    const context: IHumanArmTrajectoryModelContext = contextOf!(read);
+    const context: IHumanArmTrajectoryModelContext = trajectoryContext(read);
     return humanArmSeedPrepareHeld(
       read,
       context,

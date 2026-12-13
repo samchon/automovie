@@ -9,6 +9,7 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmWrestle,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
@@ -110,16 +111,30 @@ export function prepareTabletopArmWrestle(
       return withContactWarnings(refuse("table", props.table, "the seated performers have no distinct sides of the table", instants.stroke), ...openings);
     const normal = AutoMovieEngineVector3.normalize(across);
     const reverse = AutoMovieEngineVector3.scale(normal, -1);
-    const position: IAutoMovieVector3 = {
-      ...centre,
-      y: Math.min(
-        a.value.face.frame.position.y + loser.body.measure.forearm,
-        b.value.face.frame.position.y + winner.body.measure.forearm,
-      ),
-    };
+    // Both palms meet at one height. The wrist starts above the elbow
+    // by the rise of a forearm inclined through the requested pin angle.
+    // Include the pad's material radius and the offset from wrist to palm.
+    const rise: number = Math.sin(props.pin * Math.PI / 180);
+    function anchor(
+      role: IAutoMovieMotionMeetingRole,
+      outward: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanHand.IWrist {
+      return prepareReach(role.body, "right", "palm", "flat")({
+        point: centre, normal: outward, forward: UP,
+      });
+    }
+    const left: IAutoMovieMotionHumanHand.IWrist = anchor(loser, normal);
+    const right: IAutoMovieMotionHumanHand.IWrist = anchor(winner, reverse);
+    const lift: number = Math.min(
+      a.value.face.frame.position.y + loser.body.measure.forearmRadius +
+        loser.body.measure.forearm * rise - left.point.y,
+      b.value.face.frame.position.y + winner.body.measure.forearmRadius +
+        winner.body.measure.forearm * rise - right.point.y,
+    );
+    const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(centre, UP, lift);
     const frames = { loser: palm(normal), winner: palm(reverse) };
-    const first: ReturnType<typeof fit> = fit(loser, a.value, position, normal, instants.stroke);
-    const second: ReturnType<typeof fit> = fit(winner, b.value, position, reverse, instants.stroke);
+    const first: ReturnType<typeof fit> = fit(loser, a.value, position, normal, instants.stroke, left, lift);
+    const second: ReturnType<typeof fit> = fit(winner, b.value, position, reverse, instants.stroke, right, lift);
     if (!first.success || !second.success)
       return withContactWarnings({
         success: false,
@@ -191,17 +206,27 @@ export function prepareTabletopArmWrestle(
     palm: IAutoMovieVector3,
     normal: IAutoMovieVector3,
     time: number,
+    anchor: IAutoMovieMotionHumanHand.IWrist,
+    lift: number,
   ): IAutoMovieResult<IArmWrestleElbowPlacement, IAutoMovieMotionError, null> {
     const { body } = role;
     const entry = role.entry!;
-    const wrist = prepareReach(body, "right", "palm", "flat")({
-      point: palm, normal, forward: UP,
-    });
+    const wrist: IAutoMovieMotionHumanHand.IWrist = {
+      ...anchor, point: AutoMovieEngineVector3.addScaled(anchor.point, UP, lift),
+    };
     const shoulder = role.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
     const inPlane = AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(shoulder, wrist.point));
-    const toward = AutoMovieEngineVector3.length(inPlane) > AutoMovieEngineFilmTolerance.SITE
-      ? AutoMovieEngineVector3.normalize(inPlane)
-      : AutoMovieEngineVector3.scale(normal, -1);
+    // Spread the elbow outside the wrist-to-shoulder line as far as
+    // the inward palm axis lies inside it. Reflection in that line keeps
+    // the elbow on the forearm circle and frees the wrist to turn.
+    const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, -1);
+    const radial: IAutoMovieVector3 =
+      AutoMovieEngineVector3.length(inPlane) > AutoMovieEngineFilmTolerance.SITE
+        ? AutoMovieEngineVector3.normalize(inPlane)
+        : inward;
+    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      normal, radial, 2 * AutoMovieEngineVector3.dot(inward, radial),
+    );
     const lean = prepareHumanTrunkPosePivot(body);
     const shoulderAt = preparePoseBones(body, ["rightUpperArm"]);
     const resolve = prepareResolveHumanPosture(body);

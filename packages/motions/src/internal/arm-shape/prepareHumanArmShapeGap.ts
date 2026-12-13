@@ -1,41 +1,19 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
-const SEGMENT_DISTANCE_BY_SHAPE: WeakMap<
-  IAutoMoviePhysicalShape,
-  ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>
-> = new WeakMap();
-
 /**
- * A segment's signed distance to one shape of a frame, metres, negative
- * inside; a point is a segment of one end twice.
- * Parameter at: The frame.
- * Parameter shape: The shape's index, with unchanged pose and shape geometry.
- * Returns: The reader of the distance at the segment's ends, world metres.
+ * Bind one obstacle's geometry before reading its world poses.
+ * An invalid shape reports its error only when the segment is queried.
  */
 export function prepareHumanArmShapeGap(
-  at: IAutoMovieMotionHumanArmGeometry.IFrame,
-  shape: number,
-): AutoMovieEnginePhysics.SegmentDistance {
-  const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
+  shape: IAutoMoviePhysicalShape,
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> {
   try {
-    let reader:
-      | ReturnType<
-          typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-        >
-      | undefined = SEGMENT_DISTANCE_BY_SHAPE.get(s.shape);
-    if (reader === undefined) {
-      reader = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-        s.shape,
-      );
-      SEGMENT_DISTANCE_BY_SHAPE.set(s.shape, reader);
-    }
-    return reader(s.pose);
+    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
   } catch (error) {
-    return (): never => {
+    return (): AutoMovieEnginePhysics.SegmentDistance => (): never => {
       throw error;
     };
   }

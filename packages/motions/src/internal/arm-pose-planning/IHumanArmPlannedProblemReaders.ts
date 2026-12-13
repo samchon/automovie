@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanArmAngles } from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmAngles, IAutoMoviePose } from "@automovie/interface";
 
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 
@@ -8,9 +8,10 @@ import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/h
 export interface IHumanArmPlannedProblemReaders {
   /**
    * Prepare the geometric stations used by the analytic lay and its fallback.
+   * Parameter opening: The checked pose of the single arm at the hold's start.
    * Returns: Their authored times, seconds.
    */
-  waypoints: () => number[];
+  waypoints: (opening?: IAutoMoviePose) => number[];
 
   /**
    * The problem over waypoints.

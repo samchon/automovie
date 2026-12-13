@@ -55,10 +55,32 @@ export function motionHumanArmPlannedProblem(
     spacing,
   }: IHumanArmPlannedProblemScope = scope;
 
-  function spaced(start: number, end: number, sign: -1 | 1): number[] {
+  const required: number[] = [...(span.knots ?? [])];
+  for (const c of carries)
+    if (c.span !== undefined) required.push(c.span.ready, c.span.relax);
+  const own: number[] = [...new Set(required)].sort((a: number, b: number): number => a - b);
+
+  function spaced(start: number, end: number, sign: -1 | 1, pose?: IAutoMoviePose): number[] {
     if (end <= start) return [];
-    const length = travel(sign)(sign === 1 ? end : start);
-    return cut(start, end, Math.max(2, Math.ceil(length / spacing)));
+    const length: number = travel(sign)(sign === 1 ? end : start, pose);
+    const pieces: number = Math.max(2, Math.ceil(length / spacing));
+    const limits: number[] = own.filter(
+      (t: number): boolean => t > start && t < end,
+    );
+    if (limits.length === 0) return cut(start, end, pieces);
+    // Subdivide the authored intervals in place, as in OMPL 9bf017da,
+    // PathGeometric::interpolate and StateSpace::validSegmentCount.
+    // Overlaying another grid could put finite motion between almost
+    // coincident stations when a repair moves just one of them.
+    const step: number = (end - start) / pieces;
+    const result: number[] = [];
+    let previous: number = start;
+    limits.push(end);
+    for (const next of limits) {
+      result.push(...cut(previous, next, Math.ceil((next - previous) / step)));
+      previous = next;
+    }
+    return result;
   }
   const arms: readonly IArm[] = carries.map(
     (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): IArm => ({
@@ -106,15 +128,9 @@ export function motionHumanArmPlannedProblem(
       finest: (end - start) * AutoMovieEngineFilmTolerance.REFINEMENT / limbLength,
     }).times;
   }
-  // Reuse the physical stations for the analytic lay and any repair.
-  let stations: number[] | undefined;
-  function waypoints(): number[] {
-    if (stations !== undefined) return stations;
-    const own: number[] = [...(span.knots ?? [])];
-    for (const c of carries)
-      if (c.span !== undefined) own.push(c.span.ready, c.span.relax);
+  function waypoints(opening?: IAutoMoviePose): number[] {
     const times: number[] = [
-      ...spaced(span.start, span.ready, 1),
+      ...spaced(span.start, span.ready, 1, opening),
       ...spaced(span.relax, span.end, -1),
       span.ready,
       span.relax,
@@ -139,8 +155,7 @@ export function motionHumanArmPlannedProblem(
         !times.some((u: number): boolean => Math.abs(u - t) < 1e-9)
       )
         times.push(t);
-    stations = [...new Set(times)].sort((a: number, b: number): number => a - b);
-    return stations;
+    return [...new Set(times)].sort((a: number, b: number): number => a - b);
   }
 
   // Where the trajectory ends as an arm's hold begins and its law gives the seed

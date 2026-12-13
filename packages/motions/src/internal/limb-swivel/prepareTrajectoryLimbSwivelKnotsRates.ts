@@ -34,16 +34,16 @@ export function prepareTrajectoryLimbSwivelKnotsRates(
   limbs: readonly AutoMovieHumanLimb[],
 ): TrajectoryLimbSwivelKnotsRates[] {
   const leftArm: readonly Rate[] = limbs.includes("leftArm")
-    ? rates(knots, ({ seeds }) => seeds.leftArm)
+    ? rates(knots, "leftArm")
     : [];
   const rightArm: readonly Rate[] = limbs.includes("rightArm")
-    ? rates(knots, ({ seeds }) => seeds.rightArm)
+    ? rates(knots, "rightArm")
     : [];
   const leftLeg: readonly Rate[] = limbs.includes("leftLeg")
-    ? rates(knots, ({ seeds }) => seeds.leftLeg)
+    ? rates(knots, "leftLeg")
     : [];
   const rightLeg: readonly Rate[] = limbs.includes("rightLeg")
-    ? rates(knots, ({ seeds }) => seeds.rightLeg)
+    ? rates(knots, "rightLeg")
     : [];
   return knots.map(
     (
@@ -63,14 +63,12 @@ export function prepareTrajectoryLimbSwivelKnotsRates(
  */
 function rates(
   knots: readonly ITrajectoryLimbSwivelKnotsSwivelKnot[],
-  seedOf: (
-    knot: ITrajectoryLimbSwivelKnotsSwivelKnot,
-  ) => IAutoMovieSwivelSeed | undefined,
+  limb: AutoMovieHumanLimb,
 ): Rate[] {
   const out: Rate[] = [];
   while (out.length < knots.length) {
     const first: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[out.length]!;
-    const start: IAutoMovieSwivelSeed | undefined = seedOf(first);
+    const start: IAutoMovieSwivelSeed | undefined = first.seeds[limb];
     if (start === undefined) {
       out.push(undefined);
       continue;
@@ -80,8 +78,8 @@ function rates(
     const run: IAutoMovieSwivelSeed[] = [start];
     for (let i: number = out.length + 1; i < knots.length; ++i) {
       const knot: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[i]!;
-      const seed: IAutoMovieSwivelSeed | undefined = seedOf(knot);
-      if (seed === undefined || seed.branch !== start.branch) break;
+      const seed: IAutoMovieSwivelSeed | undefined = knot.seeds[limb];
+      if (seed === undefined || seed.branch !== start.branch || knot.jump === limb) break;
       times.push(knot.time);
       run.push(seed);
     }

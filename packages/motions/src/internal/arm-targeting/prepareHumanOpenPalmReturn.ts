@@ -230,7 +230,7 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>> =
-    prepareClearedHumanArm(body, side)(0);
+    prepareClearedHumanArm(body, side, [], HUMAN_ARM_TRAJECTORY_DEPTH)(0);
   // A raised palm would sweep through its partner on a joint-space arc.
   // The wrist's Cartesian chord (MoveIt CartesianInterpolator) gives its
   // distance from the shoulder. Follow that distance with elbow flexion,

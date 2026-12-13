@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
-import { prepareFixedArmCollisionSolid } from "../../arm-shape/HumanArmShapes";
+import { prepareFixedArmCollisionSolid, prepareHumanArmShapeGaps } from "../../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
 
@@ -144,6 +144,12 @@ export namespace armTrajectoryReading {
       offset.push(width);
       width += coordinates.length;
     }
+    const reachable: number[][][] = frames.map(
+      (arm: IAutoMovieMotionHumanArmGeometry.IFrame[]): number[][] =>
+        arm.map((frame: IAutoMovieMotionHumanArmGeometry.IFrame): number[] =>
+          frame.shapes.map((_: IAutoMovieMotionHumanArmGeometry.IShape, i: number): number => i),
+        ),
+    );
     return {
       n: times.length,
       still,
@@ -152,6 +158,7 @@ export namespace armTrajectoryReading {
       speed: () => Infinity,
       setups,
       frames,
+      gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
       sites: frames.map((arm) => arm.map(() => undefined)),
       rest: setups.map(rest),
@@ -169,9 +176,7 @@ export namespace armTrajectoryReading {
       rested: () => false,
       touched: frames.map((arm) => arm.map(() => -1)),
       siteHeights: frames.map((arm) => arm.map(() => undefined)),
-      reachable: frames.map((arm) =>
-        arm.map((frame) => frame.shapes.map((_, i) => i)),
-      ),
+      reachable,
     };
   }
 

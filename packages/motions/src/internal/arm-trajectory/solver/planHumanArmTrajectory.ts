@@ -206,6 +206,7 @@ export function planHumanArmTrajectory(
       Math.max(span * factor, prepareHumanArmContinuousDuration(fine, bounded)(x)), x);
   }
 
+  const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
   // A repair can clear the hold while leaving a fast transport elsewhere.
   // TOPP-RA needs the clear path, including any changed stations. Retiming
   // can move a hand into a moving obstacle, so check every constraint again.
@@ -214,6 +215,29 @@ export function planHumanArmTrajectory(
   ): ReturnType<typeof planHumanArmTrajectory> | IHumanArmTrajectoryReading {
     if (path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return solved(solvedAt(path.x));
+    // A fixed cue has no later clock. A free layout can also remove a
+    // local speed peak without stretching the whole action. Once we have
+    // repaired a moving obstruction, pass that detour intact to replanning.
+    // With every interior station pinned, admission has already read
+    // each interval's pace. There is no free waypoint to smooth.
+    if (
+      !stretches ||
+      (path.x === laidTrajectory.read.x &&
+        fine.sites.some(
+          (sites: typeof fine.sites[number]): boolean =>
+            sites.some(
+              (site: typeof sites[number], k: number): boolean =>
+                k > 0 && k < fine.n - 1 && site === undefined,
+            ),
+        ))
+    ) {
+      const smoothed: IHumanArmTrajectoryReading | undefined =
+        repairHumanArmTrajectory(fine, {
+          ...laidTrajectory,
+          read: { ...laidTrajectory.read, ...path },
+        }, true).reading;
+      if (smoothed !== undefined) return solved(solvedAt(smoothed.x));
+    }
     const retimed: IHumanArmTrajectoryTransports =
       prepareHumanArmTrajectoryTransports(fine)(path);
     if (!retimed.success) return slower(path);
@@ -253,7 +277,6 @@ export function planHumanArmTrajectory(
   // before anything is optimised (`prepareTrackHumanArmHolds`): it needs no
   // solve.
   const prescribed: (g: number) => boolean = prepareHumanArmPrescribed(fine);
-  const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
   trajectory = prepareTrackHumanArmHolds(fine, prescribed, bounded)(
     trajectory,
     trajectory.read.evaluation!,
@@ -313,7 +336,20 @@ export function planHumanArmTrajectory(
   const clear: IHumanArmTrajectoryReading | undefined = repaired.reading;
   if (clear !== undefined) {
     const timed: ReturnType<typeof retime> = retime(clear);
-    return "success" in timed ? timed : slower(clear);
+    if ("success" in timed) return timed;
+    // The time map brought an otherwise clear arm into a moving
+    // obstacle. Repair the new collision on this clock, keeping its
+    // neighbours fixed. Admit only a full reading passing speed as
+    // well as placement, including both joins of the repair.
+    const joined: IHumanArmTrajectoryReading | undefined =
+      repairHumanArmTrajectory(fine, {
+        ...trajectory,
+        read: { ...trajectory.read, ...timed },
+      }).reading;
+    return joined !== undefined &&
+      joined.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+      ? solved(solvedAt(joined.x))
+      : slower(clear);
   }
   const { axis, value, what }: IHumanArmTrajectoryModelEvaluation["placement"] = evaluation.placement;
   return refused(toHumanMotionError({

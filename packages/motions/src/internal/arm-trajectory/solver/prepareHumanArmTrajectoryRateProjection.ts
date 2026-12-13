@@ -63,6 +63,20 @@ export function prepareHumanArmTrajectoryRateProjection(
       const p: readonly number[] = x[a]![k]!;
       const v: number[] = velocities[a]![k]!;
       const acc: number[] = accelerations[a]![k]!;
+      // In an interval with the same configuration at both ends the
+      // minimum-jerk motion is a hold. Carrying the approach's spline
+      // derivatives into it makes a stationary wrist drift off its site.
+      const rows: readonly (readonly number[])[] = x[a]!;
+      function held(other: readonly number[] | undefined): boolean {
+        return other !== undefined && p.every(
+          (value: number, i: number): boolean => value === other[i],
+        );
+      }
+      if (held(rows[k - 1]) || held(rows[k + 1])) {
+        v.fill(0);
+        acc.fill(0);
+        return;
+      }
       for (const { d, low, high } of bounded) {
         const q: number = p[d]!;
         // The inward sense: up from the lower bound, down from the upper.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
   type AutoMovieEnginePhysicsGjkTypes,
@@ -16,7 +17,6 @@ import {
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
@@ -31,6 +31,7 @@ import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
+import { humanArmContactSkin } from "../solver/humanArmContactSkin";
 import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { BodyContacts } from "./BodyContacts";
 import type { IClusterPart } from "./IClusterPart";
@@ -119,6 +120,12 @@ export function prepareEmbedded(
       HumanArmTrajectoryShapeOwners(frame.colliders);
     const segments: readonly number[] = owners.map(indexOf);
     const own: readonly HumanArmPart[] = owners.map(partOf);
+    // A turning hand or forearm can sweep over a body corner between two
+    // samples. Keep the forward cast's spatial reserve on the reverse
+    // reading too, except at authored sites and transport endpoints.
+    const free: boolean = k > 0 && k < c.n - 1 &&
+      c.sites[a]![k] === undefined;
+    const reserve: number = free ? AutoMovieEngineFilmTolerance.REFINEMENT : 0;
     // Each shape's bucket of the margin (`excess`): its segment's.
     const held: readonly number[] = segments.map(
       (segment: number): number => buckets[segment]!,
@@ -174,7 +181,7 @@ export function prepareEmbedded(
     for (const { part } of frame.body) rows = Math.max(rows, part + 1);
     for (const { part } of frame.shapes) rows = Math.max(rows, part + 1);
     const fixed: IReverseFrame = prepareReverseFrame(frame);
-    const bodyContacts: BodyContacts = bodyContactAt(k);
+    const bodyContacts: BodyContacts = bodyContactAt(k, reserve);
     const exterior: readonly (HumanArmTrajectoryBox | undefined)[] =
       frame.shapes.map((s, i) =>
         certifies && exact(i) ? humanArmTrajectoryShapeBox(s) : undefined,
@@ -292,7 +299,10 @@ export function prepareEmbedded(
           return;
         }
         const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
-        const allowance: number = c.inside(a, k, i, j);
+        const depth: number = c.inside(a, k, i, j);
+        const allowance: number = free && depth < 0
+          ? Math.min(0, depth + reserve)
+          : depth;
 
         // Bounded as `deepest`: the bounding sphere and the hull's box
         // bound the distance from below, and a corner they show no deeper
@@ -358,9 +368,9 @@ export function prepareEmbedded(
             return;
           }
           const rested: boolean = c.lying(a, k, own[j]!, s.bone);
-          const onTarget: boolean = own[j] === "lowerArm" && frame.resting.includes(s.part);
+          const skin: number = humanArmContactSkin(frame, own[j]!, s.part, rested);
           const allowance: number = Math.min(
-            s.rigid === true || rested || onTarget ? 0 : -HUMAN_ARM_TRAJECTORY_DEPTH,
+            s.rigid === true ? 0 : -skin,
             pressed[index]![j]!,
           );
           const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];

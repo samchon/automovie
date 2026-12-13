@@ -10,6 +10,7 @@ import type {
 import {
   type IHumanClearanceSubjectReader,
 } from "./IHumanClearanceSubjectReader";
+import type { IHumanClearanceFramed } from "./IHumanClearanceFramed";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import {
   prepareHumanClearanceSubjectsLay,
@@ -46,14 +47,15 @@ export function prepareHumanClearanceSubjectsFramed(
     profile: (): IHumanClearanceSubjectReader["profile"] => lay.profile,
     read: (t: number): ReturnType<IHumanClearanceFramedReader["read"]> => {
       const result: ReturnType<typeof lay.read> = lay.read(t);
-      if (!result.success) return result;
-      const laid: IHumanClearanceSubjectsLaid = result.value;
-      return {
-        ...result,
-        value: laid.external.length === 0
-          ? laid.clear
-          : [...laid.clear, ...laid.external],
-      };
+      return result.success
+        ? { ...result, value: framed(result.value) }
+        : { ...result, value: result.value === null ? null : framed(result.value) };
     },
   };
+
+  function framed(laid: IHumanClearanceSubjectsLaid): readonly IHumanClearanceFramed[] {
+    return laid.external.length === 0
+      ? laid.clear
+      : [...laid.clear, ...laid.external];
+  }
 }

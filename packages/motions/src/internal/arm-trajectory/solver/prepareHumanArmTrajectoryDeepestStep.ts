@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -26,8 +27,9 @@ import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajec
  * (`HumanArmTrajectorySweep.links`); none where no probe passes it. The step is
  * TrajOpt's: each probe's chord between the step's two poses, carried into the
  * shape's frame, as the hull of consecutive poses is (Schulman et al. 2014,
- * section IV-B and IV-C), with no correction for the trajectory between them. Each
- * chord is bounded first by the shape's bounding sphere and, for a hull, by the
+ * section IV-B and IV-C). Free spans keep a spatial margin as in TrajOpt's
+ * CastCollisionEvaluator (trajopt 23335de0, collision_terms.cpp). Each chord
+ * is bounded first by the shape's bounding sphere and, for a hull, by the
  * box of its points (`HumanArmShapeBox`), and read exactly only where those
  * bounds could pass its allowance and the deepest so far (branch and bound).
  * Parameter c: The context.
@@ -60,6 +62,15 @@ export function prepareHumanArmTrajectoryDeepestStep(
   return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
     const point0: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g0]!);
     const point1: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g1]!);
+    // The cast follows a chord. Between free transport knots the played
+    // curve can bow into the obstacle. Keep one spatial refinement step
+    // inside the film limit there, leaving the prescribed ends and sites
+    // at their authored allowances.
+    const reserve: number =
+      g0 > 0 && g1 < c.n - 1 &&
+      c.sites[a]![g0] === undefined && c.sites[a]![g1] === undefined
+        ? AutoMovieEngineFilmTolerance.REFINEMENT
+        : 0;
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       link: IHumanArmTrajectoryLinksLink,
@@ -68,10 +79,12 @@ export function prepareHumanArmTrajectoryDeepestStep(
       let deepest: number = 0;
       for (const probe of link.probes) {
         const r: number = placed[k]!.probes[probe]![1];
-        const lower: number = Math.min(
+        const allowance: number = Math.min(
           c.allowed(a, g0, probe, shape),
           c.allowed(a, g1, probe, shape),
         );
+        const lower: number =
+          allowance < 0 ? Math.min(0, allowance + reserve) : allowance;
         const start: ReturnType<Carry> = carry0(point0(placed[g0]!, probe));
         const end: ReturnType<Carry> = carry1(point1(placed[g1]!, probe));
 

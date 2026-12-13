@@ -38,6 +38,7 @@ import { prepareShoulderRadialPath } from "./prepareShoulderRadialPath";
  * each end and hangs toward gravity and back over the middle of the sweep.
  * The compiler admits the whole path against the existing geometry and ranges.
  * Parameter setup: The arm's unchanged rig and clinical domains.
+ * Parameter paired: Whether both wrists share one transport.
  * Returns: The preparation of a path at the starting and the destination
  * shoulder-parent frame and arm coordinates and the hand-local offset of the
  * oriented contact point, when the goal specifies an attitude. It gives the
@@ -46,6 +47,7 @@ import { prepareShoulderRadialPath } from "./prepareShoulderRadialPath";
  */
 export function prepareHumanArmTrajectoryEffector(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+  paired: boolean = false,
 ): (
   from: IHumanArmTrajectoryEffectorEnd,
   to: IHumanArmTrajectoryEffectorEnd,
@@ -146,13 +148,25 @@ export function prepareHumanArmTrajectoryEffector(
       worldPosition: start.shoulder,
       worldRotation: restRotation,
     });
-    const ahead = AutoMovieEngineQuaternion.rotateVector(from.frame.parent.rotation, FORWARD);
-    const pole = AutoMovieEngineVector3.subtract(DOWN, ahead);
-    const radial = contact === undefined ? prepareShoulderRadialPath(
-      AutoMovieEngineVector3.subtract(start.wrist, start.shoulder),
-      AutoMovieEngineQuaternion.rotateVector(carryTurn, AutoMovieEngineVector3.subtract(finish.wrist, finish.shoulder)),
-      ahead,
-    ) : undefined;
+    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      from.frame.parent.rotation, FORWARD,
+    );
+    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(DOWN, ahead);
+    function shoulderPath(): ReturnType<typeof prepareShoulderRadialPath> {
+      const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(start.wrist, start.shoulder);
+      const destination: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        carryTurn,
+        AutoMovieEngineVector3.subtract(finish.wrist, finish.shoulder),
+      );
+      // Raising a hand past shoulder height on the same side must preserve
+      // the authored lateral stroke instead of bowing outward around the head.
+      const risingOrFalling: boolean = origin.y * destination.y < 0 &&
+        (origin.x * ahead.z - origin.z * ahead.x) *
+        (destination.x * ahead.z - destination.z * ahead.x) > 0;
+      return prepareShoulderRadialPath(origin, destination, ahead, paired || risingOrFalling);
+    }
+    const radial: ReturnType<typeof prepareShoulderRadialPath> | undefined =
+      contact === undefined ? shoulderPath() : undefined;
     const line: (ratio: number) => IAutoMovieVector3 = radial === undefined
       ? AutoMovieEngineVector3.prepareLerp(startPoint, endPoint)
       : (ratio: number): IAutoMovieVector3 => AutoMovieEngineVector3.add(start.shoulder, radial(ratio));

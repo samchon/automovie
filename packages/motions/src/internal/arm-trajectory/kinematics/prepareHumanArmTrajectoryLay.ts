@@ -68,7 +68,7 @@ export function prepareHumanArmTrajectoryLay(
         end: context.frames[a]![to]!,
         ranged: humanArmTrajectoryModelPrepareRanged(context, a),
         placing: preparePlaceHumanArm(setup, false)(context.frames[a]![from]!),
-        effector: prepareHumanArmTrajectoryEffector(setup),
+        effector: prepareHumanArmTrajectoryEffector(setup, context.setups.length === 2),
         contact:
           leaves?.rotation !== undefined && (leaves.touch === true || leaves.skinDistance !== undefined)
             ? leaves.contact

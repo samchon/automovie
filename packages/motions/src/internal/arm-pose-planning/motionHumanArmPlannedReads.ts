@@ -214,27 +214,27 @@ export function motionHumanArmPlannedReads(
               t >= span.start - 1e-9 && !held(t) && t < own.ready,
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
-      fitted: (t: number): IAutoMovieMotionHumanArmAngles.IAngles => {
+      fitted: (t: number, pose?: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
         const sampled: IHumanArmPlannedInstant = instant(t);
         const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
           sampled.fits[a];
         if (known !== undefined) return known;
-        const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(fit(t));
+        const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(pose ?? fit(t));
         sampled.fits[a] = found;
         return found;
       },
     };
   }
-  function travel(sign: -1 | 1): (t: number) => number {
+  function travel(sign: -1 | 1): ReturnType<IHumanArmPlannedReads["travel"]> {
     const only: boolean = carries.length === 1;
     const ends: readonly IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
       (arm: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
         sign === 1 ? arm.rest : arm.back,
     );
-    return (t: number): number => {
+    return (t: number, pose?: IAutoMoviePose): number => {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
       return arms.reduce((longest: number, arm: IArm, a: number): number => {
-        const fit: IAutoMovieMotionHumanArmAngles.IAngles = arm.fitted(t);
+        const fit: IAutoMovieMotionHumanArmAngles.IAngles = arm.fitted(t, pose);
         // The longest probe arc of the blend, read on the base without this
         // arm: the planner's own where it plans one arm, solved here for two.
         const base: IAutoMoviePose = only
@@ -423,7 +423,7 @@ interface IArm {
   /**
    * Its own fit of its goal.
    */
-  fitted: (t: number) => IAutoMovieMotionHumanArmAngles.IAngles;
+  fitted: (t: number, pose?: IAutoMoviePose) => IAutoMovieMotionHumanArmAngles.IAngles;
 }
 
 /**

@@ -26,7 +26,7 @@ import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
-import { prepareFixedArmCollisionSolid } from "../arm-shape/HumanArmShapes";
+import { prepareFixedArmCollisionSolid, prepareHumanArmShapeGaps } from "../arm-shape/HumanArmShapes";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
@@ -211,6 +211,9 @@ export function prepareHumanArmTrajectoryContext(
     const sites: (IHumanArmTrajectoryModelSite | undefined)[][] = columns(
       (point: IHumanArmTrajectoryWaypoint) => point.sites,
     );
+    const reachable: number[][][] = columns(
+      (point: IHumanArmTrajectoryWaypoint) => point.reachable,
+    );
     const readers: IHumanArmTrajectoryAllowancesReaders =
       HumanArmTrajectoryAllowances({
         problem,
@@ -267,6 +270,7 @@ export function prepareHumanArmTrajectoryContext(
       ...(preceding?.beyond === undefined ? {} : { beyond: preceding.beyond }),
       setups,
       partContacts,
+      gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
       frames,
       sites,
@@ -291,9 +295,7 @@ export function prepareHumanArmTrajectoryContext(
       siteHeights: columns(
         (point: IHumanArmTrajectoryWaypoint) => point.heights,
       ),
-      reachable: columns(
-        (point: IHumanArmTrajectoryWaypoint) => point.reachable,
-      ),
+      reachable,
       rested: readers.rested,
     };
   };

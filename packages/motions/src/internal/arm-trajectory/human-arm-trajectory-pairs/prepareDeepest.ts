@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  prepareHumanArmShapeGap,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
@@ -130,7 +129,7 @@ export function prepareDeepest(
             box: prepareHumanArmShapeBoxDistance(s),
             bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
             solid: certifies ? c.fixedSolid(s) : undefined,
-            query: prepareHumanArmShapeGap(frame, shape),
+            query: c.gap(s),
           },
         ];
       },

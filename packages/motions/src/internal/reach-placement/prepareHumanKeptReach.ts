@@ -16,6 +16,7 @@ import type {
 
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanClearanceSubjectsPerformerOf } from "../pose-clearance/humanClearanceSubjectsPerformerOf";
 import { prepareHumanClearanceSubjectsEntityMissing } from "../pose-clearance/prepareHumanClearanceSubjectsEntityMissing";
@@ -103,11 +104,14 @@ export function prepareHumanKeptReach(
     },
     ...(props.on === undefined ? {} : { on: props.on }),
   };
+  // Refining a clearance interval does not create another arm group.
+  const group: ReturnType<typeof humanArmPlannedTogether> =
+    humanArmPlannedTogether(context.handover, true, context.tempo);
   function plan(
     span: IAutoMovieMotionHumanArmPlanned.ISpan,
   ): ReturnType<typeof humanArmPlannedPlanned> {
     const result: ReturnType<typeof humanArmPlannedPlanned> =
-      humanArmPlannedPlanned(context.body, span, [arm], before);
+      humanArmPlannedPlanned(context.body, span, [arm], before, group);
     if (refusal === undefined && result.warnings !== undefined) warnings.push(...result.warnings);
     const outcome: typeof result = refusal ?? result;
     return warnings.length === 0 ? outcome : { ...outcome, warnings };

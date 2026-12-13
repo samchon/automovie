@@ -4,13 +4,13 @@ import type {
   IAutoMoviePhysicalShapePairContact,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmPartContact } from "../clearance/IHumanArmPartContact";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { humanArmContactSkin } from "../solver/humanArmContactSkin";
 import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
 import type { BodyContacts } from "./BodyContacts";
 import type { IBodyContactAt } from "./IBodyContactAt";
@@ -25,14 +25,14 @@ import { partOf } from "./partOf";
 export function prepareBodyContacts(
   context: IHumanArmTrajectoryModelContext,
   arm: number,
-): (waypoint: number) => BodyContacts {
+): (waypoint: number, reserve: number) => BodyContacts {
   type Shape = IAutoMovieMotionHumanArmGeometry.IShape;
   const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
     context.frames[arm]!;
   const parts: readonly (readonly IHumanArmPartContact[])[] =
     context.partContacts?.[arm] ?? [];
   if (parts.length === 0) return () => () => {};
-  return (k: number): BodyContacts => {
+  return (k: number, reserve: number): BodyContacts => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
     const fixedParts: (IFixedBodyPart | undefined)[] = [];
     frame.shapes.forEach((shape: Shape, index: number): void => {
@@ -58,15 +58,18 @@ export function prepareBodyContacts(
       return parts[part]!.flatMap((pair) => {
         const moving: readonly number[] | undefined = movingParts[pair.part];
         if (moving === undefined || moving.length === 0) return [];
-        const resting: boolean =
-          context.lying(arm, k, partOf(pair.owner), fixed.shape.bone) ||
-          (pair.owner === "lower" && frame.resting.includes(part));
+        const partName: ReturnType<typeof partOf> = partOf(pair.owner);
+        const skin: number = humanArmContactSkin(
+          frame, partName, part, context.lying(arm, k, partName, fixed.shape.bone),
+        );
         return [{
           fixed,
           moving,
           pair,
           bucket: readHumanArmExcessBucket(arm, pair.owner),
-          allowance: pair.reference + (resting ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH),
+          // A face can penetrate farther than either shape's corner
+          // probes. Keep the same transport reserve for its solid.
+          allowance: pair.reference + Math.max(0, skin - reserve),
         }];
       });
     });

@@ -71,6 +71,8 @@ function fastest(
   segment: number,
 ): number {
   const squared: (u: number) => number = prepareSquared(curve, segment);
+  // Linear pieces have constant velocity, so one reading is exact.
+  if (curve.degree <= 1) return Math.sqrt(squared(0));
   let greatest: number = 0;
   const read: readonly number[] = RATIOS.map(squared);
   read.forEach((value: number, i: number): void => {

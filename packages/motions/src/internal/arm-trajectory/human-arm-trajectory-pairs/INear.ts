@@ -3,9 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  prepareHumanArmShapeGap,
-} from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IContext } from "../human-arm-trajectory-model/IContext";
 
@@ -18,5 +15,5 @@ export interface INear {
   box: (p: IAutoMovieVector3) => number;
   bounds: HumanArmTrajectoryBox | undefined;
   solid: ReturnType<IContext["fixedSolid"]> | undefined;
-  query: ReturnType<typeof prepareHumanArmShapeGap>;
+  query: ReturnType<IContext["gap"]>;
 }

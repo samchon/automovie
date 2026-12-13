@@ -41,7 +41,7 @@ export function prepareHumanClearanceSubjectsKeeper(
     for (const lay of lays) {
       const read: ReturnType<typeof lay.read> = lay.read(film);
       warnings.push(...(read.warnings ?? []));
-      if (!read.success) return { ...read, ...(warnings.length === 0 ? {} : { warnings }) };
+      if (!read.success) return { ...read, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
       each.push(read.value);
     }
     const laid: IHumanClearanceSubjectsLaid = {

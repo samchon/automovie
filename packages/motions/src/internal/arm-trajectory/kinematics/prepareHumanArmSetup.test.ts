@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
@@ -113,12 +112,12 @@ describe("prepareHumanArmSetup partner hulls", () => {
           frame.body.some((corner) => corner.part === part),
         ), "both hulls contribute body corners");
       assert.ok(nclose(
-          prepareHumanArmShapeGap(frame, first)(point, point),
+          context.gap(frame.shapes[first]!)(point, point),
           (2.5 * h) / Math.sqrt(3),
           1e-12,
         ) &&
           nclose(
-            prepareHumanArmShapeGap(frame, second)(point, point),
+            context.gap(frame.shapes[second]!)(point, point),
             (-0.5 * h) / Math.sqrt(3),
             1e-12,
           ), "the probe is outside the declared rest and inside the other hull");

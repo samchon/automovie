@@ -109,12 +109,11 @@ export function prepareHumanArmTrajectoryTrajectory(
   // arms the trajectory leaves from; after a reach the reader lays the way to
   // whichever solution the hold's first instant takes, the law's own where
   // it gives that solution's seed.
-  // A frame whose goals and posture so far read as the frame before's,
-  // where that frame's fit returned the very arms and seeds it continued,
-  // takes that fit again without solving: the fit is a function of those
-  // inputs and that state, so on them it returns them again, a fixed point
-  // every later frame of the same reading keeps. The state is recomputed
-  // only where an input changes, as a skeleton updates only its dirty bones
+  // A stationary site on an unchanged body keeps its opening configuration.
+  // Re-solving the same contact with the last solution as a new seed can
+  // move the swivel and carry approach velocity into a hold. The whole
+  // trajectory is still checked for clearance at every grid instant.
+  // Update only where an input changes, as a skeleton updates its dirty bones
   // (godotengine/godot 7c97c297793ce4711679491d34693a5719a79ebe,
   // `scene/3d/skeleton_3d.cpp`, `Skeleton3D::_make_dirty` and
   // `force_update_all_dirty_bones`, MIT).
@@ -131,25 +130,17 @@ export function prepareHumanArmTrajectoryTrajectory(
   const warnings: IAutoMovieMotionError[] = [...(opening.warnings ?? [])];
   let previous: ISolved = opening.value;
   trajectory[start] = previous.arms;
-  let settled: boolean = false;
   for (const k of held.slice(1)) {
     const next: IKnot = knotOf(k);
     const still: boolean = sameHumanArmFitInput(next.input, knot.input);
-    if (settled && still) {
+    if (still) {
       trajectory[k] = previous.arms;
       continue;
     }
     const observed: ReturnType<typeof fit> = fit(next, previous.near, previous.arms);
     if (!observed.success) return withContactWarnings(observed, { warnings });
     if (observed.warnings !== undefined) warnings.push(...observed.warnings);
-    const fitted: ISolved = observed.value;
-    settled =
-      still &&
-      sameHumanArmFitInput(
-        captureHumanArmFitInput([fitted.arms, fitted.near]),
-        captureHumanArmFitInput([previous.arms, previous.near]),
-      );
-    previous = fitted;
+    previous = observed.value;
     knot = next;
     trajectory[k] = previous.arms;
   }

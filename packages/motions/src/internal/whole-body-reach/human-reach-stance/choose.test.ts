@@ -34,7 +34,9 @@ describe("human-reach-stance choose", async () => {
     const probes: number[] = [];
     const chosen: IChosen<boolean> = requireMotionValue(choose(context, "right", {
       lower: { x: -0.2, y: 0.25, z: 0.35 },
-      nearer: [0.55, 0.45],
+      // At 55 cm a stoop already reaches this point and the hips can
+      // rise. Ask for 50 cm so the selected stance must bend the knees.
+      nearer: [0.5, 0.45],
       entry: { stance: entryStance, result: false },
       probe: (stance) => {
         probes.push(stance.posture.root.y);

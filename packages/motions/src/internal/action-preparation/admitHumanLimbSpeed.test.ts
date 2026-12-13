@@ -47,8 +47,9 @@ test("admits the exact vector speed limit and diagnoses a faster later segment",
   assert.equal(error.value, 3);
   assert.deepEqual(error.feasible, {
         kind: "range",
-        // At twice the admitted speed, six seconds need one more 30 fps frame.
-        minimum: 6 + 1 / 30,
+        // Twice the allowed speed needs six continuous seconds, rounded
+        // outward by exactly one binary64 step in the [4, 8) binade.
+        minimum: 6 + 2 ** -50,
         maximum: null,
         unit: "s",
   });

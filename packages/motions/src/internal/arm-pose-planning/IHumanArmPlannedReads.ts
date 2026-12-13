@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
@@ -55,9 +56,10 @@ export interface IHumanArmPlannedReads {
   /**
    * The longest probe arc of the reach (1) or the return (-1) to a second.
    * Parameter sign: The reach or the return.
+   * Parameter pose: The single arm's checked pose at that endpoint, when available.
    * Returns: The reader of the arc, metres, from the second.
    */
-  travel: (sign: -1 | 1) => (t: number) => number;
+  travel: (sign: -1 | 1) => (t: number, pose?: IAutoMoviePose) => number;
 
   /**
    * Each instant's own fits, base and finger states, in the order of the reads.

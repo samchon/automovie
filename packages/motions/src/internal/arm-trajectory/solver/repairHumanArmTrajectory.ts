@@ -18,15 +18,18 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
  * Parameter fine: The action's geometry on the trajectory's frame grid.
  * Parameter trajectory: The laid trajectory the model refused, with its
  *   reading.
+ * Parameter pace: Include speeding intervals when the layout is free to change.
  * Returns: The repaired path when all placement constraints hold.
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
   trajectory: IAdmittedHumanArmTrajectory,
+  pace: boolean = false,
 ): IRepairOutcome {
   const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
   if (evaluation === undefined || fine.still || fine.n < 3) return {};
-  const failed: readonly boolean[] = evaluation.obstructed;
+  const failed: readonly boolean[] =
+    pace ? evaluation.failing : evaluation.obstructed;
   let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
 
   type IWindow = { from: number; to: number };
@@ -105,10 +108,18 @@ export function repairHumanArmTrajectory(
         for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete) continue;
+    // Widening a window that already covers the whole action would
+    // repeat the same solve with the same end conditions and seed.
+    const full: boolean =
+      windows.length === 1 && windows[0]!.from === 0 && windows[0]!.to === fine.n - 1;
+    if (!complete) {
+      if (full) break;
+      continue;
+    }
     const checked: IEvaluation = trajectory.read.evaluate(x);
-    if (checked.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    if ((pace ? checked.worst : checked.placement).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return { reading: { x, evaluation: checked } };
+    if (full) break;
   }
   return quadratic === undefined ? {} : { quadratic };
 }

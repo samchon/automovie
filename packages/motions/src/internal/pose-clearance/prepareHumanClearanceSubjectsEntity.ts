@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPerformerReader,
@@ -10,6 +11,7 @@ import type {
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
+import { locateHumanObjectFinding } from "../object-articulation/locateHumanObjectFinding";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
@@ -73,18 +75,35 @@ export function prepareHumanClearanceSubjectsEntity(
       const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
         fixed ? undefined : prop.snapshot?.(t);
       const shapes: readonly IAutoMoviePhysicalShape[] | undefined = snapshot === undefined ? rest : snapshot.posed.shapes;
-      if (profile === undefined && !shapes?.length) return missing(id, context.subject, t);
+      // Articulation can leave a measurable constrained pose. A query
+      // returns that measurement with the error, while an arm cannot
+      // certify its placement against a refused prop state.
+      const errors: IAutoMovieMotionError[] = [];
+      const warnings: IAutoMovieMotionError[] = [];
+      for (const finding of snapshot?.diagnostics ?? [])
+        (finding.severity === "error" ? errors : warnings).push(
+          locateHumanObjectFinding(finding, t),
+        );
+      const notices: Pick<ReturnType<IHumanClearanceSubjectReader["read"]>, "warnings"> =
+        warnings.length === 0 ? {} : { warnings };
+      if (profile === undefined && !shapes?.length) {
+        errors.push(...missing(id, context.subject, t).errors);
+        return { success: false, value: null, errors, ...notices };
+      }
       const rows: readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] =
         profile ?? prepareShapes(shapes!);
       const pose: IAutoMovieRigidTransform = snapshot?.frame ?? prop.frame(t);
-      return { success: true, value: {
+      const value: IHumanClearanceSubjectsLaid = {
         clear: [],
         external: rows.map(
           (
             row: Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">,
           ): IAutoMovieMotionHumanColliders.IExternal => ({ ...row, pose }),
         ),
-      } };
+      };
+      return errors.length === 0
+        ? { success: true, value, ...notices }
+        : { success: false, value, errors, ...notices };
     },
   };
 }
