@@ -15,13 +15,15 @@ import {
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { prepareStandPart } from "../foot-support/prepareStandPart";
+import { HUMAN_SURFACE_YIELDS } from "../ground-contact/surface-motion/HUMAN_SURFACE_YIELDS";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { INTERRUPTS } from "./INTERRUPTS";
 
 /**
@@ -55,8 +57,16 @@ export function movingSupportRide(
       fix: "stage both feet on that carrier before the ride",
     }], 0, context.entry.posture.root);
   for (const side of ["left", "right"] as const) {
-    const free: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, { side, axis: "hands" });
-    if (!free.success) return free;
+    const borne: IAutoMovieMotionHumanEntryState.ISupport | null =
+      readHumanEntrySupport(context, `${side}Hand`);
+    if (borne !== null)
+      return refuseHumanMotion({
+        kind: "affordance",
+        axis: "hands",
+        value: `${side}Hand`,
+        reason: `the ${side} hand bears on a support as the act starts`,
+        fix: `release the ${side} hand from its support before the ride`,
+      }, context.entry.time);
   }
   if (!(duration > 0))
     return createHumanRangeRefusal("duration", duration, {
@@ -86,5 +96,6 @@ export function movingSupportRide(
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases, base, parts: [], decisive: "riding",
         family: "rideMovingSupport", interrupts: INTERRUPTS,
+        yields: HUMAN_SURFACE_YIELDS,
       }));
 }

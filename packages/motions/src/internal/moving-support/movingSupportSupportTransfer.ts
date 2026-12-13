@@ -67,9 +67,7 @@ export function movingSupportSupportTransfer(
       const riding: boolean =
         left?.kind === "prop" &&
         right?.kind === "prop" &&
-        left.subject === right.subject &&
-        context.entry.holds.left === undefined &&
-        context.entry.holds.right === undefined;
+        left.subject === right.subject;
       return AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
         base,

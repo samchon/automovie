@@ -137,7 +137,8 @@ describe("carrier moving support ride", () => {
    * 2. Both displayed soles stay within 5 mm of their own deck marks at the
    *    boundaries and at interior seconds sampled out of order.
    * 3. A foot entering on ground or a different carrier refuses the ride.
-   *    A held hand and a ride of zero seconds also refuse.
+   *    A carried prop in hand is admitted with upper-body yields, while a
+   *    support-bearing hand and a ride of zero seconds refuse.
    */
   async function checkRide(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -249,13 +250,30 @@ describe("carrier moving support ride", () => {
       );
       assert.deepEqual([refusal.kind, refusal.axis], ["base", "carrier"], `the ${support.kind} mismatch refuses the ride`);
     }
-    const occupied: IAutoMovieMotionError = readMotionFinding(
+    const carriedRide: IAutoMovieMotionHumanPrepared = requireMotionValue(
       AutoMovieMotionHumanMovingSupport.ride({
-          ...context,
-          entry: { ...context.entry, holds: { left: "bag" } },
-        }),
+        ...context,
+        entry: { ...context.entry, holds: { left: "bow" } },
+      }),
     );
-    assert.deepEqual([occupied.kind, occupied.axis], ["affordance", "hands"], "a held hand is refused");
+    assert.deepEqual(
+      carriedRide.yields,
+      ["leftArm", "rightArm", "leftHand", "rightHand", "head", "trunkTurn"],
+      "a carried prop enters ride with upper-body yields for overlays",
+    );
+    const borne: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanMovingSupport.ride({
+        ...context,
+        entry: {
+          ...context.entry,
+          supports: [
+            ...supports,
+            { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "deck" } },
+          ],
+        },
+      }),
+    );
+    assert.deepEqual([borne.kind, borne.axis], ["affordance", "hands"], "a support-bearing hand is refused");
     const zero: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanMovingSupport.ride({
           ...context,

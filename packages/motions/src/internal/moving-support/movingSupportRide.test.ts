@@ -29,33 +29,47 @@ describe("movingSupportRide", async (): Promise<void> => {
     { part: "rightFoot" as const, kind: "plant" as const, support: { kind: "prop" as const, subject: "ferry", point: "deck" } },
   ];
 
-  test("rides a named carrier for the fixed duration and publishes rideEnd continuation cuts", (): void => {
+  test("rides a named carrier with upper-body yields, carried props, and rideEnd continuation cuts", (): void => {
     const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(movingSupportRide(
       motionActionContext(
         body,
         { carrier: "ferry", duration: 1.6 },
-        { props: [FERRY], supports: deckSupports },
+        { props: [FERRY], supports: deckSupports, holds: { left: "bow" } },
       ),
     ));
     assert.ok(nclose(prepared.end, 1.6, 1e-12));
     assert.equal(prepared.family, "rideMovingSupport");
     assert.equal(prepared.decisive, "riding");
     assert.ok("rideMovingSupport" in prepared.interrupts);
+    assert.deepEqual(prepared.yields, [
+      "leftArm",
+      "rightArm",
+      "leftHand",
+      "rightHand",
+      "head",
+      "trunkTurn",
+    ]);
   });
 
-  test("refuses ground-planted feet, occupied hands, non-positive durations, and a negative sway", (): void => {
+  test("refuses ground-planted feet, support-bearing hands, non-positive durations, and a negative sway", (): void => {
     const floor: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
           motionActionContext(body, { carrier: "ferry", duration: 1.0 }, { props: [FERRY] }),
         ));
     assert.deepEqual([floor.kind, floor.axis], ["base", "carrier"]);
-    const occupied: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
+    const borne: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
           motionActionContext(
             body,
             { carrier: "ferry", duration: 1.0 },
-            { props: [FERRY], supports: deckSupports, holds: { left: "bag" } },
+            {
+              props: [FERRY],
+              supports: [
+                ...deckSupports,
+                { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "ferry" } },
+              ],
+            },
           ),
         ));
-    assert.deepEqual([occupied.kind, occupied.axis], ["affordance", "hands"]);
+    assert.deepEqual([borne.kind, borne.axis], ["affordance", "hands"]);
     const duration: IAutoMovieMotionError = readMotionFinding(movingSupportRide(
           motionActionContext(
             body,
