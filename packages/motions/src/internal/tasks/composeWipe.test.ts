@@ -24,7 +24,7 @@ import type { IWipeStroke } from "./IWipeStroke";
 import { composeWipe } from "./composeWipe";
 
 describe("composeWipe", (): void => {
-  test("A wipe retains the completed contact and cues when its withdrawal is refused", async (): Promise<void> => {
+  async function fixture(): Promise<IFixture> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
     const params: IAutoMovieMotionHumanWipe.IParams = {
@@ -45,15 +45,56 @@ describe("composeWipe", (): void => {
         { name: "strokeEnd", length: 0.5 },
       ],
     }));
+    return {
+      context,
+      stroke: {
+        side: "right",
+        phases,
+        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        traced: prepareHumanPart({}),
+        support: { kind: "ground" },
+        defaults: [],
+        warnings: [],
+      },
+    };
+  }
+
+  interface IFixture {
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>;
+    stroke: Omit<IWipeStroke, "transport">;
+  }
+
+  test("A blocked approach keeps the standing base without playing the unreachable stroke", async (): Promise<void> => {
+    const { context, stroke }: IFixture = await fixture();
+    const result: ReturnType<typeof composeWipe> = composeWipe(context, {
+      ...stroke,
+      traced: prepareHumanPart({ events: [{ name: "circle", time: stroke.phases.time("strokeStart") }] }),
+      transport({ part, span }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> {
+        assert.equal(span.start, 0);
+        return {
+          ...refuseHumanMotion({
+            kind: "reach",
+            axis: "approach",
+            value: "rightArm",
+            reason: "the path to the surface is obstructed",
+            fix: "clear the approach",
+          }),
+          value: part,
+        };
+      },
+    });
+    assert.ok(!result.success && result.value !== null);
+    assert.equal(readMotionFinding(result).axis, "approach");
+    assert.deepEqual(result.value.contacts, stroke.base.contacts);
+    assert.deepEqual(result.value.events, stroke.base.events);
+    assert.equal(result.value.decisive, undefined);
+  });
+
+  test("A wipe retains the completed contact and cues when its withdrawal is refused", async (): Promise<void> => {
+    const { context, stroke }: IFixture = await fixture();
     const spans: IAutoMovieMotionHumanReach.ITracedGoal["span"][] = [];
     const result: ReturnType<typeof composeWipe> = composeWipe(context, {
-      side: "right",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      traced: prepareHumanPart({}),
-      support: { kind: "ground" },
-      defaults: [],
-      warnings: [],
+      ...stroke,
       transport({ span, part }: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<IWipeStroke["transport"]> {
         spans.push(span);
         if (span.start === 0)

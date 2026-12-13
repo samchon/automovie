@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
@@ -35,7 +36,8 @@ export function composeWipe(
     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
-      parts: [{ ...approach, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
+      // The failed transport returns its input trace. The palm never got there.
+      parts: [{ ...approach, value: null, ...(approachWarnings.length === 0 ? {} : { warnings: approachWarnings }) }],
     });
   const approached: IAutoMovieMotionHumanPreparedPart = approach.value;
   const withdrawal: ReturnType<IWipeStroke["transport"]> = stroke.transport({
@@ -55,16 +57,21 @@ export function composeWipe(
   const arm: IAutoMovieMotionHumanPreparedPart = withdrawal.value;
   const remaining: ReturnType<typeof balanced> = withdrawal.success
     ? balanced(context, phases, arm)
-    : [{ ...withdrawal, value: null }];
+    : { parts: [{ ...withdrawal, value: null }] };
+  const partial: boolean = remaining.parts.some(
+    (part: IAutoMovieMotionHumanAuthoring.IPartOutcome): boolean => "success" in part && !part.success,
+  );
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base,
+    ...(remaining.balanceWindow === undefined ? {} : { balanceWindow: remaining.balanceWindow }),
     parts: [
       { success: true, value: arm, ...(warnings.length === 0 ? {} : { warnings }) },
       prepareHumanPart({
-        ...(withdrawal.success ? {} : {
-          events: phases.events().filter(({ time }: IAutoMovieMotionEvent): boolean => time <= strokeEnd),
-        }),
+        ...(partial ? {
+          events: phases.events().filter(({ time }: IAutoMovieMotionEvent): boolean =>
+            withdrawal.success || time <= strokeEnd),
+        } : {}),
         defaults: stroke.defaults,
         contacts: [
           {
@@ -76,7 +83,7 @@ export function composeWipe(
           },
         ],
       }),
-      ...remaining,
+      ...remaining.parts,
     ],
     decisive: "strokeStart",
     overlay: true,

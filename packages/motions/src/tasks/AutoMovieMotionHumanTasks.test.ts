@@ -19,6 +19,9 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedHold,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
@@ -64,7 +67,7 @@ describe("tasks work craft plans", () => {
   const IDENTITY: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.identity();
 
-  async function workCraft(): Promise<void> {
+  describe("held tool strokes", async (): Promise<void> => {
     const { context, surface, leftFrame, point }: IToolFixture =
       await toolFixture();
     const second: IAutoMovieVector3 = { x: 0.015, y: -0.004, z: 0 };
@@ -142,22 +145,24 @@ describe("tasks work craft plans", () => {
       path: { type: "polyline", points: [ZERO, second, fourth] },
       seconds: 1.25,
     };
-    const wrapPlan: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanTasks.wrapBandage({ ...context, params: bandage }));
-    const paintPlan: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanTasks.paintStroke({ ...context, params: paint }));
     const rows: readonly IStrokeExpectation[] = [
       {
-        plan: paintPlan,
         name: "paint",
+        prepare: (tool: string): StrokeResult => AutoMovieMotionHumanTasks.paintStroke({
+          ...context, params: { ...paint, brush: tool },
+        }),
+        points: [[1, { ...third, y: 0 }]],
         decisive: "stroke",
         events: [["stroke", 0]],
         frame: paint.surface,
         digits: false,
       },
       {
-        plan: requireMotionValue(AutoMovieMotionHumanTasks.hoeBed({ ...context, params: hoe })),
         name: "hoe",
+        prepare: (tool: string): StrokeResult => AutoMovieMotionHumanTasks.hoeBed({
+          ...context, params: { ...hoe, hoe: tool },
+        }),
+        points: [[0.25, second], [0.75, third], [1, fourth]],
         decisive: "bite",
         events: [
           ["bite", 0.25],
@@ -168,8 +173,11 @@ describe("tasks work craft plans", () => {
         digits: false,
       },
       {
-        plan: wrapPlan,
         name: "bandage",
+        prepare: (tool: string): StrokeResult => AutoMovieMotionHumanTasks.wrapBandage({
+          ...context, params: { ...bandage, roll: tool },
+        }),
+        points: [[1.25, fourth]],
         decisive: "wrapped",
         events: [
           ["wrap", 0],
@@ -179,8 +187,11 @@ describe("tasks work craft plans", () => {
         digits: false,
       },
       {
-        plan: requireMotionValue(AutoMovieMotionHumanTasks.sewStitch({ ...context, params: sew })),
         name: "sew",
+        prepare: (tool: string): StrokeResult => AutoMovieMotionHumanTasks.sewStitch({
+          ...context, params: { ...sew, needle: tool },
+        }),
+        points: [[0.25, second], [0.5, sew.underFabric], [0.75, third], [1, fourth]],
         decisive: "pierced",
         events: [
           ["pierced", 0.25],
@@ -193,8 +204,11 @@ describe("tasks work craft plans", () => {
         digits: true,
       },
       {
-        plan: requireMotionValue(AutoMovieMotionHumanTasks.knitStitch({ ...context, params: knit })),
         name: "knit",
+        prepare: (tool: string): StrokeResult => AutoMovieMotionHumanTasks.knitStitch({
+          ...context, params: { ...knit, needle: tool },
+        }),
+        points: [[0.25, second], [0.5, third], [0.75, fourth], [1, { x: 0.005, y: 0.01, z: 0.024 }]],
         decisive: "drawn",
         events: [
           ["inserted", 0.25],
@@ -207,108 +221,129 @@ describe("tasks work craft plans", () => {
         digits: true,
       },
     ];
-    for (const row of rows) {
-      assert.deepEqual(row.plan.decisive, row.decisive, `${row.name} decisive event`);
-      for (const [event, seconds] of row.events)
-        assertEvent(row.plan, event, seconds);
-      assert.ok(row.plan.inputs.some(({ name, target }) =>
-          name === "trace.right" && target.type === row.frame.type) &&
-        row.plan.tracks.some((track) =>
-          track.type === "limb" && track.limb === "rightArm" &&
-          nclose(track.start, 0, 1e-12) && nclose(track.end, row.plan.end, 1e-12)), `${row.name} traces the held tool in the intended frame for the full slot`);
-      // The feet keep their entry plants, and the hand that entered holding
-      // the tool keeps its grip through the act and holds it past the end.
-      const whole = ({ start, end }: { start: number; end: number }): boolean =>
-        nclose(start, 0, 1e-12) && nclose(end, 1, 1e-12);
-      const held = (side: "left" | "right", prop: string): boolean =>
-        context.entry.holds[side] === prop;
-      const plants = row.plan.contacts.filter(({ kind }) => kind === "plant");
-      const grips = row.plan.contacts.filter(({ kind }) => kind !== "plant");
-      assert.ok(plants.length === 2 && plants.every(whole) &&
-        grips.length > 0 && grips.every((grip) =>
-          grip.kind === "grip" && whole(grip) && grip.support.kind === "prop" &&
-          (grip.part === "leftHand" || grip.part === "rightHand") &&
-          held(grip.part === "leftHand" ? "left" : "right", grip.support.subject)) &&
-        row.plan.holds.every(({ side, prop, start }) => held(side, prop) && nclose(start, 0, 1e-12)) &&
-        row.plan.launches.length === 0, `${row.name} preserves entry supports, keeps the entering tool in hand and adds no custody changes`);
-      assert.deepEqual(row.plan.defaults.some(({ key }) => key === "contact.touch"), row.digits, `${row.name} selects the keyed digit part only for textile work`);
-    }
-    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-      AutoMovieMotionHumanEvaluator.prepareRead(context.body, wrapPlan);
-    const inputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
-      wrapPlan.inputs.map(({ target }: IAutoMovieMotionHumanPreparedInput): ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample> =>
-        AutoMovieMotionHumanFrame.prepareSample(context, { target }),
-      );
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
       AutoMovieMotionHumanPosture.prepareDisplay(context.body);
     const readWrist: ReturnType<typeof context.body.poseResolution.prepareBones> =
       context.body.poseResolution.prepareBones(["rightHand"]);
     const heldInWrist: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareRelative(wristAt(context.entry.posture))(
-        context.prop(bandage.roll).frame(context.offset),
+        context.prop("tool").frame(context.offset),
       );
-    const rollTip: IAutoMovieVector3 =
+    const toolTip: IAutoMovieVector3 =
       AutoMovieEngineRigidTransform.preparePoint(heldInWrist)(TIP);
     function wristAt(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
       const wrist: IAutoMovieResolvedBone =
         readWrist.map(display(posture))[AutoMovieEngineBoneIndex.rightHand]!;
       return { position: wrist.worldPosition, rotation: wrist.worldRotation };
     }
-    function showAt(t: number): IAutoMovieRigidTransform {
-      return wristAt(
-        read(
-          t,
-          inputs.map((input: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>): IAutoMovieMotionFrameSample => requireMotionValue(input(t))),
-          undefined,
-          context.entry.posture,
-        ),
-      );
+
+    function whole(contact: IAutoMovieMotionHumanPreparedContact): boolean {
+      return nclose(contact.start, 0, 1e-12) && nclose(contact.end, 1, 1e-12);
     }
-    const wrapped: IAutoMovieRigidTransform = showAt(1.25);
-    const actualTip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrapped)(
-      rollTip,
-    );
-    assert.ok(vclose(
-        actualTip,
-        {
-          x: point.x + 0.015,
-          y: point.y + 0.008,
-          z: point.z + 0.025,
-        },
-        AutoMovieEngineFilmTolerance.SITE,
-      ), "the final wrap point is on the authored limb mark");
-    const mid: IAutoMovieRigidTransform = showAt(0.61);
-    showAt(0.14);
-    const replay: IAutoMovieRigidTransform = showAt(0.61);
-    assert.ok(vclose(mid.position, replay.position) && qclose(mid.rotation, replay.rotation), "out-of-order bandage reads replay the same wrist pose");
-    const repeat = paintPlan.interrupts.paintStroke?.[0];
-    assert.ok(repeat?.window.start === 1 && repeat.window.end === 1 &&
-      repeat.keep?.includes("grip") === true, "the paint cut opens at the end and carries the grip");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.paintStroke> =>
-        AutoMovieMotionHumanTasks.paintStroke({
-          ...context,
-          params: { ...paint, brush: "unheld" },
-        }),
-      ), ["affordance", "effector.prop"], "an unheld brush refuses");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.wrapBandage> =>
-        AutoMovieMotionHumanTasks.wrapBandage({
-          ...context,
-          params: { ...bandage, site: "absent" },
-        }),
-      ), ["affordance", "effector.site"], "an unavailable roll site refuses");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.hoeBed> =>
-        AutoMovieMotionHumanTasks.hoeBed({
-          ...context,
-          params: { ...hoe, pullSeconds: 0 },
-        }),
-      ), ["parameter", "ratios"], "a zero-length pull would place two waypoints at one instant");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.sewStitch> =>
-        AutoMovieMotionHumanTasks.sewStitch({
-          ...context,
-          params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
-        }),
-      ), ["parameter", "keys[1].time"], "repeated digit key times refuse on the stitch clock");
-  }
+
+    function owners(plan: IAutoMovieMotionHumanPrepared, expected: readonly string[]): void {
+      const grips: string[] = [];
+      const feet: string[] = [];
+      for (const contact of plan.contacts) {
+        assert.ok(whole(contact));
+        if (contact.kind === "plant") feet.push(contact.part);
+        else {
+          assert.ok(contact.kind === "grip" && contact.support.kind === "prop");
+          grips.push(`${contact.part}:${contact.support.subject}`);
+        }
+      }
+      assert.deepEqual(feet.sort(), ["leftFoot", "rightFoot"]);
+      assert.deepEqual(grips.sort(), expected);
+      assert.deepEqual(plan.holds.map(({ side, prop, start }: IAutoMovieMotionHumanPreparedHold): string => {
+        assert.equal(context.entry.holds[side], prop);
+        assert.ok(nclose(start, 0, 1e-12));
+        return `${side}Hand:${prop}`;
+      }).sort(), expected);
+      assert.deepEqual(plan.launches, []);
+    }
+
+    for (const row of rows) {
+      test(`${row.name} keeps the working grip and reaches the authored tip marks`, (): void => {
+        const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(row.prepare("tool"));
+        assert.equal(plan.decisive, row.decisive);
+        for (const [event, seconds] of row.events) assertEvent(plan, event, seconds);
+        assert.ok(plan.inputs.some(({ name, target }: IAutoMovieMotionHumanPreparedInput): boolean =>
+          name === "trace.right" && target.type === row.frame.type));
+        assert.ok(plan.tracks.some((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.type === "limb" && track.limb === "rightArm" &&
+          nclose(track.start, 0, 1e-12) && nclose(track.end, plan.end, 1e-12)));
+        owners(plan, row.name === "knit" ? ["leftHand:resting", "rightHand:tool"] : ["rightHand:tool"]);
+        assert.equal(plan.defaults.some(({ key }: IAutoMovieMotionHumanPrepared["defaults"][number]): boolean =>
+          key === "contact.touch"), row.digits);
+        const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+          AutoMovieMotionHumanEvaluator.prepareRead(context.body, plan);
+        const inputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] =
+          plan.inputs.map(({ target }: IAutoMovieMotionHumanPreparedInput): ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample> =>
+            AutoMovieMotionHumanFrame.prepareSample(context, { target }),
+          );
+        function showAt(t: number): IAutoMovieRigidTransform {
+          return wristAt(
+            read(
+              t,
+              inputs.map((input: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>): IAutoMovieMotionFrameSample => requireMotionValue(input(t))),
+              undefined,
+              context.entry.posture,
+            ),
+          );
+        }
+        function checkTip(seconds: number, offset: IAutoMovieVector3): void {
+          const tip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(showAt(seconds))(toolTip);
+          assert.ok(vclose(tip, {
+            x: point.x + offset.x,
+            y: point.y + offset.y,
+            z: point.z + offset.z,
+          }, AutoMovieEngineFilmTolerance.SITE), `the tip reaches its mark at ${seconds} s`);
+        }
+        checkTip(0, ZERO);
+        for (const [seconds, offset] of row.points) checkTip(seconds, offset);
+        const mid: IAutoMovieRigidTransform = showAt(0.61);
+        showAt(0.14);
+        const replay: IAutoMovieRigidTransform = showAt(0.61);
+        assert.ok(vclose(mid.position, replay.position) && qclose(mid.rotation, replay.rotation));
+        if (row.name === "paint") {
+          const repeat: NonNullable<IAutoMovieMotionHumanPrepared["interrupts"]["paintStroke"]>[number] | undefined =
+            plan.interrupts.paintStroke?.[0];
+          assert.ok(repeat?.window.start === 1 && repeat.window.end === 1 && repeat.keep?.includes("grip") === true);
+        }
+      });
+
+      test(`${row.name} refuses an unheld tool without publishing its stroke`, (): void => {
+        const result: StrokeResult = row.prepare("unheld");
+        assert.ok(!result.success && result.value !== null);
+        const finding: IAutoMovieMotionError = readMotionFinding(result);
+        assert.deepEqual([finding.kind, finding.axis], ["affordance", row.digits ? "prop" : "effector.prop"]);
+        assert.deepEqual(result.value.events, []);
+        assert.deepEqual(result.value.inputs, []);
+        owners(result.value, row.name === "knit" ? ["leftHand:resting"] : []);
+      });
+    }
+
+    test("refuses missing sites, collapsed pulls and simultaneous digit keys", (): void => {
+      assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.wrapBandage> =>
+          AutoMovieMotionHumanTasks.wrapBandage({
+            ...context,
+            params: { ...bandage, site: "absent" },
+          }),
+        ), ["affordance", "effector.site"], "an unavailable roll site refuses");
+      assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.hoeBed> =>
+          AutoMovieMotionHumanTasks.hoeBed({
+            ...context,
+            params: { ...hoe, pullSeconds: 0 },
+          }),
+        ), ["parameter", "ratios"], "a zero-length pull would place two waypoints at one instant");
+      assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.sewStitch> =>
+          AutoMovieMotionHumanTasks.sewStitch({
+            ...context,
+            params: { ...sew, digits: [sew.digits[0]!, sew.digits[0]!] },
+          }),
+        ), ["parameter", "keys[1].time"], "repeated digit key times refuse on the stitch clock");
+    });
+  });
 
   /**
    * Brick placement schedules a bedding dwell before releasing the held prop.
@@ -666,8 +701,11 @@ describe("tasks work craft plans", () => {
     point: IAutoMovieVector3;
   }
 
+  type StrokeResult = ReturnType<typeof AutoMovieMotionHumanTasks.paintStroke>;
+
   interface IStrokeExpectation {
-    plan: IAutoMovieMotionHumanPrepared;
+    prepare(tool: string): StrokeResult;
+    points: readonly (readonly [number, IAutoMovieVector3])[];
     name: string;
     decisive: string;
     events: readonly (readonly [string, number])[];
@@ -765,7 +803,6 @@ describe("tasks work craft plans", () => {
 
 
   test("Work and craft templates preserve their staged bases, contacts and cues", async () => {
-    await workCraft();
     await brick();
     await carry();
     await underneath();
