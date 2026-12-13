@@ -3,6 +3,7 @@ import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -129,7 +130,7 @@ describe("ledge ascend", async (): Promise<void> => {
       AutoMovieMotionHumanEvaluator.prepareRead(body, crouched);
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
       AutoMovieMotionHumanPosture.prepareDisplay(body);
-    const grip = {
+    const grip: Record<AutoMovieHumanSide, ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOfPose>> = {
       left: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip"),
       right: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip"),
     };
