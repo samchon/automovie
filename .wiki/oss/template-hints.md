@@ -2,6 +2,19 @@
 
 A template can supply information that lets a command skip a search. The saving depends on which unknowns the information resolves and which branch consumes it. Keep the intent in the [action template](../../.agents/skills/motion/templates.md) and the computation in the [primitive](../../.agents/skills/motion/primitives/evaluation.md). The examples below trace source code. They establish no elapsed-time gain for AutoMovie.
 
+## How to compare catalog sizes
+
+Separate [AutoMovie entry points](../optimization/remaining.md#count-entry-points-separately-from-cases) by what they do. An engine kernel computes a result. A command requests work. A grammar operator connects actions. An action template names a reusable plan. The following source counts cover different parts of that stack.
+
+| Release and boundary | Count | What the names represent |
+| --- | --- | --- |
+| [Ozz 0.17.0 animation runtime](https://github.com/guillaumeblanc/ozz-animation/tree/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime) | 8 headers ending in `_job.h` | Sampling, blending, IK, transforms and track events. [Five typed track samplers](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/track_sampling_job.h#L67-L76) share one implementation. |
+| [Godot 4.5 BlendTree editor](https://github.com/godotengine/godot/blob/876b290332ec6f2e6d173d08162a02aa7e6ca46d/editor/animation/animation_blend_tree_editor_plugin.cpp#L1218-L1231) | 14 built-in menu entries | 9 operations, a clip and 4 graph or state containers. Add and blend each have two arities. AutoMovie's [8 grammar operators](../../packages/motions/src/grammar/AutoMovieMotionHumanGrammar.ts) include multiple performers and object attachment. |
+| [Three.js r180 RobotExpressive example](https://github.com/mrdoob/three.js/blob/0af9729d0c143a86a1d725d6e2c3ad83301f3f34/examples/webgl_animation_skinning_morph.html#L130-L234) | 7 states and 6 emotes on one character | These names select clips through a shared transition function. The example has no planner for each name. |
+| [DeepMind Control Suite 1.0.34 humanoid](https://github.com/google-deepmind/dm_control/blob/3831fa523c160fe653d83a829d0a0c59715f5725/dm_control/suite/humanoid.py#L36-L89) | 4 task factories | Stand, walk, run and a second run observation mode share [one task](https://github.com/google-deepmind/dm_control/blob/3831fa523c160fe653d83a829d0a0c59715f5725/dm_control/suite/humanoid.py#L132-L206). Speed changes the objective. The controller still has to produce motion. |
+
+None of these counts sets a target for the whole catalog. Audit duplicates by comparing inputs, events, final state, refusals and the computation they invoke. Keep a named [row](../../.agents/skills/motion/templates.md#choosing-the-form) when only parameters differ. Share the calculation when distinct actions need it. For example, [Aerial.jump](../../packages/motions/src/airborne/AutoMovieMotionHumanAerial.ts#L115-L135) ends airborne and leaves absorption to a second action. [Jumping.jump](../../packages/motions/src/locomotion/AutoMovieMotionHumanJumping.ts#L27-L48) includes absorption and a return to standing. Their common name warrants a check of the flight calculation, while their exit states require different contracts.
+
 ## A foot swing with and without a search
 
 IHMC's [footstep message](https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/4d2cfccb1e2307d7c98455d4bb942ca8742839c2/ihmc-interfaces-jros2/messages/ihmc_interfaces/controller_msgs/msg/FootstepDataMessage.msg#L37-L58) distinguishes two kinds of input.
