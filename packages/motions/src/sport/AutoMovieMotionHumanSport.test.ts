@@ -45,6 +45,7 @@ import {
   AutoMovieMotionHumanSport,
   AutoMovieMotionHumanVariation,
 } from "../index";
+import { preparePaceHumanMotion } from "../internal/action-placement/preparePaceHumanMotion";
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
@@ -57,6 +58,38 @@ describe("AutoMovieMotionHumanSport", () => {
   function fixture(): Promise<IAutoMovieMotionHumanBody> {
     return (body ??= humanFixtureBody("m-average"));
   }
+
+  /**
+   * Both the forearm pass and the overhead set take the ball over two planted feet.
+   */
+  test("digs and sets over two planted feet through the stroke", async () => {
+    const performer: IAutoMovieMotionHumanBody = await fixture();
+    for (const kind of ["dig", "set"] as const) {
+      const { motion } = preparePaceHumanMotion((
+        paced: IAutoMovieMotionHumanActionContext,
+      ): ReturnType<typeof AutoMovieMotionHumanSport.ballSport> =>
+        AutoMovieMotionHumanSport.ballSport({ ...paced, params: { kind } }),
+      )(motionActionContext(performer, { kind }));
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(motion);
+      const beats: number[] = ["ready", "stroke", "strokeEnd", "relax"].map(
+        (name: string): number => plan.events.find((event) => event.name === name)!.time,
+      );
+      assert.ok(
+        beats.every((time, index) => time > (beats[index - 1] ?? 0) && time < plan.end),
+        kind,
+      );
+      assert.equal(plan.events.find((event) => event.name === "strokeStart")?.time, beats[0]);
+      const refused = AutoMovieMotionHumanSport.ballSport(
+        motionActionContext(performer, { kind, hold: -1 }),
+      );
+      assert.equal(readMotionFinding(refused).axis, "hold");
+      for (const foot of ["leftFoot", "rightFoot"] as const)
+        assert.ok(
+          plan.contacts.some(({ part, start, end }) => part === foot && start === 0 && end === 1),
+          `${kind} keeps ${foot} planted`,
+        );
+    }
+  });
 
   /**
    * A step vault uses the named fixture and preserves the support order.

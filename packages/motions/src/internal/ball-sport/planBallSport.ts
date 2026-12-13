@@ -300,7 +300,9 @@ export function planBallSport(
       // its hand's reach past the palm off that line (`palmExtent`), so the
       // hands touch rather than pass into each other.
       const shoulders = prepareHumanPlacedShoulders(body);
-      const reach: number = REACH * arm;
+      // Extend to the palms. The placement command backs each wrist off
+      // its palm, leaving room to bring both hands together with the elbows
+      // nearly straight (Volleyball Canada, Basic Passing, pre-contact).
       for (const side of ["left", "right"] as const) {
         const sign: number = side === "left" ? 1 : -1;
         const pad: IAutoMovieVector3 = {
@@ -335,7 +337,7 @@ export function planBallSport(
                 point: AutoMovieEngineVector3.add(
                   AutoMovieEngineVector3.add(
                     shoulders(posture),
-                    AutoMovieEngineVector3.scale(along, reach),
+                    AutoMovieEngineVector3.scale(along, arm),
                   ),
                   local(posture, pad),
                 ),
