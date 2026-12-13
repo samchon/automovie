@@ -19,7 +19,7 @@ export function constructionSplitRealizeOnRing(
   if (!sampled.success) return sampled;
   const j: IAutoMovieSolidSurface.IJet = sampled.value;
   return { ...sampled, value: {
-    p: j.p,
+    p: [...j.p],
     d1: AutoMovieEngineSolidVector.scale(j.v, rate),
     d2: AutoMovieEngineSolidVector.scale(j.vv, rate * rate),
   } };

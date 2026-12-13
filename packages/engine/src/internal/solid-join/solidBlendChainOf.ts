@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidJoin,
 } from "@automovie/interface";
 
-import { solidCycleRead } from "../solid-cycle/solidCycleRead";
+import { solidCycleReadPolyline } from "../solid-cycle/solidCycleReadPolyline";
 import type { ISolidBlendChainOfPublished } from "./ISolidBlendChainOfPublished";
 import { solidBlendChainStrip } from "./solidBlendChainStrip";
 
@@ -60,8 +60,8 @@ export function solidBlendChainOf(
       ),
     );
     const step: number = (1e-3 * span) / l;
-    return !solidCycleRead(
-      { kind: "hole", chart: partChart },
+    return solidCycleReadPolyline(
+      { kind: "island", chart: partChart },
       r0.rail.s + step * a[0],
       r0.rail.phi + step * a[1],
       2 * Math.PI,

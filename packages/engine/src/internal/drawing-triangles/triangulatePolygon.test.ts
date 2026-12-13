@@ -45,13 +45,19 @@ void test("refuses fewer than three corners and a self-crossing ring", (): void 
     short.errors[0]!.reason,
     /a polygon needs at least 3 corners to triangulate, but had 2/,
   );
-  const crossing = triangulatePolygon([
+  for (const [height, reason] of [
+    [2, "polygon outer ring encloses no area"],
+    [3, "polygon outer ring crosses itself between edge 0 and edge 2"],
+  ] as const) {
+    const crossing: ReturnType<typeof triangulatePolygon> = triangulatePolygon([
       { x: 0, y: 0 },
       { x: 2, y: 2 },
       { x: 2, y: 0 },
-      { x: 0, y: 2 },
+      { x: 0, y: height },
     ]);
-  assert.ok(!crossing.success);
-  assert.equal(crossing.value, null);
-  assert.match(crossing.errors[0]!.reason, /crosses itself/);
+    assert.equal(crossing.success, false);
+    assert.equal(crossing.value, null);
+    assert.equal(crossing.errors[0]!.path, "$input.polygon");
+    assert.equal(crossing.errors[0]!.reason, reason);
+  }
 });

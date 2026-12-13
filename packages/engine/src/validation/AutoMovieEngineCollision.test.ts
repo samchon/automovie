@@ -94,10 +94,10 @@ describe("AutoMovieEngineCollision", (): void => {
         nclose(drifting.value.slip, 0.25) &&
         drifting.value.violations.length === 2 &&
         drifting.value.violations.some(
-          ({ path }) => path === "actors.rook.support.value.gap",
+          ({ path }) => path === "actors.rook.support.gap",
         ) &&
         drifting.value.violations.some(
-          ({ path }) => path === "actors.rook.support.value.slip",
+          ({ path }) => path === "actors.rook.support.slip",
         ))(),
       true,
       "lift and tangential drift have independent metre findings",
@@ -114,7 +114,7 @@ describe("AutoMovieEngineCollision", (): void => {
         nclose(penetrating.value.gap, -0.125) &&
         nclose(penetrating.value.slip, 0) &&
         penetrating.value.violations.length === 1 &&
-        penetrating.value.violations[0]?.path === "actors.rook.support.value.gap")(),
+        penetrating.value.violations[0]?.path === "actors.rook.support.gap")(),
       true,
       "penetration has negative normal gap and no slip",
     );
@@ -174,9 +174,9 @@ describe("AutoMovieEngineCollision", (): void => {
         nclose(loose.value.angle, Math.PI / 2) &&
         loose.value.violations.length === 2 &&
         loose.value.violations.some(
-          ({ path }) => path === "props.lantern.grip.value.distance",
+          ({ path }) => path === "props.lantern.grip.distance",
         ) &&
-        loose.value.violations.some(({ path }) => path === "props.lantern.grip.value.angle"))(),
+        loose.value.violations.some(({ path }) => path === "props.lantern.grip.angle"))(),
       true,
       "grip distance and angular failures are both observable",
     );

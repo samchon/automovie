@@ -4,6 +4,7 @@ import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import { IAutoMovieCompiledFormation, IAutoMovieCompiledFormationHero, IAutoMovieCompiledFormationLod, IAutoMovieCompiledInstancePrototype, IAutoMovieCompiledInstanceSet, type IAutoMovieCompiledShotSource, IAutoMovieFormationChunk, IAutoMovieFormationDesign, type IAutoMovieFormationSlot, type IAutoMovieFormationSlotMotion, IAutoMovieInstanceChunk, IAutoMovieInstanceSetDesign, type IAutoMovieInstanceSetPlacement, type IAutoMovieInstanceSlot, IAutoMovieModel, IAutoMovieModelLod, type IAutoMovieQuaternion, type IAutoMovieSelectInstancePrototype, type IAutoMovieVector3, IAutoMovieWorldRoute, IAutoMovieWorldSurface } from "@automovie/interface";
 import { describe, it, test } from "vitest";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { isMeasurementRefusal } from "../internal/test/engine/geometry/isMeasurementRefusal";
 import { createModel } from "../internal/test/engine/createModel";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
 import { createInstanceVariationPlacement as crowd } from "../internal/test/population/createInstanceVariationPlacement";
@@ -12,7 +13,7 @@ import { GEOMETRY_FORMATION_TEST_WORLD as WORLD } from "../internal/test/populat
 import { geometryFormationTestCompiledShot as compiledShot } from "../internal/test/population/geometryFormationTestCompiledShot";
 import { geometryFormationTestContract as contract } from "../internal/test/population/geometryFormationTestContract";
 import { geometryFormationTestGroundAt as groundAt } from "../internal/test/population/geometryFormationTestGroundAt";
-import { geometryFormationTestMeasure as measure } from "../internal/test/population/geometryFormationTestMeasure";
+import { geometryFormationTestMeasure as query } from "../internal/test/population/geometryFormationTestMeasure";
 import { geometryFormationTestRemoveSlotFive as removeSlotFive } from "../internal/test/population/geometryFormationTestRemoveSlotFive";
 import { geometryFormationTestUnit as unit } from "../internal/test/population/geometryFormationTestUnit";
 import { INSTANCE_SLOT_TEST_ROAD as road } from "../internal/test/population/INSTANCE_SLOT_TEST_ROAD";
@@ -1366,6 +1367,13 @@ describe("AutoMovieEnginePopulationRuntime compiled inventories", (): void => {
 });
 
 describe("AutoMovieEnginePopulationRuntime formation geometry queries", (): void => {
+  function measure(...args: Parameters<typeof query>): Record<string, number | string | boolean> {
+    const result: ReturnType<typeof query> = query(...args);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(result.value.kind, "measurement");
+    return result.value.values;
+  }
+
   /**
    * A formation query reads a unit where its compiled runtime places it, and
    * checks its representative members against the ground under each of them.
@@ -1736,144 +1744,145 @@ describe("AutoMovieEnginePopulationRuntime formation geometry queries", (): void
         [
           "missing",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, formation: "ghost" }),
+            isMeasurementRefusal(
+              query({ compiled: march, formation: "ghost" }),
+              "$input.request.formation",
               'Formation "ghost" does not exist',
             ),
         ],
         [
           "noParticipant",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  compiled: march,
-                  contracts: new Map([["elsewhere", contract(false)]]),
-                }),
+            isMeasurementRefusal(
+              query({
+                compiled: march,
+                contracts: new Map([["elsewhere", contract(false)]]),
+              }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "noRuntime",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  compiled: new Map([
-                    ["march", compiledShot({ id: "march", runtime: null })],
-                  ]),
-                }),
+            isMeasurementRefusal(
+              query({
+                compiled: new Map([
+                  ["march", compiledShot({ id: "march", runtime: null })],
+                ]),
+              }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "noCompiledShot",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ compiled: new Map() }),
+            isMeasurementRefusal(
+              query({ compiled: new Map() }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "digestsDisagree",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  compiled: new Map([
-                    ["march", compiledShot({ id: "march", runtime: grounded })],
-                    ["parade", compiledShot({ id: "parade", runtime: other })],
-                  ]),
-                  contracts: new Map([
-                    ["march", contract(true)],
-                    ["parade", contract(true)],
-                  ]),
-                }),
+            isMeasurementRefusal(
+              query({
+                compiled: new Map([
+                  ["march", compiledShot({ id: "march", runtime: grounded })],
+                  ["parade", compiledShot({ id: "parade", runtime: other })],
+                ]),
+                contracts: new Map([
+                  ["march", contract(true)],
+                  ["parade", contract(true)],
+                ]),
+              }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "countDisagrees",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, design: unit({ count: 7 }) }),
+            isMeasurementRefusal(
+              query({ compiled: march, design: unit({ count: 7 }) }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "noChunks",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  compiled: new Map([
-                    [
-                      "march",
-                      compiledShot({
-                        id: "march",
-                        runtime: { ...grounded, chunks: [] },
-                      }),
-                    ],
-                  ]),
-                }),
+            isMeasurementRefusal(
+              query({
+                compiled: new Map([
+                  [
+                    "march",
+                    compiledShot({
+                      id: "march",
+                      runtime: { ...grounded, chunks: [] },
+                    }),
+                  ],
+                ]),
+              }),
+              "$input.request.formation",
               unmaterialized,
             ),
         ],
         [
           "notParticipating",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, shot: "elsewhere" }),
+            isMeasurementRefusal(
+              query({ compiled: march, shot: "elsewhere" }),
+              "$input.request.shot",
               'Shot "elsewhere" does not participate in formation "unit". Select one of march.',
             ),
         ],
         [
           "late",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, time: 5 }),
+            isMeasurementRefusal(
+              query({ compiled: march, time: 5 }),
+              "$input.request.time",
               'Formation sample time 5 is outside current shot "march"',
             ),
         ],
         [
           "early",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, time: -1 }),
+            isMeasurementRefusal(
+              query({ compiled: march, time: -1 }),
+              "$input.request.time",
               'Formation sample time -1 is outside current shot "march"',
             ),
         ],
         [
           "noCamera",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  compiled: new Map([
-                    [
-                      "march",
-                      compiledShot({
-                        id: "march",
-                        runtime: grounded,
-                        cameraId: "gone",
-                      }),
-                    ],
-                  ]),
-                }),
+            isMeasurementRefusal(
+              query({
+                compiled: new Map([
+                  [
+                    "march",
+                    compiledShot({
+                      id: "march",
+                      runtime: grounded,
+                      cameraId: "gone",
+                    }),
+                  ],
+                ]),
+              }),
+              "$input.request.shot",
               'Shot "march" has no current compiled camera "gone"',
             ),
         ],
         [
           "noProduction",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ compiled: march, production: null }),
+            isMeasurementRefusal(
+              query({ compiled: march, production: null }),
+              "$input.design.production",
               "Formation measurement requires current production frame format. Restore production design and compile.",
             ),
         ],

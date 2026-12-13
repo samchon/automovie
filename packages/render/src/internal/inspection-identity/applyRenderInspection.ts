@@ -396,7 +396,6 @@ export function applyRenderInspection(
 
     // Marks: one group at the scene root holding the measured marks and the current supplied ones.
     const group: THREE.Group = new THREE.Group();
-    scene.add(group);
     undo.push((): void => {
       scene.remove(group);
     });
@@ -446,6 +445,13 @@ export function applyRenderInspection(
       undo.push(plane.dispose);
       group.add(plane.object);
     }
+
+    function attachMarks(): void {
+      if (own.object.children.length || overlay.object.children.length || underlayPlacement !== null) {
+        if (group.parent === null) scene.add(group);
+      } else group.removeFromParent();
+    }
+    attachMarks();
 
     // Section: the cut and the restore of the clipping state it borrows belong to the section owner.
     const renderer: IAutoMovieRenderSectionRenderer = props.renderer ?? {
@@ -510,6 +516,7 @@ export function applyRenderInspection(
         overlay.dispose();
         overlay = built;
         group.add(overlay.object);
+        attachMarks();
         current = next;
         kinds = nextKinds;
         describe();

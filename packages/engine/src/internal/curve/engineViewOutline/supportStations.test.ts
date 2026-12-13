@@ -39,7 +39,13 @@ describe("supportStations", () => {
   test("refuses an empty or foreign domain", () => {
     const reason: string =
       "affine source support needs coefficients and an increasing closed domain within its source knots";
-    assert.deepEqual(supportStations(outline, 0, 1, [0.5, 0.5]), { success: false, reason });
-    assert.deepEqual(supportStations(outline, 0, 1, [-1, 0.5]), { success: false, reason });
+    for (const domain of [[0.5, 0.5], [-1, 0.5]] as const) {
+      const result: ReturnType<typeof supportStations> = supportStations(outline, 0, 1, domain);
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map((error) => [error.kind, error.severity, error.reason]), [
+        ["surface", "error", reason],
+      ]);
+    }
   });
 });

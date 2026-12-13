@@ -8,15 +8,15 @@ import type { AutoMovieVector3Tuple, IAutoMovieBlendCrossJet, IAutoMovieConstruc
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 // A radius-2 cylinder about the z axis whose stations run down from z0.
-const tube = (z0: number): IAutoMovieSolidSurface => ({
+const tube = (z0: number, speed: number = 1): IAutoMovieSolidSurface => ({
   name: "child",
   orientation: 1,
   period: 2 * Math.PI,
   jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => ({
     success: true,
     value: {
-      p: [2 * Math.cos(v), 2 * Math.sin(v), z0 - u],
-      u: [0, 0, -1],
+      p: [2 * Math.cos(v), 2 * Math.sin(v), z0 - speed * u],
+      u: [0, 0, -speed],
       v: [-2 * Math.sin(v), 2 * Math.cos(v), 0],
       uu: [0, 0, 0],
       uv: [0, 0, 0],
@@ -63,7 +63,7 @@ describe("stripConstructionSplitBand", () => {
 
   test("refuses a column where the child's station speed vanishes", () => {
     const events: IAutoMovieConstructionSplitBandTrace.IEvent[] = [];
-    const flat: IAutoMovieSolidSurface = { ...tube(-3), jet: (u: number, v: number) => ({ ...tube(-3).jet(u, v), u: [0, 0, 0] }) };
+    const flat: IAutoMovieSolidSurface = tube(-3, 0);
     const out = stripConstructionSplitBand("strip", loop, down, [1, 0, 0], { ...child, surface: flat }, undefined, "angle", "common", [], (e) => events.push(e));
     const reason: string = "column 0: the loop point and the child's rail point coincide or the child's station speed vanishes";
     assert.deepEqual(readGeometryRefusal(out), reason);

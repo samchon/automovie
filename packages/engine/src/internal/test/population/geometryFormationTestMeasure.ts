@@ -15,8 +15,8 @@ const PRODUCTION: Pick<IAutoMovieProductionDesign, "frameFormat"> = {
  */
 export function geometryFormationTestMeasure(
   props: IGeometryFormationTestMeasureProps,
-): Record<string, number | string | boolean> {
-  const result = AutoMovieEngineGeometryObservation.measure({
+): ReturnType<typeof AutoMovieEngineGeometryObservation.measure> {
+  return AutoMovieEngineGeometryObservation.measure({
     request: {
       query: "formation",
       formation: props.formation ?? "unit",
@@ -37,7 +37,4 @@ export function geometryFormationTestMeasure(
     },
     compiled: props.compiled,
   });
-  if (!result.success || result.value.kind !== "measurement")
-    throw new Error("a measurement was expected");
-  return result.value.values;
 }

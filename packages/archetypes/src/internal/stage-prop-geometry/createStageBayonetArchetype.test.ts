@@ -32,6 +32,12 @@ test("stands the four socket slabs' inner faces on the bore round the socket's a
 });
 
 test("refuses a gun other than a separate musket", (): void => {
-  for (const params of [{ gun: requireArchetypeFixture(createLongGunArchetype({ kind: "rifle", id: "rifle" })) }, { gun: MUSKET, id: "musket" }])
-    assertArchetypeRefused(createStageBayonetArchetype(params), { axis: "gun" });
+  assertArchetypeRefused(
+    createStageBayonetArchetype({ gun: requireArchetypeFixture(createLongGunArchetype({ kind: "rifle", id: "rifle" })) }),
+    { axis: "gun", path: "$input.gun" },
+  );
+  assertArchetypeRefused(
+    createStageBayonetArchetype({ gun: MUSKET, id: "musket" }),
+    { axis: "id", path: "$input.id", value: "musket" },
+  );
 });

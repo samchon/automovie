@@ -225,7 +225,11 @@ describe("applyRenderInspection", (): void => {
       handle.update([mark("end", true)]);
       assert.deepEqual(observedColors(), [0xff00ff]);
       assert.deepEqual(handle.legend, [{ label: "Axis (flagged)", color: 0xff00ff, count: 1 }]);
+      handle.update([]);
+      assert.deepEqual(scene.children, []);
+      assert.deepEqual(handle.legend, []);
       handle.update([mark("end", false)]);
+      assert.equal(scene.children.length, 1);
       assert.deepEqual(observedColors(), [0x00ffff]);
       assert.deepEqual(handle.legend, [{ label: "Axis", color: 0x00ffff, count: 1 }]);
     } finally {

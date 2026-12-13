@@ -5,6 +5,7 @@ import { createSwordArchetype } from "./createSwordArchetype";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const KINDS: readonly AutoMovieArchetypeSword.Kind[] = ["longsword", "armingSword", "sabre", "katana", "rapier", "dagger", "knife"];
@@ -120,6 +121,11 @@ test("turns a reverse grip end for end, and a longsword refuses one naming the i
   }
   assert.throws(
     () => requireArchetypeFixture(createSwordArchetype({ kind: "longsword" })).affordance("reverseGrip"),
-    /reverseGrip/,
+    (error: unknown): boolean =>
+      isArchetypeError(error) &&
+      error.axis === "affordance" &&
+      error.value === "reverseGrip" &&
+      error.reason.includes("reverseGrip") &&
+      error.expected === "grip, edge, falseEdge, flat, point",
   );
 });

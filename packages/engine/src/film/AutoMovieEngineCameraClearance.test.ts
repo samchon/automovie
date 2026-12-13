@@ -519,14 +519,22 @@ describe("AutoMovieEngineCameraClearance.evaluateCameraClearance", (): void => {
         (model: IAutoMovieModel): IAutoMovieModel => ({ ...model, parts: [] }),
       ),
     });
-    assert.ok([missingGeometry, emptyGeometry].every(
-        ({ reports, out }: IFilmCameraClearanceAdapterResult): boolean =>
-          reports === undefined &&
-          out.items.length === clearStage.scene.nodes.length &&
-          out.items.every((item: IAutoMovieConstraintViolation): boolean =>
-            item.path.endsWith(".model"),
-          ),
-      ), "absent and empty obstacle geometry are addressed rather than skipped");
+    assert.equal(missingGeometry.reports, undefined);
+    assert.deepEqual(
+      missingGeometry.out.items.map(({ path, severity, value }) => [path, severity, value]),
+      [
+        ["$staged.scene.nodes[0].model", "error", "stickman"],
+        ["$staged.scene.nodes[1].model", "error", "knightB"],
+      ],
+    );
+    assert.equal(emptyGeometry.reports, undefined);
+    assert.deepEqual(
+      emptyGeometry.out.items.map(({ path, severity, expected }) => [path, severity, expected]),
+      [
+        ["$input.models[0].parts", "error", "a model needs at least one part"],
+        ["$input.models[1].parts", "error", "a model needs at least one part"],
+      ],
+    );
 
     const propModel: IAutoMovieModel = { ...createModel(null), id: "prop" };
     const sourceNode: IAutoMovieSceneNode = clearStage.scene.nodes[0]!;

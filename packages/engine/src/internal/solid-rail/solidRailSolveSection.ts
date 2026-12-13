@@ -24,7 +24,7 @@ export function solidRailSolveSection(
       path: "$input.normal",
       value: [...m],
       expected: "A nonzero section-plane normal.",
-      fix: "Supply a nonzero normal to the requested section plane.",
+      fix: "Supply a finite, nonzero normal to the requested section plane.",
     });
   const warnings: IAutoMovieGeometryError[] = [];
   /** Return the settled chart with the warnings from its jet reads. */

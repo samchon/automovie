@@ -7,7 +7,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovie
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
 
 // A cylinder of radius r about the vertical line through (0, cy), its stations running along z from z0 in direction dir.
-const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
+const cylinder = (name: string, r: number, cy: number, z0: number, dir: 1 | 0 | -1, orientation: 1 | -1): IAutoMovieSolidSurface => ({
   name,
   orientation,
   period: 2 * Math.PI,
@@ -66,8 +66,7 @@ describe("createConstructionSplitBandBuild", () => {
   });
 
   test("refuses a host whose tangent plane degenerates at the arc start", () => {
-    const host: IAutoMovieSolidSurface = cylinder("host", 2, 0, 0, 1, -1);
-    const flat: IAutoMovieSolidSurface = { ...host, jet: (u: number, v: number) => ({ ...host.jet(u, v), u: [0, 0, 0] }) };
+    const flat: IAutoMovieSolidSurface = cylinder("host", 2, 0, 0, 0, -1);
     assert.deepEqual(readGeometryRefusal(createConstructionSplitBandBuild({ ...input, host: { ...input.host, surface: flat } })), "the host's tangent plane at the arc's start is degenerate");
   });
 });

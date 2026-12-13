@@ -4,6 +4,7 @@ import { IAutoMovieCompiledEffect, type IAutoMovieCompiledShotSource, type IAuto
 import { describe, test } from "vitest";
 import { AutoMovieEngineGeometryObservation } from "../geometry/AutoMovieEngineGeometryObservation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { isMeasurementRefusal } from "../internal/test/engine/geometry/isMeasurementRefusal";
 import { createModel } from "../internal/test/engine/createModel";
 import { filmEffectRecipe } from "../internal/test/engine/filmEffectRecipe";
 import { filmEffectWorld } from "../internal/test/engine/filmEffectWorld";
@@ -460,30 +461,33 @@ describe("AutoMovieEngineEffect geometry queries", (): void => {
     frameFormat: { width: 200, height: 100, fps: 24, colorSpace: "srgb" },
   };
 
-  function measure(
+  function query(
     request: Partial<Extract<IAutoMovieGeometryQuery, { query: "effect" }>>,
     shot: IAutoMovieCompiledShotSource = storm(),
     production: typeof PRODUCTION | null = PRODUCTION,
-  ): Record<string, number | string | boolean> {
-    const result: ReturnType<typeof AutoMovieEngineGeometryObservation.measure> =
-      AutoMovieEngineGeometryObservation.measure({
-        request: {
-          query: "effect",
-          zone: "haze",
-          shot: "storm",
-          time: 2,
-          ...request,
-        },
-        design: {
-          production,
-          world: null,
-          formations: new Map(),
-          shots: new Map(),
-        },
-        compiled: new Map([["storm", shot]]),
-      });
-    if (!result.success || result.value.kind !== "measurement")
-      throw new Error("a measurement was expected");
+  ): ReturnType<typeof AutoMovieEngineGeometryObservation.measure> {
+    return AutoMovieEngineGeometryObservation.measure({
+      request: {
+        query: "effect",
+        zone: "haze",
+        shot: "storm",
+        time: 2,
+        ...request,
+      },
+      design: {
+        production,
+        world: null,
+        formations: new Map(),
+        shots: new Map(),
+      },
+      compiled: new Map([["storm", shot]]),
+    });
+  }
+
+  function measure(...args: Parameters<typeof query>): Record<string, number | string | boolean> {
+    const result: ReturnType<typeof query> = query(...args);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    assert.equal(result.value.kind, "measurement");
     return result.value.values;
   }
 
@@ -661,86 +665,91 @@ describe("AutoMovieEngineEffect geometry queries", (): void => {
         [
           "noStream",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ zone: "calm" }),
+            isMeasurementRefusal(
+              query({ zone: "calm" }),
+              "$input.request.zone",
               'Shot "storm" has no compiled effect cue for zone "calm"',
             ),
         ],
         [
           "betweenStreams",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure(
-                  { time: 0.5 },
-                  storm({
-                    effects: [effect("gust", 1, 3), effect("squall", 3.5, 4)],
-                  }),
-                ),
+            isMeasurementRefusal(
+              query(
+                { time: 0.5 },
+                storm({
+                  effects: [effect("gust", 1, 3), effect("squall", 3.5, 4)],
+                }),
+              ),
+              "$input.request.zone",
               'Shot "storm" has no unambiguous effect cue for zone "haze" at 0.5s',
             ),
         ],
         [
           "negativeTime",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ time: -1 }),
+            isMeasurementRefusal(
+              query({ time: -1 }),
+              "$input.request.time",
               "Effect sample time -1 is invalid",
             ),
         ],
         [
           "lateTime",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ time: 5 }),
+            isMeasurementRefusal(
+              query({ time: 5 }),
+              "$input.request.time",
               'Effect sample time 5 exceeds shot "storm" duration 4',
             ),
         ],
         [
           "absentShot",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({ shot: "calm-shot" }),
+            isMeasurementRefusal(
+              query({ shot: "calm-shot" }),
+              "$input.request.shot",
               'Shot "calm-shot" has no current compiled source',
             ),
         ],
         [
           "absentCamera",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({}, storm({ cameraId: "gone" })),
+            isMeasurementRefusal(
+              query({}, storm({ cameraId: "gone" })),
+              "$input.request.shot",
               'Shot "storm" has no current compiled camera "gone"',
             ),
         ],
         [
           "noProduction",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> => measure({}, storm(), null),
+            isMeasurementRefusal(
+              query({}, storm(), null),
+              "$input.design.production",
               "Effect measurement requires current production frame format. Restore production design and compile.",
             ),
         ],
         [
           "tooManySubjects",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({
-                  subjects: Array.from(
-                    { length: 257 },
-                    (_: unknown, index: number): string => `subject-${index}`,
-                  ),
-                }),
+            isMeasurementRefusal(
+              query({
+                subjects: Array.from(
+                  { length: 257 },
+                  (_: unknown, index: number): string => `subject-${index}`,
+                ),
+              }),
+              "$input.request.subjects",
               "at most 256 unique compiled scene-node ids",
             ),
         ],
         [
           "repeatedSubjects",
           (): boolean =>
-            throwsError(
-              (): ReturnType<typeof measure> =>
-                measure({ subjects: ["inside", "inside"] }),
+            isMeasurementRefusal(
+              query({ subjects: ["inside", "inside"] }),
+              "$input.request.subjects",
               "at most 256 unique compiled scene-node ids",
             ),
         ],

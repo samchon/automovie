@@ -2274,7 +2274,10 @@ describe("AutoMovieEngineModelValidation.validateModel", (): void => {
       !omitted.success ||
       !(omitted.warnings ?? []).some(
         (v: IAutoMovieConstraintViolation): boolean =>
-          v.kind === "type" && v.path === "$input.parts[0].geometry",
+          v.kind === "type" &&
+          v.severity === "warning" &&
+          v.path === "$input.parts[0].geometry.patches[0]" &&
+          v.expected === "Omitted structurally invalid patch at patches[0]",
       )
     )
       misses.push("bicubic patch of 15 controls: no geometry warning");
