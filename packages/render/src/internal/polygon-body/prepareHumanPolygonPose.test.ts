@@ -65,7 +65,7 @@ describe("prepareHumanPolygonPose", (): void => {
     apply({ posed: [chest, head] });
     expectVector(chestTarget.position, 1, 2, 3);
     expectVector(chestTarget.scale, 1, 1, 1);
-    assert.deepEqual(chest.position, [1, 2, 3]);
+    assert.deepEqual(chest.position, { x: 1, y: 2, z: 3 });
   });
 
   test("leaves a surface-grouped target's composition to the drawing's one world pass", (): void => {

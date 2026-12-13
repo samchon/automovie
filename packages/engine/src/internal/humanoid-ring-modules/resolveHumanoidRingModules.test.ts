@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieResolveHumanoidRingModules } from "@automovie/interface";
+import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { resolveHumanoidRingModules } from "./resolveHumanoidRingModules";
@@ -21,7 +21,11 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
     return modules.find((module: Module): boolean => module.bone === name)!.rings;
   }
 
-  const neck: Ring[] = rings("neck");
+  const neckSections: Ring[] = rings("neck");
+  assert.equal(neckSections.length, 3);
+  // The lower bevel lies inside the chest. The two exterior sections
+  // still share the chest boundary and a vertical anterior tangent.
+  const neck: Ring[] = neckSections.slice(1);
   const chest: Ring[] = rings("chest");
   near(neck[0]!.centre.x + neck[0]!.depth, neck[1]!.centre.x + neck[1]!.depth);
   assert.ok(neck[0]!.centre.x > -0.02);
@@ -73,6 +77,61 @@ test("rounds the silhouette from neck to hips and keeps the limb pivots", (): vo
   for (const module of modules)
     for (const ring of module.rings)
       assert.equal(ring.points.length, 8, module.bone);
+});
+
+// Pitch about each bind pivot in the sagittal plane. The straight walking
+// pose pitches the neck by 20 degrees and each trunk joint by 4 degrees.
+for (const [name, part, index, x, y, degrees, direction] of [
+  ["neck", "neck", 0, -0.06, 1.42, 20, 1],
+  ["waist", "hips", -1, 0, 1.08, 4, -1],
+  ["chest", "spine", -1, 0, 1.21, 4, -1],
+] as const) {
+  test(`keeps the bent ${name} end past the adjoining cap plane`, (): void => {
+    const modules: Module[] = resolveHumanoidRingModules(bindBones());
+    const ring: Ring = modules
+      .find((item: Module): boolean => item.bone === part)!
+      .rings.at(index)!;
+    const angle: number = (degrees * Math.PI) / 180;
+    for (const point of ring.points) {
+      const height: number =
+        (point.x - x) * Math.sin(angle) + (point.y - y) * Math.cos(angle);
+      assert.ok(direction * height < 0, `${name} exposes a gap at ${height} m`);
+    }
+  });
+}
+
+test("carries the forefoot through the foremost roots of a staggered toe row", (): void => {
+  const bones: Bone[] = bindBones();
+  // Equal lateral offsets put the axis along X. The hallux starts 20 mm
+  // ahead of its neighbour, so a cap through their mean leaves a 10 mm gap.
+  bones.push(
+    bone("leftToe2Proximal", "leftMidfoot", [0.14, 0.05, 0.13], 0.01, [0.18, 0.05, 0.13]),
+  );
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const foot: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
+  for (const point of foot.rings.at(-1)!.points) near(point.x, 0.16);
+});
+
+test("plants the heel and ball together without lowering the ankle or instep", (): void => {
+  const bones: Bone[] = bindBones();
+  bones.push(
+    {
+      ...bone("leftFoot", "leftLowerLeg", [0, 0.09, 0.12], 0.035),
+      heel: [-0.04, 0, 0.11],
+    },
+    bone("leftHalluxDistal", "leftHalluxProximal", [0.19, 0.05, 0.11], 0.01, [0.22, 0.03, 0.11]),
+  );
+  const modules: Module[] = resolveHumanoidRingModules(bones);
+  const rear: Module = modules.find((item: Module): boolean => item.bone === "leftSubtalar")!;
+  const front: Module = modules.find((item: Module): boolean => item.bone === "leftMidfoot")!;
+  // The 30 mm girth radius and 35 mm half-width define the ball's
+  // original half-depth by equal area. The ankle top stays at 125 mm.
+  const depth: number = 0.03 ** 2 / 0.035;
+  for (const ring of [...rear.rings, ...front.rings]) {
+    const heights: number[] = ring.points.map((point: IAutoMovieVector3): number => point.y);
+    near(Math.min(...heights), 0.05 - depth);
+    near(Math.max(...heights), ring === rear.rings[0] ? 0.125 : 0.05 + depth);
+  }
 });
 
 test("reads a new toe's parent once and extends the forefoot to its outer edge", (): void => {

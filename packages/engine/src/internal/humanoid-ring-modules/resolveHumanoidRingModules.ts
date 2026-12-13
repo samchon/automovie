@@ -7,6 +7,7 @@ import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRam
 import { circleDirections } from "../primitive-meshing/circleDirections";
 import {
   add as addVector3,
+  addScaled,
   cross as crossVector3,
   dot,
   length as lengthVector3,
@@ -186,6 +187,9 @@ export function resolveHumanoidRingModules(
   const crotch: number =
     Math.abs(leftThigh.position[2] - rightThigh.position[2]) / 2 -
     thighRadius;
+  // Shared flat caps separate as soon as their carriers pitch. Extend
+  // the lower module into the upper one on the inscribed joint sphere,
+  // keeping the waist overlap on the pelvis clear of the flexing thigh.
   add(
     hips,
     [
@@ -196,12 +200,23 @@ export function resolveHumanoidRingModules(
       },
       hipRing,
       lumbarRing,
+      hingeBevel(lumbarRing.centre, UP, Math.min(lumbarRing.depth, lumbarRing.breadth), 1),
     ],
     UP,
     null,
     null,
   );
-  add(spine, [lumbarRing, chestRing], UP, null, null);
+  add(
+    spine,
+    [
+      lumbarRing,
+      chestRing,
+      hingeBevel(chestRing.centre, UP, Math.min(chestRing.depth, chestRing.breadth), 1),
+    ],
+    UP,
+    null,
+    null,
+  );
 
   // The neck and head stay on their own rigid pivots. The lower head ring
   // reaches the existing chin landmark and overlaps the neck behind the pivot;
@@ -293,7 +308,15 @@ export function resolveHumanoidRingModules(
     breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
   };
   add(chest, [chestRing, shoulderRing, trapezius, neckBase], UP, null, null);
-  add(neck, neckRings, UP, null, null);
+  // The throat lies in front of the cervical pivot. Continue its own
+  // section into the chest so extension does not lift the throat clear.
+  add(
+    neck,
+    [hingeBevel(neckBase.centre, UP, neck.radius, -1), ...neckRings],
+    UP,
+    null,
+    null,
+  );
 
   const footAxes: IFootAxes = { left: undefined, right: undefined };
   for (const side of ["left", "right"] as const) {
@@ -365,7 +388,7 @@ export function resolveHumanoidRingModules(
     )?.tip;
     const heel: IAutoMovieVector3 = at(subtalar);
     let lateral: IAutoMovieVector3 = RING_LEFT;
-    let footAxis: IAutoMovieVector3 | undefined;
+    let footAxis: IAutoMovieVector3;
     if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
       const rear: IAutoMovieVector3 = vector(foot.heel);
       const axis: IAutoMovieVector3 = {
@@ -382,6 +405,10 @@ export function resolveHumanoidRingModules(
       const retreat: number = dot(subtract(rear, heel), footAxis);
       heel.x += footAxis.x * retreat;
       heel.z += footAxis.z * retreat;
+    } else {
+      // With no measured outline the bind frame gives lateral +Z and
+      // forward +X. A skewed toe row must not turn either section axis.
+      footAxis = crossVector3(UP, lateral);
     }
     // The toe roots and their girths span the metatarsal heads across the
     // foot. A fanned row is not symmetric about its mean root or about the
@@ -390,8 +417,12 @@ export function resolveHumanoidRingModules(
     let inner: number = Infinity;
     let outer: number = -Infinity;
     let toeReach: number = subtalar.radius;
+    const midfootCentre: IAutoMovieVector3 = at(midfoot);
+    let forward: number = 0;
     for (const toe of toes) {
-      const across: number = dot(subtract(at(toe), toeCentre), lateral);
+      const offset: IAutoMovieVector3 = subtract(at(toe), toeCentre);
+      const across: number = dot(offset, lateral);
+      forward = Math.max(forward, dot(offset, footAxis));
       inner = Math.min(inner, across - toe.radius);
       outer = Math.max(outer, across + toe.radius);
       toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
@@ -400,7 +431,7 @@ export function resolveHumanoidRingModules(
     const middle: number = (outer + inner) / 2;
     // The forefoot's plantar depth stays the girth's over the farther toe
     // root's reach, so the sole keeps the plane the stance and contact laws
-    // stand it on; only its borders across the foot move.
+    // stand it on.
     const depth: number = (midfoot.radius * midfoot.radius) / toeReach;
     function centred(point: IAutoMovieVector3): IAutoMovieVector3 {
       return addVector3(
@@ -414,25 +445,31 @@ export function resolveHumanoidRingModules(
         ),
       );
     }
-    const tread: IAutoMovieVector3 = centred(at(midfoot));
-    const forefoot: IAutoMovieVector3 = centred(toeCentre);
+    // As at the knuckles, the cap must reach the foremost root.
+    const forefoot: IAutoMovieVector3 = addScaled(centred(toeCentre), footAxis, forward);
+    // Heel and ball sockets share the lowest plantar plane. Extend each
+    // section to that plane while keeping its dorsal edge and width.
+    const sole: number = Math.min(
+      heel.y - subtalar.radius,
+      midfootCentre.y - depth,
+      forefoot.y - depth,
+    );
+    function planted(centre: IAutoMovieVector3, halfHeight: number, breadth: number): ISection {
+      const halfDepth: number = (centre.y + halfHeight - sole) / 2;
+      return { centre: { ...centre, y: sole + halfDepth }, depth: halfDepth, breadth };
+    }
+    const tread: ISection = planted(centred(midfootCentre), depth, footWidth);
     add(
       subtalar,
-      [
-        section(heel, subtalar.radius, subtalar.radius),
-        { centre: tread, depth, breadth: footWidth },
-      ],
-      footAxis ?? subtract(at(midfoot), at(subtalar)),
+      [planted(heel, subtalar.radius, subtalar.radius), tread],
+      footAxis,
       lateral,
       null,
     );
     add(
       midfoot,
-      [
-        { centre: tread, depth, breadth: footWidth },
-        { centre: forefoot, depth, breadth: footWidth },
-      ],
-      footAxis ?? subtract(toeCentre, at(midfoot)),
+      [tread, planted(forefoot, depth, footWidth)],
+      footAxis,
       lateral,
       null,
     );
