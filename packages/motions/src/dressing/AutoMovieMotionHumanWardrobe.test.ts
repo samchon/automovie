@@ -11,6 +11,7 @@ import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -559,10 +560,12 @@ describe("dressing wardrobe template plan neck loop", () => {
  *
  * Scenarios:
  * 1. A held jacket transfers to the chest before the holding hand recovers.
- * 2. Sleeve insertion and withdrawal share the aperture, with the same
+ *    Missing garments and missing openings return distinct findings.
+ * 2. Both arms enter and leave their own sleeves with the same
  *    crossing and clearance times and no change of dress custody.
  * 3. Seated donning transfers custody at the clearance cue. The seat and
- *    opposite foot remain supported. Standing refuses both footwear rows.
+ *    opposite foot remain supported. Both sides require a seat, an opposite
+ *    plant and a hand that holds the shoe on entry or is free to remove it.
  *
  * The footwear cases share the seated entry of `footwearEntryFixture`, which
  * the Reach footwear case also stages.
@@ -586,6 +589,27 @@ describe("dressing wardrobe template plan thread", () => {
       ...footwearEntryFixture(body),
     })));
   }
+
+  test("An absent jacket returns the named prop and entry time without scheduling a transfer", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: AutoMovieMotionHumanWardrobe.IJacketOn = { prop: "coat" };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IJacketOn> =
+      motionActionContext(body, params, { offset: 2.5, holds: { right: "coat" } });
+    const result: ReturnType<typeof AutoMovieMotionHumanWardrobe.jacketOn> =
+      AutoMovieMotionHumanWardrobe.jacketOn(context);
+    assert.equal(result.value, null);
+    const error: IAutoMovieMotionError = readMotionFinding(result);
+    assert.equal(error.kind, "affordance");
+    assert.equal(error.path, "prop");
+    assert.equal(error.value, "coat");
+    assert.equal(error.location?.subject, context.subject);
+    assert.equal(error.location?.filmTime, 2.5);
+    const failure: Error = new Error("prop reader failed");
+    assert.throws(() => AutoMovieMotionHumanWardrobe.prepareJacketSeat({
+      ...context,
+      prop: (): never => { throw failure; },
+    }, params), (error: unknown): boolean => error === failure);
+  });
 
   test("Jacket seating transfers custody at the collar before the holding hand recovers", async () => {
     const body = await humanFixtureBody("m-average");
@@ -639,6 +663,19 @@ describe("dressing wardrobe template plan thread", () => {
     assert.equal(readMotionFinding(
       AutoMovieMotionHumanWardrobe.jacketOn(incomplete),
     )?.axis, "opening");
+    const missing: ReturnType<typeof AutoMovieMotionHumanWardrobe.prepareJacketSeat> =
+      AutoMovieMotionHumanWardrobe.prepareJacketSeat(
+        motionActionContext(body, params, {
+          holds: { left: jacket.subject },
+          props: [{ ...jacket, affordances: [] }],
+        }),
+        params,
+      );
+    assert.ok(!missing.success);
+    assert.equal(missing.value, null);
+    assert.deepEqual(missing.errors.map(({ value }) => value).sort(), [
+      "leftSleeveOpening", "rightSleeveOpening", "wear",
+    ]);
   });
 
   test("Sleeve insertion and withdrawal share the aperture's cues and keep dress custody", async () => {
@@ -673,16 +710,22 @@ describe("dressing wardrobe template plan thread", () => {
         yaw: 0,
       },
     );
-    for (const kind of ["sleeveIn", "sleeveOut"] as const) {
+    for (const [side, kind] of [
+      ["left", "sleeveIn"],
+      ["right", "sleeveIn"],
+      ["left", "sleeveOut"],
+      ["right", "sleeveOut"],
+    ] as const) {
       const params: AutoMovieMotionHumanWardrobe.IThread = {
         kind,
         prop: jacket.subject,
-        side: "left",
+        side,
         approach: 1,
         passage: 0.125,
         recover: 0.5,
       };
-      const context = motionActionContext(body, params, { props: [jacket] });
+      const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread> =
+        motionActionContext(body, params, { props: [jacket] });
       const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanWardrobe.thread(
         context,
       ));
@@ -693,6 +736,14 @@ describe("dressing wardrobe template plan thread", () => {
       assert.equal(motion.interrupts.any?.[0]?.window.start, "relax");
       assert.equal(motion.wears.length, 0);
       assert.equal(motion.holds.length, 0);
+      const occupied: IAutoMovieMotionError = readMotionFinding(
+        AutoMovieMotionHumanWardrobe.thread({
+          ...context,
+          entry: { ...context.entry, holds: { [side]: "bag" } },
+        }),
+      );
+      assert.equal(occupied.path, "side");
+      assert.equal(occupied.value, side);
       assert.equal(
         readMotionFinding(
           AutoMovieMotionHumanWardrobe.thread({
@@ -741,6 +792,40 @@ describe("dressing wardrobe template plan thread", () => {
     }
   });
 
+  test("Seated footwear needs the opposite plant and the working hand's custody", async (): Promise<void> => {
+    const { entry, shoe }: Awaited<ReturnType<typeof stageSeated>> = await stageSeated();
+    for (const [side, hand] of [["left", "right"], ["right", "left"]] as const) {
+      for (const kind of ["footwearOn", "footwearOff"] as const) {
+        const params: AutoMovieMotionHumanWardrobe.IThread = {
+          kind, side, prop: shoe.subject, approach: 1, passage: 1, recover: 1,
+        };
+        const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IThread> = {
+          ...entry,
+          params,
+          entry: {
+            ...entry.entry,
+            holds: kind === "footwearOn" ? { [side]: shoe.subject } : { [hand]: "bag" },
+          },
+        };
+        const custody: IAutoMovieMotionError =
+          readMotionFinding(AutoMovieMotionHumanWardrobe.thread(context));
+        assert.equal(custody.path, kind === "footwearOn" ? "prop" : "hand");
+        assert.equal(custody.value, kind === "footwearOn" ? shoe.subject : hand);
+        const unsupported: IAutoMovieMotionError = readMotionFinding(
+          AutoMovieMotionHumanWardrobe.thread({
+            ...context,
+            entry: {
+              ...context.entry,
+              holds: kind === "footwearOn" ? { [hand]: shoe.subject } : {},
+              supports: context.entry.supports.filter(({ part }) => part !== `${hand}Foot`),
+            },
+          }),
+        );
+        assert.equal(unsupported.kind, "base");
+      }
+    }
+  });
+
   test("Seated donning transfers custody at the clearance cue and keeps the seat and opposite plant", async () => {
     const { entry, shoe } = await stageSeated();
     // Keep the admitted authored clock separate from the natural-clock fit.
@@ -769,6 +854,15 @@ describe("dressing wardrobe template plan thread", () => {
     const wear = fitted.wears.find(({ prop }) => prop === shoe.subject);
     assert.equal(wear?.bone, "rightFoot");
     assert.ok(wear && nclose(wear.start * fitted.end, clear, CLOCK_ERROR));
+    const carrying: IAutoMovieMotionHumanPreparedContact | undefined = fitted.contacts.find(
+      ({ part, kind, support }: IAutoMovieMotionHumanPreparedContact): boolean =>
+        part === "leftHand" && kind === "grip" &&
+        support.kind === "prop" && support.subject === shoe.subject,
+    );
+    assert.ok(carrying);
+    assert.ok(nclose(carrying.start, 0, CLOCK_ERROR));
+    assert.ok(nclose(carrying.end * fitted.end, clear, CLOCK_ERROR));
+    assert.ok(!fitted.holds.some(({ prop }) => prop === shoe.subject));
     assert.ok(fitted.contacts.some(({ kind, start, end }) =>
       kind === "seat" && start === 0 && end === 1));
     assert.ok(fitted.contacts.some(({ part, kind, start, end }) =>

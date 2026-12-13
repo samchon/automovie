@@ -61,8 +61,9 @@ export namespace AutoMovieMotionHumanWardrobe {
    *
    * @param context The performer's entry state and the staged prop reader.
    * @param props The held jacket and its carrying hand.
-   * @returns The measured approach and the command for placing its custody cues.
-   * @throws {Error} If the named hand does not hold a rigid jacket with a wear socket and both sleeve openings.
+   * @returns The measured approach and placement command, or a refusal if the
+   *   named hand lacks the jacket or the garment lacks its rigid wear socket
+   *   or either sleeve opening.
    */
   export function prepareJacketSeat(
     context: IAutoMovieMotionHumanActionContext,
@@ -80,8 +81,8 @@ export namespace AutoMovieMotionHumanWardrobe {
    * socket travel. The base retains its entry supports.
    *
    * @param context The staged jacket, entered grip and wearer.
-   * @returns The prepared collar placement and hand recovery.
-   * @throws {Error} For missing custody or garment sites, a soft jacket, or an unreachable placement.
+   * @returns The prepared placement and recovery, or findings for a missing
+   *   jacket, grip or garment site, a soft jacket or an unreachable placement.
    * @mechanics delegated
    */
   export function jacketOn(
