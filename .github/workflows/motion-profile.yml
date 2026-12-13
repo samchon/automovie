@@ -1,0 +1,72 @@
+name: motion-profile
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/motion-profile.yml"
+      - "packages/*/src/**"
+      - "packages/*/package.json"
+      - "gallery/src/**"
+      - "website/src/motions/**"
+      - "website/build/profile*"
+      - "website/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - name: Measure each motion trial and scene take
+        run: |
+          node --experimental-strip-types website/build/profile.mts --shard ${{ matrix.shard }} --shards ${{ strategy.job-total }} > "$env:RUNNER_TEMP/motion-${{ matrix.shard }}.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: motion-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/motion-${{ matrix.shard }}.jsonl
+          if-no-files-found: error
+
+  report:
+    needs: profile
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: motion-shard-*
+          path: ${{ runner.temp }}/profiles
+          merge-multiple: true
+      - name: Check coverage and rank slow work
+        run: node --experimental-strip-types website/build/profileReport.mts --profiles "$env:RUNNER_TEMP/profiles"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: motion-profile
+          path: ${{ runner.temp }}/profiles/*.jsonl
+          if-no-files-found: error

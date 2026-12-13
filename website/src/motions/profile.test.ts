@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
+import path from "node:path";
+
+import { test } from "vitest";
+
+import type { IProfileRow } from "../../build/profileTypes.mjs";
+
+/** Run a real worker and check that CI distinguishes slow, missing and duplicate rows. */
+test("a motion worker reports a take and the summary rejects slow, missing or duplicate results", (): void => {
+  const root: string = path.resolve(__dirname, "../../build");
+  const output: string = execFileSync(process.execPath, [
+    "--experimental-strip-types",
+    path.join(root, "profile.mts"),
+    "--case",
+    "scene:entity-bird-walk:0",
+  ], { encoding: "utf8" });
+  const row: IProfileRow = JSON.parse(output);
+  assert.equal(row.id, "scene:entity-bird-walk:0");
+  assert.ok(row.timing, row.reason);
+  assert.ok(row.timing.frames > 1);
+  assert.ok(row.motions.some((name: string): boolean => name.startsWith("AutoMovieMotion")));
+  assert.ok(row.status === "measured" || row.status === "slow");
+
+  function report(rows: IProfileRow[]): SpawnSyncReturns<string> {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.GITHUB_STEP_SUMMARY;
+    return spawnSync(process.execPath, [
+      "--experimental-strip-types", path.join(root, "profileReport.mts"), "--profiles", "-",
+    ], {
+      env,
+      encoding: "utf8",
+      input: rows.map((item: IProfileRow): string => JSON.stringify(item)).join("\n"),
+    });
+  }
+  const single: IProfileRow = { ...row, index: 0, total: 1, status: "measured" };
+  const complete: SpawnSyncReturns<string> = report([single]);
+  assert.equal(complete.status, 0, complete.stderr);
+  assert.ok(complete.stdout.includes("1/1 results"));
+  assert.ok(complete.stdout.includes(row.id));
+  assert.equal(report([{ ...single, status: "slow" }]).status, 1);
+  assert.equal(report([{ ...single, total: 2 }]).status, 1);
+  assert.equal(report([single, single]).status, 1);
+});

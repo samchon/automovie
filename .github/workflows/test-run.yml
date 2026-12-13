@@ -64,6 +64,17 @@ jobs:
         run: pnpm test:unit
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+          MOTION_TEST_PROFILE: ${{ runner.temp }}/motion-tests.json
+      - name: Rank motion tests including passing cases
+        if: ${{ !cancelled() }}
+        run: node --experimental-strip-types website/build/profileReport.mts --tests "${{ runner.temp }}/motion-tests.json"
+      - name: Save motion test timings and failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: motion-test-profile
+          path: ${{ runner.temp }}/motion-tests.json
+          if-no-files-found: error
       # Every scenario under `test/src/integration/` proves what only a
       # production folder, a spawned CLI or several packages together show, so
       # no unit suite covers it (#5068). A failing scenario is fixed at its

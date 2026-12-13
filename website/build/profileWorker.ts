@@ -1,0 +1,123 @@
+import {
+  ArchetypeRegistry,
+  FILM_FPS,
+  type IPlaygroundComposition,
+  type IPlaygroundRefusal,
+  type ITake,
+  SCENES,
+  SceneTake,
+  UNSTAGED_ENTITY_LAWS,
+} from "@automovie/gallery";
+import { MotionInventory, TakeCompute } from "@automovie/gallery/compute";
+import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import { parentPort } from "node:worker_threads";
+
+import { MotionUsage } from "../src/motions/MotionUsage";
+import type { IProfileCase, IProfileResult, IProfileTiming } from "./profileTypes.mjs";
+
+interface IJob extends IProfileCase {
+  composition: IPlaygroundComposition | null;
+}
+
+/** Preserve overlays, mutual actions and object laws when grouping shared takes. */
+function names(composition: IPlaygroundComposition): string[] {
+  const found: Set<string> = new Set();
+  function visit(actions: readonly IPlaygroundComposition.IAction[]): void {
+    for (const action of actions) {
+      found.add(action.name);
+      visit(action.over ?? []);
+    }
+  }
+  for (const performer of composition.performers) visit(performer.actions);
+  for (const mutual of composition.mutuals) found.add("mutual:" + mutual.name);
+  const entity: IPlaygroundComposition.IEntityMotion | undefined = composition.entityMotion;
+  for (const row of [...(entity?.laws ?? []), ...(entity?.groups ?? []), ...(entity?.water ?? [])])
+    found.add(row.name);
+  if (entity?.cloth) found.add(entity.cloth.name);
+  for (const object of composition.objects ?? []) {
+    if (object.trajectory) found.add(ArchetypeRegistry.trajectoryExpression(object.producer));
+    if (object.sheath) found.add("AutoMovieMotionProp.sheathe");
+    if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
+      found.add("AutoMovieMotionProp.hang");
+  }
+  return [...found];
+}
+
+/** Use the published trials and every take, including hidden and refused scenes. */
+function inventory(): IJob[] {
+  const jobs: IJob[] = [];
+  const covered: Set<string> = new Set();
+  function add(id: string, composition: IPlaygroundComposition): void {
+    const motions: string[] = names(composition);
+    for (const name of motions) covered.add(name);
+    jobs.push({ id, motions, composition });
+  }
+  for (const scene of SCENES) {
+    if (!scene.composition || !scene.takes.length) {
+      jobs.push({
+        id: "scene:" + scene.id,
+        motions: scene.composition ? names(scene.composition) : [],
+        missing: "No published take",
+        composition: null,
+      });
+      continue;
+    }
+    for (const [index, take] of scene.takes.entries())
+      add("scene:" + scene.id + ":" + index, SceneTake.apply(scene.composition, take));
+  }
+  for (const name of MotionInventory.templates.keys()) {
+    const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
+    if (trial?.alone) add("trial:" + name, trial.composition);
+  }
+  for (const name of [
+    ...MotionInventory.templates.keys(),
+    ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
+    ...Object.keys(UNSTAGED_ENTITY_LAWS),
+  ])
+    if (!covered.has(name))
+      jobs.push({
+        id: "missing:" + name,
+        motions: [name],
+        missing: UNSTAGED_ENTITY_LAWS[name] ?? "No standalone trial or scene take",
+        composition: null,
+      });
+  return jobs;
+}
+
+/** Compare preparation and sampling to the film clock, excluding track packing. */
+function measure(composition: IPlaygroundComposition): IProfileResult {
+  const start: number = performance.now();
+  try {
+    let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
+    const take: ITake | IPlaygroundRefusal = TakeCompute.take(
+      composition,
+      FILM_FPS,
+      (_: AutoMovieMotionHumanPerformance | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
+        phases = { preparationMs, samplingMs, packingMs };
+      },
+    );
+    const elapsedMs: number = performance.now() - start;
+    if (!("track" in take))
+      return { status: "refused", elapsedMs, timing: null, reason: take.kind + ": " + take.message };
+    if (!phases || !take.track.frames)
+      return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
+    const timing: IProfileTiming = {
+      ...phases,
+      frames: take.track.frames,
+      durationSeconds: take.duration,
+      msPerFrame: phases.samplingMs / take.track.frames,
+      preparationToFilm: take.duration > 0 ? phases.preparationMs / (1000 * take.duration) : null,
+    };
+    const slow: boolean = timing.msPerFrame > 1000 / FILM_FPS ||
+      (take.duration > 0 && phases.preparationMs + phases.samplingMs > 1000 * take.duration);
+    return { status: slow ? "slow" : "measured", elapsedMs, timing };
+  } catch (error: unknown) {
+    return { status: "error", elapsedMs: performance.now() - start, timing: null, reason: String(error) };
+  }
+}
+
+const jobs: IJob[] = inventory();
+parentPort!.postMessage(jobs.map(({ id, motions, missing }: IJob): IProfileCase => ({ id, motions, missing })));
+parentPort!.on("message", (index: number): void => {
+  parentPort!.postMessage(measure(jobs[index]!.composition!));
+});

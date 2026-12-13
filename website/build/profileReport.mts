@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import type { IProfileRow, IProfileTiming } from "./profileTypes.mjs";
+
+interface IAssertion {
+  fullName: string;
+  duration: number | null;
+  status: string;
+}
+
+interface ITestFile {
+  name: string;
+  status: string;
+  assertionResults: IAssertion[];
+}
+
+interface IReport {
+  testResults: ITestFile[];
+}
+
+interface ITest extends IAssertion {
+  file: string;
+}
+
+/** Keep names from the checkout and test fixtures inside one Markdown cell. */
+function cell(value: string): string {
+  return value.replace(/[|\r\n<>]/g, " ").slice(0, 190);
+}
+
+/** Rank every timed assertion together, independent of its verdict. */
+function tests(path: string): string[] {
+  const report: IReport = JSON.parse(readFileSync(path, "utf8"));
+  const rows: ITest[] = report.testResults.flatMap((file: ITestFile): ITest[] =>
+    file.assertionResults.map((test: IAssertion): ITest => ({
+      ...test,
+      file: file.name.split("/src/").pop()!,
+    })),
+  );
+  assert(rows.length > 0, "No motion assertions reported");
+  const timed: ITest[] = rows.filter((row: ITest): boolean => row.duration != null);
+  timed.sort((a: ITest, b: ITest): number => b.duration! - a.duration!);
+  return [
+    "## Motion unit tests",
+    "",
+    `${rows.length} assertions in ${report.testResults.length} files. ${rows.length - timed.length} without a duration.`,
+    "Slowest assertions by elapsed time. Download motion-test-profile for every verdict and collection error.",
+    "",
+    "| ms | Verdict | File | Test |",
+    "|---:|---|---|---|",
+    ...timed.slice(0, 30).map((row: ITest): string =>
+      `| ${row.duration!.toFixed(2)} | ${cell(row.status)} | ${cell(row.file)} | ${cell(row.fullName)} |`),
+  ];
+}
+
+/** Require one result per inventory position, with no cross-revision joins. */
+function profiles(directory: string): string[] {
+  const rows: IProfileRow[] = [];
+  const positions: Set<number> = new Set();
+  const ids: Set<string> = new Set();
+  const motions: Set<string> = new Set();
+  const measured: Set<string> = new Set();
+  const counts: Map<string, number> = new Map();
+  const files: (string | number)[] = directory === "-" ? [0] :
+    readdirSync(directory).filter((name: string): boolean => name.endsWith(".jsonl"))
+      .map((name: string): string => join(directory, name));
+  for (const file of files) {
+    for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+      if (!line) continue;
+      const row: IProfileRow = JSON.parse(line);
+      assert.equal(row.revision, process.env.GITHUB_SHA ?? "local");
+      assert.equal(row.total, rows[0]?.total ?? row.total);
+      assert(Number.isInteger(row.index) && row.index >= 0 && row.index < row.total);
+      assert(!positions.has(row.index) && !ids.has(row.id), "Duplicate profile " + row.id);
+      positions.add(row.index);
+      ids.add(row.id);
+      for (const motion of row.motions) {
+        motions.add(motion);
+        if (row.timing) measured.add(motion);
+      }
+      counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+      rows.push(row);
+    }
+  }
+  assert(rows.length > 0, "No profile results");
+  const total: number = rows[0]!.total;
+  if (rows.length !== total || counts.get("measured") !== total) process.exitCode = 1;
+  const timed: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.timing !== null);
+  function rank(label: string, cost: (row: IProfileRow) => number): string[] {
+    return [
+      "",
+      "### " + label,
+      "",
+      "| Case | Verdict | Prepare ms | Prepare / film | Sample ms | ms/frame | Pack ms | Frames |",
+      "|---|---|---:|---:|---:|---:|---:|---:|",
+      ...timed.sort((a: IProfileRow, b: IProfileRow): number => cost(b) - cost(a))
+        .slice(0, 20).map((row: IProfileRow): string => {
+          const t: IProfileTiming = row.timing!;
+          return `| ${cell(row.id)} | ${row.status} | ${t.preparationMs.toFixed(2)} | ${t.preparationToFilm?.toFixed(3) ?? "n/a"} | ${t.samplingMs.toFixed(2)} | ${t.msPerFrame.toFixed(3)} | ${t.packingMs.toFixed(2)} | ${t.frames} |`;
+        }),
+    ];
+  }
+  return [
+    "## Motion trials and scene takes",
+    "",
+    `${rows.length}/${total} results. ${measured.size}/${motions.size} motion names have a completed take.`,
+    [...counts].map(([status, count]): string => `${status} ${count}`).join(", "),
+    "",
+    "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
+    "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
+    ...rank("Slowest preparation", (row: IProfileRow): number => row.timing!.preparationMs),
+    ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
+    "",
+    "### Incomplete measurements",
+    "",
+    ...rows.filter((row: IProfileRow): boolean => row.timing === null)
+      .sort((a: IProfileRow, b: IProfileRow): number => b.elapsedMs - a.elapsedMs)
+      .slice(0, 30).map((row: IProfileRow): string =>
+        `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms) ${cell(row.reason ?? "")}`),
+  ];
+}
+
+const [mode, input] = process.argv.slice(2);
+assert(input && (mode === "--tests" || mode === "--profiles"));
+const summary: string = (mode === "--tests" ? tests(input) : profiles(input)).join("\n") + "\n";
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+else console.log(summary);
