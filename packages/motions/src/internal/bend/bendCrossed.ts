@@ -21,6 +21,7 @@ import type {
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
@@ -70,17 +71,27 @@ export function bendCrossed(
   // The palms' move along the upper arms from `ALONG`: the right palm down
   // to the left elbow, the left palm up the right arm as far.
   const shift: number = (1 - ALONG) * Math.min(left.upper, right.upper);
+  // The crossing track drives the relaxed socket because the fingers close
+  // separately. Put the open palm's bearing plane on the other arm.
+  function pad(side: AutoMovieHumanSide, arm: IArm): number {
+    return AutoMovieEngineVector3.distance(
+      arm.palm.point,
+      prepareOffset(body, side, "palm", "flat")().point,
+    );
+  }
   const leftPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     left,
     right,
     right.shoulder,
     -shift,
+    pad("left", left),
   );
   const rightPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     right,
     left,
     left.shoulder,
     shift,
+    pad("right", right),
   );
   const leftWrist: (at: IPlace) => IAutoMovieVector3 = prepareWrist(left);
   const rightWrist: (at: IPlace) => IAutoMovieVector3 = prepareWrist(right);
@@ -160,18 +171,21 @@ export function bendCrossed(
       }),
     );
   }
+  // Only the forearms move through the forward search.
+  const distances: ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)[] = [];
+  for (const segment of trunk)
+    for (const shape of segment.shapes)
+      distances.push(
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose),
+      );
   // How far the nearer forearm's axis passes outside the trunk's colliders
   // by more than the forearm's radius.
   function clearance(at: IPlacedArms): number {
     const axes: IForearms = forearms(at);
     let least: number = Infinity;
     for (const axis of [axes.left, axes.right])
-      for (const segment of trunk)
-        for (const shape of segment.shapes)
-          least = Math.min(
-            least,
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose)(axis[0], axis[1]) - radius,
-          );
+      for (const distance of distances)
+        least = Math.min(least, distance(axis[0], axis[1]) - radius);
     return least;
   }
   const forward: number = halve(

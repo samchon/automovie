@@ -191,17 +191,26 @@ export function prepareHumanGraspSearch(
       // is the final score. Admission can stop at the first valid candidate in
       // score order. Other queries admit up front, and a general goal callback
       // still builds the wrist immediately before fitting it.
+      const carryTolerance: number | undefined =
+        fixedPosture && required === undefined ? stages?.carryTolerance : undefined;
       const orderedAdmission =
-        fixedPosture && stroke === undefined && required === undefined && stages === undefined
+        carryTolerance !== undefined ||
+        (fixedPosture && stroke === undefined && required === undefined && stages === undefined)
           ? admits
           : undefined;
       // The candidates left in score order, from the best so far on.
-      function search(best: IBest, rest: ICandidate[]): IBest {
+      function search(
+        best: IBest,
+        rest: ICandidate[],
+        carried?: ReadonlyMap<ICandidate, IBest>,
+      ): IBest {
         rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
         let found: IBest = best;
         for (const next of rest) {
           if (found.held && next.floor >= found.least) break;
-          found = better(found, next);
+          const tested: IBest | undefined = carried?.get(next);
+          if (tested === undefined) found = better(found, next);
+          else if (tested.least < found.least) found = tested;
         }
         return found;
       }
@@ -219,6 +228,38 @@ export function prepareHumanGraspSearch(
         return chosen === undefined ? start : better(start, chosen);
       }
 
+      // A carry takes the nearest closed grasp holding every key. A miss
+      // at the first key already rules that candidate out of this pass.
+      // Keep the fitted arm for the fallback ranking, in the original
+      // order so an equal floor still breaks ties by authored order.
+      function carry(
+        choices: IHumanGraspPlacement[],
+        tolerance: number,
+      ): IBest {
+        const fitted: Map<IHumanGraspPlacement, ICandidate> = new Map();
+        const tested: Map<ICandidate, IBest> = new Map();
+        const order: IHumanGraspPlacement[] = [...choices].sort(
+          (a: IHumanGraspPlacement, b: IHumanGraspPlacement): number =>
+            Math.abs(a.turn) + Math.abs(a.tilt) - (Math.abs(b.turn) + Math.abs(b.tilt)),
+        );
+        for (const placement of order) {
+          if (admits !== undefined && !admits(placement.wrist)) continue;
+          const next: ICandidate = candidate(placement);
+          fitted.set(placement, next);
+          if (next.grasp.miss > tolerance) continue;
+          const full: IBest = better(start, next);
+          if (full.reach!.miss <= tolerance) return full;
+          tested.set(next, full);
+        }
+        if (fitted.size === 0) return search(start, choices.map(candidate));
+        const ranked: ICandidate[] = [];
+        for (const placement of choices) {
+          const next: ICandidate | undefined = fitted.get(placement);
+          if (next !== undefined) ranked.push(next);
+        }
+        return search(start, ranked, tested);
+      }
+
       // The ordinary public query fits immediately after its goal callback.
       if (!fixedPosture) {
         const found: IBest = search(start, Array.from(placements(), candidate));
@@ -226,6 +267,14 @@ export function prepareHumanGraspSearch(
       }
       const pending: IHumanGraspPlacement[] = [...placements()];
       if (pending.length === 0) return reached(start);
+      function complete(found: IBest): GraspReach {
+        const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
+        return {
+          ...reached(found),
+          pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
+        };
+      }
+      if (carryTolerance !== undefined) return complete(carry(pending, carryTolerance));
       const first: IHumanGraspPlacement = pending.reduce(
         (a: IHumanGraspPlacement, b: IHumanGraspPlacement): IHumanGraspPlacement =>
           a.preference <= b.preference ? a : b,
@@ -263,11 +312,7 @@ export function prepareHumanGraspSearch(
                 leads ? grasp : undefined,
                 others(start),
               );
-      const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
-      return {
-        ...reached(found),
-        pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
-      };
+      return complete(found);
 
       function* placements(): IterableIterator<IHumanGraspPlacement> {
         if (typeof goal !== "function") {

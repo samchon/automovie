@@ -22,6 +22,7 @@ import { prepareHumanArmFrame } from "../kinematics/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../kinematics/prepareHumanArmSetup";
 import type { IAdmittedHumanArmTrajectory } from "../solver/IAdmittedHumanArmTrajectory";
 import { prepareAdmittedHumanArmTrajectory } from "../solver/prepareAdmittedHumanArmTrajectory";
+import { prepareHumanArmContinuousDuration } from "../timing/prepareHumanArmContinuousDuration";
 import type { IProblem, IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
 import { solve } from "./solve";
 import { armTrajectoryReading } from "../../test/motions/armTrajectoryReading";
@@ -195,6 +196,46 @@ describe("solve", async () => {
     // The wrist stays put: the fingertip's pace alone refuses the clock.
     assert.ok(nclose(tip.wristTravel, 0, 1e-12));
     minimum(tip);
+  });
+
+  test("does not request more time than a feasible uniform stretch of a free approach", () => {
+    const arm: ReturnType<typeof armPlannerAuthored> = armPlannerAuthored(body, "right");
+    const raised: IAutoMovieMotionHumanArmClearance.IArm = { ...REST, lower: [90, 0, -25] };
+    const site: ISite = armPlannerAuthored.wristSite(arm, base, raised);
+    const problem = (times: readonly number[]): IProblem => ({
+      body,
+      times,
+      bases: times.map(() => base),
+      arms: [{ side: "right", rest: REST, sites: [undefined, undefined, site] }],
+      ratio: (seconds: number): number => seconds / times[2]!,
+    });
+    const lay = (times: readonly number[]): IAdmittedHumanArmTrajectory =>
+      prepareAdmittedHumanArmTrajectory(problem(times), [[undefined, undefined, raised]], 1, () => PACE);
+    const fast: readonly number[] = [0, 1 / FPS, 2 / FPS];
+    const laid: IAdmittedHumanArmTrajectory = lay(fast);
+    assert.equal(laid.refused, "speed");
+    const duration: number = 1.8;
+    const slow: IAdmittedHumanArmTrajectory = lay([0, duration / 2, duration]);
+    assert.ok(slow.admitted);
+    assert.ok(prepareHumanArmContinuousDuration(slow.read.context)(slow.read.x) <= duration);
+    // Only the clock changes. Compare the same joint coordinates in degrees.
+    assert.equal(slow.read.x.length, laid.read.x.length);
+    for (const [a, stations] of laid.read.x.entries()) {
+      assert.equal(slow.read.x[a]!.length, stations.length);
+      for (const [k, point] of stations.entries()) {
+        const held: number[] = slow.read.x[a]![k]!;
+        assert.equal(held.length, point.length);
+        for (const [j, angle] of point.entries())
+          assert.ok(nclose(held[j]!, angle, 1e-12));
+      }
+    }
+    const result: ReturnType<typeof solve> = solve(problem, fast, laid, undefined, true);
+    assert.equal(result.success, false);
+    const refusal: IAutoMovieMotionError = result.errors[0]!;
+    assert.equal(refusal.axis, "duration");
+    const feasible: typeof refusal.feasible = refusal.feasible;
+    assert.ok(feasible?.kind === "range" && feasible.minimum !== null);
+    assert.ok(feasible.minimum > fast[2]! && feasible.minimum <= duration);
   });
 
   test("offers no finite duration for a moving hand with no usable pace", () => {

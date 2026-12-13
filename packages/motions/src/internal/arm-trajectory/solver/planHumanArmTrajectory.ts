@@ -194,16 +194,23 @@ export function planHumanArmTrajectory(
     }));
   }
 
-  // Uniform dilation must cover every interval, including a repaired
-  // approach outside the transport whose time map failed.
+  // Uniform dilation (Hollerbach 1984) covers every probe interval and
+  // the continuous joint extrema. It is also an upper bound on the time
+  // to ask for. TOPP-RA can approach zero speed just before a stop, making
+  // its final constant-acceleration interval arbitrarily long.
   function slower(
     { x, evaluation }: IHumanArmTrajectoryReading,
+    retimed?: number,
   ): ReturnType<typeof paceRefusal> {
     const factor: number = evaluation.paceRatios?.reduce(
       (largest: number, ratio: number): number => Math.max(largest, ratio), 1,
     ) ?? 1;
-    return paceRefusal(!Number.isFinite(factor) ? null :
-      Math.max(span * factor, prepareHumanArmContinuousDuration(fine, bounded)(x)), x);
+    if (!Number.isFinite(factor)) return paceRefusal(null, x);
+    const uniform: number = Math.max(
+      span * factor,
+      prepareHumanArmContinuousDuration(fine, bounded)(x),
+    );
+    return paceRefusal(retimed === undefined ? uniform : Math.min(uniform, retimed), x);
   }
 
   const laidTrajectory: IAdmittedHumanArmTrajectory = trajectory;
@@ -241,7 +248,7 @@ export function planHumanArmTrajectory(
     const retimed: IHumanArmTrajectoryTransports =
       prepareHumanArmTrajectoryTransports(fine)(path);
     if (!retimed.success) return slower(path);
-    if (retimed.ratio > 1) return paceRefusal(span * retimed.ratio, path.x);
+    if (retimed.ratio > 1) return slower(path, span * retimed.ratio);
     const x: number[][][] = retimed.x;
     if (x === path.x) return slower(path);
     const evaluation: IHumanArmTrajectoryModelEvaluation = evaluate(x);

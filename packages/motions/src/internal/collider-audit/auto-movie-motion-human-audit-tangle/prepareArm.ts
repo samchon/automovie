@@ -390,7 +390,9 @@ function scoreDirection(
           face.offset -
             (face.normal.x * px + face.normal.y * py + face.normal.z * pz),
         );
-        if (inside <= deepest) break;
+        // Each remaining plane can only lower the depth. Subtract in
+        // the same order as the reported excess at the boundary.
+        if (inside <= deepest || inside - base - allowance <= 0) break;
       }
       if (inside !== Infinity) deepest = Math.max(deepest, inside);
     }

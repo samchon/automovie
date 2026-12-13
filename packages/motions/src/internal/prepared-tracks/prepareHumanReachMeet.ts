@@ -237,16 +237,19 @@ export function prepareHumanReachMeet<Instant extends string>(
       contact,
       side,
     );
+    // The named palm socket meets the other hand at one authored point.
+    // Its fingers still take the flat shape, independent of the socket.
+    const form: IAutoMovieMotionHumanHand.Shape = surface === "palm" ? "relaxed" : shape;
     const local: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
       body,
       side,
       surface,
-      shape,
+      form,
     )();
     const place: ReturnType<typeof preparePlaceHumanHandSurface> =
       preparePlaceHumanHandSurface(local.point);
     const readPoint: ReturnType<typeof humanHandPreparePoint> =
-      humanHandPreparePoint(body, side, surface, shape);
+      humanHandPreparePoint(body, side, surface, form);
     const material: ReturnType<typeof preparePoseBones> = preparePoseBones(
       body,
       humanHandFrameBones(body, side, surface),

@@ -26,7 +26,8 @@ export function checkWatch(
             effector: {
               surface: "wrist",
               shape: "relaxed",
-              facing: "palm",
+              // The watch face lies on the back of the wrist.
+              facing: "-palm",
               along: "fingers",
             },
             kind: "hold",

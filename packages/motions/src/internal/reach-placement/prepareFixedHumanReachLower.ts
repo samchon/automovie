@@ -18,7 +18,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
@@ -59,11 +59,12 @@ export function prepareFixedHumanReachLower(
   baseTime: number,
   reach: number,
   read: HumanReachTrajectoryRead,
+  fixedPoint: IAutoMovieVector3 | undefined,
 ) => IAutoMovieResult<IAutoMovieMotionHumanPreparedPart | undefined, IAutoMovieMotionError, null> {
   const { body, entry } = context;
   const assemble = prepareAssembleHumanPosture(body);
   const check = prepareCheckHumanReach(body, `${side}Arm`);
-  return (window, time, baseTime, reach, read) => {
+  return (window, time, baseTime, reach, read, fixedPoint) => {
     if (entry.base.kind !== "standing") return { success: true, value: undefined };
     const shown = body.poseResolution.resolveMap(entry.pose);
     const support = new Map<"leftLeg" | "rightLeg", IPlant>();
@@ -192,14 +193,25 @@ export function prepareFixedHumanReachLower(
     }
     for (let knee = step; knee < kneeLimit; knee += step)
       for (const pitch of pitches) {
-        const fitted: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> = AutoMovieMotionHumanTrunk.crouch(context, {
+        const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> = prepareHumanTrunkCrouchCandidate(context, {
           ...window,
           depth: { type: "knee", degrees: knee, heels: "flat" },
           pitch,
         });
         warnings.push(...(fitted.warnings ?? []));
         if (!fitted.success) continue;
-        const part: IAutoMovieMotionHumanPreparedPart = fitted.value;
+        // A fixed external wrist cannot follow the shoulder. The root and
+        // trunk tracks already determine that shoulder exactly. Closing the
+        // planted legs changes neither end of the reach triangle.
+        if (fixedPoint !== undefined) {
+          const trunk: ReturnType<typeof beneath> = beneath(fitted.value.trunk);
+          const sample: ReturnType<typeof trunk> = trunk(baseTime);
+          if (sample.success && check(sample.value, fixedPoint).distance > reach) {
+            warnings.push(...(sample.warnings ?? []));
+            continue;
+          }
+        }
+        const part: IAutoMovieMotionHumanPreparedPart = fitted.value.complete();
         const inspected: ICheck = evaluate(part);
         if (!inspected.success) return withContactWarnings(inspected, { warnings });
         if (inspected.value === undefined) continue;

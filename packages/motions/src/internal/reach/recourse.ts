@@ -599,6 +599,7 @@ export function recourse(
               baseTime,
               reach,
               trajectory.read,
+              own ? undefined : fixed.point,
             );
             if (!part.success) return part;
             warnings.push(...(part.warnings ?? []));

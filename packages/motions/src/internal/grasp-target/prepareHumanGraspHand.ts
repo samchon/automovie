@@ -45,18 +45,20 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * Prepare a body's hand geometry for wrist goals on changing targets.
  * Parameter body: The body.
  * Parameter side: The hand.
+ * Parameter form: A sphere meets the open palm before the fingers wrap.
  * Returns: The wrist goal, world metres and rest-relative rotation, for a
  * target and a tilt in degrees (0 when absent).
  */
 export function prepareHumanGraspHand(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  form: "flat" | "relaxed" = "relaxed",
 ): (
   target: IHumanGraspFrame,
   tilt?: number,
 ) => IAutoMovieMotionHumanHand.IWrist {
   const { palm, align, phalanges }: IHumanGraspHandGeometry =
-    humanGraspHandGeometry(body, side);
+    humanGraspHandGeometry(body, side, form);
   return (
     target: IHumanGraspFrame,
     tilt: number = 0,
@@ -135,6 +137,7 @@ interface IHumanGraspHandPhalanx {
 function humanGraspHandGeometry(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  form: "flat" | "relaxed",
 ): IHumanGraspHandGeometry {
   const grip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
@@ -148,7 +151,7 @@ function humanGraspHandGeometry(
     body,
     side,
     "palm",
-    "relaxed",
+    form,
   )().point;
   return {
     palm,

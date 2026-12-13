@@ -1,3 +1,4 @@
+import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -28,9 +29,10 @@ export function prepareSeededAt(
   limb: AutoMovieHumanLimb,
 ): SeededAt {
   const at = prepareHumanLimbAt(body, limb);
-  const fit = prepareHumanLimbFit(body, humanLimbChain(limb));
   const side: AutoMovieHumanSide =
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
+  const reflected: ReturnType<typeof prepareHumanLimbFit> | undefined =
+    side === "left" ? prepareHumanLimbFit(body, humanLimbChain(limb)) : undefined;
   const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
   const contact = prepareFitHumanLimbContact(side, leg);
   return (
@@ -38,7 +40,12 @@ export function prepareSeededAt(
     goal: IAutoMovieHumanLimbGoal,
     seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
   ): IAutoMovieSeededChainFit | null => {
-    const place = at(pose, goal);
+    let source: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace | undefined;
+    const place: ReturnType<typeof at> = at(
+      pose, goal, (workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace): void => {
+        source = workspace;
+      },
+    );
     const first: IAutoMovieSeededChainFit | null = place(
       goal.point,
       seed.swivel,
@@ -55,7 +62,7 @@ export function prepareSeededAt(
     // A pass that places no chain gives the pass before it, of this one read.
     let last: IAutoMovieSeededChainFit = first;
     return contact(
-      fit(pose, goal),
+      reflected === undefined ? source! : reflected(pose, goal),
       goal,
       (point: IAutoMovieVector3): IAutoMovieSeededChainFit => {
         if (point === goal.point) return first;

@@ -42,7 +42,9 @@ export function prepareHumanTouchEffectorPad(
   const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
     prepareHumanCollidersDistance(body);
   return (effector: IAutoMovieMotionHumanTouchEffector.IEffector): number => {
-    if (effector.tool !== undefined) return 0;
+    // A wrist goal names the hand-bone origin. It has no skin offset,
+    // just as a tool goal names its tip independently of the palm.
+    if (effector.tool !== undefined || effector.surface === "wrist") return 0;
     const own: AutoMovieHumanoidBone = boneOf(effector.surface);
     const rest: IAutoMovieVector3 | undefined =
       body.rest[AutoMovieEngineBoneIndex[own]];

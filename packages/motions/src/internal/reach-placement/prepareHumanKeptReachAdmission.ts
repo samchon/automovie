@@ -22,6 +22,7 @@ export function prepareHumanKeptReachAdmission(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   partner: IAutoMovieMotionHumanPerformerReader,
+  partnerBones: ReturnType<typeof partner.prepareBones>,
 ): (
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   read: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
@@ -32,7 +33,6 @@ export function prepareHumanKeptReachAdmission(
   const other = partner.body.tangle;
   const shape = prepareAssembleHumanPosture(context.body);
   const bones = preparePoseBones(context.body, context.body.colliders.bones);
-  const partnerBones = partner.prepareBones(partner.body.colliders.bones);
   const place = prepareHumanColliderPlacement(context.body);
   const placePartner = prepareHumanColliderPlacement(partner.body);
   const entering =
@@ -58,7 +58,7 @@ export function prepareHumanKeptReachAdmission(
       if (!observed.success) return { ...observed, warnings };
       const mine: ReturnType<typeof entering> = entering(place(bones(shape(observed.value).pose)));
       const theirs: ReturnType<typeof enteringPartner> = enteringPartner(
-        placePartner(partnerBones(context.offset + time)),
+        placePartner(partnerBones(time)),
       );
       const depth: number = Math.max(
         0,

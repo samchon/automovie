@@ -61,7 +61,7 @@ export function prepareHumanKeptReach(
     if (!measured.success) return measured;
     const goal: IAutoMovieHumanLimbGoal = measured.value;
     if (partner === undefined) return withContactWarnings(keep(goal, t), measured);
-    const { clear, rests }: ReturnType<typeof partner> = partner(t);
+    const { clear, rests }: ReturnType<typeof partner.at> = partner.at(t);
     return withContactWarnings(keep({
       ...goal,
       clear: goal.clear === undefined ? clear : [...goal.clear, ...clear],
@@ -77,10 +77,14 @@ export function prepareHumanKeptReach(
   if (!target.success) return target;
   const warnings: IAutoMovieMotionError[] = [...(target.warnings ?? [])];
   let refusal: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
+  // The posture under this arm is fixed for this preparation. Share
+  // stations with the admission and with any newly inserted waypoints.
+  const stations: Map<number, Observation> = new Map([[span.ready, opening]]);
   const before: (t: number) => IAutoMovieMotionHumanPosture =
     (t: number): IAutoMovieMotionHumanPosture => {
       if (t === span.ready || refusal !== undefined) return opening.value;
-      const measured: Observation = lower(t);
+      const measured: Observation = stations.get(t) ?? lower(t);
+      if (partner !== undefined) stations.set(t, measured);
       if (measured.warnings !== undefined) warnings.push(...measured.warnings);
       if (measured.success) return measured.value;
       refusal = measured;
@@ -122,15 +126,16 @@ export function prepareHumanKeptReach(
   let planned: ReturnType<typeof plan> = plan(refined);
   if (!planned.success) return planned;
   let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
-  if (performer !== undefined) {
+  if (performer !== undefined && partner !== undefined) {
     const admit: ReturnType<typeof prepareHumanKeptReachAdmission> = prepareHumanKeptReachAdmission(
       context,
       side,
       performer,
+      partner.bones,
     );
     for (let attempt = 0; ; ++attempt) {
       const admitted: ReturnType<typeof admit> = admit(refined, (t: number): Observation => {
-        const measured: Observation = lower(t);
+        const measured: Observation = stations.get(t) ?? lower(t);
         if (!measured.success) return measured;
         const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
         return { ...measured, value: write(measured.value, arm, arm.digits) };
@@ -142,7 +147,11 @@ export function prepareHumanKeptReach(
       const worst: IPartnerOverlap = overlap.reduce(
         (a: IPartnerOverlap, b: IPartnerOverlap): IPartnerOverlap => a.depth >= b.depth ? a : b,
       );
-      if (attempt === 2) {
+      const knots: Set<number> = new Set(refined.knots);
+      const prior: number = knots.size;
+      for (const { time } of overlap) knots.add(time);
+      // Replaying a refusal with the same waypoints changes no constraint.
+      if (attempt === 2 || knots.size === prior) {
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach",
           axis: "region",
@@ -160,7 +169,7 @@ export function prepareHumanKeptReach(
       }
       refined = {
         ...refined,
-        knots: [...new Set([...(refined.knots ?? []), ...overlap.map(({ time }: IPartnerOverlap): number => time)])],
+        knots: [...knots],
       };
       planned = plan(refined);
       if (!planned.success) return planned;

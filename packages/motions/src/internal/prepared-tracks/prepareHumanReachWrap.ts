@@ -191,7 +191,9 @@ export function prepareHumanReachWrap<Instant extends string>(
   const limb = `${side}Arm` as const;
   const { point, normal } = prepareStrikingRegion(other.body, region)(bones);
   const out = AutoMovieEngineVector3.scale(leftward, left ? 1 : -1);
-  const palm = humanHandPrepareOffset(body, side, "palm", "flat")();
+  // The named socket meets the partner's chest site. Only the fingers
+  // take the flat shape. The palm is not bearing on a support plane.
+  const palm = humanHandPrepareOffset(body, side, "palm")();
   const turn = prepareAlignHumanHandSurface(palm)({
     normal: AutoMovieEngineVector3.scale(normal, -1),
     forward: AutoMovieEngineVector3.scale(out, -1),
@@ -325,7 +327,7 @@ export function prepareHumanReachWrap<Instant extends string>(
     ...laid,
     joints: { ...laid.joints, ...fingers },
   }).pose;
-  const readPalm = humanHandPreparePoint(body, side, "palm", "flat");
+  const readPalm = humanHandPreparePoint(body, side, "palm");
   const displayed = body.poseResolution.prepareBones(humanHandFrameBones(body, side, "palm")).map(
     display,
   );

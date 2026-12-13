@@ -217,15 +217,16 @@ export function prepareHumanGripChoice(
   const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): boolean => family.closed(wrist) !== null;
-  const rank: (
+  function rank(
     tried: readonly number[],
     turned: readonly number[],
-  ) => IAutoMovieMotionHumanGrasp.IReach = (
-    tried: readonly number[],
-    turned: readonly number[],
-  ): IAutoMovieMotionHumanGrasp.IReach => {
+    nearest: boolean = false,
+  ): IAutoMovieMotionHumanGrasp.IReach {
     if (prepareUse === undefined)
-      return search(wristAt, tried, stroke, turned, required, closes);
+      return search(
+        wristAt, tried, stroke, turned, required, closes,
+        nearest && stroke !== undefined ? { carryTolerance: tolerance } : undefined,
+      );
     const { use: _ready, ...reach } = search(
       wristAt,
       tried,
@@ -239,7 +240,7 @@ export function prepareHumanGripChoice(
       },
     );
     return reach;
-  };
+  }
   // Without a use, the grasp as declared is taken where the arm holds it, and
   // every later placement it rides to, to the planner's own tolerances (a
   // millimetre, and the angle a joint is resolved to), and the family is
@@ -249,7 +250,7 @@ export function prepareHumanGripChoice(
   const tolerance: number =
     HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieEngineRomTolerance;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
-    prepareUse === undefined ? rank([0], [0]) : undefined;
+    prepareUse === undefined && stroke === undefined ? rank([0], [0]) : undefined;
   const held: boolean =
     declared !== undefined &&
     declared.miss <= tolerance &&
@@ -260,7 +261,7 @@ export function prepareHumanGripChoice(
       : own().reach;
   // The grasp chosen without a carry.
   function own(): IFound {
-    return (held ? { reach: declared!, other: false } : nearest()) ?? widened();
+    return held ? { reach: declared!, other: false } : widened();
   }
   // A straight bar carried on to later placements is judged by the task it
   // must serve, not by its approach alone (Li and Sastry 1988, "Task-oriented
@@ -353,62 +354,19 @@ export function prepareHumanGripChoice(
   // 83a6d4c). Then the grasp the arm holds is taken, else one whose closure
   // ends clear, else the one the arm misses least.
   function widened(): IFound {
-    const first: IAutoMovieMotionHumanGrasp.IReach = rank(tilts, turns);
+    const first: IAutoMovieMotionHumanGrasp.IReach = rank(tilts, turns, true);
     if (props.use !== undefined || family.other.length === 0)
       return { reach: first, other: false };
     const firstClosed: boolean = closes(first.wrist);
     if (firstClosed && first.miss <= tolerance)
       return { reach: first, other: false };
-    const second: IAutoMovieMotionHumanGrasp.IReach = rank(family.other, turns);
+    const second: IAutoMovieMotionHumanGrasp.IReach = rank(family.other, turns, true);
     const secondClosed: boolean = closes(second.wrist);
     return (secondClosed && second.miss <= tolerance) ||
       (secondClosed && !firstClosed) ||
       (secondClosed === firstClosed && second.miss < first.miss)
       ? { reach: second, other: true }
       : { reach: first, other: false };
-  }
-  // A grasp the later placements turn away from its declared one: the
-  // candidates nearest the declared grasp first, the first whose closure ends
-  // clear and whose arm holds the grasp and every placement to the same
-  // tolerances taken, as GraspIt takes the first reachable grasp of its
-  // ranked list (`src/EGPlanner/onLineGraspInterface.cpp`, 83a6d4c); a
-  // straight bar's other end only after none of the declared end's holds.
-  // The whole family is ranked by cost only when none holds.
-  function nearest(): IFound | undefined {
-    if (prepareUse !== undefined || rides.length === 0) return undefined;
-    const near: IAutoMovieMotionHumanGrasp.IReach | undefined =
-      nearestOf(tilts);
-    if (near !== undefined) return { reach: near, other: false };
-    const far: IAutoMovieMotionHumanGrasp.IReach | undefined = nearestOf(
-      family.other,
-    );
-    return far === undefined ? undefined : { reach: far, other: true };
-  }
-  function nearestOf(
-    tried: readonly number[],
-  ): IAutoMovieMotionHumanGrasp.IReach | undefined {
-    const order: ITurned[] = turns
-      .flatMap((turn: number): ITurned[] =>
-        tried.map((tilt: number): ITurned => ({ turn, tilt })),
-      )
-      .filter(({ turn, tilt }: ITurned): boolean => turn !== 0 || tilt !== 0)
-      .sort(
-        (a: ITurned, b: ITurned): number =>
-          Math.abs(a.turn) +
-          Math.abs(a.tilt) -
-          (Math.abs(b.turn) + Math.abs(b.tilt)),
-      );
-    for (const { turn, tilt } of order) {
-      if (!closes(wristAt(turn, tilt))) continue;
-      const reach: IAutoMovieMotionHumanGrasp.IReach = search(
-        wristAt,
-        [tilt],
-        stroke,
-        [turn],
-      );
-      if (reach.miss <= tolerance) return reach;
-    }
-    return undefined;
   }
   if (
     required !== undefined &&
@@ -473,19 +431,4 @@ interface IFound {
    * Whether it is one of the other end's.
    */
   other: boolean;
-}
-
-/**
- * A candidate's turn and tilt, degrees.
- */
-interface ITurned {
-  /**
-   * Its turn about the wrapped axis.
-   */
-  turn: number;
-
-  /**
-   * Its tilt about the approach.
-   */
-  tilt: number;
 }

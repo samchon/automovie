@@ -73,6 +73,10 @@ export function prepareSolveHumanLimbChain(
   const contact = prepareFitHumanLimbContact(side, !arm);
   const readers: ReturnType<typeof prepareHumanArmObstacleShapes> | undefined =
     arm ? prepareHumanArmObstacleShapes(body, side) : undefined;
+  // An unaccompanied reach changes the body's pose, never the forearm
+  // radius, axis samples or side. Bind those with the limb geometry.
+  const own: ReturnType<typeof prepareHumanArmOvershoot> | undefined =
+    arm ? prepareHumanArmOvershoot(body, side, [], true, [], readers) : undefined;
   const aloneObstacles = arm ? prepareHumanArmObstacles(body, []) : undefined;
   const besideObstacles = arm
     ? prepareHumanArmObstacles(body, [side === "left" ? "right" : "left"])
@@ -108,7 +112,9 @@ export function prepareSolveHumanLimbChain(
     const clear: IObstruction | undefined =
       trunk === undefined
         ? undefined
-        : prepareHumanArmOvershoot(
+        : own !== undefined && !goal.clear?.length && !goal.clearExternal?.length && !goal.rests?.length
+          ? own(trunk, rival, goal.bend)
+          : prepareHumanArmOvershoot(
             body,
             side,
             // Another body's colliders and those of what no human body carries

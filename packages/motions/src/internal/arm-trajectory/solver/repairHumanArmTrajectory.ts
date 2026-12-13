@@ -5,9 +5,12 @@ import { prepareSeed } from "../clearance/human-arm-seed/prepareSeed";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import { repairHumanArmTransport } from "./repairHumanArmTransport";
 
 /**
  * Repair interior obstructions on the laid trajectory's own stations. The ends of
@@ -30,6 +33,7 @@ export function repairHumanArmTrajectory(
   if (evaluation === undefined || fine.still || fine.n < 3) return {};
   const failed: readonly boolean[] =
     pace ? evaluation.failing : evaluation.obstructed;
+  let rates: IHumanArmTrajectoryKnotRates | undefined;
   let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
 
   type IWindow = { from: number; to: number };
@@ -84,6 +88,19 @@ export function repairHumanArmTrajectory(
         },
       };
       const seed: number[][][] = x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
+      const free: boolean = !open &&
+        local.sites.every((sites) => !sites.slice(1, -1).some((site) => site !== undefined));
+      // A moving knot has three blocks of variables, a moving station one.
+      if (free && !pace && local.n - 2 > 3) {
+        rates ??= prepareBoundedHumanArmKnotRates(fine)(trajectory.read.x);
+        const route: number[][][] | undefined = repairHumanArmTransport(local, seed, rates, from);
+        if (route !== undefined) {
+          for (let a: number = 0; a < x.length; ++a)
+            for (let k: number = from + 1; k < to; ++k)
+              x[a]![k] = route[a]![k - from]!;
+          continue;
+        }
+      }
       const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(local);
       let answer: ReturnType<typeof optimise> = optimise(seed);
       const originalQuadratic = answer.quadratic;
@@ -92,8 +109,7 @@ export function repairHumanArmTrajectory(
       // transport. A hold carries task constraints the sampler cannot change.
       if (
         answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-        !open &&
-        local.sites.every((sites) => !sites.slice(1, -1).some((site) => site !== undefined))
+        free
       ) {
         const pinned: (number[][] | undefined)[] = new Array(local.n);
         pinned[local.n - 1] = local.back;
