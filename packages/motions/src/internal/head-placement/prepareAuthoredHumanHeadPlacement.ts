@@ -389,113 +389,164 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     );
     const { gap } = compare;
     const minimum: number = -AutoMovieEngineFilmTolerance.SELF;
-    const distance: number = gap(changed);
-    if (distance >= 0) return { success: true, value: { ...key, beneath, changed } };
-    let nearest: IAutoMovieMotionHumanPosture = changed;
-
-    // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
-    // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
-    // turn by the shortest arc so the two surface normals oppose.
-    const tip: IAutoMovieQuaternion = solved.placed.frames.at(-1)!.rotation;
     const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       goalFrame.rotation,
       { x: 0, y: -1, z: 0 },
     );
-    const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
+    interface IClearedPlacement {
+      readonly posture: IAutoMovieMotionHumanPosture;
+      readonly gap: number;
+    }
+    function clearFit(
+      candidateSolved: ISolvedHumanHeadPlacement,
+      candidateChanged: IAutoMovieMotionHumanPosture = display(candidateSolved, weight),
+    ): IClearedPlacement {
+      const distance: number = gap(candidateChanged);
+      if (distance >= 0) return { posture: candidateChanged, gap: distance };
+      let nearest: IAutoMovieMotionHumanPosture = candidateChanged;
+
+      // FABRIK with a prescribed tip attitude (Aristidou and Lasenby,
+      // 2011, Fig. 11). Keep the staged turn if it clears. If needed,
+      // turn by the shortest arc so the two surface normals oppose.
+      const tip: IAutoMovieQuaternion = candidateSolved.placed.frames.at(-1)!.rotation;
+      const aligned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineMath.rotationBetween(
+          AutoMovieEngineQuaternion.rotateVector(tip, region.normal),
+          outward,
+        ),
+        tip,
+      );
+      let best: number = distance;
+      for (const rotation of [tip, aligned]) {
+        const result: IAutoMovieMotionChain.IReachResult = fitAttitude({
+          base: candidateSolved.placed.base,
+          parent: candidateSolved.placed.parent,
+          target: goalFrame.position,
+          rotation,
+        });
+        // An attitude the point misses with leaves the free fit, whose
+        // posture is `candidateChanged` and does not clear.
+        if (
+          result.residual > HUMAN_HEAD_TARGET_CHAIN_KEY.tolerance ||
+          result.residual > tolerance.value
+        )
+          continue;
+        const candidate: IAutoMovieMotionHumanPosture = display({ ...candidateSolved, result }, weight);
+        const separation: number = gap(candidate);
+        if (separation >= 0) return { posture: candidate, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = candidate;
+        }
+      }
+      // Full tip rotation can overconstrain the reach. Fit the contact
+      // point first, then oppose its normal using the same prioritized
+      // descent that fits a digit's point and facing (Chiaverini 1997).
+      face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
+        skeleton: body.skeleton,
+        topology: body.topology,
+        rig: body.poseResolution,
+        bones: chain.bones,
+        effector: region,
+        jointAxes: AutoMovieEngineHumanoidJointAxes,
+        restFrames: AutoMovieEngineHumanoidRestFrame,
+      });
+      authored ??= prepareAuthoredHumanTrunkPose(body);
+      context.work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
+        command: "AutoMovieMotionHumanTrunk.head",
+      });
+      const facing: IAutoMovieFitDigitToTarget.IResult = face(
+        authored(candidateChanged, candidateChanged.joints),
+        goalFrame.position,
         outward,
-      ),
-      tip,
-    );
-    let best: number = distance;
-    for (const rotation of [tip, aligned]) {
-      const result: IAutoMovieMotionChain.IReachResult = fitAttitude({
-        base: solved.placed.base,
-        parent: solved.placed.parent,
-        target: goalFrame.position,
-        rotation,
+      );
+      if (facing.residual <= tolerance.value) {
+        const joints: IAutoMovieMotionHumanPosture["joints"] = { ...candidateChanged.joints };
+        facing.joints.forEach((joint: IAutoMovieJointPose): void => {
+          joints[joint.bone] = [
+            joint.flexion ?? 0,
+            joint.abduction ?? 0,
+            joint.twist ?? 0,
+          ];
+        });
+        const candidate: IAutoMovieMotionHumanPosture = { ...candidateChanged, joints };
+        const separation: number = gap(candidate);
+        if (separation >= 0) return { posture: candidate, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = candidate;
+        }
+      }
+      context.work?.({
+        kind: "solve",
+        operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
+        command: "AutoMovieMotionHumanTrunk.head",
       });
-      // An attitude the point misses with leaves the free fit, whose
-      // posture is `changed` and does not clear.
+      const separated: IAutoMovieMotionHumanPosture = compare.fit(
+        nearest,
+        chain.bones,
+        goalFrame.position,
+        0,
+        tolerance.value,
+      );
+      const missAfterClearance: number = AutoMovieEngineVector3.distance(
+        headPoint(separated),
+        goalFrame.position,
+      );
+      if (missAfterClearance <= tolerance.value) {
+        const separation: number = gap(separated);
+        if (separation >= minimum) return { posture: separated, gap: separation };
+        if (separation > best) {
+          best = separation;
+          nearest = separated;
+        }
+      }
+      return { posture: nearest, gap: best };
+    }
+    const cleared: IClearedPlacement = clearFit(solved, changed);
+    if (cleared.gap >= minimum)
+      return { success: true, value: { ...key, beneath, changed: cleared.posture } };
+    let best: number = cleared.gap;
+    if (recourse !== undefined) {
+      // Standing or minimally sunk height can place the mouth on the partner's
+      // head while angling the skull through theirs. Let the requested knee
+      // sink or heel rise also find the least height change that clears both
+      // the target point and the head colliders.
+      interface IRecourseCleared {
+        readonly solved: ISolvedHumanHeadPlacement;
+        readonly cleared: IClearedPlacement;
+      }
+      const clearedRecourse: IRecourseCleared = recourse(
+        beneath,
+        { solved, cleared },
+        (posture: IAutoMovieMotionHumanPosture): IRecourseCleared => {
+          const next: ISolvedHumanHeadPlacement = from(posture);
+          return {
+            solved: next,
+            cleared: next.result.residual <= tolerance.value
+              ? clearFit(next)
+              : { posture: display(next, weight), gap: -Infinity },
+          };
+        },
+        ({ solved: next, cleared: nextCleared }: IRecourseCleared): number =>
+          next.result.residual > tolerance.value
+            ? tolerance.value + 1 + next.result.residual
+            : nextCleared.gap >= minimum
+              ? 0
+              : tolerance.value + (minimum - nextCleared.gap),
+      );
       if (
-        result.residual > HUMAN_HEAD_TARGET_CHAIN_KEY.tolerance ||
-        result.residual > tolerance.value
+        clearedRecourse.solved.result.residual <= tolerance.value &&
+        clearedRecourse.cleared.gap >= minimum
       )
-        continue;
-      const candidate: IAutoMovieMotionHumanPosture = display({ ...solved, result }, weight);
-      const separation: number = gap(candidate);
-      if (separation >= 0) return { success: true, value: { ...key, beneath, changed: candidate } };
-      if (separation > best) {
-        best = separation;
-        nearest = candidate;
-      }
+        return {
+          success: true,
+          value: { ...key, beneath, changed: clearedRecourse.cleared.posture },
+        };
+      if (clearedRecourse.cleared.gap > best) best = clearedRecourse.cleared.gap;
     }
-    // Full tip rotation can overconstrain the reach. Fit the contact
-    // point first, then oppose its normal using the same prioritized
-    // descent that fits a digit's point and facing (Chiaverini 1997).
-    face ??= AutoMovieEngineKinematics.prepareFitDigitToTarget({
-      skeleton: body.skeleton,
-      topology: body.topology,
-      rig: body.poseResolution,
-      bones: chain.bones,
-      effector: region,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    });
-    authored ??= prepareAuthoredHumanTrunkPose(body);
-    context.work?.({
-      kind: "solve",
-      operation: "AutoMovieEngineKinematics.prepareFitDigitToTarget",
-      command: "AutoMovieMotionHumanTrunk.head",
-    });
-    const facing: IAutoMovieFitDigitToTarget.IResult = face(
-      authored(changed, changed.joints),
-      goalFrame.position,
-      outward,
-    );
-    if (facing.residual <= tolerance.value) {
-      const joints: IAutoMovieMotionHumanPosture["joints"] = { ...changed.joints };
-      facing.joints.forEach((joint: IAutoMovieJointPose): void => {
-        joints[joint.bone] = [
-          joint.flexion ?? 0,
-          joint.abduction ?? 0,
-          joint.twist ?? 0,
-        ];
-      });
-      const candidate: IAutoMovieMotionHumanPosture = { ...changed, joints };
-      const separation: number = gap(candidate);
-      if (separation >= 0) return { success: true, value: { ...key, beneath, changed: candidate } };
-      if (separation > best) {
-        best = separation;
-        nearest = candidate;
-      }
-    }
-    context.work?.({
-      kind: "solve",
-      operation: "AutoMovieEngineKinematics.prepareFitDigitDescent",
-      command: "AutoMovieMotionHumanTrunk.head",
-    });
-    const separated: IAutoMovieMotionHumanPosture = compare.fit(
-      nearest,
-      chain.bones,
-      goalFrame.position,
-      0,
-      tolerance.value,
-    );
-    const missAfterClearance: number = AutoMovieEngineVector3.distance(
-      headPoint(separated),
-      goalFrame.position,
-    );
-    if (missAfterClearance <= tolerance.value) {
-      const separation: number = gap(separated);
-      if (separation >= minimum) return { success: true, value: { ...key, beneath, changed: separated } };
-      if (separation > best) {
-        best = separation;
-        nearest = separated;
-      }
-    }
-    if (best >= minimum) return { success: true, value: { ...key, beneath, changed: nearest } };
     return refuseHumanMotion({
       kind: "reach",
       axis: "goal.target",

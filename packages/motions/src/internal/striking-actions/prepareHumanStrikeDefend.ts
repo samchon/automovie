@@ -346,6 +346,18 @@ export function prepareHumanStrikeDefend(
         // goal.
         limbs.push(`${attacked}Leg`);
         const out: number = (DEFEND_FORM.checkOut * Math.PI) / 180;
+        const kneePosition = AutoMovieEngineVector3.add(
+          context.body.rest[
+            attacked === "left"
+              ? AutoMovieEngineBoneIndex.leftUpperLeg
+              : AutoMovieEngineBoneIndex.rightUpperLeg
+          ]!,
+          {
+            x: (attacked === "left" ? 1 : -1) * Math.sin(out) * m.thigh,
+            y: 0,
+            z: Math.cos(out) * m.thigh,
+          },
+        );
         return [
           AutoMovieMotionHumanReach.leg(context, {
             phases,
@@ -359,18 +371,7 @@ export function prepareHumanStrikeDefend(
                     type: "offset",
                     of: { type: "root" },
                     transform: {
-                      position: AutoMovieEngineVector3.add(
-                        context.body.rest[
-                          attacked === "left"
-                            ? AutoMovieEngineBoneIndex.leftUpperLeg
-                            : AutoMovieEngineBoneIndex.rightUpperLeg
-                        ]!,
-                        {
-                          x: (attacked === "left" ? 1 : -1) * Math.sin(out) * m.thigh,
-                          y: 0,
-                          z: Math.cos(out) * m.thigh,
-                        },
-                      ),
+                      position: kneePosition,
                       rotation: { x: 0, y: 0, z: 0, w: 1 },
                     },
                   },
@@ -380,6 +381,23 @@ export function prepareHumanStrikeDefend(
                 end: "release",
               },
             ],
+            // Fold in the vertical plane of the raised thigh so the shin hangs
+            // plumb beneath the turned-out knee to meet the low round kick.
+            knee: {
+              type: "pole",
+              target: {
+                type: "offset",
+                of: { type: "root" },
+                transform: {
+                  position: {
+                    x: kneePosition.x,
+                    y: kneePosition.y + m.thigh,
+                    z: kneePosition.z,
+                  },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+              },
+            },
             fold: DEFEND_FORM.checkFold,
             start: "read",
             back: "end",

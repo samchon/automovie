@@ -364,6 +364,11 @@ export function prepareHumanStrikePunch(
       effector,
       target,
       ...strikeAccuracy(p),
+      // A strike at another performer commits its launch aim and adjusts only
+      // for target motion perceived before the visual reaction window.
+      ...(p.at.kind === "person" && p.feint === undefined
+        ? { tracking: "corrected" as const }
+        : {}),
       peak: STRIKING_RANGES.punchPeak,
       start: "start",
       time: "impact",

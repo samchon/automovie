@@ -84,13 +84,13 @@ function unaided(
 }
 
 test("sinks the knees to a forehead below what the lean, spine and neck reach", async () => {
-  // A quarter metre down, the head command alone leaves the mouth short at
-  // contact; the kiss closes the miss on its knees.
-  const { context, act: result } = await kiss(0.25);
+  // At 0.35 m down on the realistic rig, the head command alone leaves the
+  // mouth short at contact; the kiss closes the miss on its knees.
+  const { context, act: result } = await kiss(0.35);
   const act = requireMotionValue(result);
   const direct: ReturnType<typeof unaided> = unaided(context, act);
   const { knee, ankle }: ReturnType<typeof legs> = legs(context, act);
-  assert.equal(direct.success, false, `quarter metre: knee ${knee}, ankle ${ankle}`);
+  assert.equal(direct.success, false, `0.35 m drop: knee ${knee}, ankle ${ankle}`);
   const miss: ReturnType<typeof readMotionFinding> = readMotionFinding(direct);
   assert.equal(miss.axis, "goal.target");
   assert.ok(miss.reason.includes("the spine and the neck bring the head point no nearer"));
@@ -99,9 +99,9 @@ test("sinks the knees to a forehead below what the lean, spine and neck reach", 
 });
 
 test("closes the extra height of a knee sink below the admitted lean", async (): Promise<void> => {
-  // The 20 cm lean below is admitted without recourse. The lower command
-  // can add up to 12 cm to that drop with both feet planted.
-  const lower: Awaited<ReturnType<typeof kiss>> = await kiss(0.2 + 0.12);
+  // The 25 cm lean is admitted without recourse on the realistic rig. The
+  // lower command adds up to 12 cm to that drop with both feet planted.
+  const lower: Awaited<ReturnType<typeof kiss>> = await kiss(0.25 + 0.12);
   const act: NonNullable<typeof lower.act.value> = requireMotionValue(lower.act);
   const direct: ReturnType<typeof unaided> = unaided(lower.context, act);
   const { knee, ankle }: ReturnType<typeof legs> = legs(lower.context, act);
@@ -109,6 +109,20 @@ test("closes the extra height of a knee sink below the admitted lean", async ():
   const miss: ReturnType<typeof readMotionFinding> = readMotionFinding(direct);
   assert.equal(miss.axis, "goal.target");
   assert.ok(miss.reason.includes("the spine and the neck bring the head point no nearer"));
+  assert.ok(knee > 5 && ankle > 0, `knee ${knee}, ankle ${ankle}`);
+});
+
+test("sinks the knees to clear head collider overlap when the unaided lean collides", async (): Promise<void> => {
+  // At 0.32 m down, standing-height leaning brings the mouth to the forehead
+  // but angles the skull into the partner's head; sinking the knees clears it.
+  const lower: Awaited<ReturnType<typeof kiss>> = await kiss(0.32);
+  const act: NonNullable<typeof lower.act.value> = requireMotionValue(lower.act);
+  const direct: ReturnType<typeof unaided> = unaided(lower.context, act);
+  const { knee, ankle }: ReturnType<typeof legs> = legs(lower.context, act);
+  assert.equal(direct.success, false, `0.32 m drop: knee ${knee}, ankle ${ankle}`);
+  const miss: ReturnType<typeof readMotionFinding> = readMotionFinding(direct);
+  assert.equal(miss.axis, "goal.target");
+  assert.ok(miss.reason.includes("head colliders still overlap"));
   assert.ok(knee > 5 && ankle > 0, `knee ${knee}, ankle ${ankle}`);
 });
 

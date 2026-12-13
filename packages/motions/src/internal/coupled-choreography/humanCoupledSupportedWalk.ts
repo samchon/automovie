@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCoupled,
@@ -36,38 +37,53 @@ export function humanCoupledSupportedWalk(
     side: AutoMovieHumanSide,
     subject: string,
   ): IAutoMovieResult<IDrape, IAutoMovieMotionError, null> {
-    const relative: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> = AutoMovieMotionHumanFrame.prepareRelative(context, {
-      target: {
-        type: "site",
-        entity: subject,
-        site: side === "left" ? "neckLeft" : "neckRight",
-      },
-      in: { type: "root" },
-    })(0);
-    if (!relative.success) return relative;
+    // Drape across the helper's far neck when in reach; when a shorter helped
+    // person cannot reach past a taller helper's far neck, fall back to the
+    // near neck or upper chest so both builds hold the wrist in front of the
+    // helper without crossing behind the torso.
+    const sites: readonly AutoMovieHumanoidRegion[] =
+      side === "left"
+        ? ["neckLeft", "neckRight", "sternum", "chestRight"]
+        : ["neckRight", "neckLeft", "sternum", "chestLeft"];
     const effector: IAutoMovieMotionHumanEffectorHand = {
       type: "hand",
       side,
       surface: "wrist",
     };
-    const goal: IAutoMovieMotionHumanEffectorGoal = {
-      effector,
-      target: {
-        type: "offset",
-        of: { type: "root" },
-        transform: relative.value,
-      },
-      align: "contact",
-      track: "live",
-    };
-    const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(context, {
-      limb: side === "left" ? "leftArm" : "rightArm",
-      side,
-      target: goal.target,
-      effector,
-    })(0);
-    if (!measured.success) return withContactWarnings(measured, relative);
-    return withContactWarnings({ ...measured, value: { goal, travel: measured.value.travel } }, relative);
+    let fallback: IAutoMovieResult<IDrape, IAutoMovieMotionError, null> | undefined;
+    for (const site of sites) {
+      const relative: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
+        AutoMovieMotionHumanFrame.prepareRelative(context, {
+          target: { type: "site", entity: subject, site },
+          in: { type: "root" },
+        })(0);
+      if (!relative.success) return relative;
+      const goal: IAutoMovieMotionHumanEffectorGoal = {
+        effector,
+        target: {
+          type: "offset",
+          of: { type: "root" },
+          transform: relative.value,
+        },
+        align: "contact",
+        track: "live",
+      };
+      const measured: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> =
+        AutoMovieMotionHumanReach.prepareMeasure(context, {
+          limb: side === "left" ? "leftArm" : "rightArm",
+          side,
+          target: goal.target,
+          effector,
+        })(0);
+      if (!measured.success) return withContactWarnings(measured, relative);
+      const result: IAutoMovieResult<IDrape, IAutoMovieMotionError, null> = withContactWarnings(
+        { ...measured, value: { goal, travel: measured.value.travel } },
+        relative,
+      );
+      if (measured.value.slack >= 0) return result;
+      fallback ??= result;
+    }
+    return fallback!;
   }
   const left: ReturnType<typeof drawn> = drawn("left", helper);
   if (!left.success) return left;
