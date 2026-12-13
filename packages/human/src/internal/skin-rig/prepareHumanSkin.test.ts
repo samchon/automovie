@@ -1033,7 +1033,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // Testing separation on the carrier axes (#5094) changed 14 head
     // targets and removed two. Sharing the affine skin evaluation then
     // changed 16 quantized leg contacts by at most 0.061 micrometres.
-    // Neither change moved a target outside contact.
+    // Neither change moved a target outside contact. Carrying the face units
+    // by degree-one moving least squares (#5089) changed only the targets.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
     const tube: ReturnType<typeof createHumanSkinTubeMesh> =
@@ -1123,7 +1124,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "7dd4acc975445b0e08bff524fa8b042f6cf665e3c9ce7bc81b0bb3d66685955e",
+          "6f1537962a4ea468c6044e0edd8fbbecea39caa29f6cb538f58087e77680a504",
       },
     );
   });
