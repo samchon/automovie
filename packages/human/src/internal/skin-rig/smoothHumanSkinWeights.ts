@@ -462,7 +462,8 @@ export function smoothHumanSkinWeights(
 function isPinnedRigidOwner(low: string): boolean {
   return (
     low.includes("eye.globe") ||
-    low.includes("ear") ||
+    // `auricle` names the ear's surfaces; a bare `ear` would also match
+    // `forearm`, `near` or `shear`.
     low.includes("auricle") ||
     low.includes("nose") ||
     low.includes("nostril") ||

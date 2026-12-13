@@ -71,3 +71,46 @@ test("body transfer preserves all columns reaching the head mask", (): void => {
     }
   }
 });
+
+/**
+ * @evidence contracts/development/testing.md#behavioral-verification Smooth a joint boundary on surfaces whose owner names contain `ear` only as a substring.
+ * @evidence contracts/development/testing.md#independent-expectations Only rigid appendages are pinned. A free surface with two joints meeting along a column blends them on both sides of the boundary.
+ */
+test("owner names pin only by their appendage", (): void => {
+  for (const owner of ["forearm", "near", "shear"]) {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const boneIndices: number[] = [];
+    const weights: number[] = [];
+    for (let column: number = 0; column <= 12; ++column)
+      for (const y of [0, 0.005]) {
+        const joint: number = column < 6 ? 0 : 1;
+        positions.push(0, y, column * 0.005);
+        boneIndices.push(joint, joint, joint, joint);
+        weights.push(1, 0, 0, 0);
+      }
+    for (let column: number = 0; column < 12; ++column) {
+      const base: number = 2 * column;
+      indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
+    }
+    const input: ISmoothHumanSkinWeightsInput = {
+      vertexCount: positions.length / 3,
+      positions,
+      indices,
+      coordinates: Array.from({ length: positions.length }, (): number => 0),
+      owners: [owner],
+      coincident: groupCoincidentHumanSkinVertices(positions, 1e5),
+      jointCount: 2,
+      weights,
+      boneIndices,
+      pelvisOriginMetres: [0, 0.9, 0],
+      targetSigmaMetres: 0.005,
+    };
+    smoothHumanSkinWeights(input);
+    const mixed: number = Array.from(
+      { length: input.vertexCount },
+      (_: unknown, v: number): boolean => input.weights[4 * v]! < 1,
+    ).filter(Boolean).length;
+    assert.ok(mixed > 0, `${owner} stayed pinned`);
+  }
+});
