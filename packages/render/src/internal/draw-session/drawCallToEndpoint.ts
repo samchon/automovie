@@ -18,23 +18,25 @@ export async function drawCallToEndpoint(
   endpoint: string,
 ): Promise<IAutoMovieDrawResult> {
   const parts: IReadDrawResultParts = await drawCallParts(loaded, call);
-  const body: Uint8Array<ArrayBuffer> =
-    parts.rawPixels.buffer instanceof ArrayBuffer
-      ? new Uint8Array(
-          parts.rawPixels.buffer,
-          parts.rawPixels.byteOffset,
-          parts.rawPixels.byteLength,
-        )
-      : Uint8Array.from(parts.rawPixels);
-  // Making the request copies a buffer body (Fetch, "extract a body"), so
-  // the buffer returns to the pool while the upload is under way.
-  const sending: Promise<Response> = fetch(endpoint, {
+  // Chromium 151's inspector_network_agent.cc (FormDataToString) sends
+  // inline POST bytes over CDP too, but leaves Blob data out of the event.
+  // The File API Blob constructor snapshots the view before we reuse it.
+  let body: Blob;
+  try {
+    const pixels: Uint8Array = parts.rawPixels;
+    body = new Blob([
+      pixels.buffer instanceof ArrayBuffer
+        ? new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength)
+        : Uint8Array.from(pixels),
+    ]);
+  } finally {
+    loaded.packedBuffers.push(parts.rawPixels);
+  }
+  const response: Response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/octet-stream" },
     body,
   });
-  loaded.packedBuffers.push(parts.rawPixels);
-  const response: Response = await sending;
   if (!response.ok)
     throw new Error(
       `Binary frame transport POST to ${endpoint} failed with HTTP ${response.status}`,
