@@ -91,6 +91,41 @@ describe("planCaptureLayout", (): void => {
     assert.ok(tokens.cell.height >= 200);
   });
 
+  test("uses the raster's rounded width for the minimum readable cell", (): void => {
+    // At 200 px high a 16:9 raster has 355 whole columns. Two of those
+    // cells fit exactly across the sheet, with three captioned rows.
+    const layout: IAutoMovieCaptureLayout = plan({
+      count: 6,
+      budget: { longest: 710, pixels: 710 * 710, smallest: 200, reduction: "area" },
+    });
+    assert.equal(layout.sheets, 1);
+    assert.deepEqual(layout.cell, { width: 355, height: 200 });
+    assertWithinBudget(layout, 710, 710 * 710);
+  });
+
+  test("counts the blank end of a captioned row before choosing the sheet count", (): void => {
+    // A 200 px square with one 18 px caption uses 43,600 pixels. The
+    // area admits five, but neither edge admits five in a line. Every
+    // rectangle holding five needs at least six slots. The same applies
+    // to five pairs when only two pairs fit across and three rows fit.
+    for (const group of [1, 2]) {
+      const longest: number = group === 1 ? 660 : 840;
+      const pixels: number = group * 218_000;
+      const layout: IAutoMovieCaptureLayout = plan({
+        width: 400,
+        height: 400,
+        count: 5 * group,
+        group,
+        budget: { longest, pixels, smallest: 200, reduction: "area" },
+      });
+      assert.equal(layout.sheets, 2);
+      assert.equal(layout.perSheet, 3 * group);
+      assert.equal(layout.columns % group, 0);
+      assert.ok(Math.min(layout.cell.width, layout.cell.height) >= 200);
+      assertWithinBudget(layout, longest, pixels);
+    }
+  });
+
   test("refuses a raster, count or group that is not positive", (): void => {
     const refusals: readonly (readonly [Partial<IAutoMovieCaptureLayoutProps>, RegExp])[] = [
       [{ width: 0 }, /width 0 is not a positive whole number/u],

@@ -34,9 +34,7 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  * that hold a sheet's cells, the one giving the largest cell wins, ties going
  * to the grid with fewer empty cells, then to the one with fewer rows. A still
  * so elongated that one smallest cell exceeds the longest edge is shrunk to fit
- * it, and a sheet whose empty cells push its area over `pixels` shrinks its
- * cells to fit; only then does a cell fall under `smallest`, because a reader
- * would downsize a larger sheet anyway.
+ * it. Empty slots in a partial last row count toward the sheet's area.
  *
  * Report a raster, count or group that is not a positive whole number,
  * or a reader budget that cannot fit the planned cells.
@@ -50,7 +48,7 @@ import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
  *   budget: { longest: 1568, pixels: 1176000, smallest: 200, reduction: "area" },
  *   captions: ["f30 1.000s"],
  * });
- * // cells of 366 x 206 with an 18 px caption strip, in 4 columns of 7 rows, 25 per sheet on 2 sheets
+ * // 366 x 206 cells with an 18 px caption, 2 columns by 7 rows, 13 per sheet on 4 sheets
  * ```
  */
 export function planCaptureLayout(
@@ -83,17 +81,17 @@ export function planCaptureLayout(
 
   // The smallest cell the reader can read, never larger than the still.
   const least: number = Math.min(1, budget.smallest / Math.min(width, height));
-  const leastWidth: number = Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON);
   const leastHeight: number = Math.ceil(
     height * least - CAPTURE_LAYOUT_EPSILON,
   );
+  const leastWidth: number = cellWidth(leastHeight);
   const columnsMost: number = Math.max(
     1,
     Math.floor(budget.longest / leastWidth),
   );
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
-  function strip(cell: number, width: number = cellWidth(cell)): ICaptureLayoutStrip {
+  function strip(cell: number, width: number): ICaptureLayoutStrip {
     const lines: number = countRasterSheetLines(
       props.captions,
       width,
@@ -101,10 +99,10 @@ export function planCaptureLayout(
     );
     return { lines, height: measureRasterSheetCaption(cell, lines) };
   }
-  const leastRow: number = leastHeight + strip(leastHeight).height;
+  const leastRow: number = leastHeight + strip(leastHeight, leastWidth).height;
   const rowsMost: number = Math.max(1, Math.floor(budget.longest / leastRow));
 
-  // The most smallest cells, with their caption strips, one sheet's area holds.
+  // The area limit counts the caption under each cell.
   const cellsMost: number = Math.max(
     1,
     Math.floor(budget.pixels / (leastWidth * leastRow)),
@@ -118,13 +116,21 @@ export function planCaptureLayout(
   }
 
   // Spread whole groups evenly over the fewest sheets that hold them; a group wider than a row is not kept whole.
-  const group: number =
-    props.group <= Math.min(columnsMost, cellsMost) ? props.group : 1;
+  const rowCapacity: number = Math.min(columnsMost, cellsMost);
+  const group: number = props.group <= rowCapacity ? props.group : 1;
   const groups: number = Math.ceil(count / group);
-  const groupsMost: number = Math.min(
-    Math.floor(columnsMost / group) * rowsMost,
-    Math.floor(cellsMost / group),
+  // createRasterSheet allocates the entire last row. For each row width,
+  // count only complete rows that fit both the height and the area.
+  const groupsAcross: number = Math.min(
+    groups,
+    Math.floor(rowCapacity / group),
   );
+  let groupsMost: number = 1;
+  for (let across: number = 1; across <= groupsAcross; ++across) {
+    const rows: number = Math.min(rowsMost, Math.floor(cellsMost / (across * group)));
+    groupsMost = Math.max(groupsMost, across * rows);
+    if (groupsMost >= groups) break;
+  }
   const sheets: number = Math.ceil(groups / groupsMost);
   const perSheet: number = Math.min(count, Math.ceil(groups / sheets) * group);
 
@@ -132,42 +138,34 @@ export function planCaptureLayout(
   let best: ICaptureLayoutGrid | null = null;
   const widest: number = Math.min(
     Math.ceil(perSheet / group) * group,
-    Math.floor(columnsMost / group) * group,
+    groupsAcross * group,
   );
   for (let columns: number = group; columns <= widest; columns += group) {
     const rows: number = Math.ceil(perSheet / columns);
     if (rows > rowsMost) continue;
 
-    // The tallest cell the row's width allows, lowered until it and its caption strip fit the row's share of the longest edge.
+    // cellWidth rounds down. A raster fits while its unrounded width plus
+    // rounding slack stays strictly below the next whole pixel.
+    const columnWidth: number = Math.floor(budget.longest / columns);
+    const heightLimit: number =
+      ((columnWidth + 1 - CAPTURE_LAYOUT_EPSILON) * height) / width;
     const rowHeight: number = Math.floor(budget.longest / rows);
     let cell: number = Math.max(
       1,
-      Math.min(
-        rowHeight,
-        Math.floor(
-          height * Math.min(1, budget.longest / (columns * width)) + CAPTURE_LAYOUT_EPSILON,
-        ),
-      ),
+      Math.min(height, rowHeight, Math.ceil(heightLimit) - 1),
     );
-    while (cell > 1 && cell + strip(cell).height > rowHeight) cell--;
-    while (
-      cell > 1 &&
-      columns * cellWidth(cell) * rows * (cell + strip(cell).height) >
-        budget.pixels
-    )
-      cell--;
     // Width still needs its own bound when rounding the short side to 1 px.
-    let rasterWidth: number = Math.min(cellWidth(cell), Math.floor(budget.longest / columns));
+    let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);
     let caption: ICaptureLayoutStrip = strip(cell, rasterWidth);
     while (rasterWidth > 0 && (
       cell + caption.height > rowHeight ||
       columns * rasterWidth * rows * (cell + caption.height) > budget.pixels
     )) {
-      if (cell + caption.height > rowHeight) {
-        rasterWidth = 0;
-        break;
-      }
-      rasterWidth = Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
+      if (cell > 1) {
+        --cell;
+        rasterWidth = Math.min(cellWidth(cell), columnWidth);
+      } else if (cell + caption.height > rowHeight) rasterWidth = 0;
+      else rasterWidth = Math.floor(budget.pixels / (columns * rows * (cell + caption.height)));
       if (rasterWidth !== 0) caption = strip(cell, rasterWidth);
     }
     if (rasterWidth === 0) continue;

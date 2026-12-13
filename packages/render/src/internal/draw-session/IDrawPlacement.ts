@@ -3,6 +3,7 @@ import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRen
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
 import type { IDialogueMouthRecord } from "../dialogue-audio/IDialogueMouthRecord";
 import type { IDrawFraming } from "./IDrawFraming";
+import type { IDrawMarkSelection } from "./IDrawMarkSelection";
 import type { IDrawSettledPlacement } from "./IDrawSettledPlacement";
 
 /**
@@ -28,6 +29,9 @@ export interface IDrawPlacement {
 
   /** Framing boxes by view text, one per selection and span of seconds. */
   readonly framings: Map<string, IDrawFraming[]>;
+
+  /** One bound selector, never the marks of a previous placement. */
+  markSelection?: IDrawMarkSelection;
 
   /** Most recent fitted preview view and its prepared framing. */
   previewFraming?: {

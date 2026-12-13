@@ -25,8 +25,8 @@ function decode(value: unknown): ReturnType<typeof AutoMovieRenderInspectionCame
 function paths(value: unknown): readonly string[] {
   const result: ReturnType<typeof decode> = decode(value);
   if (result.success) assert.fail("The malformed record decoded successfully");
-  assert.equal("value" in result, false);
-  return result.errors.map(({ path }) => path);
+  assert.equal(result.value, null);
+  return result.errors.map((error: IAutoMovieInspectionCameraRecordError): string => error.path);
 }
 
 describe("decodeRecordedInspectionCamera", (): void => {

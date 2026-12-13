@@ -253,6 +253,25 @@ async function reference(): Promise<[string, string][]> {
 }
 
 describe("run", (): void => {
+  test("records the SHA-256 of each encoded still after labelling and journal reuse", async (): Promise<void> => {
+    const memory: createCaptureMemory.IMemory = await interrupted(four([]), CELLS[2]);
+    const drawn: string[] = [];
+    const record: IAutoMovieCaptureCompleteRecord = await capture(
+      four(drawn), memory.storage, { source: "s1", reuse: true },
+    );
+    assert.deepEqual(drawn, CELLS.slice(2));
+    assert.equal(record.rows.length, CELLS.length);
+    for (const row of record.rows) {
+      assert.ok(row.success);
+      const png: Uint8Array = fileOf(memory, `${ROOT}/${row.file}`);
+      const digest: ArrayBuffer = await crypto.subtle.digest("SHA-256", new Uint8Array(png));
+      const expected: string = Array.from(new Uint8Array(digest), (byte: number): string =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+      assert.equal(row.fileSha256, expected, row.name);
+    }
+  });
+
   test("records one row per stage, each carrying its stage id", async (): Promise<void> => {
     const record: IAutoMovieCaptureCompleteRecord = await capture(
       { subject: SHED, request: "at=1&stages=plain&round=before", draw: drawShed },

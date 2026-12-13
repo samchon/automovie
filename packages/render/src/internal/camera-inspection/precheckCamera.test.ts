@@ -49,6 +49,54 @@ test("grades a repeated focus path once using the placed camera's effective requ
   }
 });
 
+test("visits potential blockers once per ray sample and skips off-screen frames", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const geometry: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const left: Mesh = new Mesh(geometry, material);
+  const right: Mesh = new Mesh(geometry, material);
+  const scenery: Group = new Group();
+  const visits: number[] = [];
+  let time: number = 0;
+  // Three r187 Object3D.traverseVisible reads each child's visibility
+  // before descending into it. Neither subject contains this branch.
+  Object.defineProperty(scenery, "visible", {
+    get(): boolean {
+      visits.push(time);
+      return true;
+    },
+  });
+  scene.add(left, right, scenery);
+  const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [
+    { path: "left", target: left },
+    { path: "right", target: right },
+  ];
+  function sample(seconds: number): AutoMovieRenderInspectionCamera.IPrecheckSample {
+    time = seconds;
+    const x: number = seconds === 0.5 ? 20 : 0;
+    left.position.set(x - 1, 0, -5);
+    right.position.set(x + 1, 0, -5);
+    return { scene, camera, targets };
+  }
+  try {
+    const result: IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError> =
+      await AutoMovieRenderInspectionCamera.precheck({
+        shots: [{ id: "cross", from: 0, to: 1.5, sample }],
+      });
+    assert.deepEqual(visits, [0, 1]);
+    assert.deepEqual(
+      result.value.observations.map(
+        (entry: AutoMovieRenderInspectionCamera.IPrecheckObservation): string => entry.result.framing,
+      ),
+      ["possible", "possible", "outside", "outside", "possible", "possible"],
+    );
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
+});
+
 test("measures stock actors and blockers across independently loaded copies of Three", async (): Promise<void> => {
   const requirePeer: NodeJS.Require = createRequire(__filename);
   const nativeModule: URL = pathToFileURL(join(dirname(requirePeer.resolve("three")), "three.core.js"));

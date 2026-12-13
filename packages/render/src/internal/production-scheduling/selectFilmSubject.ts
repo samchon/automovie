@@ -6,6 +6,7 @@ import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieMark,
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMovieRenderSoftPropFrame,
@@ -151,7 +152,9 @@ export function selectFilmSubject<VerdictSource>(
         production.beforeDraw?.bind(production);
       const seekShot: IAutoMovieRenderFilmProduction<VerdictSource>["seekShot"] =
         production.seekShot?.bind(production);
-      const prepareMarks = prepareMarkFilmProduction(production);
+      const prepareMarks: ReturnType<typeof prepareMarkFilmProduction> =
+        prepareMarkFilmProduction(production);
+      let allMarks: IAutoMovieRenderDrawScene["marks"];
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
       ): IAutoMovieInspectionDiagnostics =>
@@ -237,7 +240,8 @@ export function selectFilmSubject<VerdictSource>(
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
         inspectPlaced,
-        marks: (seconds) => prepareMarks(() => true)(seconds),
+        marks: (seconds: number): readonly IAutoMovieMark[] =>
+          (allMarks ??= prepareMarks((): boolean => true))(seconds),
         prepareMarks,
         seek: async (seconds: number): Promise<void> =>
           production.seek(clamp(seconds)),

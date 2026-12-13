@@ -13,7 +13,11 @@ import { projectedRectangle } from "./projectedRectangle";
 import { supportsRay } from "./supportsRay";
 
 /**
- * Prepare culling and visibility facts once for every subject of this camera.
+ * Share culling and visibility facts across one settled camera sample.
+ *
+ * Framing uses only the projection and frustum. Traverse potential blockers
+ * on the first ray request and invert the projection only for a ray that
+ * survives the triangle budget. Finish all reads before moving the scene.
  *
  * Three's own frustum culling discards geometry before ray or triangle
  * accounting. A drawable with opaque stock raycasting supplies exact hits.
@@ -27,13 +31,13 @@ export function prepareCameraRayScene(
   runtimes: readonly ICameraThreeRuntime[],
 ): ICameraRayScene {
   const projection: Matrix4 = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const inverse: Matrix4 = projection.clone().invert();
   const frustum: Frustum = new Frustum().setFromProjectionMatrix(
     projection, camera.coordinateSystem, camera.reversedDepth,
   );
   const candidates: ICameraRayCandidate[] = [];
-  if (scene.overrideMaterial !== null) return { projection, inverse, frustum, candidates };
-  scene.traverseVisible((object: Object3D): void => {
+  let inverse: Matrix4 | undefined;
+  let visited: boolean = false;
+  function visit(object: Object3D): void {
     if (!object.layers.test(camera.layers)) return;
     if (isSprite(object)) {
       if (!object.frustumCulled || frustum.intersectsSprite(object))
@@ -68,6 +72,19 @@ export function prepareCameraRayScene(
       projected: projectedRectangle(bounds, projection),
       ...(raycast && { mesh: object }),
     });
-  });
-  return { projection, inverse, frustum, candidates };
+  }
+  return {
+    projection,
+    frustum,
+    get inverse(): Matrix4 {
+      return (inverse ??= projection.clone().invert());
+    },
+    get candidates(): readonly ICameraRayCandidate[] {
+      if (!visited) {
+        if (scene.overrideMaterial === null) scene.traverseVisible(visit);
+        visited = true;
+      }
+      return candidates;
+    },
+  };
 }

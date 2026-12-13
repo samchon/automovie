@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -9,13 +10,16 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanFootSockets } from "../../../internal/foot-support/prepareHumanFootSockets";
 import { prepareReadHumanFoot } from "../../../internal/foot-support/prepareReadHumanFoot";
+import { contactWindowSocket } from "../../../internal/law/contactWindowSocket";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
 
@@ -57,7 +61,7 @@ export namespace everydayVerdicts {
       for (let t: number = plant.start; t <= plant.end + 1e-9; t += 1 / 24) {
         const value: number = FootSlip.drift(
           anchors,
-          FootSlip.contact(sockets[plant.side](bonesOf(t))),
+          FootSlip.contact(sockets[plant.side](bonesOf(t)), plant.socket),
         );
         if (value > worst.value)
           worst = {
@@ -99,7 +103,7 @@ export namespace everydayVerdicts {
       if (plant.ground === false) continue;
       for (let t: number = plant.start; t <= plant.end + 1e-9; t += 1 / 24) {
         const value: number = Math.abs(
-          FootSlip.contact(sockets[plant.side](bonesOf(t))).point.y,
+          FootSlip.contact(sockets[plant.side](bonesOf(t)), plant.socket).point.y,
         );
         if (value > worst.value)
           worst = {
@@ -111,35 +115,38 @@ export namespace everydayVerdicts {
     return worst;
   }
 
-  /*
-   * The farthest a bone's joint travels in one frame of the 24 Hz grid between
-   * two film seconds, metres: a speed limit read on displayed poses.
-   * Parameter performance: The performance.
-   * Parameter subject: The person.
-   * Parameter bone: The bone.
-   * Parameter start: Film seconds.
-   * Parameter end: Film seconds.
-   * Returns: Metres per 1/24 s.
+  /**
+   * Peak displacement of each elbow in metres per 24 Hz frame.
+   *
+   * The approach and retraction have separate grids. Never measure across
+   * the intervening stroke or read a pose without a complete frame pair.
    */
-  export function travel(
-    performance: IAutoMovieMotionHumanPerformance.IView,
-    subject: string,
-    bone: AutoMovieHumanoidBone,
-    start: number,
+  export function elbowTravel(
+    bonesOf: (t: number) => IAutoMovieResolvedBones,
+    strokeStart: number,
+    retract: number,
     end: number,
-  ): number {
-    const bonesOf: ReturnType<typeof performance.bones> =
-      performance.bones(subject);
-    const index: number = AutoMovieEngineBoneIndex[bone];
-    function at(t: number): IAutoMovieVector3 {
-      return bonesOf(t)[index]!.worldPosition;
+  ): Record<AutoMovieHumanSide, number> {
+    const worst: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
+    const left: number = AutoMovieEngineBoneIndex.leftLowerArm;
+    const right: number = AutoMovieEngineBoneIndex.rightLowerArm;
+    function scan(start: number, stop: number): void {
+      const frames: number = Math.floor((stop - start + 1e-9) * 24);
+      if (frames < 1) return;
+      let previous: IAutoMovieResolvedBones = bonesOf(start);
+      for (let frame: number = 1; frame <= frames; ++frame) {
+        const current: IAutoMovieResolvedBones = bonesOf(start + frame / 24);
+        worst.left = Math.max(worst.left, AutoMovieEngineVector3.distance(
+          previous[left]!.worldPosition, current[left]!.worldPosition,
+        ));
+        worst.right = Math.max(worst.right, AutoMovieEngineVector3.distance(
+          previous[right]!.worldPosition, current[right]!.worldPosition,
+        ));
+        previous = current;
+      }
     }
-    let worst: number = 0;
-    for (let t: number = start; t + 1 / 24 <= end + 1e-9; t += 1 / 24) {
-      const a: IAutoMovieVector3 = at(t);
-      const b: IAutoMovieVector3 = at(t + 1 / 24);
-      worst = Math.max(worst, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
-    }
+    scan(0, strokeStart);
+    scan(retract, end);
     return worst;
   }
 
@@ -233,9 +240,10 @@ export namespace everydayVerdicts {
         y: (b.y - a.y) / (2 * h),
         z: (b.z - a.z) / (2 * h),
       };
+      const middle: IAutoMovieResolvedBones = bonesOf(t);
       return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
-        readFoot(bonesOf(t)).base(),
-      )(extrapolate(com(t), velocity));
+        readFoot(middle).base(),
+      )(extrapolate(place(middle), velocity));
     };
   }
 
@@ -316,6 +324,7 @@ type PlantPart = "leftFoot" | "rightFoot";
  * A foot's plant window in film seconds, clipped to its action's own span.
  */
 interface IPlant {
+  socket: IAutoMovieMotionHumanFoot.Socket | undefined;
   action: string;
   part: PlantPart;
   side: AutoMovieHumanSide;
@@ -339,7 +348,9 @@ function plants(
         (contact.part !== "leftFoot" && contact.part !== "rightFoot")
       )
         continue;
+      const socket: ReturnType<typeof contactWindowSocket> = contactWindowSocket(contact.socket);
       out.push({
+        socket: socket?.type === "named" ? socket.name : undefined,
         action: segment.name,
         part: contact.part,
         side: contact.part === "leftFoot" ? "left" : "right",

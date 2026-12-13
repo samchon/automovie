@@ -6,14 +6,13 @@ import type {
   IAutoMoviePlaybackLayer,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { clearDialogueMouthRecord } from "../dialogue-audio/clearDialogueMouthRecord";
 import { markInspectionTrails } from "../inspection-identity/markInspectionTrails";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { placeDrawLayer } from "./placeDrawLayer";
 import { planDrawPicture } from "./planDrawPicture";
-import { prepareDrawInspectionMarks } from "./prepareDrawInspectionMarks";
+import { prepareDrawPlacementMarks } from "./prepareDrawPlacementMarks";
 import { samplePlayedTrails } from "./samplePlayedTrails";
 
 /**
@@ -39,8 +38,8 @@ export async function placeDrawPlacementSecond(
   onMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void,
 ): Promise<IAutoMovieMark[]> {
   const { name, scene }: IDrawPlacement = placement;
-  const readMarks: IAutoMovieRenderDrawScene["marks"] =
-    prepareDrawInspectionMarks(scene, request, onMarkFindings);
+  const readMarks: ReturnType<typeof prepareDrawPlacementMarks> =
+    prepareDrawPlacementMarks(placement, request);
   const placed: IPlanDrawPictureResult["placed"] =
     preparedPlacement === undefined
       ? planDrawPicture(name, scene, seconds).placed
@@ -76,7 +75,7 @@ export async function placeDrawPlacementSecond(
   }
   onPlaced?.(placed, clearMouths);
   const marks: IAutoMovieMark[] = [
-    ...(readMarks?.(seconds) ?? []),
+    ...(readMarks?.(seconds, onMarkFindings) ?? []),
     ...markInspectionTrails(trails, seconds),
   ];
   if (trails.length !== 0) onTrails?.(trails);

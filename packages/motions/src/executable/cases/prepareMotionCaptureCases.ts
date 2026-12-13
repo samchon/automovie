@@ -84,7 +84,7 @@ export function prepareMotionCaptureCases(
     case "everyday-look":
       return everydayCases("look");
     case "everyday-gesture":
-      return everydayCases("gesture");
+      return everydayCases("gesture", undefined, only);
     case "everyday-rest":
       return everydayCases("rest");
     case "everyday-seat":
@@ -102,7 +102,7 @@ export function prepareMotionCaptureCases(
     case "everyday-look-sweep":
       return everydayCases("look", MotionBodies.SWEEP);
     case "everyday-gesture-sweep":
-      return everydayCases("gesture", MotionBodies.SWEEP);
+      return everydayCases("gesture", MotionBodies.SWEEP, only);
     case "everyday-rest-sweep":
       return everydayCases("rest", MotionBodies.SWEEP);
     case "everyday-seat-sweep":
@@ -214,9 +214,9 @@ export function prepareMotionCaptureCases(
     case "tool-sweep":
       return toolCases(MotionBodies.SWEEP, only);
     case "household":
-      return householdCases();
+      return householdCases(undefined, only);
     case "household-sweep":
-      return householdCases(MotionBodies.SWEEP);
+      return householdCases(MotionBodies.SWEEP, only);
     case "dress":
       return dressCases();
     case "dress-sweep":
