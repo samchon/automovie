@@ -2,7 +2,7 @@ import type { IAutoMovieJointPose } from "@automovie/interface";
 
 /**
  * One joint's clinical angles in a capture pose, in degrees; an omitted angle
- * is null, neutral zero.
+ * is null, which keeps the rest angle rather than clinical zero.
  *
  * @param bone The posed bone.
  * @param flexion Degrees of flexion.
