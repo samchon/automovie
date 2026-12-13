@@ -1,4 +1,6 @@
 import { qclose, vclose } from "@automovie/config";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as motions from "@automovie/motions";
@@ -6,10 +8,13 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
+import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IComputeTakeRequest } from "../../takes/structures/ITakeRequest";
+import type { ITakeResponse } from "../../takes/structures/ITakeResponse";
 import type { ITake } from "../../takes/structures/ITake";
 import { SCENES } from "../SCENES";
+import { SceneArchetype } from "../package/SceneArchetype";
 import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
 import { UNSTAGED_ENTITY_LAWS } from "./UNSTAGED_ENTITY_LAWS";
@@ -276,6 +281,77 @@ test("a recorded wake follows the same path in either prop order", (): void => {
   assert.equal(JSON.stringify(reversed.water), JSON.stringify(forward.water));
 });
 
+/** Only the ox can walk when the cart has no hitch to follow. */
+test("removing the yoke preserves the ox stride in a preview and refuses the cart", (): void => {
+  const composition: IPlaygroundComposition | null | undefined =
+    SCENES_ENTITY.find(({ id }) => id === "entity-ox-cart")?.composition;
+  assert.ok(composition?.objects);
+  const request: IComputeTakeRequest = {
+    kind: "take",
+    id: 43,
+    fps: 12,
+    composition: {
+      ...composition,
+      objects: composition.objects.map((object) => object.subject === "ox"
+        ? { ...object, params: { mass: 300 } }
+        : object),
+    },
+  };
+  const strict: ITakeResponse = TakeCompute.answer(request).response;
+  const preview: ITakeResponse = TakeCompute.answer({ ...request, preview: true }).response;
+  assert.ok(strict.kind === "refusal" && strict.value === null);
+  assert.ok(preview.kind === "refusal" && preview.value !== null);
+  assert.deepEqual(preview.refusal, strict.refusal);
+  assert.equal(preview.refusal.errors?.[0]?.path, "$input.cart.site");
+  assert.equal(preview.refusal.errors?.[0]?.location?.subject, "cart");
+  assert.deepEqual(preview.value.timeline.tracks.map(({ subject }) => subject), ["ox"]);
+  const { track, props } = preview.value;
+  const start: SceneTrack.IPlacement[][] = SceneTrack.sample(track, 0);
+  const end: SceneTrack.IPlacement[][] = SceneTrack.sample(track, preview.value.duration);
+  const ox: number = props.indexOf("ox");
+  const cart: number = props.indexOf("cart");
+  // Catavitello et al. (2018), Table 1. The walk lasts four seconds at 0.71 m/s.
+  assert.ok(Math.abs(end[ox]![0]!.position.z - start[ox]![0]!.position.z - 2.84) <= 1 / SceneTrack.POSITION_SCALE);
+  assert.ok(vclose(start[cart]![0]!.position, end[cart]![0]!.position, 1 / SceneTrack.POSITION_SCALE));
+});
+
+/** Compare the hook on the displayed yoke with the cart's coupling in world metres. */
+function checkOxCart(take: ITake): void {
+  const objects: readonly IPlaygroundComposition.IObject[] =
+    SCENES_ENTITY.find(({ id }) => id === "entity-ox-cart")!.composition!.objects!;
+  const ox: SceneArchetype.Model = SceneArchetype.model(objects.find(({ subject }) => subject === "ox")!);
+  const cart: SceneArchetype.Model = SceneArchetype.model(objects.find(({ subject }) => subject === "cart")!);
+  const base: string = "yoke-hitch-base";
+  const rest: IAutoMovieTransform | null | undefined = ox.parts.find(({ id }) => id === base)?.transform;
+  assert.ok(rest);
+  const hook: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint({
+    position: rest.translation, rotation: rest.rotation,
+  })(ox.affordance("hitch").frame.translation);
+  const coupling: IAutoMovieVector3 = cart.affordance("coupling").frame.translation;
+  const oxIndex: number = take.props.indexOf("ox");
+  const cartIndex: number = take.props.indexOf("cart");
+  const entry: number = take.track.orders[oxIndex]!.indexOf(SceneTrack.PROP_PART + base);
+  assert.ok(entry > 0);
+  const reader: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
+  const first: SceneTrack.IPlacement = reader.sample(0)[oxIndex]![entry]!;
+  for (let frame: number = 0; frame < take.track.frames; ++frame) {
+    const time: number = Math.min(frame / take.track.fps, take.duration);
+    const poses: SceneTrack.IPlacement[][] = reader.sample(time);
+    const animal: SceneTrack.IPlacement[] = poses[oxIndex]!;
+    // OX_GAIT_TABLE holds the neck at rest. The yoke moves with the animal
+    // but must neither slide nor rotate on it during this straight walk.
+    const yoke: SceneTrack.IPlacement = animal[entry]!;
+    assert.ok(vclose(yoke.position, first.position, 1 / SceneTrack.POSITION_SCALE));
+    assert.ok(qclose(yoke.rotation, first.rotation, 8 / SceneTrack.ROTATION_SCALE ** 2));
+    assert.ok(Math.abs(animal[0]!.position.z - 0.71 * time) <= 1 / SceneTrack.POSITION_SCALE);
+    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(yoke)(hook);
+    const hitch: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(animal[0]!)(local);
+    const shaft: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(poses[cartIndex]![0]!)(coupling);
+    const gap: number = AutoMovieEngineVector3.distance(hitch, shaft);
+    assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `Cart misses yoke by ${gap} m at ${time} s`);
+  }
+}
+
 /** Parts the viewer must see move relative to the prop, even when its root moves too. */
 const ARTICULATIONS: Readonly<Record<string, readonly string[]>> = {
   "entity-aircraft-climb": ["upper-blade", "lower-blade"],
@@ -351,11 +427,13 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       checkEntityTake(motion, take, baked);
       const parts: readonly string[] | undefined = ARTICULATIONS[scene.id];
       if (parts !== undefined) checkArticulation(baked, "model", parts);
-      if (scene.id === "entity-horse-cart") {
-        checkArticulation(baked, "horse", [
+      if (scene.id === "entity-ox-cart" || scene.id === "entity-horse-cart") {
+        const ox: boolean = scene.id === "entity-ox-cart";
+        checkArticulation(baked, ox ? "ox" : "horse", [
           "leftForeCannon", "rightForeCannon", "leftHindCannon", "rightHindCannon",
         ]);
         checkArticulation(baked, "cart", ["wheel-left", "wheel-right"]);
+        if (ox) checkOxCart(baked);
       }
     } catch (error: unknown) {
       failures.push(`${scene.id}: ${String(error)}`);

@@ -9,6 +9,7 @@ import type {
   IAutoMovieError,
   IAutoMovieResult,
   IAutoMovieEntity,
+  IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -98,17 +99,42 @@ export function playgroundLeggedMove(
 
 export namespace playgroundLeggedMove {
   /** A prepared legged route and the skeleton needed to draw it. */
-  export interface IPrepared {
+  export interface IPrepared extends ISkeleton {
     plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+  }
+
+  interface ISkeleton {
     prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string>;
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
+
+  /** Both a solo walk and a draft team need the animal's original gait inputs. */
+  export interface IInputs extends ISkeleton {
+    move: IAutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink, string>;
+  }
+
   /** Prepare the stock gait for its own poses and any entity following its sites. */
   export function prepare(
     animal: archetypes.AutoMovieArchetype<string, string>,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
+    const input: IAutoMovieResult<IInputs, IAutoMovieError, null> = inputs(animal, trajectory, subject);
+    if (!input.success) return input;
+    const { move, prepared, restLinks } = input.value;
+    const moved: IAutoMovieMotionLegged.IMoveResult<string, string, AutoMovieQuadrupedLink> =
+      PlaygroundConstraintRefusal.located(AutoMovieMotionLegged.move(move), subject);
+    const warnings: IAutoMovieError[] = [...(input.warnings ?? []), ...(moved.warnings ?? [])];
+    if (!moved.success) return { ...moved, value: null, warnings };
+    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks }, warnings };
+  }
+
+  /** Prepare the path and rest geometry without scheduling the gait twice. */
+  export function inputs(
+    animal: archetypes.AutoMovieArchetype<string, string>,
+    trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+    subject: string,
+  ): IAutoMovieResult<IInputs, IAutoMovieError, null> {
     const planned = PlaygroundConstraintRefusal.located(
       AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
       subject,
@@ -120,10 +146,10 @@ export namespace playgroundLeggedMove {
     };
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
       AutoMovieEngineEntity.prepare(entity);
-    const restLinks = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+    const restLinks: ISkeleton["restLinks"] = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
     const hip: number = restLinks.leftHindFemur.position.y;
     const dimensions: Readonly<Partial<Record<string, number>>> = animal.dimensions;
-    const moved = PlaygroundConstraintRefusal.located(AutoMovieMotionLegged.move({
+    const move: IInputs["move"] = {
       table: archetypes.AutoMovieArchetypeQuadruped.species(animal).table,
       body: {
         withers: dimensions.withersHeight!,
@@ -134,10 +160,8 @@ export namespace playgroundLeggedMove {
       trajectory: planned.value,
       entity,
       neck: "neck",
-    }), subject);
-    const warnings = [...(planned.warnings ?? []), ...(moved.warnings ?? [])];
-    if (!moved.success) return { ...moved, value: null, warnings };
-    return { ...moved, value: { plan: moved.value.plan, prepared, restLinks }, warnings };
+    };
+    return { ...planned, value: { move, prepared, restLinks } };
   }
 }
 

@@ -15,6 +15,7 @@ export type IPlaygroundEntityGroupLaw = {
 }[keyof IInputs];
 
 interface IInputs {
+  "AutoMovieMotionAnimalDraft.prepare": ITowTrajectory;
   "AutoMovieMotionFlock.plan": Flock & IFlockGoal;
   "AutoMovieMotionFlock.birds": Omit<Flock, "start" | "end"> & IBirdFlockGuide;
   "AutoMovieMotionFlock.school": Omit<Flock, "floor" | "ceiling"> & IFishSchoolWaterline;

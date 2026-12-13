@@ -7,13 +7,25 @@ import {
   AutoMovieEngineRigidTransform,
   type IAutoMovieEngineMotionPlan,
 } from "@automovie/engine";
-import type { IAutoMovieError, IAutoMovieResult, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
-import { AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
+import type {
+  AutoMovieQuadrupedLink,
+  IAutoMovieError,
+  IAutoMovieMotionAnimalDraft,
+  IAutoMovieMotionError,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionVehicleDrive,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import { AutoMovieMotionAnimalDraft, AutoMovieMotionFlock, AutoMovieMotionRail, AutoMovieMotionTraffic, AutoMovieMotionVehicle } from "@automovie/motions";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundEntityGroupLaw } from "../structures/IPlaygroundEntityGroupLaw";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playgroundLeggedMove } from "./playgroundLeggedMove";
+
+type Cart = Parameters<typeof AutoMovieArchetypeCart.towed>[0];
+type DraftFinding = IAutoMovieMotionError | IAutoMovieMotionVehicleDrive.IError;
 
 /** Prepare a group once and give each displayed subject its frame reader. */
 export function playgroundEntityGroupLaw(
@@ -29,6 +41,7 @@ export function playgroundEntityGroupLaw(
         "Describe one agent for each subject, in the same order.",
       );
   switch (law.name) {
+    case "AutoMovieMotionAnimalDraft.prepare":
     case "AutoMovieMotionVehicle.tow": {
       if (models.length !== 2)
         return PlaygroundConstraintRefusal.unavailable(
@@ -36,23 +49,54 @@ export function playgroundEntityGroupLaw(
           "A tow needs a harnessed leader followed by one cart.",
           "Name the leader first and one towed cart second.",
         );
-      const horse = models[0]!;
-      const towed = models[1]!;
-      if (!playgroundEntityLaw.quadruped(horse))
+      const animal: SceneArchetype.Model = models[0]!;
+      const towed: SceneArchetype.Model = models[1]!;
+      if (!playgroundEntityLaw.quadruped(animal))
         return PlaygroundConstraintRefusal.unavailable(
-          law.subjects[0]!, "entityMotion.groups.subjects[0]", horse.id,
+          law.subjects[0]!, "entityMotion.groups.subjects[0]", animal.id,
           "The tow leader needs a physical quadruped with its native gait.",
           "Use a harnessed quadruped as the first subject.",
         );
-      const walking = playgroundLeggedMove.prepare(
-        horse, law.params.trajectory, law.subjects[0]!,
-      );
-      if (!walking.success) return walking;
+      const cart: Cart = towed as Cart;
+      const vehicle: ReturnType<typeof AutoMovieArchetypeCart.towed> =
+        PlaygroundConstraintRefusal.located(AutoMovieArchetypeCart.towed(cart), law.subjects[1]!);
+      if (law.name === "AutoMovieMotionAnimalDraft.prepare" && vehicle.success) {
+        const input: ReturnType<typeof playgroundLeggedMove.inputs> =
+          playgroundLeggedMove.inputs(animal, law.params.trajectory, law.subjects[0]!);
+        if (!input.success) return { ...input, warnings: [...(input.warnings ?? []), ...(vehicle.warnings ?? [])] };
+        const { move, prepared, restLinks } = input.value;
+        const draft: IAutoMovieMotionAnimalDraft.IResult<string, string, AutoMovieQuadrupedLink, string> =
+          AutoMovieMotionAnimalDraft.prepare({
+            animal: move,
+            cart: { entity: AutoMovieEngineEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" },
+          });
+        const locate: (finding: DraftFinding) => DraftFinding = (finding: DraftFinding): DraftFinding => ({
+          ...finding,
+          location: {
+            ...finding.location,
+            subject: finding.location?.subject ?? law.subjects[finding.domain === "motion" ? 0 : 1]!,
+          },
+        });
+        const warnings: IAutoMovieError[] = [
+          ...(input.warnings ?? []), ...(vehicle.warnings ?? []), ...(draft.warnings ?? []).map(locate),
+        ];
+        const leader: playgroundEntityLaw.IPlan | null = draft.value === null ? null :
+          playgroundEntityLaw.bind(animal, draft.value.animal.plan, prepared, restLinks);
+        if (!draft.success) return {
+          success: false, warnings, errors: draft.errors.map(locate),
+          value: leader === null ? null : [leader, null],
+        };
+        return { success: true, warnings, value: [leader!, playgroundEntityLaw.bind(cart, draft.value.cart)] };
+      }
+      // A refused cart still leaves its independently playable leader in the preview.
+      const walking: ReturnType<typeof playgroundLeggedMove.prepare> =
+        playgroundLeggedMove.prepare(animal, law.params.trajectory, law.subjects[0]!);
+      const warnings: IAutoMovieError[] = [...(walking.warnings ?? []), ...(vehicle.warnings ?? [])];
+      if (!walking.success) return {
+        ...walking, warnings, errors: [...walking.errors, ...(vehicle.success ? [] : vehicle.errors)],
+      };
       const { plan, prepared, restLinks } = walking.value;
-      const leader = playgroundEntityLaw.bind(horse, plan, prepared, restLinks);
-      const cart = towed as Parameters<typeof AutoMovieArchetypeCart.towed>[0];
-      const vehicle = PlaygroundConstraintRefusal.located(AutoMovieArchetypeCart.towed(cart), law.subjects[1]!);
-      const warnings = [...(walking.warnings ?? []), ...(vehicle.warnings ?? [])];
+      const leader: playgroundEntityLaw.IPlan = playgroundEntityLaw.bind(animal, plan, prepared, restLinks);
       if (!vehicle.success) return { ...vehicle, value: [leader, null], warnings };
       const result = PlaygroundConstraintRefusal.located(AutoMovieMotionVehicle.tow({
         entity: AutoMovieEngineEntity.fromModel(cart),

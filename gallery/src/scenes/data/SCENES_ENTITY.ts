@@ -53,6 +53,8 @@ const STEM = { length: 0.36, radius: 0.003, tip: 0.003, stiffness: 1e7, density:
 const ORBIT = { semiMajor: 20, eccentricity: 0, inclination: 0, node: 0, periapsis: 0, anomaly: 0 };
 const MU: number = 160;
 const DOG = { mass: 22 };
+/** Ox walking speed in m/s, Catavitello et al. (2018), Table 1. */
+const OX_WALK: number = 0.71;
 const RAIL_LENGTH: number = 75 * 0.3048;
 const RAIL_PATH = { points: [{ x: 0, y: 0, z: -55 }, { x: 0, y: 0, z: -5 }, { x: 15, y: 0, z: 45 }] };
 const ROAD: IAutoMovieMotionTrajectory.ITrajectory = {
@@ -263,6 +265,47 @@ export const SCENES_ENTITY: readonly IScene[] = [
   sailingStudy("sailing-wake", "Planing hull and wake", "The dinghy rises onto its planing trim and leaves a wake behind the moving hull.", {
     name: "AutoMovieMotionSail.plane", params: { payload: SAIL.payload, deadrise: 12, draft: 0.2, centre: 1.65, speed: 4.8, end: 3 },
   }, 3),
+  {
+    id: "entity-ox-cart",
+    title: "Ox draws a cart",
+    summary: "The ox walks straight ahead. The cart follows the hook on the yoke through each stride.",
+    setting: "entity",
+    cast: [],
+    composition: {
+      version: 3,
+      seed: "ox-cart",
+      performers: [],
+      mutuals: [],
+      objects: [
+        SceneBuild.object("ox", "createOx", undefined, 0, 0, 0, 0, {
+          mass: 300,
+          equipment: { yoke: {
+            width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
+            hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
+          } },
+        }),
+        SceneBuild.object("cart", "createCart", "cart", 0, -2),
+      ],
+      entityMotion: {
+        end: 4,
+        laws: [],
+        groups: [{
+          name: "AutoMovieMotionAnimalDraft.prepare",
+          subjects: ["ox", "cart"],
+          params: {
+            trajectory: {
+              start: { x: 0, z: 0, heading: 0 },
+              cruise: OX_WALK, startSpeed: OX_WALK, endSpeed: OX_WALK,
+              legs: [{ kind: "straight", length: 4 * OX_WALK }],
+            },
+          },
+        }],
+      },
+    },
+    takes: [{ label: "Staged take" }],
+    camera: { view: "three-quarter" },
+    needs: [],
+  },
   {
     id: "entity-horse-cart",
     title: "Horse draws a cart",
