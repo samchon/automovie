@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareMotionMeeting } from "../meeting-timing/prepareMotionMeeting";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -116,9 +117,12 @@ test("an authored point determines the unpinned approach of both hands", async (
   const meeting: IAutoMovieMotionMeeting = requireMotionValue(
     prepareMotionMeeting(kind)(roles, { start: 0 }),
   );
+  const toWorld: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint(meeting.frame);
   for (const role of roles) {
-    // Both entries are at the origin facing +Z, so local and world coincide.
-    assert.ok(vclose(meeting.contacts[role.name]!, at, 1e-12));
+    // Meeting contacts are stored in meeting.frame local space, where the
+    // origin carries the standing root's forward upright lean.
+    assert.ok(vclose(toWorld(meeting.contacts[role.name]!), at, 1e-12));
     const timed: ReturnType<typeof kind.timing> = kind.timing(role, { [role.name]: at });
     const expected: IAutoMovieMotionMeetingTiming = "success" in timed ? requireMotionValue(timed) : timed;
     assert.ok(nclose(meeting.instants.stroke, expected.stroke, 1e-12));

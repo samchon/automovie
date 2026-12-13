@@ -59,7 +59,7 @@ export function prepareHumanContext(
   const { intent, person, playing, params, entry, previous, over } = props;
   const dependency: IHumanPlacementDependency | undefined =
     self.placement?.active;
-  let needsSettle: boolean = over;
+  let needsSettle: boolean = false;
   const propReads: Map<string, IPropRead> = new Map();
   if (dependency !== undefined && (over || person.layers.length !== 0))
     dependency.readOpaque = true;
@@ -391,9 +391,18 @@ export function prepareHumanContext(
     meeting: (
       ...args: Parameters<typeof rawMeeting>
     ): ReturnType<typeof rawMeeting> => {
-      needsSettle = true;
+      const partner = args[2];
+      const hasPartners: boolean =
+        partner !== undefined && ("subject" in partner || partner.length > 0);
+      const result: ReturnType<typeof rawMeeting> = rawMeeting(...args);
+      if (
+        !hasPartners ||
+        !result.success ||
+        (result.warnings !== undefined && result.warnings.length > 0)
+      )
+        needsSettle = true;
       if (dependency !== undefined) dependency.readOpaque = true;
-      return rawMeeting(...args);
+      return result;
     },
     timing: (
       ...args: Parameters<typeof rawTiming>

@@ -222,3 +222,24 @@ test("reports the fitted carry miss without publishing the attempted action's ev
     track.type === "posture" && track.name === "carrier"));
   assert.ok(segment.composed.read(START).fits.admission?.success === false);
 });
+
+test("constant chest carry replays identically under forward, reverse and shuffled reads", async (): Promise<void> => {
+  const { view, segment }: Awaited<ReturnType<typeof carrier>> = await carrier();
+  const diagnostics: IAutoMovieMotionError[] = [];
+  settleHumanSegments({ ...view, diagnostics });
+  assert.deepEqual(diagnostics, []);
+  const times: readonly number[] = [0, 0.25, 0.5, 0.75, DURATION];
+  const forward = times.map((t: number) => segment.composed.read(t).posture);
+  const reverse = [...times].reverse().map((t: number) => segment.composed.read(t).posture).reverse();
+  const shuffledOrder: readonly number[] = [3, 0, 4, 1, 2];
+  const shuffled = new Array(times.length);
+  for (const idx of shuffledOrder) shuffled[idx] = segment.composed.read(times[idx]!).posture;
+  for (let i = 0; i < times.length; ++i) {
+    assert.deepEqual(reverse[i]!.joints.rightUpperArm, forward[i]!.joints.rightUpperArm);
+    assert.deepEqual(reverse[i]!.joints.rightLowerArm, forward[i]!.joints.rightLowerArm);
+    assert.deepEqual(reverse[i]!.joints.rightHand, forward[i]!.joints.rightHand);
+    assert.deepEqual(shuffled[i]!.joints.rightUpperArm, forward[i]!.joints.rightUpperArm);
+    assert.deepEqual(shuffled[i]!.joints.rightLowerArm, forward[i]!.joints.rightLowerArm);
+    assert.deepEqual(shuffled[i]!.joints.rightHand, forward[i]!.joints.rightHand);
+  }
+});

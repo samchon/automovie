@@ -3,15 +3,22 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanChain } from "../../index";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanTouch,
+} from "../../index";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -92,4 +99,100 @@ test("skips redundant settlement re-preparation for an independent action while 
   });
   assert.equal(independentCalls, 1, "independent action should prepare once");
   assert.equal(dependentCalls, 2, "action reading context.settled must settle again");
+});
+
+test("independent overlays skip settlement re-preparation when their carrier is unchanged", async (): Promise<void> => {
+  const body = await humanFixtureBody("m-average");
+  let carrierCalls: number = 0;
+  let overlayCalls: number = 0;
+  const carrierTemplate: IAutoMovieMotionHumanTemplate = (context) => {
+    carrierCalls += 1;
+    return AutoMovieMotionHumanEveryday.stand({ ...context, params: { hold: 1 } });
+  };
+  const overlayTemplate: IAutoMovieMotionHumanTemplate = (context) => {
+    overlayCalls += 1;
+    return AutoMovieMotionHumanEveryday.gesture({
+      ...context,
+      params: { kind: "stopPalm" },
+    });
+  };
+  const performance = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-again-overlay-skip",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({ name: "stand", template: carrierTemplate, params: {} })
+      .over((over) =>
+        over.play({ name: "gesture", template: overlayTemplate, params: {} }),
+      ).node,
+  });
+  assert.deepEqual(performance.errors, []);
+  assert.equal(carrierCalls, 1, "independent carrier should prepare once");
+  assert.equal(overlayCalls, 1, "independent overlay on unchanged carrier should prepare once");
+});
+
+test("partner-agreed meeting actions skip redundant settlement re-preparation and agree on contact time", async (): Promise<void> => {
+  const body = await humanFixtureBody("m-average");
+  let aCalls: number = 0;
+  let bCalls: number = 0;
+  const at = { x: 0, y: 1.25, z: 0.45 };
+  const performance = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-again-meeting-skip",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+      {
+        subject: "b",
+        body,
+        at: { x: 0, y: 0, z: 0.9 },
+        yaw: 180,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.together<
+      [IAutoMovieMotionHumanHighFive.IParams, IAutoMovieMotionHumanHighFive.IParams]
+    >([
+      {
+        chain: AutoMovieMotionHumanChain.subject("a"),
+        playing: {
+          name: "highFive",
+          template: (context) => {
+            aCalls += 1;
+            return AutoMovieMotionHumanTouch.highFive(context);
+          },
+          params: { partner: "b", kind: "fist" as const, at },
+        },
+      },
+      {
+        chain: AutoMovieMotionHumanChain.subject("b"),
+        playing: {
+          name: "highFive",
+          template: (context) => {
+            bCalls += 1;
+            return AutoMovieMotionHumanTouch.highFive(context);
+          },
+          params: { partner: "a", kind: "fist" as const, at },
+        },
+      },
+    ]).node,
+  });
+  assert.deepEqual(performance.errors, []);
+  assert.equal(aCalls, 1, "initiator meeting action should prepare once");
+  assert.equal(bCalls, 1, "responder meeting action should prepare once");
+  const aMeet = performance.segments("a")[0]!.motion.events.find(({ name }) => name === "meet");
+  const bMeet = performance.segments("b")[0]!.motion.events.find(({ name }) => name === "meet");
+  assert.ok(aMeet !== undefined && bMeet !== undefined);
+  assert.ok(nclose(aMeet.time, bMeet.time, 1e-12), "both roles must share the exact contact second");
 });

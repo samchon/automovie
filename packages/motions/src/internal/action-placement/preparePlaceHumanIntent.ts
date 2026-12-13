@@ -604,8 +604,7 @@ export function preparePlaceHumanIntent(
     );
     const placedMotion: IAutoMovieMotionHumanPrepared = located(motion);
     const propReads = first.readProps();
-    const canSkipSettle: (() => boolean) | undefined =
-      !over &&
+    const baseIndependent: boolean =
       !attempted &&
       !settledRead &&
       !first.basisRead() &&
@@ -613,9 +612,26 @@ export function preparePlaceHumanIntent(
       Object.is(origin, context.offset) &&
       motion.weapons.length === 0 &&
       motion.inputs.length === 0 &&
-      !first.settlementDependent()
-        ? (): boolean => isPropStaticForSettle(self, propReads)
-        : undefined;
+      !first.settlementDependent();
+    let canSkipSettle: (() => boolean) | undefined;
+    if (baseIndependent) {
+      if (!over) {
+        canSkipSettle = (): boolean => isPropStaticForSettle(self, propReads);
+      } else if (carrier !== undefined && person.holds.length === 0) {
+        const carrierMotion: IAutoMovieMotionHumanPrepared = carrier.motion;
+        const priorOverlayList: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
+          [...person.overlays];
+        const priorOverlayMotions: readonly IAutoMovieMotionHumanPrepared[] =
+          priorOverlayList.map((overlay): IAutoMovieMotionHumanPrepared => overlay.motion);
+        canSkipSettle = (): boolean =>
+          person.holds.length === 0 &&
+          carrier.motion === carrierMotion &&
+          priorOverlayList.every(
+            (overlay, i): boolean => overlay.motion === priorOverlayMotions[i],
+          ) &&
+          isPropStaticForSettle(self, propReads);
+      }
+    }
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
       entry: reserveEntry?.() ?? entries.length,

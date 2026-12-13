@@ -46,31 +46,51 @@ export function prepareHumanLimbSeeds(
   // The act's posture is sampled once on the leg seed grid; the arm swivels
   // read the same samples at every knot second they share with it.
   const times: readonly number[] = humanLegSeedTimes(act.end);
-  const grid: IHumanPostureGrid = {
-    times,
-    postures: times.map((time: number): IAutoMovieMotionHumanPosture =>
-      act.posture(time),
-    ),
-  };
-  const legs: (t: number) => IHumanLegSeeds = prepareHumanLegSeeds(
-    act.body,
-    act,
-    grid,
+  const postures: IAutoMovieMotionHumanPosture[] = times.map(
+    (time: number): IAutoMovieMotionHumanPosture => act.posture(time),
   );
-  const solved: ReturnType<typeof trajectoryLimbSwivelsSwivels> = trajectoryLimbSwivelsSwivels({
-    entry: entered(act),
-    body: act.body,
-    posture: act.posture,
-    ...(act.share === false ? {} : { grid }),
-    limbs: ARMS,
-    span: { start: 0, end: act.end },
-    instants: act.events.map(
-      (event: IAutoMovieMotionEvent): number => event.time,
-    ),
-  });
-  if (!solved.success) return solved;
-  const arms: TrajectoryLimbSwivelsReader = solved.value;
+  const grid: IHumanPostureGrid = { times, postures };
+  let hasLeftLeg: boolean = false;
+  let hasRightLeg: boolean = false;
+  let hasLeftArm: boolean = false;
+  let hasRightArm: boolean = false;
+  for (let i: number = 0; i < postures.length; ++i) {
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = postures[i]!.limbs;
+    if (limbs.leftLeg !== undefined) hasLeftLeg = true;
+    if (limbs.rightLeg !== undefined) hasRightLeg = true;
+    if (limbs.leftArm !== undefined) hasLeftArm = true;
+    if (limbs.rightArm !== undefined) hasRightArm = true;
+    if (hasLeftLeg && hasRightLeg && hasLeftArm && hasRightArm) break;
+  }
   const { legsStill: still, end }: IHumanFitted = act;
+  const legsFullyStill: boolean =
+    still !== undefined && still.start <= 0 && still.end >= end;
+  const legs: (t: number) => IHumanLegSeeds =
+    (!hasLeftLeg && !hasRightLeg) || legsFullyStill
+      ? emptyLegs
+      : prepareHumanLegSeeds(act.body, act, grid);
+  const activeArms: AutoMovieHumanLimb[] = [];
+  if (hasLeftArm) activeArms.push("leftArm");
+  if (hasRightArm) activeArms.push("rightArm");
+  let arms: TrajectoryLimbSwivelsReader = emptyArms;
+  let solvedWarnings: readonly IAutoMovieMotionError[] | undefined;
+  if (activeArms.length !== 0) {
+    const solved: ReturnType<typeof trajectoryLimbSwivelsSwivels> =
+      trajectoryLimbSwivelsSwivels({
+        entry: entered(act, activeArms),
+        body: act.body,
+        posture: act.posture,
+        ...(act.share === false ? {} : { grid }),
+        limbs: activeArms,
+        span: { start: 0, end },
+        instants: act.events.map(
+          (event: IAutoMovieMotionEvent): number => event.time,
+        ),
+      });
+    if (!solved.success) return solved;
+    arms = solved.value;
+    solvedWarnings = solved.warnings;
+  }
   function near(
     requested: number,
   ): IAutoMovieMotionHumanResolveHumanPosture.INear {
@@ -82,22 +102,33 @@ export function prepareHumanLimbSeeds(
     return {
       ...(leftArm === undefined ? {} : { leftArm: prescribed(leftArm) }),
       ...(rightArm === undefined ? {} : { rightArm: prescribed(rightArm) }),
-      ...(leftLeg === undefined ? {} : { leftLeg: continued(leftLeg) }),
-      ...(rightLeg === undefined ? {} : { rightLeg: continued(rightLeg) }),
+      ...(leftLeg === undefined ? {} : { leftLeg: prescribed(leftLeg) }),
+      ...(rightLeg === undefined ? {} : { rightLeg: prescribed(rightLeg) }),
     };
   }
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
     still === undefined ? undefined : keep(act, still, near(still.start));
-  return { ...solved, value: { near, ...(kept === undefined ? {} : { legs: kept }) } };
+  return {
+    success: true,
+    value: { near, ...(kept === undefined ? {} : { legs: kept }) },
+    ...(solvedWarnings === undefined ? {} : { warnings: solvedWarnings }),
+  };
+}
+
+const EMPTY_LEGS: IHumanLegSeeds = {};
+const EMPTY_ARMS: ReturnType<TrajectoryLimbSwivelsReader> = {};
+
+function emptyLegs(): IHumanLegSeeds {
+  return EMPTY_LEGS;
+}
+
+function emptyArms(): ReturnType<TrajectoryLimbSwivelsReader> {
+  return EMPTY_ARMS;
 }
 
 /**
- * The arms, whose trajectory places them.
- */
-const ARMS: readonly AutoMovieHumanLimb[] = ["leftArm", "rightArm"];
-
-/**
- * A seed an arm is placed at.
+ * A prepared limb seed placed in closed form first, falling back to bounded
+ * continuation in `prepareSolveChainFit` only if clamped, blocked or short.
  */
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
   return {
@@ -108,31 +139,21 @@ function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
 }
 
 /**
- * A seed a leg is continued from.
+ * Each active arm's swivel and branch as the entry displays it.
  */
-function continued(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
-  return { ...seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION };
-}
-
-/**
- * Each arm's swivel and branch as the entry displays it.
- */
-function entered({
-  body,
-  entry,
-}: IHumanFitted): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
-  const leftArm: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
-    body,
-    "leftArm",
-  )(entry);
-  const rightArm: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
-    body,
-    "rightArm",
-  )(entry);
-  return {
-    ...(leftArm === null ? {} : { leftArm }),
-    ...(rightArm === null ? {} : { rightArm }),
-  };
+function entered(
+  { body, entry }: IHumanFitted,
+  limbs: readonly AutoMovieHumanLimb[],
+): Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> {
+  const result: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
+  for (const limb of limbs) {
+    const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
+      body,
+      limb,
+    )(entry);
+    if (seed !== null) result[limb] = seed;
+  }
+  return result;
 }
 
 /**

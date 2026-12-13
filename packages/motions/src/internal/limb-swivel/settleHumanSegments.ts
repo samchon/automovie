@@ -38,6 +38,9 @@ import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefu
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { clearHumanDrivenProps } from "../object-articulation/clearHumanDrivenProps";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { CARRIED_BAKED } from "../part-composition/compose-human-segment/CARRIED_BAKED";
+import type { IBakedCarry } from "../part-composition/compose-human-segment/IBakedCarry";
+import type { IBakedCarryArm } from "../part-composition/compose-human-segment/IBakedCarryArm";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
@@ -77,9 +80,11 @@ export function settleHumanSegments(
     else own.push(strike);
   }
   const placed: IPlacedAction[] = [];
+  const changedByPerson: Map<IAutoMovieMotionHumanSegment.IPerson, boolean[]> = new Map();
   for (const person of people) {
     const begun: boolean[] = [];
     const changed: boolean[] = [];
+    changedByPerson.set(person, changed);
     const noStops: boolean = person.segments.every(
       ({ stops }: IAutoMovieMotionHumanSegment): boolean => stops.length === 0,
     );
@@ -102,7 +107,12 @@ export function settleHumanSegments(
     solve(self, person, begun, changed, noStops, segment.index, strikes);
   for (const person of people) {
     person.ready = undefined;
-    if (person.holds.length !== 0 || person.overlays.length !== 0)
+    const personChanged: boolean[] | undefined = changedByPerson.get(person);
+    if (
+      person.holds.length !== 0 ||
+      (person.overlays.length !== 0 &&
+        (personChanged === undefined || personChanged.some(Boolean)))
+    )
       composeHumanPerson(person);
   }
   for (const state of self.props) {
@@ -170,7 +180,6 @@ function solve(
     !overlayChanged &&
     noStops &&
     person.holds.length === 0 &&
-    person.overlays.length === 0 &&
     segment.motion.inputs.length === 0 &&
     !hasPreparePlaced &&
     transitionSourceUnchanged &&
@@ -545,6 +554,13 @@ function anchored(
   if (!laid.success) return {
     success: false, value: undefined, errors: [...errors, ...laid.errors], warnings,
   };
+  const admittedClean: boolean = errors.length === 0 && warnings.length === 0;
+  const baked: IBakedCarry | undefined =
+    admittedClean
+      ? (person.overlays.length === 0
+          ? bakeConstantChestCarry(times, knots, borne)
+          : { admitted: true })
+      : undefined;
   const value: ReturnType<typeof prepareAnchors> = prepareAnchors(
     times,
     knots.map(
@@ -553,6 +569,7 @@ function anchored(
       }: IAutoMovieMotionHumanComposed.IShown): IAutoMovieMotionHumanComposed.IFits =>
         fits,
     ),
+    baked,
   );
   const notes: Pick<NonNullable<ReturnType<typeof anchored>>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
@@ -602,6 +619,7 @@ function seeded(
 function prepareAnchors(
   times: readonly number[],
   fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+  baked?: IBakedCarry,
 ): (t: number) => IAutoMovieMotionHumanComposed.IAnchors {
   const carried: (
     t: number,
@@ -629,6 +647,7 @@ function prepareAnchors(
     carried: carried(t),
     ...(over === undefined ? {} : { over: over(t) }),
     ...(without === undefined ? {} : { without: without(t) }),
+    ...(baked === undefined ? {} : { [CARRIED_BAKED]: baked }),
   });
 }
 
@@ -766,4 +785,126 @@ interface IArms<T> {
 
   /** The right arm's. */
   right: T;
+}
+
+/**
+ * Bake constant chest-carried arm joint angles when every anchor knot agrees
+ * within 1e-4 deg, allowing O(1) playback without live arm IK or admission.
+ */
+function bakeConstantChestCarry(
+  times: readonly number[],
+  knots: readonly IAutoMovieMotionHumanComposed.IShown[],
+  borne: (t: number) => readonly IAutoMovieMotionHumanSegment.IHeld[],
+): IBakedCarry {
+  if (knots.length < 2) return { admitted: true };
+  const leftArm: IBakedCarryArm | undefined = bakeSide(
+    times,
+    knots,
+    borne,
+    "left",
+    "leftArm",
+    "leftShoulder",
+    "leftUpperArm",
+    "leftLowerArm",
+    "leftHand",
+  );
+  const rightArm: IBakedCarryArm | undefined = bakeSide(
+    times,
+    knots,
+    borne,
+    "right",
+    "rightArm",
+    "rightShoulder",
+    "rightUpperArm",
+    "rightLowerArm",
+    "rightHand",
+  );
+  return {
+    admitted: true,
+    ...(leftArm === undefined ? {} : { leftArm }),
+    ...(rightArm === undefined ? {} : { rightArm }),
+  };
+}
+
+function bakeSide(
+  times: readonly number[],
+  knots: readonly IAutoMovieMotionHumanComposed.IShown[],
+  borne: (t: number) => readonly IAutoMovieMotionHumanSegment.IHeld[],
+  side: "left" | "right",
+  limb: TrajectoryHumanElbowPathLimb,
+  shoulderBone: IBakedCarryArm["shoulderBone"],
+  upperBone: IBakedCarryArm["upperBone"],
+  lowerBone: IBakedCarryArm["lowerBone"],
+  effectorBone: IBakedCarryArm["effectorBone"],
+): IBakedCarryArm | undefined {
+  const firstCarry: IAutoMovieMotionHumanSegment.ICarry | undefined = borne(
+    times[0]!,
+  ).find((held) => held.side === side)?.carry;
+  if (firstCarry === undefined || firstCarry.frame !== "chest") return undefined;
+  const firstKnot: IAutoMovieMotionHumanComposed.IShown = knots[0]!;
+  const firstSeed: IAutoMovieSwivelSeed | null | undefined =
+    firstKnot.fits.carried[limb];
+  if (firstSeed === undefined) return undefined;
+  const firstJoints = firstKnot.posture.joints;
+  const shoulder = readTriple(firstJoints[shoulderBone]);
+  const upper = readTriple(firstJoints[upperBone]);
+  const lower = readTriple(firstJoints[lowerBone]);
+  const effector = readTriple(firstJoints[effectorBone]);
+  for (let k: number = 1; k < knots.length; ++k) {
+    const carry = borne(times[k]!).find((held) => held.side === side)?.carry;
+    if (carry !== firstCarry) return undefined;
+    const knot: IAutoMovieMotionHumanComposed.IShown = knots[k]!;
+    const seed: IAutoMovieSwivelSeed | null | undefined =
+      knot.fits.carried[limb];
+    if (seed === undefined) return undefined;
+    if (
+      (seed === null) !== (firstSeed === null) ||
+      (seed !== null &&
+        firstSeed !== null &&
+        (seed.branch !== firstSeed.branch ||
+          Math.abs(seed.swivel - firstSeed.swivel) > 1e-3))
+    )
+      return undefined;
+    const j = knot.posture.joints;
+    if (
+      !closeTriple(j[shoulderBone], shoulder, 1e-6) ||
+      !closeTriple(j[upperBone], upper, 1e-4) ||
+      !closeTriple(j[lowerBone], lower, 1e-4) ||
+      !closeTriple(j[effectorBone], effector, 1e-4)
+    )
+      return undefined;
+  }
+  return {
+    carry: firstCarry,
+    shoulderBone,
+    shoulder,
+    upperBone,
+    upper,
+    lowerBone,
+    lower,
+    effectorBone,
+    effector,
+    seed: firstSeed,
+  };
+}
+
+function readTriple(
+  value: readonly [number, number, number] | undefined,
+): readonly [number, number, number] {
+  return value === undefined ? [0, 0, 0] : [value[0], value[1], value[2]];
+}
+
+function closeTriple(
+  actual: readonly [number, number, number] | undefined,
+  expected: readonly [number, number, number],
+  tolerance: number,
+): boolean {
+  const a0: number = actual === undefined ? 0 : actual[0];
+  const a1: number = actual === undefined ? 0 : actual[1];
+  const a2: number = actual === undefined ? 0 : actual[2];
+  return (
+    Math.abs(a0 - expected[0]) <= tolerance &&
+    Math.abs(a1 - expected[1]) <= tolerance &&
+    Math.abs(a2 - expected[2]) <= tolerance
+  );
 }

@@ -276,6 +276,10 @@ export function prepareDisplay(
             : {};
           let added: boolean = hasContacts;
           let leaf: IAutoMovieMotionHumanComposed.IFits | undefined;
+          let carriedSeeds:
+            | Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>>
+            | undefined;
+          let carriedAllSeeded: boolean = true;
           for (let i: number = 0; i < carried.length; ++i) {
             const held: IAutoMovieMotionHumanSegment.IHeld = carried[i]!;
             if (held.carry === undefined) continue;
@@ -292,10 +296,20 @@ export function prepareDisplay(
               leaf = built.fits;
               while (leaf.over !== undefined) leaf = leaf.over;
             }
-            if (leaf.carried[ARM[held.side]] === undefined && leaf.admission?.success === false) continue;
-            extra[ARM[held.side]] = humanCarriedGoal(held.carry);
+            const armLimb: AutoMovieHumanLimb = ARM[held.side];
+            const carriedSeed: IAutoMovieSwivelSeed | null | undefined =
+              leaf.carried[armLimb];
+            if (carriedSeed === undefined && leaf.admission?.success === false) continue;
+            extra[armLimb] = humanCarriedGoal(held.carry);
             added = true;
+            if (carriedSeed !== undefined && carriedSeed !== null) {
+              carriedSeeds ??= { ...shown };
+              carriedSeeds[armLimb] = carriedSeed;
+            } else {
+              carriedAllSeeded = false;
+            }
           }
+          if (carriedSeeds !== undefined) shown = carriedSeeds;
 
           // A stopped weapon's limb holds its contact.
           let fits: IAutoMovieMotionHumanComposed.IFits = built.fits;
@@ -387,7 +401,11 @@ export function prepareDisplay(
             }
           }
           const plain: boolean =
-            unoverlaid && carried.length === 0 && !added && !moved;
+            unoverlaid &&
+            !hasContacts &&
+            stops.length === 0 &&
+            !moved &&
+            (carried.length === 0 || carriedAllSeeded);
           let whole: boolean = true;
           let bare: boolean = true;
           for (let i: number = 0; i < own.length; ++i) {
