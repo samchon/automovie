@@ -4,10 +4,10 @@ import { projectSkinInclination } from "./projectSkinInclination";
 
 /**
  * Minimize the area-weighted squared distance of every triangle's
- * differential to the orientation cone or the spectral norm ball.
- * A vertex can affect only its
- * incident triangles. Keep that support through extrapolation within the
- * pose. See Human's docs/sources/posed-surface-strain.md.
+ * differential to the orientation cone and the spectral norm ball,
+ * once per pose. A vertex can affect only its incident triangles. Keep
+ * that support through extrapolation within the pose. See Human's
+ * docs/sources/posed-surface-strain.md.
  */
 export function prepareStretchLimit(
   faces: Int32Array,
@@ -22,7 +22,7 @@ export function prepareStretchLimit(
   positions: Float64Array,
   shift: Float64Array,
   rhs: Float64Array,
-  frames?: Float64Array,
+  frames: Float64Array,
 ) => void {
   const anchors: Map<number, ISkinFreeCorner> = new Map();
   const first: Int32Array = new Int32Array(step.length).fill(-1);
@@ -75,9 +75,14 @@ export function prepareStretchLimit(
       positions: Float64Array,
       shift: Float64Array,
       rhs: Float64Array,
-      frames?: Float64Array,
+      frames: Float64Array,
     ): void => {
-      if (!frames) fixed.clear();
+      // Each call starts a pose.
+      fixed.clear();
+      // Equal simultaneous projections of the same differential: three
+      // possible blocks per triangle, two terms each. See
+      // https://github.com/DKFZ-OpenMedPhys/SupPy/blob/8926ae59ee04caeedd8eb1631fdf6fbf5b01fdbd/suppy/projections/_projection_methods.py#L285-L351
+      const divisor: number = 6;
       let rows: number = 0;
       let count: number = 0;
       let violated: boolean = false;
@@ -116,7 +121,7 @@ export function prepareStretchLimit(
             const last: number = 3 * row + d;
             const correction: number =
               step[i]! * rhs[index]! + coupling[i]! * rhs[3 * mate[i]! + d]!;
-            const value: number = shift[index]! - correction / 3;
+            const value: number = shift[index]! - correction / divisor;
             const result: number = value + momentum * (value - previous[last]!);
             if (result !== shift[index]) changed = true;
             shift[index] = result;
@@ -229,25 +234,23 @@ export function prepareStretchLimit(
         const hx: number = h * x;
         const hy: number = h * y;
         const hz: number = h * z;
-        if (frames) {
-          const distance: number = projectSkinInclination(
-            residual,
-            frames,
-            9 * f,
-            minimum,
-            slope,
-            roundoff,
-            hx, hy, hz,
-            l, m, n,
-          );
-          if (!distance) return;
+        const distance: number = projectSkinInclination(
+          residual,
+          frames,
+          9 * f,
+          minimum,
+          slope,
+          roundoff,
+          hx, hy, hz,
+          l, m, n,
+        );
+        if (distance) {
           violated = true;
           if (probe) return;
           energy += area[f]! * distance;
           apply(a, -h, -q - r);
           apply(b, h, q);
           apply(c, 0, r);
-          return;
         }
         const xx: number = hx * hx + hy * hy + hz * hz;
         const yy: number = l * l + m * m + n * n;

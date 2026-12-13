@@ -66,3 +66,47 @@ test("preserves a regular in-plane turn and repairs reversed winding only in a d
     }
   }
 });
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation Clipping extension alone can undo an inclination bound on the same face, so both are projected together. A fixed corner still leaves both columns free.
+ * @evidence contracts/development/testing.md#behavioral-verification Reconstruct the unit right triangle with the origin fixed. Require the symmetric minimum and the largest singular value of the final map to satisfy their respective bounds.
+ * @evidence contracts/development/testing.md#independent-expectations Each free row has cotangent stiffness 1/2 and screening mass (1/6)/(1/3) = 1/2. The screened mean of identity and a quarter turn scaled by four has diagonal 1/2, off-diagonals ±2 and norm √17/2. Spectral clipping alone lowers the diagonal to 2/√17. Identity is feasible. Allow 1e−10 for the scalar projections and the two by two eigenvalues.
+ */
+test("keeps the inclination bound under the extension limit", (): void => {
+  const radius: number = 1 / Math.sqrt(3);
+  const mesh: IAutoMovieMesh = {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    normals: null,
+    uvs: null,
+    indices: null,
+    skin: {
+      joints: ["hips", "spine"],
+      boneIndices: [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0],
+      weights: [1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.5, 0.5, 0, 0],
+      strain: { maximum: 2, radii: [radius, radius] },
+    },
+  };
+  const p: Float64Array = new Float64Array([0, 0, 0, 0, 4, 0, -4, 0, 0]);
+  prepareSkinStrain(mesh).instantiate()(p, (
+    vertices: Int32Array,
+    out: Float64Array,
+    slots: Int32Array,
+  ): void => {
+    for (const v of vertices) {
+      const i: number = slots[v]!;
+      out[i] = out[i + 4] = out[i + 8] = 1;
+    }
+  });
+  assert.deepEqual(Array.from(p.subarray(0, 3)), [0, 0, 0]);
+  assert.equal(p[5], 0);
+  assert.equal(p[8], 0);
+  const a: number = p[3]!;
+  const b: number = p[6]!;
+  const c: number = p[4]!;
+  const d: number = p[7]!;
+  const gap: number = Math.hypot(a - d, b + c);
+  const low: number = (a + d - gap) / 2;
+  const norm: number = (Math.hypot(a + d, b - c) + gap) / 2;
+  assert.ok(low >= 0.5 - 1e-10, `symmetric minimum ${low}`);
+  assert.ok(norm <= 2 + 1e-10, `maximum stretch ${norm}`);
+});

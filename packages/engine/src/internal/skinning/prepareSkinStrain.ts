@@ -263,7 +263,6 @@ export function prepareSkinStrain(
           );
         }
         limit(positions, shift, rhs, frames);
-        limit(positions, shift, rhs);
       }
       for (let i: number = 0; i < count; ++i)
         for (let d: number = 0; d < 3; ++d)

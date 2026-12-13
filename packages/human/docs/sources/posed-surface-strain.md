@@ -140,3 +140,11 @@ For a fixed t, the closest feasible differential raises the two eigenvalues λ�
     max(0, t − λ₁)² + max(0, t − λ₂)² + max(0, ρ − b t)².
 
 When b is zero, t = m is optimal. If ρ ≤ b λ₁, choose max(m, λ₁). Otherwise the unconstrained minimizer is where the derivative first vanishes, with one or both eigenvalues active. The smaller of (λ₁ + b ρ)/(1 + b²) and (λ₁ + λ₂ + b ρ)/(2 + b²) satisfies the active-set condition. Raise it to m if needed. This tests inclination and lower stretch only. The upper stretch check is still necessary.
+
+### Combine the projections on one differential
+
+An extension correction can reintroduce a lower-stretch violation. Take a planar differential with columns (1/2, 2) and (−2, 1/2). At M = 2 its symmetric minimum is 1/2. Both singular values are √17/2. Scaling them down to two leaves the symmetric minimum at 2/√17, below 1/2. Identity satisfies both constraints, so the failure can occur even in a feasible problem.
+
+Use the equal-weight [simultaneous projection](https://github.com/DKFZ-OpenMedPhys/SupPy/blob/8926ae59ee04caeedd8eb1631fdf6fbf5b01fdbd/suppy/projections/_projection_methods.py#L286-L351) on the triangle differential. Evaluate both residuals at the same point and average them. Each is the gradient of half the squared distance to its convex set. The average has the same unit Lipschitz bound by the triangle inequality. With only one free vertex the fixed column remains constant. The map from the differential to the other column has unit norm, so projecting this column on its allowed ellipsoid preserves the bound. Apply the area weights and pull both forces back to the three corners. The existing step divides by three for the three possible blocks and by two for the two terms.
+
+A positive minimum can remain when the transported frames disagree or anchors conflict. The stationary residual then stays explicit in the posed measurements. Run one combined solve per pose. On F1, a later extension-only solve changed nothing measured: on the deep squat the limited surface kept 3,138 crossings, none within one region, and largest stretch 2.000, and on both overhead captures the combined solve ended feasible. Measure the separate residuals on the final geometry.
