@@ -9,11 +9,11 @@ import type {
 
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineViewAxisJet";
-import { prepareSmoother } from "../../keyframes/envelopes/prepareSmoother";
+import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
 
-const smoothstep: (ratio: number) => number = prepareSmoother();
+const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
 export function create(

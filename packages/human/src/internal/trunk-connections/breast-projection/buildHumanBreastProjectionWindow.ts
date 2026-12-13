@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
 const smoothstep: (t: number) => number =
-  AutoMovieEngineEnvelope.prepareSmoother();
+  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Construct a C2 radial fade window on the trunk chart about a port loop:

@@ -1,6 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineEnvelope,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -84,7 +84,7 @@ export function prepareSwipeTracks(
   const at: (share: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(screen.first, screen.last);
   const smooth: (share: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   // Read the fitted endpoints first, then the interior quarters. The posture
   // beneath each read is independent of the candidate wrist turn.
   const warnings: IAutoMovieMotionError[] = [];

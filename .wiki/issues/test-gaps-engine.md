@@ -186,7 +186,7 @@ A suffix gives the first alternate reference found in this order. H points to in
 | [math/AutoMovieEngineSparseQuadratic.ts](../../packages/engine/src/math/AutoMovieEngineSparseQuadratic.ts) | `prepare` |
 | [math/AutoMovieEngineVector3.ts](../../packages/engine/src/math/AutoMovieEngineVector3.ts) | `heading`, `elevation`, `normalizeTuple` |
 | [model/AutoMovieEngineModel.ts](../../packages/engine/src/model/AutoMovieEngineModel.ts) | `gaits`, `partMatrices`, `partPoints` |
-| [motion/AutoMovieEngineEnvelope.ts](../../packages/engine/src/motion/AutoMovieEngineEnvelope.ts) | `prepareLerp`, `prepareSmooth`, `prepareSmoother`, `prepareOut`, `prepareRamp`, `preparePlateau`, `preparePulse`, `prepareAngle` |
+| [motion/AutoMovieEngineEnvelope.ts](../../packages/engine/src/motion/AutoMovieEngineEnvelope.ts) | `prepareLerp`, `prepareSmooth`, quintic smootherstep (now `AutoMovieEngineMotionSampling.prepareMinimumJerk().share`), `prepareOut`, `prepareRamp`, `preparePlateau`, `preparePulse`, `prepareAngle` |
 | [motion/AutoMovieEngineMotionAirborneTakeoff.ts](../../packages/engine/src/motion/AutoMovieEngineMotionAirborneTakeoff.ts) | `prepareAngles` |
 | [motion/AutoMovieEngineMotionCatenary.ts](../../packages/engine/src/motion/AutoMovieEngineMotionCatenary.ts) | `prepare` |
 | [motion/AutoMovieEngineMotionChain.ts](../../packages/engine/src/motion/AutoMovieEngineMotionChain.ts) | `prepareProjectRotation`, `prepareReachAttitude`, `hinges` |

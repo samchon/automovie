@@ -23,6 +23,18 @@ describe("prepareMinimumJerk", () => {
     assert.equal(rate(-0.5), 0);
   });
 
+  test("holds the scalar envelope at both ends while preserving invalid ratios", () => {
+    assert.equal(share(-Infinity), 0);
+    assert.equal(share(Infinity), 1);
+    assert.ok(Number.isNaN(share(NaN)));
+    // On the unit interval, 32 ulps at one cover the independently expanded
+    // quintic's rounded powers, products and cancellation near its upper end.
+    for (const u of [0.9, 0.05, 1, 0.37, 0, 0.9]) {
+      const expected: number = 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5;
+      assert.ok(Math.abs(share(u) - expected) <= 32 * Number.EPSILON);
+    }
+  });
+
   test("stays inside [0, 1] just before the end", () => {
     const last: number = 1 - Number.EPSILON / 2;
     assert.ok(share(last) <= 1);
