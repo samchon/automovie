@@ -353,8 +353,15 @@ export function prepareSupportStep(
         const top: IAutoMovieMotionHumanBodyFitTypes.ITarget | null =
           crossing.swing(old, onto, over);
         if (top === null) continue;
-        swings.push(top);
-        if (foot === undefined) continue;
+        if (foot === undefined) {
+          swings.push(top);
+          continue;
+        }
+        // An airborne swinging foot's hindfoot attitude is governed by its
+        // toe and heel waypoints below; keeping the floor-flatness toe normal
+        // conflicts with a lifted heel at the toe flexion ROM limit.
+        const { normal: _normal, ...toeGoal } = top;
+        swings.push(toeGoal);
         // Over a named place no set-down is solved yet to lay the heel
         // above, so it is levelled beneath the raised toe instead.
         const set: boolean =
@@ -364,10 +371,10 @@ export function prepareSupportStep(
         // toe.
         swings.push(
           crossing.cleared && l === 0
-            ? heelLeaving(foot, top.goal, edge!)
+            ? heelLeaving(foot, toeGoal.goal, edge!)
             : crossing.cleared && set
               ? heelArriving(foot, edge!)
-              : foot.level(top.goal),
+              : foot.level(toeGoal.goal),
         );
       }
       const fitted: ReturnType<SupportKeySolve> = solve(

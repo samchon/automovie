@@ -31,6 +31,7 @@ import { type SupportContactForm } from "./SupportContactForm";
 import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportKeySolve } from "./SupportKeySolve";
 import { prepareBilateralSupport } from "./prepareBilateralSupport";
+import { prepareDirectFloorSupport } from "./prepareDirectFloorSupport";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
@@ -61,20 +62,20 @@ export function prepareSupportKeySolved(
   const pairs: ReturnType<typeof HumanFitPairs> = HumanFitPairs(body);
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
-  const pairedFloor: ReturnType<typeof preparePairedFloorSupport> =
-    preparePairedFloorSupport(body);
-  const raisedKnee: ReturnType<typeof prepareRaisedKneeSupport> =
-    prepareRaisedKneeSupport(body);
-  const seedOf: ReturnType<typeof prepareSupportSeed> =
-    prepareSupportSeed(body);
-  const bilateral: ReturnType<typeof prepareBilateralSupport> =
-    prepareBilateralSupport(body);
-  const fit: ReturnType<typeof prepareHumanBodyFitFit> =
-    prepareHumanBodyFitFit({
+  const directFloor: ReturnType<typeof prepareDirectFloorSupport> =
+    prepareDirectFloorSupport(body, variables, vector);
+  let pairedFloorReader: ReturnType<typeof preparePairedFloorSupport> | undefined;
+  let raisedKneeReader: ReturnType<typeof prepareRaisedKneeSupport> | undefined;
+  let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
+  let bilateralReader: ReturnType<typeof prepareBilateralSupport> | undefined;
+  let fitReader: ReturnType<typeof prepareHumanBodyFitFit> | undefined;
+  function getFit(): ReturnType<typeof prepareHumanBodyFitFit> {
+    return (fitReader ??= prepareHumanBodyFitFit({
       body,
       // An unbraced fit keeps the default variable set, unchanged.
       ...(braced ? { variables } : {}),
-    }, undefined, "support");
+    }, undefined, "support"));
+  }
   return (
     preferred: IAutoMovieMotionHumanPosture,
     from: IAutoMovieMotionHumanPosture,
@@ -118,11 +119,24 @@ export function prepareSupportKeySolved(
         fix: "give the body a collider for that bearing region or author another support",
       }, film, point ?? undefined);
     }
+    const floorFootBones: Set<string> = new Set();
+    for (let k: number = 0; k < contacts.length; ++k) {
+      if (floors[k] === undefined) continue;
+      if (contacts[k]!.part === "leftFoot") {
+        floorFootBones.add("leftFoot");
+        floorFootBones.add("leftToes");
+      } else if (contacts[k]!.part === "rightFoot") {
+        floorFootBones.add("rightFoot");
+        floorFootBones.add("rightToes");
+      }
+    }
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
           f.target,
       ),
+      // Omit redundant skin-socket y-only rows on feet that already carry a
+      // rigid floor collider bearing, avoiding skin-vs-collider datum conflict.
       ...heels(
         from,
         preferred,
@@ -133,6 +147,14 @@ export function prepareSupportKeySolved(
           }),
         ),
         stancePrefer,
+      ).filter(
+        (target: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+          !(
+            floorFootBones.has(target.bone) &&
+            target.axes !== undefined &&
+            target.axes.length === 1 &&
+            target.axes[0] === "y"
+          ),
       ),
     ];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
@@ -153,24 +175,47 @@ export function prepareSupportKeySolved(
       pairs,
       key,
       price: HUMAN_BODY_FIT_PRICE,
+      tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+      angleTolerance:
+        (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
     });
     if (repeated !== undefined && repeated !== preferred) {
       const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(repeated));
       if (merit.holds(previousShape.misses))
-        return { success: true, value: admittedSupportPosture(repeated, previousShape.r.written) };
+        return { success: true, value: repeated };
     }
     const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(key);
     if (merit.holds(stated.misses))
       return { success: true, value: admittedSupportPosture(preferred, stated.r.written) };
+    let directSeed: IAutoMovieMotionHumanPosture | undefined;
+    let directViolation: number = Infinity;
+    const direct: ReturnType<typeof directFloor> = directFloor(
+      preferred,
+      from,
+      contacts,
+      forms,
+      points,
+      floors,
+      targets,
+      swings,
+      merit,
+    );
+    if (direct !== undefined) {
+      if (direct.admitted)
+        return { success: true, value: admittedSupportPosture(direct.posture, direct.evaluation.r.written) };
+      directSeed = direct.posture;
+      directViolation = direct.evaluation.violation;
+    }
     if (swings.length === 0) {
-      const paired: ReturnType<typeof pairedFloor> = pairedFloor(
-        preferred,
-        from,
-        contacts,
-        targets,
-        bearing,
-        merit,
-      );
+      const paired: ReturnType<ReturnType<typeof preparePairedFloorSupport>> =
+        (pairedFloorReader ??= preparePairedFloorSupport(body))(
+          directSeed ?? preferred,
+          from,
+          contacts,
+          targets,
+          bearing,
+          merit,
+        );
       if (paired !== undefined) return { success: true, value: paired };
     }
     const previous: IHumanBodyFitMeritEvaluation =
@@ -184,21 +229,23 @@ export function prepareSupportKeySolved(
     let alignedViolation: number = Infinity;
     if (!merit.holds(previous.misses)) {
       if (swings.length === 0) {
-        const closed: ReturnType<typeof raisedKnee> = raisedKnee(
-          preferred,
-          from,
-          contacts,
-          holding,
-          bearing,
-          merit,
-        );
+        const closed: ReturnType<ReturnType<typeof prepareRaisedKneeSupport>> =
+          (raisedKneeReader ??= prepareRaisedKneeSupport(body))(
+            preferred,
+            from,
+            contacts,
+            holding,
+            bearing,
+            merit,
+          );
         if (closed !== undefined) return { success: true, value: closed };
       }
-      const aligned: ReturnType<typeof seedOf> = seedOf(
-        preferred,
-        contacts,
-        holding,
-      );
+      const aligned: ReturnType<ReturnType<typeof prepareSupportSeed>> =
+        (seedOfReader ??= prepareSupportSeed(body))(
+          preferred,
+          contacts,
+          holding,
+        );
       if (aligned !== undefined) {
         const corrected: IHumanBodyFitMeritEvaluation = merit.evaluate(
           vector(aligned),
@@ -222,12 +269,16 @@ export function prepareSupportKeySolved(
         least = evaluated.violation;
       }
     }
-    if (alignedSeed !== undefined && alignedViolation < least) start = alignedSeed;
+    if (alignedSeed !== undefined && alignedViolation < least) {
+      start = alignedSeed;
+      least = alignedViolation;
+    }
+    if (directSeed !== undefined && directViolation < least) start = directSeed;
     function fitted(
       on: IAutoMovieMotionHumanBodyFitTypes.ITarget[],
       seed: IAutoMovieMotionHumanPosture = start,
     ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-      return fit({
+      return getFit()({
         posture: preferred,
         start: seed,
         targets: on,
@@ -266,13 +317,14 @@ export function prepareSupportKeySolved(
     // fourth limb is on the wrong side of a joint limit. A fully bilateral
     // support has a second physical branch from the already placed side.
     if (misses(result)) {
-      const symmetric: ReturnType<typeof bilateral> = bilateral(
-        from,
-        contacts,
-        forms.map(
-          (form: ISupportContactForm): typeof form.target => form.target,
-        ),
-      );
+      const symmetric: ReturnType<ReturnType<typeof prepareBilateralSupport>> =
+        (bilateralReader ??= prepareBilateralSupport(body))(
+          from,
+          contacts,
+          forms.map(
+            (form: ISupportContactForm): typeof form.target => form.target,
+          ),
+        );
       if (symmetric !== undefined) {
         const paired: IAutoMovieMotionHumanBodyFitTypes.IResult = fitted(
           holding,

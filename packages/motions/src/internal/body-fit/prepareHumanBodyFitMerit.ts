@@ -59,7 +59,9 @@ export function prepareHumanBodyFitMerit(
     price,
   }: Pick<IHumanBodyFitMeritProps, Of> = props;
   const n: number = variables.length;
-  const BAND: number = HUMAN_BODY_FIT_BAND;
+  const positionTolerance: number = props.tolerance ?? HUMAN_BODY_FIT_TOLERANCE;
+  const angleTolerance: number = props.angleTolerance ?? positionTolerance;
+  const BAND: number = Math.min(HUMAN_BODY_FIT_BAND, positionTolerance / 2);
   const MM: number = HUMAN_BODY_FIT_MM;
 
   // The points the named bearing parts bear on at a reading: each of their
@@ -94,11 +96,16 @@ export function prepareHumanBodyFitMerit(
       misses: prepareHumanFitTargetsMisses(target, k),
       required: target.required === true,
       bounded: target.bound !== undefined,
+      pointCount: target.bound !== undefined ? 1 : (target.axes?.length ?? 3),
       weight: target.required === true ? 1 : (target.price ?? price) / price,
       tolerance:
         target.required === true
           ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
-          : HUMAN_BODY_FIT_TOLERANCE,
+          : positionTolerance,
+      angleTolerance:
+        target.required === true
+          ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE
+          : angleTolerance,
     }),
   );
   const angles: readonly IAngle[] = props.angles.map(
@@ -207,19 +214,24 @@ export function prepareHumanBodyFitMerit(
   }
 
   /**
-   * The original one-sided feasibility predicate, shared across its separate
-   * row families.
+   * The one-sided feasibility predicate, shared across position/clearance rows.
    */
   function inside(d: number): boolean {
-    return d <= HUMAN_BODY_FIT_TOLERANCE;
+    return d <= positionTolerance;
   }
 
   /**
-   * The original two-sided feasibility predicate, with the same absolute
-   * tolerance.
+   * The two-sided feasibility predicate for position rows.
    */
   function close(d: number): boolean {
-    return Math.abs(d) <= HUMAN_BODY_FIT_TOLERANCE;
+    return Math.abs(d) <= positionTolerance;
+  }
+
+  /**
+   * The two-sided feasibility predicate for angular rows.
+   */
+  function closeAngle(d: number): boolean {
+    return Math.abs(d) <= angleTolerance;
   }
 
   /**
@@ -311,11 +323,13 @@ export function prepareHumanBodyFitMerit(
       all(m.floor, inside) &&
       all(m.balance, inside) &&
       all(m.pairs, inside) &&
-      all(m.angles, close) &&
+      all(m.angles, closeAngle) &&
       all(m.centre, close) &&
-      goals.every(({ bounded, tolerance }: IGoal, k: number): boolean =>
+      goals.every(({ bounded, pointCount, tolerance, angleTolerance: turnTolerance }: IGoal, k: number): boolean =>
         m.goals[k]!.every((d: number, j: number): boolean =>
-          bounded && j === 0 ? d <= 0 : Math.abs(d) <= tolerance,
+          bounded && j === 0
+            ? d <= 0
+            : Math.abs(d) <= (j < pointCount ? tolerance : turnTolerance),
         ),
       ),
   };

@@ -1,11 +1,14 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineRomTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineRomTolerance,
+} from "@automovie/engine";
 import type {
   IAutoMovieFitDigitDescent,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanQuadraticProgram,
 } from "@automovie/interface";
 
-import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
@@ -15,13 +18,11 @@ import type { prepareHumanFitVariablesBounds } from "./variables/prepareHumanFit
 /**
  * Fit simultaneous supports before solving a general constrained problem.
  *
- * Ceres 70d6efc7, LevenbergMarquardtStrategy and EvaluationCallback.
- * Differentiate only accepted readings. A rejected damping trial cannot
- * replace the admitted pose. The engine uses centimetres and degrees and
- * the original feasibility predicate still owns all contact and clearance
- * limits. Use the convex model’s signed rotation residual so its SO(3)
- * derivative also serves this projection. A rejected rotation can still
- * take the original projected numerical recovery after the general fit.
+ * Ceres 70d6efc7, LevenbergMarquardtStrategy, DenseNormalCholeskySolver and
+ * EvaluationCallback; dm_control 9a220fc0, qpos_from_site_pose. Differentiate
+ * only accepted readings, exit immediately when the caller's film-scale merit
+ * admission passes before forming the final Jacobian, and cap outer iterations
+ * and flat relative progress so infeasible starts hand off promptly.
  */
 export function prepareSupportDescent(
   units: readonly number[],
@@ -35,6 +36,7 @@ export function prepareSupportDescent(
   opening?: IHumanBodyFitMeritEvaluation,
   limits?: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[],
 ) => IHumanBodyFitMeritEvaluation | undefined {
+  const stopBand: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
   return (
     merit: IHumanBodyFitMeritMerit,
     seed: Float64Array,
@@ -43,39 +45,83 @@ export function prepareSupportDescent(
     opening?: IHumanBodyFitMeritEvaluation,
     limits: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] = bounds(seed, Infinity),
   ): IHumanBodyFitMeritEvaluation | undefined => {
-    const start: number[] = Array.from(seed, (v: number, i: number): number => v / units[i]!);
-    const low: number[] = start.map((v: number, i: number): number => v + limits[i]!.l);
-    const high: number[] = start.map((v: number, i: number): number => v + limits[i]!.u);
-    let accepted: IHumanBodyFitMeritEvaluation | undefined;
+    const startFull: number[] = Array.from(seed, (v: number, i: number): number => v / units[i]!);
+    const activeIndices: number[] = [];
+    for (let i: number = 0; i < units.length; ++i)
+      if (limits[i]!.l < limits[i]!.u) activeIndices.push(i);
+    if (activeIndices.length === 0) {
+      const check: IHumanBodyFitMeritEvaluation = opening ?? merit.evaluate(seed);
+      return merit.holds(check.misses) ? check : undefined;
+    }
+    const active: readonly number[] | undefined =
+      activeIndices.length < units.length ? activeIndices : undefined;
+    const start: number[] =
+      active === undefined
+        ? startFull
+        : active.map((idx: number): number => startFull[idx]!);
+    const low: number[] =
+      active === undefined
+        ? startFull.map((v: number, i: number): number => v + limits[i]!.l)
+        : active.map((idx: number): number => startFull[idx]! + limits[idx]!.l);
+    const high: number[] =
+      active === undefined
+        ? startFull.map((v: number, i: number): number => v + limits[i]!.u)
+        : active.map((idx: number): number => startFull[idx]! + limits[idx]!.u);
+    let openingUsed: boolean = false;
+    let admittedEvaluation: IHumanBodyFitMeritEvaluation | undefined;
+    const evaluations: WeakMap<IAutoMovieFitDigitDescent.IReading, IHumanBodyFitMeritEvaluation> = new WeakMap();
     const rotations: number[] = [];
-    if (opening !== undefined) {
+    if (rows !== undefined) {
       let offset: number = 0;
       for (const [i, target] of targets.entries()) {
-        if (target.rotation !== undefined) rotations.push(offset + (target.axes?.length ?? 3));
-        offset += opening.misses.goals[i]!.length;
+        if (target.rotation !== undefined)
+          rotations.push(offset + (target.bound !== undefined ? 1 : (target.axes?.length ?? 3)));
+        offset += opening !== undefined
+          ? opening.misses.goals[i]!.length
+          : (target.bound !== undefined ? 1 : (target.axes?.length ?? 3)) +
+            (target.rotation !== undefined ? 3 : 0) +
+            (target.normal !== undefined ? 2 : 0);
       }
     }
     function coordinate(i: number, value: number): number {
       return Math.max(low[i]!, Math.min(value, high[i]!));
     }
     function pose(x: readonly number[]): Float64Array {
-      return Float64Array.from(x, (v: number, i: number): number => v * units[i]!);
+      if (active === undefined)
+        return Float64Array.from(x, (v: number, i: number): number => v * units[i]!);
+      const out: Float64Array = Float64Array.from(seed);
+      for (let k: number = 0; k < active.length; ++k) {
+        const idx: number = active[k]!;
+        out[idx] = x[k]! * units[idx]!;
+      }
+      return out;
     }
     const descend: ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitDescent> =
-      AutoMovieEngineKinematics.prepareFitDigitDescent(units.length, {
+      AutoMovieEngineKinematics.prepareFitDigitDescent(start.length, {
         step: AutoMovieEngineRomTolerance,
-        tolerance: (): number => HUMAN_BODY_FIT_BAND,
+        tolerance: (): number => stopBand,
         stopAtTolerance: true,
+        maxIterations: 50,
+        functionTolerance: 1e-6,
+        admitted: (_x: readonly number[], reading: IAutoMovieFitDigitDescent.IReading): boolean => {
+          const evaluation: IHumanBodyFitMeritEvaluation | undefined = evaluations.get(reading);
+          if (evaluation === undefined || !merit.holds(evaluation.misses)) return false;
+          admittedEvaluation = evaluation;
+          return true;
+        },
         project: (x: readonly number[]): number[] =>
           x.map((v: number, i: number): number => coordinate(i, v)),
         projectCoordinate: coordinate,
         read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => {
           if (rows === undefined)
             return { primary: merit.supportResidual(pose(x)), secondary: [] };
-          const evaluation: IHumanBodyFitMeritEvaluation =
-            accepted === undefined && opening !== undefined &&
-            x.every((v: number, i: number): boolean => v === start[i])
-              ? opening : merit.evaluate(pose(x));
+          const reuseOpening: boolean =
+            !openingUsed && opening !== undefined &&
+            x.every((v: number, i: number): boolean => v === start[i]);
+          if (reuseOpening) openingUsed = true;
+          const evaluation: IHumanBodyFitMeritEvaluation = reuseOpening
+            ? opening!
+            : merit.evaluate(pose(x));
           const primary: number[] = evaluation.misses.goals.flat();
           // humanFitTargetSlopesRotation differentiates -Log(goal current^-1).
           for (const first of rotations)
@@ -84,18 +130,18 @@ export function prepareSupportDescent(
           const offset: number = primary.length;
           for (const height of evaluation.r.heights) primary.push(Math.min(0, height));
           for (const i of evaluation.touching) primary[offset + i] = evaluation.r.heights[i]!;
-          return {
+          const reading: IAutoMovieFitDigitDescent.IReading = {
             primary,
             secondary: [],
-            jacobian: (): number[][] => {
-              accepted = evaluation;
-              return jacobian(evaluation, rows);
-            },
+            jacobian: (): number[][] => jacobian(evaluation, rows, active),
           };
+          evaluations.set(reading, evaluation);
+          return reading;
         },
       });
     const solved: number[] = descend(start);
-    const result: IHumanBodyFitMeritEvaluation = accepted ?? merit.evaluate(pose(solved));
+    if (admittedEvaluation !== undefined) return admittedEvaluation;
+    const result: IHumanBodyFitMeritEvaluation = merit.evaluate(pose(solved));
     return merit.holds(result.misses) ? result : undefined;
   };
 }

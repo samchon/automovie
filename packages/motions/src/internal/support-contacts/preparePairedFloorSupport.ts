@@ -41,6 +41,29 @@ export function preparePairedFloorSupport(
 ) => Candidate {
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY);
+  const halfFits: Map<number, ReturnType<typeof prepareHumanBodyFitFit>> = new Map();
+  function halfFitFor(forward: IAutoMovieVector3): ReturnType<typeof prepareHumanBodyFitFit> {
+    const mask: number = (forward.x !== 0 ? 1 : 0) | (forward.z !== 0 ? 2 : 0);
+    let fit: ReturnType<typeof prepareHumanBodyFitFit> | undefined = halfFits.get(mask);
+    if (fit === undefined) {
+      fit = prepareHumanBodyFitFit({
+        body,
+        variables: HUMAN_FIT_VARIABLES_BODY.filter(
+          (v: IAutoMovieMotionHumanJacobian.IVariable): boolean => {
+            if (v.kind === "heading") return v.axis === "pitch";
+            if (v.kind === "place")
+              return v.axis === "y" || (v.axis === "x" && (mask & 1) !== 0) || (v.axis === "z" && (mask & 2) !== 0);
+            return (
+              v.bone.startsWith("left") ||
+              (!v.bone.startsWith("right") && v.axis === 0)
+            );
+          },
+        ),
+      });
+      halfFits.set(mask, fit);
+    }
+    return fit;
+  }
   return (preferred, from, contacts, targets, bearing, merit) => {
     const placed: readonly IPlacedContact[] = contacts.map(
       (contact: IAutoMovieMotionHumanSupport.IContact, i: number): IPlacedContact => ({
@@ -54,6 +77,15 @@ export function preparePairedFloorSupport(
     const hands: readonly IPlacedContact[] = placed.filter(
       ({ contact }: IPlacedContact): boolean => contact.part.endsWith("Hand"),
     );
+    const handsOn: boolean = hands.every(
+      ({ contact }: IPlacedContact): boolean => contact.target === "on",
+    );
+    const handsFloor: boolean =
+      hands.every(
+        ({ contact }: IPlacedContact): boolean => contact.target === undefined,
+      ) &&
+      (preferred.joints.leftLowerLeg?.[0] ?? 0) < 35 &&
+      (preferred.joints.rightLowerLeg?.[0] ?? 0) < 35;
     if (
       feet.length !== 2 ||
       hands.length !== 2 ||
@@ -63,17 +95,37 @@ export function preparePairedFloorSupport(
       feet.some(
         ({ contact }: IPlacedContact): boolean => contact.target !== undefined,
       ) ||
-      hands.some(({ contact }: IPlacedContact): boolean => contact.target !== "on") ||
+      (!handsOn && !handsFloor) ||
+      preferred.roll !== 0 ||
       hands[0]!.contact.kind !== hands[1]!.contact.kind ||
       feet[0]!.contact.kind !== feet[1]!.contact.kind
     )
       return undefined;
+    // Require symmetric left/right preferred joints when solving floor stances.
+    if (handsFloor) {
+      for (const bone of Object.keys(preferred.joints) as AutoMovieHumanoidBone[]) {
+        if (!bone.startsWith("left")) continue;
+        const lAngles: Angles | undefined = preferred.joints[bone];
+        const rAngles: Angles | undefined = preferred.joints[humanArmMirrorOpposite(bone)];
+        if (
+          lAngles === undefined ||
+          rAngles === undefined ||
+          lAngles[0] !== rAngles[0] ||
+          lAngles[1] !== rAngles[1] ||
+          lAngles[2] !== rAngles[2]
+        )
+          return undefined;
+      }
+    }
     const forward: IAutoMovieVector3 = humanFrameForward(preferred.yaw);
     const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-    const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      hands[0]!.target.goal,
-      hands[1]!.target.goal,
-    )(0.5);
+    const mid: IAutoMovieVector3 =
+      handsFloor && (hands[0]!.target.axes?.length ?? 3) === 0
+        ? preferred.root
+        : AutoMovieEngineVector3.prepareLerp(
+            hands[0]!.target.goal,
+            hands[1]!.target.goal,
+          )(0.5);
     const left: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = targets.filter(
       (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
         t.bone.startsWith("left"),
@@ -127,25 +179,15 @@ export function preparePairedFloorSupport(
       )
         return undefined;
     }
-    const half: IAutoMovieMotionHumanPosture = prepareHumanBodyFitFit({
-      body,
-      variables: HUMAN_FIT_VARIABLES_BODY.filter(
-        (v: IAutoMovieMotionHumanJacobian.IVariable): boolean => {
-          if (v.kind === "heading") return v.axis === "pitch";
-          if (v.kind === "place")
-            return v.axis === "y" || forward[v.axis] !== 0;
-          return (
-            v.bone.startsWith("left") ||
-            (!v.bone.startsWith("right") && v.axis === 0)
-          );
-        },
-      ),
-    })({
+    const half: IAutoMovieMotionHumanPosture = halfFitFor(forward)({
       posture: preferred,
-      start: from,
+      start: handsFloor ? preferred : from,
       targets: left,
       bearing: bearing.filter(
-        (r: RegExp): boolean => r.test("leftFoot") || r.test("leftToes"),
+        (r: RegExp): boolean =>
+          r.test("leftFoot") ||
+          r.test("leftToes") ||
+          (handsFloor && r.test("leftHand")),
       ),
     }).posture;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};

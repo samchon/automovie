@@ -59,4 +59,16 @@ export interface IHumanBodyFitMeritProps extends Pick<
    * The price of a millimetre a contact misses by (`HumanBodyFit.PRICE`).
    */
   price: number;
+
+  /**
+   * Optional position, floor, balance and clearance admission tolerance, in
+   * metres (`HUMAN_BODY_FIT_TOLERANCE` when omitted).
+   */
+  tolerance?: number;
+
+  /**
+   * Optional angular admission tolerance for included-angle, normal and
+   * rotation rows, in radians (`tolerance` when omitted).
+   */
+  angleTolerance?: number;
 }

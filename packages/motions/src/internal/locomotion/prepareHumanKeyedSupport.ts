@@ -259,9 +259,39 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     prepareHumanKeyedSupportBearing(body);
   let key: number = 0;
   let stated: IPreferred | undefined;
-  // A return to a fixed support may have an intervening posture, as
-  // when a press returns to the plank after its chest touches the floor.
-  const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey> = new Map();
+  // A return to a fixed support may have an intervening posture, or repeat in
+  // later cycles on distinct contact objects with identical fixed geometry.
+  const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey[]> = new Map();
+  function sameFixedContact(
+    a: IHumanKeyedSupportContact,
+    b: IHumanKeyedSupportContact,
+  ): boolean {
+    if (a === b) return true;
+    if (
+      a.wholeFoot !== b.wholeFoot ||
+      a.window.part !== b.window.part ||
+      a.window.kind !== b.window.kind ||
+      a.frame.bone !== b.frame.bone ||
+      a.fixed === undefined ||
+      b.fixed === undefined
+    )
+      return false;
+    return (
+      a.frame.point.x === b.frame.point.x &&
+      a.frame.point.y === b.frame.point.y &&
+      a.frame.point.z === b.frame.point.z &&
+      a.frame.normal.x === b.frame.normal.x &&
+      a.frame.normal.y === b.frame.normal.y &&
+      a.frame.normal.z === b.frame.normal.z &&
+      a.fixed.position.x === b.fixed.position.x &&
+      a.fixed.position.y === b.fixed.position.y &&
+      a.fixed.position.z === b.fixed.position.z &&
+      a.fixed.rotation.x === b.fixed.rotation.x &&
+      a.fixed.rotation.y === b.fixed.rotation.y &&
+      a.fixed.rotation.z === b.fixed.rotation.z &&
+      a.fixed.rotation.w === b.fixed.rotation.w
+    );
+  }
   const posed: IKey[] = [];
   for (const time of times) {
     const fitted: IAutoMovieResult<ReturnType<typeof fitKey>, IAutoMovieMotionError, null> = readHumanValidation(context, () => fitKey(time), time);
@@ -315,32 +345,47 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       angles === undefined && active.every((c: IHumanKeyedSupportContact): boolean =>
         c.fixed !== undefined,
       );
-    const previous: IHumanFixedSupportKey | undefined = fixed ? fixedByShape.get(stated?.posture) : undefined;
-    if (previous !== undefined &&
-        active.length === previous.contacts.length &&
-        active.every((c: IHumanKeyedSupportContact, i: number): boolean => c === previous.contacts[i]))
+    const candidates: readonly IHumanFixedSupportKey[] | undefined =
+      fixed ? fixedByShape.get(stated?.posture) : undefined;
+    const previous: IHumanFixedSupportKey | undefined = candidates?.find(
+      (entry: IHumanFixedSupportKey): boolean =>
+        active.length === entry.contacts.length &&
+        active.every((c: IHumanKeyedSupportContact, i: number): boolean =>
+          sameFixedContact(c, entry.contacts[i]!),
+        ),
+    );
+    if (previous !== undefined)
       return { success: true, value: { time, type, posture: previous.posture, root: previous.root } };
     const goals: readonly IGoal[] = [...settled, ...lifted];
     const targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
-      ...goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
-        bone: contact.frame.bone,
-        point: contact.frame.point,
-        goal: ZERO,
-        frame,
-        ...(i < settled.length && contact.window.kind !== "pivot"
-          ? { normal: { local: contact.frame.normal, world: INWARD } }
-          : {}),
-      })),
+      ...goals.map(({ contact, frame }: IGoal, i: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+        const footPoint: boolean =
+          (contact.window.part === "leftFoot" || contact.window.part === "rightFoot") &&
+          !contact.wholeFoot;
+        return {
+          bone: contact.frame.bone,
+          point: contact.frame.point,
+          goal: ZERO,
+          frame,
+          // A whole-foot plant or region holds its surface normal against the
+          // support; a named heel, ball or toe rocker contact lets the foot
+          // pitch about that point (long-sit heels, burpee balls/toes).
+          ...(i < settled.length && contact.window.kind !== "pivot" && !footPoint
+            ? { normal: { local: contact.frame.normal, world: INWARD } }
+            : {}),
+        };
+      }),
       ...relative.map(({ target }: IHumanKeyedSelfSupport): IAutoMovieMotionHumanBodyFitTypes.ITarget => target),
     ];
     const targetAxis = (index: number): string =>
       index < goals.length
         ? `contacts[${goals[index]!.contact.index}].target`
         : `selfContacts[${relative[index - goals.length]!.index}].on`;
-    const seed: IAutoMovieMotionHumanPosture = placeRelative(register(
+    const registered: IAutoMovieMotionHumanPosture = register(
       stated === undefined ? preferred : postureAt(preferred, stated.posture, body.measure.stature),
       settled,
-    ), relative);
+    );
+    const seed: IAutoMovieMotionHumanPosture = placeRelative(registered, relative);
     const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
       props.balance === "free" || aloft ? undefined : prepareBalancePoints(settled);
     // A wall fixes the trunk's height and normal. First place it and the
@@ -353,10 +398,59 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     const posture: IAutoMovieMotionHumanPosture = back && balancePoints !== undefined
       ? counterbalanced(seed, targets, balancePoints)
       : seed;
-    const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+    function withinLimits(candidate: IAutoMovieMotionHumanBodyFitTypes.IResult): boolean {
+      if (!candidate.feasible) return false;
+      for (const residual of candidate.residuals)
+        if (
+          residual.point > SITE_MM ||
+          residual.turn > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
+        )
+          return false;
+      return true;
+    }
+    let result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
       { posture, targets, ...(angles === undefined ? {} : { angles }) },
       balancePoints,
     );
+    if (relative.length > 0 && !withinLimits(result)) {
+      const unseeded: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+        { posture: registered, targets, ...(angles === undefined ? {} : { angles }) },
+        balancePoints,
+      );
+      if (withinLimits(unseeded)) result = unseeded;
+    }
+    if (balancePoints !== undefined && !withinLimits(result)) {
+      const forearm: IGoal | undefined = settled.find(
+        (goal: IGoal): boolean =>
+          goal.contact.window.part === "leftLowerArm" ||
+          goal.contact.window.part === "rightLowerArm",
+      );
+      if (forearm !== undefined) {
+        const side: AutoMovieHumanSide =
+          forearm.contact.window.part === "leftLowerArm" ? "left" : "right";
+        const bentArm: IAutoMovieMotionHumanPosture = {
+          ...posture,
+          joints: {
+            ...posture.joints,
+            [`${side}UpperArm`]: [35, 20, -15],
+            [`${side}LowerArm`]: [40, 0, 0],
+          },
+        };
+        const fromBent: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+          { posture: bentArm, targets, ...(angles === undefined ? {} : { angles }) },
+          balancePoints,
+        );
+        if (withinLimits(fromBent)) result = fromBent;
+      }
+    }
+    const priorKey: IAutoMovieMotionHumanPosture | undefined = posed.at(-1)?.posture;
+    if (priorKey !== undefined && !withinLimits(result)) {
+      const continued: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(
+        { posture, start: priorKey, targets, ...(angles === undefined ? {} : { angles }) },
+        balancePoints,
+      );
+      if (withinLimits(continued)) result = continued;
+    }
     let failed: number = -1;
     let violation: number = 1;
     for (const [i, residual] of result.residuals.entries()) {
@@ -397,8 +491,11 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         fix: "adjust the posture or bring its supported parts nearer",
       }], time);
     const root: IKey["root"] = turnHumanPosture(result.posture);
-    if (fixed)
-      fixedByShape.set(stated?.posture, { shape: stated?.posture, contacts: active, posture: result.posture, root });
+    if (fixed) {
+      const bucket: IHumanFixedSupportKey[] = fixedByShape.get(stated?.posture) ?? [];
+      bucket.push({ shape: stated?.posture, contacts: active, posture: result.posture, root });
+      fixedByShape.set(stated?.posture, bucket);
+    }
     return {
       success: true,
       value: {

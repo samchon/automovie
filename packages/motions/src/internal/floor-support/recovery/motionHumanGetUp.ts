@@ -129,6 +129,11 @@ export function motionHumanGetUp<Instant extends string>(
       }
       const stage: Exclude<IAutoMovieMotionHumanBase.RiseStage, "palmsDown"> =
         s.stage;
+      const priorStage: IAutoMovieMotionHumanBase.RiseStage | undefined =
+        route[i - 1]?.stage;
+      const freeFront: boolean =
+        stage === "quadruped" &&
+        (priorStage === "palmsDown" || priorStage === "prone");
       return {
         contacts: BEARS[stage].map(
           (part: Bearing): IAutoMovieMotionHumanSupport.IContact => ({
@@ -146,12 +151,13 @@ export function motionHumanGetUp<Instant extends string>(
                 : {}),
             ...((stage === "halfKneel" && part === `${lead}Foot`) ||
             (stage === "stood" &&
-              route[i - 1]?.stage === "halfKneel" &&
+              priorStage === "halfKneel" &&
               part === `${trail}Foot`)
               ? { step: true }
               : {}),
           }),
         ),
+        ...(freeFront ? { free: ["front"] as const } : {}),
         duration: seconds,
         prefer:
           stage === "stood"

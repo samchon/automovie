@@ -436,8 +436,8 @@ export function planSupport(
       supportContactsByIdentity(prior.contacts);
     const lastStance: ISupportContactStance | undefined = stances[i - 1];
     // A stepping foot has already landed in this stance's preference.
-    // A stationary floor and an unchanged contact set carry that solution
-    // through the remaining hold. The key still checks the full merit.
+    // A stationary floor and an unchanged contact set carry that exact
+    // admitted posture through the remaining hold without re-solving.
     const landed: boolean = moved.length > 0 && prior !== before &&
       trajectory === undefined && paired === undefined &&
       stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined);
@@ -451,6 +451,20 @@ export function planSupport(
         (c: ISupportContactPlaced): boolean =>
           bearing[c.identity] !== undefined,
       );
+    if (landed && held && heel === undefined) {
+      keys.push({
+        posture: prior.posture,
+        time,
+        name: stance.event ?? `stance${i}`,
+        contacts: stance.contacts,
+        located,
+        legs: [],
+      });
+      if (stance.prefer !== undefined) returned.set(stance.prefer, keys.at(-1)!);
+      events?.push({ stance: keys.length - 2, bear });
+      laid = floor.record(laid, prior.posture, stance.contacts);
+      return { success: true, value: undefined };
+    }
     const repeated: ISupportStepKey | undefined =
       trajectory === undefined && paired === undefined && stance.prefer !== undefined &&
       stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined)

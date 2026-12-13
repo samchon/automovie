@@ -40,7 +40,7 @@ import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
  */
 export function preparePinned(
   body: IAutoMovieMotionHumanBody,
-  { blend, floor, lower, bind, framesOf, legsOf }: IShared,
+  { blend, floor, lower, bind, framesOf, legsOf, form, minima, posedByBone, legLowest, legSeeds }: IShared,
   a: IKey,
   b: IKey,
   pin: ISupportContactPlaced,
@@ -48,6 +48,10 @@ export function preparePinned(
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ): IPinned {
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
+  const pinFloor: (
+    posture: IAutoMovieMotionHumanPosture,
+    projection: IAutoMovieMotionHumanPosture.Projection,
+  ) => ISupportPinFloor = prepareSupportPinFloor(body, pin, aimed, form, minima, posedByBone);
   const point: ReturnType<typeof prepareSupportContactPoints> =
     prepareSupportContactPoints(body, [{ contact: pin, at: aimed }]);
   // The material each contact binds, the pin's first and then each held
@@ -77,13 +81,9 @@ export function preparePinned(
       : (t: number): readonly IAutoMovieRigidTransform[] =>
           sites.map((site) => site(t));
   const pinAt: IPoint = prepareRetainedPoint(
-    [point(a.posture)[0]!, point(b.posture)[0]!],
+    [pinFloor(a.posture, project).point, pinFloor(b.posture, project).point],
     materials[0],
   );
-  const pinFloor: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection: IAutoMovieMotionHumanPosture.Projection,
-  ) => ISupportPinFloor = prepareSupportPinFloor(body, pin, aimed);
   const frames: readonly IPrepareSupportHeldFramesHeldFrames[] = framesOf(
     a.posture,
     b.posture,
@@ -102,6 +102,23 @@ export function preparePinned(
       elevated && limb.foot,
   );
   const material: boolean = sites.length !== 0;
+  const sample: IPinned["sample"] = material
+    ? undefined
+    : (s: number, root: IAutoMovieVector3): IAutoMovieMotionHumanPosture => {
+        const blended: IAutoMovieMotionHumanPosture = blend(s);
+        return {
+          ...blended,
+          root,
+          limbs: goals.reduce(
+            (
+              all: IAutoMovieMotionHumanPosture["limbs"],
+              { written, goal }: IHeldGoal,
+            ): IAutoMovieMotionHumanPosture["limbs"] =>
+              written(all, goal(s, SUPPORT_NO_SITES)),
+            { ...blended.limbs },
+          ),
+        };
+      };
   const placed: IPinned["placed"] = (s, t, projection) => {
     const blended: IAutoMovieMotionHumanPosture = blend(s);
     const fused: ISupportPinFloor | undefined =
@@ -145,39 +162,78 @@ export function preparePinned(
   // their lowest collider is clear (raising the hip with the foot planted
   // raises the knee, so the reading only rises with the root).
   const chains: IPrepareSupportHeldLegsReader | null = legsOf(frames);
-  if (chains === null) return { placed, material, lift: undefined };
+  if (chains === null) return { placed, ...(sample === undefined ? {} : { sample }), material, lift: undefined };
   // The keys' own held legs may rest within the fit's tolerance under the
   // floor; the bound is theirs carried between them, so the trajectory meets
   // each key as it is instead of lifting it at its instant.
-  const reachFrom: number = Math.min(0, chains.lowest(a.posture));
-  const reachTo: number = a.posture === b.posture ? reachFrom : Math.min(0, chains.lowest(b.posture));
+  function readLowest(posture: IAutoMovieMotionHumanPosture): number {
+    let byPosture: Map<IAutoMovieMotionHumanPosture, number> | undefined =
+      legLowest?.get(chains!);
+    if (legLowest !== undefined && byPosture === undefined) {
+      byPosture = new Map();
+      legLowest.set(chains!, byPosture);
+    }
+    const cached: number | undefined = byPosture?.get(posture);
+    if (cached !== undefined) return cached;
+    const value: number = Math.min(0, chains!.lowest(posture));
+    byPosture?.set(posture, value);
+    return value;
+  }
+  function readSeeds(
+    keyPosture: IAutoMovieMotionHumanPosture,
+    s: number,
+    t: number,
+  ): IAutoMovieMotionHumanResolveHumanPosture.INear {
+    if (material) return chains!.seeds(placed(s, t, project));
+    let byPosture:
+      | Map<
+          IAutoMovieMotionHumanPosture,
+          IAutoMovieMotionHumanResolveHumanPosture.INear
+        >
+      | undefined = legSeeds?.get(chains!);
+    if (legSeeds !== undefined && byPosture === undefined) {
+      byPosture = new Map();
+      legSeeds.set(chains!, byPosture);
+    }
+    const cached: IAutoMovieMotionHumanResolveHumanPosture.INear | undefined =
+      byPosture?.get(keyPosture);
+    if (cached !== undefined) return cached;
+    const value: IAutoMovieMotionHumanResolveHumanPosture.INear = chains!.seeds(
+      placed(s, t, project),
+    );
+    byPosture?.set(keyPosture, value);
+    return value;
+  }
+  const reachFrom: number = readLowest(a.posture);
+  const reachTo: number = a.posture === b.posture ? reachFrom : readLowest(b.posture);
   // The held legs' fits at the interval's two ends, swept once each; every
   // fit between them continues the fit from their swivels carried by the
   // share (IAutoMovieSwivelNear), a refinement in place of a sweep.
-  const from: IAutoMovieMotionHumanResolveHumanPosture.INear = chains.seeds(placed(0, a.time, project));
+  const from: IAutoMovieMotionHumanResolveHumanPosture.INear = readSeeds(a.posture, 0, a.time);
   const between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear =
     a.posture === b.posture && !material
       ? (): IAutoMovieMotionHumanResolveHumanPosture.INear => from
-      : chains.prepareBetween(from, chains.seeds(placed(1, b.time, project)));
+      : chains.prepareBetween(from, readSeeds(b.posture, 1, b.time));
   const span: number = b.time - a.time;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     placed,
+    ...(sample === undefined ? {} : { sample }),
     material,
     // The lift is planned once on the ratio and read by every sample
     // (`prepareSupportLiftTrajectory`): the held legs are fitted at its knots
     // alone, not at every displayed second. The exact lift is the held legs
     // fitted at the bounded root, continuing the ends' swivels carried by the
     // share, and the root raised by what they still sink, at most LIFTS times.
-    lift: (ratio: number): number => {
+    lift: (
+      ratio: number,
+      preplaced?: IAutoMovieMotionHumanPosture,
+    ): number => {
       // Material travels on the action clock, not on the eased pose share.
       const s: number = material ? share(ratio) : ratio;
-      const start: IAutoMovieMotionHumanPosture = placed(
-        s,
-        a.time + ratio * span,
-        project,
-      );
+      const start: IAutoMovieMotionHumanPosture =
+        preplaced ?? placed(s, a.time + ratio * span, project);
       const near: IAutoMovieMotionHumanResolveHumanPosture.INear = between(s);
       const allowed: number = reachFrom + (reachTo - reachFrom) * s;
       let lifted: IAutoMovieMotionHumanPosture = start;

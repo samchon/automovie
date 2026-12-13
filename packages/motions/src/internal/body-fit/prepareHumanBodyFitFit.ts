@@ -1,3 +1,4 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanBodyFitTypesBalance,
@@ -161,6 +162,47 @@ export function prepareHumanBodyFitFit(
     const balance: IAutoMovieMotionHumanBodyFitTypesBalance | undefined =
     normalizeBalance(props.balance);
   // The merit and the feasibility of an iterate (`HumanBodyFitMerit`).
+    // In support mode, align internal stopping and admission to the engine's
+    // film refinement bounds (`AutoMovieEngineFilmTolerance.REFINEMENT`,
+    // `REFINEMENT_ANGLE`, 1 mm and 0.5 deg) — 5x tighter than SITE (5 mm) and
+    // 10x tighter than SITE_ATTITUDE (5 deg) — while keeping `nearest` mode at
+    // its historical 0.5 mm precision.
+    const supportTolerance: Pick<
+      Parameters<typeof prepareHumanBodyFitMerit>[0],
+      "tolerance" | "angleTolerance"
+    > = mode === "support"
+      ? {
+          tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+          angleTolerance:
+            (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+        }
+      : {};
+    // Exclude any self-collision capsule pair whose two capsules literally
+    // terminate at an authored self-contact target's `bone` and `on` segment
+    // (e.g., hand grasping same-side ankle in a quadriceps stretch).
+    const hasSelfContact: boolean = targets.some(
+      (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean => t.on !== undefined,
+    );
+    const activePairs: readonly IHumanFitPairsPair[] = hasSelfContact
+      ? pairs.filter(
+          (pair: IHumanFitPairsPair): boolean =>
+            !targets.some(
+              (t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
+                t.on !== undefined &&
+                (((pair.a.bone === t.bone || pair.a.end === t.bone) &&
+                  (pair.b.bone === t.on || pair.b.end === t.on)) ||
+                  ((pair.b.bone === t.bone || pair.b.end === t.bone) &&
+                    (pair.a.bone === t.on || pair.a.end === t.on))),
+            ),
+        )
+      : pairs;
+    const activePairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
+      activePairs.length === pairs.length
+        ? pairRows
+        : activePairs.map(
+            (pair: IHumanFitPairsPair): ReturnType<typeof prepareHumanFitPairRow> =>
+              pairRows[pairs.indexOf(pair)]!,
+          );
     const merit: IHumanBodyFitMeritMerit = opening?.merit ?? prepareHumanBodyFitMerit({
       body,
       posture,
@@ -171,22 +213,29 @@ export function prepareHumanBodyFitFit(
       angles,
       ...(props.centre === undefined ? {} : { centre: props.centre }),
       bearing,
-      pairs,
+      pairs: activePairs,
       key,
       price: HUMAN_BODY_FIT_PRICE,
+      ...supportTolerance,
     });
 
     // A support key asks for feasibility at its authored shape. Descend
     // from that shape, never from another repetition that already bears
     // but could erase this key's movement. Preserve the closest-fit solver
-    // for explicit costs, coupled goals and unsuccessful projections.
+    // for explicit costs, coupled goals, balance polygons, unanchored floor
+    // stances (which need SQP regularization to stay near the authored pose),
+    // and unsuccessful projections.
     const simultaneous: boolean =
       support !== undefined && targets.length > 0 && angles.length === 0 &&
-      balance === undefined && props.centre === undefined &&
+      balance === undefined && balancePoints === undefined && props.centre === undefined &&
       targets.every((t): boolean =>
         t.bound === undefined && t.required === undefined && t.price === undefined,
       );
-    const rotation: boolean = simultaneous && targets.some((t): boolean => t.rotation !== undefined);
+    const floorSimultaneous: boolean =
+      simultaneous &&
+      targets.every(
+        (t): boolean => t.frame === undefined && (t.axes?.length ?? 3) > 0,
+      );
     const initial: IHumanBodyFitMeritEvaluation | undefined =
       simultaneous ? opening?.stated ?? merit.evaluate(key) : undefined;
     let admitted: IHumanBodyFitMeritEvaluation | undefined;
@@ -205,6 +254,74 @@ export function prepareHumanBodyFitFit(
       }
     }
 
+    // Command-scoped active-DOF narrowing: when no balance/centre/exterior
+    // couples every segment, lock variables whose descendants carry no target,
+    // no bearing, no close pair, and no low floor witness so Cholesky LM and
+    // SQP factorize only the active DOFs.
+    let activeMask: Uint8Array | undefined;
+    let activeLimits: IAutoMovieMotionHumanQuadraticProgram.IRow[] | undefined = limits;
+    if (
+      initial !== undefined &&
+      admitted === undefined &&
+      limits !== undefined &&
+      targets.length >= 3 &&
+      fixed.variables === undefined &&
+      exterior === undefined &&
+      balance === undefined &&
+      balancePoints === undefined &&
+      props.centre === undefined
+    ) {
+      const demanded: Set<string> = new Set<string>();
+      for (const target of targets) {
+        demanded.add(target.bone);
+        if (target.on !== undefined) demanded.add(target.on);
+      }
+      for (const segment of body.colliders.segments) {
+        const bone = segment.bone;
+        if (
+          bearing.some((part: HumanFloorBearing): boolean =>
+            part instanceof RegExp
+              ? part.test(bone)
+              : (part as readonly string[]).includes(bone),
+          )
+        )
+          demanded.add(bone);
+      }
+      const clearanceBand: number = NEAR * 2;
+      for (let p: number = 0; p < activePairs.length; ++p) {
+        if (initial.gaps[p]!.distance <= clearanceBand) {
+          demanded.add(activePairs[p]!.a.bone);
+          demanded.add(activePairs[p]!.a.end);
+          demanded.add(activePairs[p]!.b.bone);
+          demanded.add(activePairs[p]!.b.end);
+        }
+      }
+      for (let c: number = 0; c < initial.r.heights.length; ++c) {
+        if (initial.r.heights[c]! <= clearanceBand)
+          demanded.add(initial.r.owners[initial.r.of[c]!]!);
+      }
+      const mask: Uint8Array = new Uint8Array(n);
+      let lockedCount: number = 0;
+      for (let i: number = 0; i < n; ++i) {
+        const movedBones: IAutoMovieMotionHumanJacobian.IMotion["moves"] = jacobian.moves[i]!;
+        const active: boolean =
+          movedBones === null ||
+          movedBones.some((bone: string): boolean => demanded.has(bone));
+        mask[i] = active ? 1 : 0;
+        if (!active) ++lockedCount;
+      }
+      if (lockedCount > 0) {
+        activeMask = mask;
+        activeLimits = limits.map(
+          (
+            row: IAutoMovieMotionHumanQuadraticProgram.IRow,
+            i: number,
+          ): IAutoMovieMotionHumanQuadraticProgram.IRow =>
+            mask[i] === 1 ? row : { ...row, l: 0, u: 0 },
+        );
+      }
+    }
+
     const stepRows: ReturnType<typeof prepareHumanBodyFitRows> | undefined =
       admitted !== undefined ? undefined : prepareHumanBodyFitRows(
         {
@@ -219,8 +336,11 @@ export function prepareHumanBodyFitFit(
         low,
       );
 
-    if (initial !== undefined && admitted === undefined)
-      admitted = support?.(merit, key, stepRows, targets, initial, limits);
+    if (floorSimultaneous && initial !== undefined && admitted === undefined) {
+      admitted = support?.(merit, key, stepRows, targets, initial, activeLimits);
+      if (admitted === undefined && activeMask !== undefined)
+        admitted = support?.(merit, key, stepRows, targets, initial, limits);
+    }
 
     let evaluate: (x: Float64Array) => IEvaluation = merit.evaluate;
     if (exterior !== undefined) {
@@ -303,7 +423,7 @@ export function prepareHumanBodyFitFit(
       );
 
       // Misses holds actual negative gaps for this same ordered pair list.
-      pairRows.forEach((pairRow, k: number): void => {
+      activePairRows.forEach((pairRow, k: number): void => {
         if (-e.misses.pairs[k]! <= NEAR)
           rows.push(pairRow(step, e.gaps[k]!).row);
       });
@@ -383,11 +503,13 @@ export function prepareHumanBodyFitFit(
       };
     }
 
+    const seed: Float64Array = admitted !== undefined || props.start === undefined ||
+      props.start === posture ? key : vector(props.start);
     let linearisation: ILinearisation | undefined;
     const problem: IAutoMovieMotionHumanSequentialConvex.IProblem<
       Float64Array,
       IEvaluation
-    > = {
+    > & { admitted?: (e: IEvaluation) => boolean } = {
       closest: (x: Float64Array): Float64Array =>
         moved(
           x,
@@ -398,6 +520,13 @@ export function prepareHumanBodyFitFit(
           ),
         ),
       evaluate,
+      // Early-admit in support mode only when descending from the authored
+      // `posture` (`seed === key`). When `start` differs from `posture` (e.g.,
+      // lifting a free arm/leg in bird-dog while remaining contacts already
+      // hold), SQP must still minimise `||x - key||^2` toward `posture`.
+      ...(mode === "support" && exterior === undefined && seed === key
+        ? { admitted: (e: IEvaluation): boolean => merit.holds(e.misses) }
+        : {}),
       convexify: (
         x: Float64Array,
         e: IEvaluation,
@@ -412,14 +541,23 @@ export function prepareHumanBodyFitFit(
       },
     };
 
-    const seed: Float64Array = admitted !== undefined || props.start === undefined ||
-      props.start === posture ? key : vector(props.start);
     const solved: Pick<IAutoMovieMotionHumanSequentialConvex.IResult<Float64Array, IEvaluation>, "evaluation" | "status"> =
       admitted === undefined
         ? prepareHumanSequentialConvexMinimise(problem, HUMAN_BODY_FIT_SEQUENTIAL_CONVEX)(seed)
         : { evaluation: admitted, status: "converged" };
+    // If SQP stopped short of film feasibility on a simultaneous support
+    // problem, close the residual from the last SQP iterate first (preserving
+    // free-limb motion toward `posture`, e.g. bird-dog reach), then from the
+    // caller's seed, falling back to finite-difference LM only when analytic
+    // normals vanish at intersecting medial axes (e.g., climbs).
     const recovered: IHumanBodyFitMeritEvaluation | undefined =
-      rotation && !merit.holds(solved.evaluation.misses) ? support?.(merit, seed, undefined, targets) : undefined;
+      simultaneous && !merit.holds(solved.evaluation.misses)
+        ? (solved.evaluation.r.written !== posture
+            ? support?.(merit, vector(solved.evaluation.r.written), stepRows, targets, solved.evaluation)
+            : undefined) ??
+          support?.(merit, seed, stepRows, targets) ??
+          support?.(merit, seed, undefined, targets)
+        : undefined;
     const r: IHumanBodyFitRowsReading = (recovered ?? solved.evaluation).r;
     let exteriorClear: boolean = true;
     let closest: IHumanFitExteriorPair | undefined;

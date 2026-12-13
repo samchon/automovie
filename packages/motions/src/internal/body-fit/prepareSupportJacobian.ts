@@ -29,15 +29,27 @@ export function prepareSupportJacobian(
 ): (
   evaluation: IHumanBodyFitMeritEvaluation,
   rows: ReturnType<typeof prepareHumanBodyFitRows>,
+  active?: readonly number[],
 ) => number[][] {
-  const zero: number[] = new Array<number>(n).fill(0);
-  function unscale(row: readonly number[]): number[] {
-    return row.map((slope: number): number => slope / HUMAN_BODY_FIT_MM);
+  const zeroFull: number[] = new Array<number>(n).fill(0);
+  function unscale(
+    row: readonly number[],
+    active?: readonly number[],
+  ): number[] {
+    if (active === undefined)
+      return row.map((slope: number): number => slope / HUMAN_BODY_FIT_MM);
+    const out: number[] = new Array<number>(active.length);
+    for (let k: number = 0; k < active.length; ++k)
+      out[k] = row[active[k]!]! / HUMAN_BODY_FIT_MM;
+    return out;
   }
   return (
     evaluation: IHumanBodyFitMeritEvaluation,
     rows: ReturnType<typeof prepareHumanBodyFitRows>,
+    active?: readonly number[],
   ): number[][] => {
+    const zero: number[] =
+      active === undefined ? zeroFull : new Array<number>(active.length).fill(0);
     const { r: at, touching, gaps }: IHumanBodyFitMeritEvaluation = evaluation;
     const { balance: _balance, ...withoutBalance } = at;
     const step: Pick<IHumanBodyFitRowsStep, "at" | "motions" | "touching" | "price"> = {
@@ -50,14 +62,14 @@ export function prepareSupportJacobian(
       touching: [],
     };
     const result: number[][] = [];
-    for (const { row } of rows(step)) result.push(unscale(row.coef));
+    for (const { row } of rows(step)) result.push(unscale(row.coef, active));
     for (const [i, gap] of gaps.entries())
-      result.push(gap.distance < 0 ? unscale(pairs[i]!(step, gap).row.coef) : zero);
+      result.push(gap.distance < 0 ? unscale(pairs[i]!(step, gap).row.coef, active) : zero);
     const offset: number = result.length;
     for (let i: number = 0; i < at.heights.length; ++i)
-      result.push(at.heights[i]! < 0 ? unscale(low(step, i)) : zero);
+      result.push(at.heights[i]! < 0 ? unscale(low(step, i), active) : zero);
     for (const i of touching)
-      if (result[offset + i] === zero) result[offset + i] = unscale(low(step, i));
+      if (result[offset + i] === zero) result[offset + i] = unscale(low(step, i), active);
     return result;
   };
 }

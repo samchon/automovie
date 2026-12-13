@@ -266,7 +266,7 @@ export namespace AutoMovieMotionHumanBar {
         : barStances.mount(hands, soles, BAR_POSES.reach, BAR_POSES.hang, "hang")),
       ...barStances.repeat(hands, count, rep),
       ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.reach)),
-    ], stay), feet);
+    ], stay, true), feet);
   }
 
   /** A set supported on two parallel bars. */
@@ -286,7 +286,7 @@ export namespace AutoMovieMotionHumanBar {
         : barStances.mount(hands, soles, BAR_POSES.press, BAR_POSES.support, "support")),
       ...barStances.repeat(hands, count, rep),
       ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.press)),
-    ], stay), feet);
+    ], stay, false), feet);
   }
 
   /** Both soles where the entry stands them, world metres. */
@@ -311,6 +311,7 @@ export namespace AutoMovieMotionHumanBar {
     context: IAutoMovieMotionHumanActionContext,
     stances: readonly IBarStance[],
     stay: boolean | undefined,
+    isOverhead: boolean,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
     const last: string = stances.at(-1)!.event;
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> = AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
@@ -335,17 +336,24 @@ export namespace AutoMovieMotionHumanBar {
         },
       ],
     };
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.hang(context, {
+    const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+      withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,
-        stances: stances.map(({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
-          ...stance,
-          time: event,
-        })),
-      }),
-      parts: [],
-      interrupts: cuts,
-    }), clock);
+        base: AutoMovieMotionHumanBase.hang(context, {
+          phases,
+          stances: stances.map(({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
+            ...stance,
+            time: event,
+          })),
+        }),
+        parts: [],
+        interrupts: cuts,
+      }), clock);
+    if (!authored.success) return authored;
+    if (stay !== true)
+      return { ...authored, value: { ...authored.value, ends: { kind: "standing" } } };
+    if (isOverhead)
+      return { ...authored, value: { ...authored.value, ends: { kind: "hanging" } } };
+    return authored;
   }
 }

@@ -175,7 +175,19 @@ function correctKnees(
   );
   const knees: IAutoMovieMotionHumanActionPlan.Read =
     plan.preparePosture?.(CHANNELS) ?? plan.posture;
-  const resolve = prepareResolveHumanPosture(context.body);
+  const resolve = prepareResolveHumanPosture(context.body, [
+    "leftLowerLeg",
+    "leftFoot",
+    "rightLowerLeg",
+    "rightFoot",
+  ]);
+  /** Keep only leg limb goals so arm IK never runs during knee clearance probes. */
+  function legOnly(posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+    const { leftArm: _l, rightArm: _r, ...legs } = posture.limbs;
+    return posture.limbs.leftArm === undefined && posture.limbs.rightArm === undefined
+      ? posture
+      : { ...posture, limbs: legs };
+  }
   // Windows that overlap in time inspect one posed skeleton for both shins.
   // Bind that demand once here, only when such an overlap exists, and reuse
   // its parent frames as ozz LocalToModelJob (744eb9d9) does.
@@ -218,7 +230,7 @@ function correctKnees(
             (contact: IContact): boolean =>
               contact.start <= clamped && clamped < contact.end,
           );
-      const raw: IAutoMovieMotionHumanPosture = knees(clamped);
+      const raw: IAutoMovieMotionHumanPosture = legOnly(knees(clamped));
       let offset: number = 0;
       for (let i: number = 0; i < 3; ++i) {
         if (active.length === 0) break;
@@ -249,10 +261,10 @@ function correctKnees(
       return [offset * fade * end];
     },
     tolerance: { kind: "absolute", absolute: HUMAN_FOOT_BEARING / 4 },
-    step: 1 / 60,
+    step: 1 / 24,
   });
   function posed(t: number): IAutoMovieMotionHumanPosture {
-    return translate(knees(t), height(t)[0]!);
+    return translate(legOnly(knees(t)), height(t)[0]!);
   }
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (

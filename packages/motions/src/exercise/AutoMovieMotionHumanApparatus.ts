@@ -146,7 +146,14 @@ export namespace AutoMovieMotionHumanApparatus {
   export function hold(
     context: IAutoMovieMotionHumanActionContext<IHold>,
   ): ReturnType<typeof apparatusHold> {
-    return apparatusHold(context);
+    const result: ReturnType<typeof apparatusHold> = apparatusHold(context);
+    if (!result.success) return result;
+    const apparatus: Apparatus = context.params.apparatus;
+    if (apparatus === "bar" || apparatus === "rings")
+      return { ...result, value: { ...result.value, ends: { kind: "hanging" } } };
+    if (apparatus === "beam")
+      return { ...result, value: { ...result.value, ends: { kind: "standing" } } };
+    return result;
   }
 
   /**
