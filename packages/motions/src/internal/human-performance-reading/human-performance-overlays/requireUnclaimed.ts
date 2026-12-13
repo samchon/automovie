@@ -19,7 +19,7 @@ export function requireUnclaimed(
   for (let i: number = 0; i < overlay.index; ++i) {
     const other: IAutoMovieMotionHumanSegment.IOverlay = person.overlays[i]!;
     const start: number = Math.max(overlay.entryTime, other.entryTime);
-    if (Math.min(overlay.end, other.end) <= start + 1e-9) continue;
+    if (Math.min(overlay.end, other.end) <= start) continue;
 
     const shared: AutoMovieMotionHumanChannelClaim[] = overlay.channels.filter(
       (c: AutoMovieMotionHumanChannelClaim): boolean =>

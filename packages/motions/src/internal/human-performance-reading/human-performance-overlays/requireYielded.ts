@@ -21,21 +21,32 @@ export function requireYielded(
   channels: readonly AutoMovieMotionHumanChannelClaim[],
   span: IAutoMovieMotionInterval,
 ): readonly IAutoMovieMotionError[] {
+  if (span.end <= span.start) return [];
+  const offered: readonly AutoMovieMotionHumanChannelClaim[] = carrier.motion.yields ?? [];
+  let first: number = channels.some((channel) => !humanChannelClaims(offered, channel))
+    ? span.start
+    : Infinity;
   const support: AutoMovieMotionHumanChannelClaim[] = [];
   for (const contact of carrier.motion.contacts) {
-    if (
-      contact.load === 0 || contact.kind === "grip" || contact.kind === "strike" ||
-      span.end <= carrier.offset + contact.start * carrier.motion.end + 1e-9 ||
-      (contact.end < 1 && carrier.offset + contact.end * carrier.motion.end <= span.start + 1e-9)
-    )
+    if (contact.load === 0 || contact.kind === "grip" || contact.kind === "strike")
       continue;
     const limb: AutoMovieHumanLimb | undefined =
       findHumanContactLimb(contact.part);
-    if (limb === "leftArm") support.push("leftHand", limb);
-    else if (limb === "rightArm") support.push("rightHand", limb);
+    if (limb !== "leftArm" && limb !== "rightArm") continue;
+    const start: number = Math.max(span.start, carrier.offset + contact.start * carrier.motion.end);
+    // A terminal contact persists while its carrier holds the final pose.
+    const end: number = contact.end === 1 ? span.end
+      : Math.min(span.end, carrier.offset + contact.end * carrier.motion.end);
+    if (start >= end) continue;
+    const claims: AutoMovieMotionHumanChannelClaim[] =
+      [limb, limb === "leftArm" ? "leftHand" : "rightHand"];
+    support.push(...claims);
+    if (start < first && channels.some((channel) => humanChannelClaims(claims, channel)))
+      first = start;
   }
+  if (first === Infinity) return [];
   const yielded: readonly AutoMovieMotionHumanChannelClaim[] =
-    (carrier.motion.yields ?? []).filter(
+    offered.filter(
       (channel: AutoMovieMotionHumanChannelClaim): boolean =>
         !humanChannelClaims(support, channel),
     );
@@ -46,12 +57,12 @@ export function requireYielded(
     (c: AutoMovieMotionHumanChannelClaim): boolean =>
       !humanChannelClaims(yielded, c),
   );
-  return kept.length === 0 ? [] : [toHumanMotionError({
+  return [toHumanMotionError({
       kind: "channel",
       axis: "over",
       value: kept,
       feasible: { kind: "alternatives", values: [...yielded] },
       reason: `${name} claims ${channels.join(", ")}, and ${carrier.name} (${carrier.id}) keeps ${kept.join(", ")} for itself (it yields ${yielded.join(", ") || "nothing"})`,
       fix: `end ${name} before ${carrier.name} begins, use a yielded channel, or perform ${name} as an action of its own`,
-    }, span.start)];
+    }, first)];
 }

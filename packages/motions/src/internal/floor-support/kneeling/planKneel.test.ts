@@ -25,6 +25,34 @@ import { placeHumanActionResult } from "../../action-preparation/placeHumanActio
 import { planKneel } from "./planKneel";
 
 describe("planKneel", () => {
+  for (const knee of ["left", "right"] as const)
+    test(`releases the thigh into standing after entering with raised hands, ${knee} knee`, async (): Promise<void> => {
+      const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+      const standing: IAutoMovieMotionHumanPosture =
+        prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+      const posture: IAutoMovieMotionHumanPosture = {
+        ...standing,
+        joints: {
+          ...standing.joints,
+          leftUpperArm: [70, 0, 0],
+          rightUpperArm: [70, 0, 0],
+        },
+      };
+      const context = motionActionContext<IAutoMovieMotionHumanKneel.IParams>(
+        body, { kind: "one", knee, hold: 0.5, rise: true }, { posture },
+      );
+      const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(planKneel(context));
+      const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+      const hand: number = AutoMovieEngineBoneIndex[knee === "right" ? "leftHand" : "rightHand"];
+      function height(time: number): number {
+        const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(plan.posture(time)));
+        return bones[hand]!.worldPosition.y - bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+      }
+      assert.ok(height(0) > 0);
+      assert.ok(height(plan.end) < 0, "the returning hand should hang below the hip");
+      assert.ok(Math.abs(height(plan.end) - height(plan.end - 0.001)) <= AutoMovieEngineFilmTolerance.REFINEMENT);
+    });
+
   for (const name of ["m-average", "f-small"] as const)
     for (const knee of ["left", "right"] as const)
       test(`returns to a staggered stance without a terminal joint step, ${name} ${knee}`, async (): Promise<void> => {

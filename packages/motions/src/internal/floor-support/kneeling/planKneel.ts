@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
@@ -357,6 +358,9 @@ export function planKneel(
     ): IAutoMovieMotionHumanPosture => write(posture, t, undefined),
   };
 
+  const rested: ReturnType<typeof standAtDuration> = standAtDuration(duration);
+  if (!rested.success) return withContactWarnings(rested, manner, opened, target, placed, sequence);
+  const base: IAutoMovieMotionHumanActionPlan = rested.value;
   const handParts: IAutoMovieMotionHumanPrimitive[] = [];
   const sides: readonly AutoMovieHumanSide[] =
     hands === "thigh" ? kneelThighHands(context, kind, k) : [];
@@ -367,6 +371,11 @@ export function planKneel(
       clock,
       phases,
       next,
+      // A hand can enter raised from a preceding brace. After pushing off
+      // the thigh it joins the other arm in the settled standing pose.
+      ...(next === undefined ? {} : {
+        returning: prepareResolveHumanPosture(body)(base.posture(duration)).pose,
+      }),
       duration,
     });
     handParts.push(...sides.map(hand), ...sides.map(open));
@@ -378,9 +387,6 @@ export function planKneel(
     display,
     k,
   );
-  const rested: ReturnType<typeof standAtDuration> = standAtDuration(duration);
-  if (!rested.success) return withContactWarnings(rested, manner, opened, target, placed, sequence);
-  const base: IAutoMovieMotionHumanActionPlan = rested.value;
   // A kneel that rises leaves the body standing; one that stays down
   // leaves it kneeling (a base transition declares the base it
   // ends in).

@@ -68,10 +68,12 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
   const arms: IAutoMovieMotionHumanArmPlanned.ITogether =
     humanArmPlannedTogether(context.handover, true, context.tempo);
   function hand(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
+    const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+      prepareHumanArmAnglesAngles(side);
     return braceOnThigh(
       context,
       side,
-      prepareHumanArmAnglesAngles(side)(context.entry.pose),
+      angles(context.entry.pose),
       duration,
       lowered,
       armSpan,
@@ -79,6 +81,7 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
       true,
       "surface",
       segmentShare,
+      scope.returning === undefined ? undefined : angles(scope.returning),
     );
   }
 

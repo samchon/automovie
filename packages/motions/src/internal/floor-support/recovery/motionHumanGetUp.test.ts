@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
@@ -18,6 +20,9 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { motionHumanGetUp } from "./motionHumanGetUp";
 
@@ -69,6 +74,18 @@ describe("motionHumanGetUp", async () => {
       shuffled[j] = read(seconds[j]!, [], undefined, lying);
     }
     assert.deepEqual(shuffled, forward);
+    // A heel-only landing can leave the actor leaning back after the rise.
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+      AutoMovieMotionHumanPosture.prepareDisplay(body)(forward.at(-1)!),
+    );
+    const head: number = bones[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
+    for (const side of ["left", "right"] as const) {
+      const sole = prepareHumanFootSockets(body, side)(bones);
+      for (const { socket, point } of sole)
+        assert.ok(Math.abs(point.y) <= HUMAN_FOOT_BEARING,
+          `${side} ${socket} is ${point.y} m above the floor`);
+      assert.ok(sole[0]!.point.z <= head && head <= sole[2]!.point.z);
+    }
   });
 
   test("refuses a standing entry on its base and a route not ending stood", () => {

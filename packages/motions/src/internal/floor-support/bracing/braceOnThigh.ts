@@ -25,7 +25,7 @@ import { preparePalm as braceOnThighPreparePalm } from "./brace-on-thigh/prepare
  * sides (`palmSagitta`), so its thumb and little finger clear the thigh too.
  * Parameter context: The action's context.
  * Parameter side: The hand and thigh.
- * Parameter rest: The arm's angles at weight 0.
+ * Parameter rest: The arm's angles before reaching.
  * Parameter duration: The action's duration, seconds; the arm is written over all
  * of it.
  * Parameter weight: How far the palm is on the thigh at a second, in [0, 1].
@@ -36,6 +36,7 @@ import { preparePalm as braceOnThighPreparePalm } from "./brace-on-thigh/prepare
  * up), `surface` lays it on the skin.
  * Parameter segmentShare: Position from hip to knee for a different contact
  * on the outside of the thigh. Absent uses the usual `aboveKnee` site.
+ * Parameter back: The angles after release, defaulting to the entry angles.
  * Returns: The primitive, on the arm's channel.
  */
 export function braceOnThigh(
@@ -49,6 +50,7 @@ export function braceOnThigh(
   apart: boolean = true,
   normal: "surface" | "up" = "surface",
   segmentShare?: number,
+  back?: IAutoMovieMotionHumanArmAngles.IAngles,
 ): IAutoMovieMotionHumanPrimitive {
   const body = context.body;
   const brace: BraceOnThighRead = braceOnThighPreparePalm(
@@ -68,6 +70,7 @@ export function braceOnThigh(
     start: 0,
     end: duration,
     rest,
+    ...(back === undefined ? {} : { back }),
     weight,
     ...(span === undefined ? {} : { span, on: `${side}UpperLeg` }),
     ...(group === undefined

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanKneel,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IKneelPhase } from "./IKneelPhase";
@@ -38,6 +39,9 @@ export interface IKneelHandScope {
    * The first phase after the settled hold, if the kneel rises.
    */
   next: IKneelPhase | undefined;
+
+  /** The standing pose the hands return to when rising. */
+  returning?: IAutoMoviePose;
 
   /**
    * The travel seconds.
