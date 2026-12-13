@@ -47,13 +47,18 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
       driver: target.driver ?? null,
     });
   }
+  const stride: number =
+    body.skin!.influences ??
+    (body.positions.length > 0
+      ? body.skin!.boneIndices.length / (body.positions.length / 3)
+      : 4);
   return {
     indices, positions: gather(body.positions, 3), normals: null, uvs: null,
     targets,
     skin: {
       ...body.skin!,
-      weights: gather(body.skin!.weights, 4),
-      boneIndices: gather(body.skin!.boneIndices, 4),
+      weights: gather(body.skin!.weights, stride),
+      boneIndices: gather(body.skin!.boneIndices, stride),
     },
   };
 }

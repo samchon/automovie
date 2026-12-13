@@ -17,6 +17,14 @@ export function dominantJoints(
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
     | undefined = mesh.geometry.getAttribute("skinWeight");
+  const indices1:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined = mesh.geometry.getAttribute("skinIndex1");
+  const weights1:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined = mesh.geometry.getAttribute("skinWeight1");
   const bones: THREE.Bone[] | undefined = mesh.skeleton?.bones;
   if (indices === undefined || weights === undefined || bones === undefined)
     return undefined;
@@ -30,6 +38,14 @@ export function dominantJoints(
         best = indices.getComponent(vertex, k);
       }
     }
+    if (indices1 !== undefined && weights1 !== undefined)
+      for (let k: number = 0; k < weights1.itemSize; ++k) {
+        const w: number = weights1.getComponent(vertex, k);
+        if (w > weight) {
+          weight = w;
+          best = indices1.getComponent(vertex, k);
+        }
+      }
     const name: string | undefined = bones[best]?.name;
     return name === undefined || name === "" ? undefined : name;
   };

@@ -107,6 +107,22 @@ export function inpaintHumanBodyWeights(
           edges.push({ row: position, column: i, value: q });
         continue;
       }
+      const denseRow: Map<AutoMovieSkinJoint, number> | undefined =
+        input.denseRows?.get(j);
+      if (denseRow !== undefined) {
+        for (const [joint, weight] of denseRow) {
+          if (weight <= 0) continue;
+          const slot: number | undefined = paletteIndex.get(joint);
+          if (slot === undefined) continue;
+          let vector: Float64Array | undefined = boundary.get(slot);
+          if (vector === undefined) {
+            vector = new Float64Array(n);
+            boundary.set(slot, vector);
+          }
+          vector[i] -= q * weight;
+        }
+        continue;
+      }
       for (let k: number = 4 * j; k < 4 * j + 4; ++k) {
         if (weights[k] === 0) continue;
         const slot: number = boneIndices[k]!;
@@ -146,6 +162,14 @@ export function inpaintHumanBodyWeights(
     for (const [joint, values] of columns)
       if (values[i]! > 0) row.set(joint, values[i]!);
     if (row.size === 0) throw new Error(`No boundary weight reaches vertex ${v}.`);
+    if (input.denseRows !== undefined) {
+      let sum: number = 0;
+      for (const weight of row.values()) sum += weight;
+      const dense: Map<AutoMovieSkinJoint, number> = new Map();
+      for (const [joint, weight] of row) dense.set(joint, weight / sum);
+      input.denseRows.set(v, dense);
+      continue;
+    }
     projectHumanSkinWeights(row, largest);
     const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(row, "hips", swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {

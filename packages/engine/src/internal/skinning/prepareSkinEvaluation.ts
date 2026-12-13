@@ -50,21 +50,22 @@ export function prepareSkinEvaluation(
     prepareHelperLocals(helpers ?? [], rest, jointAxes);
   const helperPose: Parameters<typeof locals>[0] = {};
   const count: number = mesh.positions.length / 3;
+  const stride: number = skin.influences ?? 4;
   const indices: Int32Array = Int32Array.from(skin.boneIndices);
   const weights: Float64Array = Float64Array.from(skin.weights);
   const dual: boolean = skin.method === "dual-quaternion";
   const pivots: Int32Array = new Int32Array(dual ? count : 0);
   for (let vertex: number = 0; vertex < count; ++vertex) {
-    const base: number = 4 * vertex;
+    const base: number = stride * vertex;
     let best: number = base;
     let sum: number = 0;
-    for (let i: number = base; i < base + 4; ++i) {
+    for (let i: number = base; i < base + stride; ++i) {
       sum += weights[i]!;
       if (dual && weights[i]! > weights[best]!) best = i;
     }
     if (dual) pivots[vertex] = indices[best]!;
     if (sum !== 1)
-      for (let i: number = base; i < base + 4; ++i)
+      for (let i: number = base; i < base + stride; ++i)
         weights[i] = weights[i]! / sum;
   }
   const palette: Float64Array[] = dual ? [] :
@@ -151,7 +152,7 @@ export function prepareSkinEvaluation(
   function blendLinear(vertex: number, point: boolean): void {
     const length: number = point ? 12 : 9;
     map.fill(0, 0, length);
-    for (let k: number = 4 * vertex; k < 4 * vertex + 4; ++k) {
+    for (let k: number = stride * vertex; k < stride * vertex + stride; ++k) {
       const weight: number = weights[k]!;
       if (!weight) continue;
       const index: number = indices[k]!;
@@ -189,7 +190,7 @@ export function prepareSkinEvaluation(
     let oy: number = 0;
     let oz: number = 0;
     let scaled: boolean = false;
-    for (let k: number = 4 * vertex; k < 4 * vertex + 4; ++k) {
+    for (let k: number = stride * vertex; k < stride * vertex + stride; ++k) {
       const weight: number = weights[k]!;
       if (!weight) continue;
       const joint: IJointTransform = joints[indices[k]!]!;

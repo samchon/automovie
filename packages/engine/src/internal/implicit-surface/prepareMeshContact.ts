@@ -404,6 +404,7 @@ export function prepareMeshContact(
     members: readonly Int32Array[],
   ): (IAutoMovieMesh | null)[] {
     const skin: IAutoMovieMeshSkin = mesh.skin!;
+    const stride: number = skin.influences ?? 4;
     const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(
       -1,
     );
@@ -417,9 +418,9 @@ export function prepareMeshContact(
           local[v] = i;
           for (let k: number = 0; k < 3; ++k)
             positions.push(mesh.positions[3 * v + k]!);
-          for (let k: number = 0; k < 4; ++k) {
-            boneIndices.push(skin.boneIndices[4 * v + k]!);
-            weights.push(skin.weights[4 * v + k]!);
+          for (let k: number = 0; k < stride; ++k) {
+            boneIndices.push(skin.boneIndices[stride * v + k]!);
+            weights.push(skin.weights[stride * v + k]!);
           }
         });
         return {

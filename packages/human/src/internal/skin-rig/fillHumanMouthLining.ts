@@ -47,6 +47,7 @@ export function fillHumanMouthLining(input: {
   const { positions, indices, coordinates, owners, coincident, mouth }: typeof input = input;
   const { boneIndices, weights }: typeof input = input;
   const vertexCount: number = positions.length / 3;
+  const stride: number = vertexCount > 0 ? boneIndices.length / vertexCount : 4;
   const lining: Uint8Array = new Uint8Array(owners.length);
   owners.forEach((name: string, oi: number): void => {
     if (HUMAN_MOUTH_LINING_OWNERS.has(name)) lining[oi] = 1;
@@ -93,9 +94,9 @@ export function fillHumanMouthLining(input: {
       const host: number | undefined = fixed.get(coincident[v]!);
       if (host === undefined) continue;
       crease.set(v, host);
-      for (let k: number = 0; k < 4; ++k) {
-        boneIndices[4 * v + k] = boneIndices[4 * host + k]!;
-        weights[4 * v + k] = weights[4 * host + k]!;
+      for (let k: number = 0; k < stride; ++k) {
+        boneIndices[stride * v + k] = boneIndices[stride * host + k]!;
+        weights[stride * v + k] = weights[stride * host + k]!;
       }
     }
   const vertices: number[] = [];
@@ -108,10 +109,10 @@ export function fillHumanMouthLining(input: {
   // free neighbours.
   const mass: Map<number, Float64Array> = new Map();
   boundary((i: number, node: number, w: number): void => {
-    for (let k: number = 0; k < 4; ++k) {
-      const share: number = weights[4 * node + k]!;
+    for (let k: number = 0; k < stride; ++k) {
+      const share: number = weights[stride * node + k]!;
       if (!(share > 0)) continue;
-      const joint: number = boneIndices[4 * node + k]!;
+      const joint: number = boneIndices[stride * node + k]!;
       let rhs: Float64Array | undefined = mass.get(joint);
       if (rhs === undefined) {
         rhs = new Float64Array(n);
@@ -141,9 +142,9 @@ export function fillHumanMouthLining(input: {
     fields[0]![i] = rest;
   }
 
-  // Each free node's four largest joints, normalized, on every copy.
-  const solvedJoint: Int32Array = new Int32Array(4 * n);
-  const solvedShare: Float64Array = new Float64Array(4 * n);
+  // Each free node's largest joints, normalized, on every copy.
+  const solvedJoint: Int32Array = new Int32Array(stride * n);
+  const solvedShare: Float64Array = new Float64Array(stride * n);
   const solved: Uint8Array = new Uint8Array(n);
   const top: [number, number][] = [];
   for (let i: number = 0; i < n; ++i) {
@@ -154,12 +155,12 @@ export function fillHumanMouthLining(input: {
     });
     top.sort((a: [number, number], b: [number, number]): number => b[1] - a[1] || a[0] - b[0]);
     let sum: number = 0;
-    for (let k: number = 0; k < 4 && k < top.length; ++k) sum += top[k]![1];
+    for (let k: number = 0; k < stride && k < top.length; ++k) sum += top[k]![1];
     if (!(sum > 0)) continue;
     solved[i] = 1;
-    for (let k: number = 0; k < 4; ++k) {
-      solvedJoint[4 * i + k] = k < top.length ? top[k]![0] : top[0]![0];
-      solvedShare[4 * i + k] = k < top.length ? top[k]![1] / sum : 0;
+    for (let k: number = 0; k < stride; ++k) {
+      solvedJoint[stride * i + k] = k < top.length ? top[k]![0] : top[0]![0];
+      solvedShare[stride * i + k] = k < top.length ? top[k]![1] / sum : 0;
     }
   }
   for (let v: number = 0; v < vertexCount; ++v) {
@@ -167,9 +168,9 @@ export function fillHumanMouthLining(input: {
     if (i === -1 || solved[i] === 0) continue;
     vertices.push(v);
     rows.push(i);
-    for (let k: number = 0; k < 4; ++k) {
-      boneIndices[4 * v + k] = solvedJoint[4 * i + k]!;
-      weights[4 * v + k] = solvedShare[4 * i + k]!;
+    for (let k: number = 0; k < stride; ++k) {
+      boneIndices[stride * v + k] = solvedJoint[stride * i + k]!;
+      weights[stride * v + k] = solvedShare[stride * i + k]!;
     }
   }
   return { field, vertices, rows, crease };

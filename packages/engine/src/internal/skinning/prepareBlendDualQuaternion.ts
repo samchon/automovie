@@ -21,7 +21,7 @@ export function prepareBlendDualQuaternion(
       influences: readonly IInfluence[],
     ): { influences: readonly IInfluence[]; pivot: number } => {
       let pivot: number = 0;
-      for (let k: number = 1; k < 4; ++k)
+      for (let k: number = 1; k < influences.length; ++k)
         if (influences[k]!.weight > influences[pivot]!.weight) pivot = k;
       return { influences, pivot: influences[pivot]!.joint };
     },

@@ -197,8 +197,16 @@ function gatherPiece(
         ? null
         : {
             ...mesh.skin,
-            boneIndices: gather(mesh.skin.boneIndices, kept, 4),
-            weights: gather(mesh.skin.weights, kept, 4),
+            boneIndices: gather(
+              mesh.skin.boneIndices,
+              kept,
+              mesh.skin.influences ?? 4,
+            ),
+            weights: gather(
+              mesh.skin.weights,
+              kept,
+              mesh.skin.influences ?? 4,
+            ),
           },
   };
   if (mesh.colors !== undefined) piece.colors = gather(mesh.colors, kept, 3);

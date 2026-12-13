@@ -102,6 +102,7 @@ export function buildHumanSkinCorrectives(
     const minLat: number = 0.42 * Math.abs(ua[2]);
     const maxDrop: number = 0.56 * humerusLen;
     const taperStart: number = 0.36 * humerusLen;
+    const stride: number = vertCount > 0 ? skin.boneIndices.length / vertCount : 4;
     rules.push({
       name: `${side}_shoulder_overhead_axilla_corrective`,
       bumps: [],
@@ -111,9 +112,9 @@ export function buildHumanSkinCorrectives(
         if (latSign * pz < minLat) return false;
         const drop: number = ua[1] - py;
         if (drop <= 0 || drop >= maxDrop) return false;
-        const off: number = 4 * v;
+        const off: number = stride * v;
         let wArm: number = 0;
-        for (let k: number = 0; k < 4; ++k) {
+        for (let k: number = 0; k < stride; ++k) {
           if (armJointFlags[skin.boneIndices[off + k]!] === 1)
             wArm += skin.weights[off + k]!;
         }

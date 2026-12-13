@@ -17,7 +17,7 @@ import type {
 export function readHumanSelfContactRegions(input: {
   skin: Pick<
     IAutoMovieMeshSkin,
-    "joints" | "rollHelpers" | "boneIndices" | "weights"
+    "joints" | "rollHelpers" | "boneIndices" | "weights" | "influences"
   >;
   helpers?: readonly Pick<IAutoMovieHelperBone, "bone" | "parent">[];
   owners: readonly string[];
@@ -62,19 +62,20 @@ export function readHumanSelfContactRegions(input: {
         0,
       ),
   );
+  const stride: number =
+    input.skin.influences ??
+    (bodyCount > 0 ? input.skin.boneIndices.length / bodyCount : 4);
   for (let v: number = 0; v < bodyCount; ++v) {
     if (ownerLining[input.coordinates[3 * v]!] === true) {
       vertexRegions[v] = lining;
       continue;
     }
+    const off: number = stride * v;
     let strongest: number = 0;
-    for (let k: number = 1; k < 4; ++k)
-      if (
-        input.skin.weights[4 * v + k]! > input.skin.weights[4 * v + strongest]!
-      )
+    for (let k: number = 1; k < stride; ++k)
+      if (input.skin.weights[off + k]! > input.skin.weights[off + strongest]!)
         strongest = k;
-    vertexRegions[v] =
-      jointRegions[input.skin.boneIndices[4 * v + strongest]!]!;
+    vertexRegions[v] = jointRegions[input.skin.boneIndices[off + strongest]!]!;
   }
   let at: number = bodyCount;
   for (const part of input.parts) {

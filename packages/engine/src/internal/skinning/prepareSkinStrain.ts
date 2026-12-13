@@ -19,6 +19,7 @@ export function prepareSkinStrain(
   const strain: IAutoMovieMeshSkin.IStrain = skin.strain!;
   const rest: ArrayLike<number> = mesh.positions;
   const count: number = rest.length / 3;
+  const stride: number = skin.influences ?? 4;
   const radius: Float64Array = new Float64Array(count);
   const squares: number[] = strain.radii.map((r: number): number => r * r);
   for (let i: number = 0; i < count; ++i) {
@@ -26,7 +27,7 @@ export function prepareSkinStrain(
     let mixed: boolean = false;
     let square: number = 0;
     let total: number = 0;
-    for (let k: number = 4 * i; k < 4 * i + 4; ++k) {
+    for (let k: number = stride * i; k < stride * i + stride; ++k) {
       const weight: number = skin.weights[k]!;
       if (weight === 0) continue;
       const index: number = skin.boneIndices[k]!;

@@ -37,7 +37,16 @@ export function validateMeshSkin(
   collector: IAutoMovieViolationAppendRangeSink,
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
-  const expectedInfluences: number = vertexCount * 4;
+  const stride: number = skin.influences ?? 4;
+  if (stride !== 4 && stride !== 8)
+    collector.push(
+      "range",
+      `${path}.influences`,
+      `skin influences per vertex must be 4 or 8, but was ${stride}`,
+      stride,
+    );
+  const slotCount: number = stride === 8 ? 8 : 4;
+  const expectedInfluences: number = vertexCount * slotCount;
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
     collector.range(`${path}.strain.maximum`, maximum, 1, Number.MAX_VALUE, "stretch ratio");
@@ -55,14 +64,14 @@ export function validateMeshSkin(
     skin.boneIndices,
     expectedInfluences,
     `${path}.boneIndices`,
-    "boneIndices must contain four joint references per position vertex",
+    `boneIndices must contain ${slotCount} joint references per position vertex`,
     collector,
   );
   validateBufferLength(
     skin.weights,
     expectedInfluences,
     `${path}.weights`,
-    "weights must contain four influence values per position vertex",
+    `weights must contain ${slotCount} influence values per position vertex`,
     collector,
   );
 
@@ -151,9 +160,9 @@ export function validateMeshSkin(
     collector.range(`${path}.weights[${i}]`, skin.weights[i]!, 0, 1, "weight");
 
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
-    const offset: number = vertex * 4;
-    const weights: number[] = skin.weights.slice(offset, offset + 4);
-    if (weights.length === 4) {
+    const offset: number = vertex * slotCount;
+    const weights: number[] = skin.weights.slice(offset, offset + slotCount);
+    if (weights.length === slotCount) {
       const sum: number = weights.reduce(
         (a: number, b: number): number => a + b,
         0,

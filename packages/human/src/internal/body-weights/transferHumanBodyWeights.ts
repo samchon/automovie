@@ -86,6 +86,16 @@ export function transferHumanBodyWeights(
       for (const [joint, weight] of mapped) mapped.set(joint, (1 - head) * weight / sum);
       mapped.set("head", head);
     }
+    if (input.denseRows !== undefined) {
+      let sum: number = 0;
+      for (const weight of mapped.values()) sum += weight;
+      const dense: Map<AutoMovieSkinJoint, number> = new Map();
+      if (sum > 0)
+        for (const [joint, weight] of mapped)
+          if (weight > 0) dense.set(joint, weight / sum);
+      input.denseRows.set(v, dense);
+      continue;
+    }
     projectHumanSkinWeights(mapped, largest);
     const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(mapped, "hips", swapSkinJointSide);
     for (let k: number = 0; k < 4; ++k) {

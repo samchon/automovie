@@ -20,12 +20,19 @@ export function hasStockCameraBounds(mesh: THREE.Mesh): boolean {
       THREE.BufferGeometry.prototype.computeBoundingBox
   )
     return false;
-  const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+  const { position, skinIndex, skinWeight, skinIndex1, skinWeight1 } =
+    mesh.geometry.attributes;
   return skin === undefined
     ? hasStockCameraAttribute(position)
     : skin.computeBoundingBox ===
         PosedSkinnedMesh.prototype.computeBoundingBox &&
         skin.tolerance === PosedSkinnedMesh.prototype.tolerance &&
         !skin.geometry.morphAttributes.position?.length &&
-        [position, skinIndex, skinWeight].every(hasStockCameraAttribute);
+        [
+          position,
+          skinIndex,
+          skinWeight,
+          ...(skinIndex1 !== undefined ? [skinIndex1] : []),
+          ...(skinWeight1 !== undefined ? [skinWeight1] : []),
+        ].every(hasStockCameraAttribute);
 }

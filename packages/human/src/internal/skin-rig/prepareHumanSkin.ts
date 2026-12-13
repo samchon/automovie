@@ -227,8 +227,9 @@ export function prepareHumanSkin(
     ),
   );
 
-  const boneIndices: number[] = new Array<number>(vertexCount * 4);
-  const weights: number[] = new Array<number>(vertexCount * 4);
+  let boneIndices: number[] = new Array<number>(vertexCount * 4);
+  let weights: number[] = new Array<number>(vertexCount * 4);
+  let stride: 4 | 8 = 4;
   const ownerMaxDiscard: Float64Array = new Float64Array(ownerCount);
   const ownerSumDiscard: Float64Array = new Float64Array(ownerCount);
   const ownerVertCount: Int32Array = new Int32Array(ownerCount);
@@ -345,6 +346,7 @@ export function prepareHumanSkin(
   lap("normals");
 
   if (body !== undefined) {
+    const denseRows: Map<number, Map<AutoMovieSkinJoint, number>> = new Map();
     const binding: IHumanBodyWeightBinding = {
       positions,
       normals,
@@ -355,10 +357,22 @@ export function prepareHumanSkin(
       paletteIndex,
       boneIndices,
       weights,
+      denseRows,
     };
     transferHumanBodyWeights(binding, transferred);
     lap("bodyTransfer");
-    shareHumanBodySkinWeights({ ...binding, share: body.share });
+    stride = 8;
+    const outBoneIndices: number[] = new Array<number>(vertexCount * stride);
+    const outWeights: number[] = new Array<number>(vertexCount * stride);
+    shareHumanBodySkinWeights({
+      ...binding,
+      share: body.share,
+      slots: stride,
+      outBoneIndices,
+      outWeights,
+    });
+    boneIndices = outBoneIndices;
+    weights = outWeights;
     palette.length = sharedPalette;
     lap("bodyWeights");
   }
@@ -515,9 +529,12 @@ export function prepareHumanSkin(
   });
   const jawPalette: number = paletteIndex.get("jaw")!;
   const jawWeights: Float64Array = new Float64Array(vertexCount);
-  for (let k: number = 0; k < 4 * vertexCount; ++k)
-    if (boneIndices[k] === jawPalette)
-      jawWeights[k >> 2] = jawWeights[k >> 2]! + weights[k]!;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const off: number = stride * v;
+    for (let k: number = 0; k < stride; ++k)
+      if (boneIndices[off + k] === jawPalette)
+        jawWeights[v] = jawWeights[v]! + weights[off + k]!;
+  }
   const motions: Map<string, IHumanRigidMotion> = new Map();
   for (const channel of jaw.channels) {
     const motion: IHumanRigidMotion | null = fitHumanFaceUnitJaw(
@@ -592,7 +609,7 @@ export function prepareHumanSkin(
       indices,
       jawWeights,
       redistributeJaw: prepareHumanJawRedistribution(
-        paletteIndex.get("head")!, jawPalette, boneIndices, weights,
+        paletteIndex.get("head")!, jawPalette, boneIndices, weights, stride,
       ),
       carried,
       motions,
@@ -702,6 +719,7 @@ export function prepareHumanSkin(
       boneIndices,
       weights,
       method,
+      ...(stride === 8 ? { influences: 8 as const } : {}),
     },
     ...(targets.length === 0 ? {} : { targets }),
   };

@@ -5,15 +5,24 @@ import type { IAutoMovieSkinRollHelper } from "./IAutoMovieSkinRollHelper";
  * Per-vertex skeletal binding: which bones influence each vertex and by how
  * much. Drives mesh deformation when the skeleton poses.
  *
- * Both arrays are grouped in fours per vertex (glTF's four-influences
- * convention): vertex `i` is influenced by `boneIndices[4i .. 4i+3]` with
- * normalized `weights[4i .. 4i+3]`.
+ * Both arrays are grouped in `influences` slots per vertex (4 by default,
+ * matching glTF 2.0's `JOINTS_0`/`WEIGHTS_0`; or 8, matching glTF 2.0's
+ * `JOINTS_1`/`WEIGHTS_1` and Godot's `ARRAY_FLAG_USE_8_BONE_WEIGHTS`): vertex
+ * `i` is influenced by `boneIndices[s*i .. s*i+s-1]` with normalized
+ * `weights[s*i .. s*i+s-1]`, where `s = influences ?? 4`.
  *
  * Rig rest scale is ignored. A helper pose can stretch its own weighted
  * skin along its local axes about the helper origin. This stretch leaves
  * child joints in their rigid frames.
  */
 export interface IAutoMovieMeshSkin {
+  /**
+   * Influences stored per vertex in `boneIndices` and `weights`; omission
+   * means `4` (glTF 2.0 `JOINTS_0`/`WEIGHTS_0`), while `8` adds the second
+   * vec4 pair (`JOINTS_1`/`WEIGHTS_1`).
+   */
+  influences?: 4 | 8;
+
   /**
    * The skeleton's humanoid bones and declared helpers, plus any roll
    * helpers this skin declares in `rollHelpers`.
@@ -26,13 +35,13 @@ export interface IAutoMovieMeshSkin {
    */
   rollHelpers?: IAutoMovieSkinRollHelper[];
 
-  /** Per-vertex bone indices into `joints`, grouped in fours. */
+  /** Per-vertex bone indices into `joints`, grouped in `influences ?? 4` slots. */
   boneIndices: number[];
 
   /**
-   * Finite per-vertex weights in `[0,1]`, grouped in fours. Admission accepts
-   * an absolute sum error of at most `1e-6` from one; viewer construction then
-   * normalizes its skin buffer.
+   * Finite per-vertex weights in `[0,1]`, grouped in `influences ?? 4` slots.
+   * Admission accepts an absolute sum error of at most `1e-6` from one; viewer
+   * construction then normalizes its skin buffer.
    */
   weights: number[];
 

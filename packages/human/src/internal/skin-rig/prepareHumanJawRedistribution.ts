@@ -15,14 +15,15 @@ export function prepareHumanJawRedistribution(
   jaw: number,
   indices: number[],
   weights: number[],
+  stride: number = 4,
 ): (vertex: number, share: number) => number {
   return (vertex: number, share: number): number => {
     let fixed: number = -1;
     let moving: number = -1;
     let empty: number = -1;
     let merged: boolean = false;
-    const start: number = 4 * vertex;
-    for (let k: number = start; k < start + 4; ++k) {
+    const start: number = stride * vertex;
+    for (let k: number = start; k < start + stride; ++k) {
       if (weights[k] === 0) {
         if (empty < 0) empty = k;
         continue;
@@ -55,8 +56,8 @@ export function prepareHumanJawRedistribution(
       weights[first] = heavy ? value : remaining;
       weights[last] = heavy ? remaining : value;
     } else if (!merged) return prior;
-    // Keep the four influences in descending order, including the neck.
-    for (let k: number = start + 1; k < start + 4; ++k) {
+    // Keep the influences in descending order, including the neck.
+    for (let k: number = start + 1; k < start + stride; ++k) {
       const weight: number = weights[k]!;
       if (weight <= weights[k - 1]!) continue;
       const bone: number = indices[k]!;

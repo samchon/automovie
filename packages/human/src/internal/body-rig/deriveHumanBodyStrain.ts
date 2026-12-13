@@ -81,13 +81,15 @@ export function deriveHumanBodyStrain(
   }
   const mass: Float64Array = new Float64Array(origins.length);
   const moment: Float64Array = new Float64Array(origins.length);
-  const touched: Int32Array = new Int32Array(4);
+  const stride: number =
+    skin.influences ?? (area.length > 0 ? skin.boneIndices.length / area.length : 4);
+  const touched: Int32Array = new Int32Array(stride);
   const share: Float64Array = new Float64Array(origins.length);
   for (let point: number = 0; point < area.length; ++point) {
     if (!area[point]) continue;
     let count: number = 0;
     let total: number = 0;
-    for (let k: number = 4 * point; k < 4 * point + 4; ++k) {
+    for (let k: number = stride * point; k < stride * point + stride; ++k) {
       const weight: number = skin.weights[k]!;
       if (!weight) continue;
       total += weight;

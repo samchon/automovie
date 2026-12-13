@@ -222,3 +222,54 @@ describe("prepareSkinMeshInto with scaled helpers", () => {
     return [jaw.worldPosition.x + 0.02 * z.x, jaw.worldPosition.y + 0.02 * z.y, jaw.worldPosition.z + 0.02 * z.z];
   }
 });
+
+describe("prepareSkinMeshInto with eight influences per vertex", () => {
+  const resolve = prepareResolvePose(HELPER_TEST_SKELETON);
+  const rest: IAutoMovieResolvedBone[] = resolve({
+    skeleton: HELPER_TEST_SKELETON.id,
+    root: null,
+    joints: [],
+  });
+  const posed: IAutoMovieResolvedBone[] = resolve({
+    skeleton: HELPER_TEST_SKELETON.id,
+    root: null,
+    joints: [
+      { bone: "head", flexion: 15, abduction: 10, twist: -8 },
+      { bone: "jaw", flexion: 25, abduction: null, twist: null },
+    ],
+  });
+
+  for (const method of ["linear", "dual-quaternion"] as const) {
+    test(`matches equivalent 4-slot blend when weight is split across slots 0..7 (${method})`, () => {
+      // Split 0.6 head + 0.4 jaw across all 8 influence slots (slots 4..7 carry 0.35 of total weight).
+      const four: IAutoMovieMesh = {
+        positions: [0.02, 1.57, 0.04],
+        normals: null,
+        uvs: null,
+        indices: null,
+        skin: {
+          joints: ["head", "jaw"],
+          boneIndices: [0, 1, 0, 0],
+          weights: [0.6, 0.4, 0, 0],
+          method,
+        },
+      };
+      const eight: IAutoMovieMesh = {
+        positions: [0.02, 1.57, 0.04],
+        normals: null,
+        uvs: null,
+        indices: null,
+        skin: {
+          joints: ["head", "jaw"],
+          influences: 8,
+          boneIndices: [0, 1, 0, 1, 0, 1, 0, 1],
+          weights: [0.25, 0.15, 0.15, 0.1, 0.12, 0.08, 0.08, 0.07],
+          method,
+        },
+      };
+      const out4: Float64Array = prepareSkinMeshInto(four, rest)(posed, new Float64Array(3));
+      const out8: Float64Array = prepareSkinMeshInto(eight, rest)(posed, new Float64Array(3));
+      close([...out8], [...out4]);
+    });
+  }
+});

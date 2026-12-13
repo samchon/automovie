@@ -29,6 +29,7 @@ import type { IPreparedRenderContact } from "../skeletal-pose/IPreparedRenderCon
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
@@ -90,21 +91,24 @@ export function prepareSceneModel(
       const colored: boolean = geo.hasAttribute("color");
       const weighted: boolean = geo.hasAttribute("reliefWeight");
       const dualQuaternion: boolean = skin?.method === "dual-quaternion";
+      const eightSlot: boolean = skin?.influences === 8;
       const definition: IAutoMovieMaterial | undefined =
         part.material === null ? undefined : definitions.get(part.material);
-      const cacheKey: string = `${part.material ?? "__default__"}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}`;
+      const cacheKey: string = `${part.material ?? "__default__"}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|i8=${eightSlot ? 1 : 0}`;
       let mat: THREE.MeshStandardMaterial | undefined =
         materialCache.get(cacheKey);
       if (mat === undefined) {
         if (definition === undefined) {
           mat = createDefaultRenderMaterial();
           mat.vertexColors = colored;
-          if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
+          else if (dualQuaternion) applyDualQuaternionSkinning(mat);
         } else {
           mat = buildRenderMaterial(definition, resolveTexture);
           mat.vertexColors = colored;
           if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
-          if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
+          else if (dualQuaternion) applyDualQuaternionSkinning(mat);
         }
         materialCache.set(cacheKey, mat);
         sharedMaterials.push(mat);
@@ -129,6 +133,7 @@ export function prepareSceneModel(
         material: mat,
         skin,
         dualQuaternion,
+        eightSlot,
         driven: listDrivenMorphTargets(
           drawnGeometry.type === "mesh"
             ? drawnGeometry.mesh.targets
@@ -291,17 +296,25 @@ export function prepareSceneModel(
             ];
             tpl.contact?.(skinned, ownedContactGeometries);
             for (const drawn of skinned) {
-              if (!tpl.dualQuaternion) continue;
+              if (!tpl.dualQuaternion && !tpl.eightSlot) continue;
               const depth: THREE.MeshDepthMaterial =
                 new THREE.MeshDepthMaterial();
               const distance: THREE.MeshDistanceMaterial =
                 new THREE.MeshDistanceMaterial();
-              applyDualQuaternionSkinning(depth);
-              applyDualQuaternionSkinning(distance);
+              if (tpl.eightSlot) {
+                applyEightSlotSkinning(depth, tpl.dualQuaternion);
+                applyEightSlotSkinning(distance, tpl.dualQuaternion);
+              } else {
+                applyDualQuaternionSkinning(depth);
+                applyDualQuaternionSkinning(distance);
+              }
               ownedShadowMaterials.push(depth, distance);
               drawn.customDepthMaterial = depth;
               drawn.customDistanceMaterial = distance;
-              drawn.userData.automovieDualQuaternionSkinning = true;
+              if (tpl.dualQuaternion)
+                drawn.userData.automovieDualQuaternionSkinning = true;
+              if (tpl.eightSlot)
+                drawn.userData.automovieEightSlotSkinning = true;
             }
           } else if (tpl.part.attachedBone !== null) {
             const parentBone: THREE.Bone | undefined = bones.get(
@@ -402,6 +415,7 @@ interface IPreparedPartTemplate {
   readonly material: THREE.MeshStandardMaterial;
   readonly skin: IAutoMovieMeshSkin | null;
   readonly dualQuaternion: boolean;
+  readonly eightSlot: boolean;
   readonly driven: readonly Pick<
     IAutoMovieMeshMorphTarget,
     "name" | "driver"

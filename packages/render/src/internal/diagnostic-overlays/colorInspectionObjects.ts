@@ -5,7 +5,9 @@ import { applyFormationCycleMaterial } from "../formation-instancing/applyFormat
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspectionObjectsImplementationSwap";
 
 /**
@@ -57,8 +59,9 @@ export function colorInspectionObjects(
           material,
           cycle,
         );
-      if (readDualQuaternionSkinning(mesh))
-        applyDualQuaternionSkinning(material);
+      const dual: boolean = readDualQuaternionSkinning(mesh);
+      if (readEightSlotSkinning(mesh)) applyEightSlotSkinning(material, dual);
+      else if (dual) applyDualQuaternionSkinning(material);
       swaps.push({ mesh, prior: mesh.material });
       mesh.material = material;
     }

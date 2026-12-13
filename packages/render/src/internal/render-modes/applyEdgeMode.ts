@@ -6,7 +6,9 @@ import { applyFormationCycleMaterial } from "../formation-instancing/applyFormat
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
 import type { IEdgeShell } from "./IEdgeShell";
 import type { RenderModeMesh } from "./RenderModeMesh";
@@ -50,16 +52,11 @@ export function applyEdgeMode(
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
   scene.background = new THREE.Color(0x000000);
-  // Share one shell material per cycle plus one static material; native program variants still depend on Three's complete compile inputs.
+  // Share one shell material per (skinning mode, cycle) pair.
   const shellMaterials: Map<
-    IAutoMovieRenderFormationCycle | null,
-    THREE.ShaderMaterial
-  > = new Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>();
-  // dual-quaternion skins take their own shells, patched like their surface
-  const dualShellMaterials: Map<
-    IAutoMovieRenderFormationCycle | null,
-    THREE.ShaderMaterial
-  > = new Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>();
+    string,
+    Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
+  > = new Map();
   const fill: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
     scene,
     "outline",
@@ -75,10 +72,15 @@ export function applyEdgeMode(
     const cycle: IAutoMovieRenderFormationCycle | null =
       readBoundFormationCycle(mesh);
     const dual: boolean = readDualQuaternionSkinning(mesh);
-    const cache: Map<
-      IAutoMovieRenderFormationCycle | null,
-      THREE.ShaderMaterial
-    > = dual ? dualShellMaterials : shellMaterials;
+    const eight: boolean = readEightSlotSkinning(mesh);
+    const modeKey: string = `${dual}:${eight}`;
+    let cache:
+      | Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
+      | undefined = shellMaterials.get(modeKey);
+    if (cache === undefined) {
+      cache = new Map();
+      shellMaterials.set(modeKey, cache);
+    }
     let shellMaterial: THREE.ShaderMaterial | undefined = cache.get(cycle);
     if (shellMaterial === undefined) {
       shellMaterial = makeEdgeShellMaterial(edgeWidth);
@@ -87,7 +89,8 @@ export function applyEdgeMode(
           shellMaterial,
           cycle,
         );
-      if (dual) applyDualQuaternionSkinning(shellMaterial);
+      if (eight) applyEightSlotSkinning(shellMaterial, dual);
+      else if (dual) applyDualQuaternionSkinning(shellMaterial);
       cache.set(cycle, shellMaterial);
     }
     const shell: RenderModeMesh = mesh.clone(false);
@@ -113,12 +116,16 @@ export function applyEdgeMode(
                 },
             ),
             ...Array.from(
-              [...shellMaterials.values(), ...dualShellMaterials.values()],
-              (material: THREE.ShaderMaterial): (() => void) =>
-                (): void => {
-                  material.dispose();
-                },
-            ),
+              shellMaterials.values(),
+              (byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>): (() => void)[] =>
+                Array.from(
+                  byCycle.values(),
+                  (material: THREE.ShaderMaterial): (() => void) =>
+                    (): void => {
+                      material.dispose();
+                    },
+                ),
+            ).flat(),
             fill.restore,
             (): void => {
               scene.background = background;

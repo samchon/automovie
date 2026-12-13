@@ -22,6 +22,7 @@ import { createDefaultRenderMaterial } from "../material-textures/createDefaultR
 import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
 import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
@@ -243,18 +244,21 @@ export function buildSceneModel(
         // a mesh with relief weights takes its own variant, whose normal map's
         // slopes they scale; one without keeps the material as authored
         const weighted: boolean = geo.hasAttribute("reliefWeight");
+        const eightSlot: boolean = skin?.influences === 8;
         let mat: THREE.MeshStandardMaterial;
         if (definition === undefined) {
           mat = own(createDefaultRenderMaterial());
           mat.vertexColors = colored;
-          if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
+          else if (dualQuaternion) applyDualQuaternionSkinning(mat);
         } else if (definition.wear !== undefined) {
           // A worn material reads this geometry's own feature edges, so each
           // part gets its own material and its non-indexed geometry.
           mat = own(buildRenderMaterial(definition, resolveTexture));
           mat.vertexColors = colored;
           if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
-          if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
+          else if (dualQuaternion) applyDualQuaternionSkinning(mat);
           const worn: IApplyMaterialWearResult = applyWearShading(
             geo,
             mat,
@@ -282,7 +286,7 @@ export function buildSceneModel(
             variants = new Map();
             materials.set(definition.id, variants);
           }
-          const key: string = `${colored}:${weighted}:${dualQuaternion}`;
+          const key: string = `${colored}:${weighted}:${dualQuaternion}:${eightSlot}`;
           const cached: THREE.MeshStandardMaterial | undefined =
             variants.get(key);
           if (cached === undefined) {
@@ -290,7 +294,8 @@ export function buildSceneModel(
             mat.vertexColors = colored;
             if (weighted && mat.normalMap !== null)
               applyReliefWeightShading(mat);
-            if (dualQuaternion) applyDualQuaternionSkinning(mat);
+            if (eightSlot) applyEightSlotSkinning(mat, dualQuaternion);
+            else if (dualQuaternion) applyDualQuaternionSkinning(mat);
             variants.set(key, mat);
           } else mat = cached;
         }
@@ -412,23 +417,30 @@ export function buildSceneModel(
             )(skinned);
           for (const drawn of skinned) {
             drawn.normalizeSkinWeights();
-            if (!dualQuaternion) continue;
+            if (!dualQuaternion && !eightSlot) continue;
             // The depth and distance passes would otherwise draw this skin
-            // linearly blended. Three copies the beauty material's alpha, side
-            // and clipping onto a custom shadow material before each draw, so
-            // each mesh keeps its own pair rather than toggling a shared one.
+            // with stock 4-slot linear blending. Three copies the beauty
+            // material's alpha, side and clipping onto a custom shadow
+            // material before each draw, so each mesh keeps its own pair.
             const depth: THREE.MeshDepthMaterial = own(
               new THREE.MeshDepthMaterial(),
             );
             const distance: THREE.MeshDistanceMaterial = own(
               new THREE.MeshDistanceMaterial(),
             );
-            applyDualQuaternionSkinning(depth);
-            applyDualQuaternionSkinning(distance);
+            if (eightSlot) {
+              applyEightSlotSkinning(depth, dualQuaternion);
+              applyEightSlotSkinning(distance, dualQuaternion);
+              drawn.userData.automovieEightSlotSkinning = true;
+            } else {
+              applyDualQuaternionSkinning(depth);
+              applyDualQuaternionSkinning(distance);
+            }
             drawn.customDepthMaterial = depth;
             drawn.customDistanceMaterial = distance;
             // guide passes that swap the material read this to patch theirs
-            drawn.userData.automovieDualQuaternionSkinning = true;
+            if (dualQuaternion)
+              drawn.userData.automovieDualQuaternionSkinning = true;
           }
         } else if (part.attachedBone !== null) {
           // An unknown attachedBone must throw like the skin path above (#1106):

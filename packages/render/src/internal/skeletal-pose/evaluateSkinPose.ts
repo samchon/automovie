@@ -10,13 +10,19 @@ import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { blendDualSkinVertex8 } from "./blendDualSkinVertex8";
 import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
+import { blendLinearSkinVertex8 } from "./blendLinearSkinVertex8";
 import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 import { sameSkinPoseMorphs } from "./sameSkinPoseMorphs";
+
+const _point: THREE.Vector3 = new THREE.Vector3();
+const _offsets8: Int32Array = new Int32Array(8);
+const _weights8: Float64Array = new Float64Array(8);
 
 /**
  * Bring the pose's vertices to the current key: the skin, the joint table, the
@@ -35,7 +41,8 @@ export function evaluateSkinPose(
 ): void {
   const mesh: ISkinPoseMesh = pose.mesh;
   const geometry: THREE.BufferGeometry = mesh.geometry;
-  const { indices, weights, used }: ISkinPoseSkin = prepareSkinPoseSkin(pose);
+  const { indices, weights, indices1, weights1, used }: ISkinPoseSkin =
+    prepareSkinPoseSkin(pose);
   if (
     checkMatrices ||
     pose.palettePending ||
@@ -83,6 +90,13 @@ export function evaluateSkinPose(
   const p: THREE.TypedArray | null = readPackedSkinAttribute(position, 3);
   const s: THREE.TypedArray | null = readPackedSkinAttribute(indices, 4);
   const w: THREE.TypedArray | null = readPackedSkinAttribute(weights, 4);
+  const s1: THREE.TypedArray | null =
+    indices1 !== null ? readPackedSkinAttribute(indices1, 4) : null;
+  const w1: THREE.TypedArray | null =
+    weights1 !== null ? readPackedSkinAttribute(weights1, 4) : null;
+  const eightSlot: boolean = indices1 !== null && weights1 !== null;
+  const off8: Int32Array = _offsets8;
+  const wgt8: Float64Array = _weights8;
   let minX: number = Infinity;
   let minY: number = Infinity;
   let minZ: number = Infinity;
@@ -119,7 +133,32 @@ export function evaluateSkinPose(
     const wb: number = w !== null ? w[v * 4 + 1]! : weights.getY(v);
     const wc: number = w !== null ? w[v * 4 + 2]! : weights.getZ(v);
     const wd: number = w !== null ? w[v * 4 + 3]! : weights.getW(v);
-    if (dual)
+    if (eightSlot) {
+      off8[0] = a;
+      off8[1] = b;
+      off8[2] = c;
+      off8[3] = d;
+      off8[4] =
+        (s1 !== null ? s1[v * 4]! : indices1!.getX(v)) * SKIN_JOINT_STRIDE;
+      off8[5] =
+        (s1 !== null ? s1[v * 4 + 1]! : indices1!.getY(v)) * SKIN_JOINT_STRIDE;
+      off8[6] =
+        (s1 !== null ? s1[v * 4 + 2]! : indices1!.getZ(v)) * SKIN_JOINT_STRIDE;
+      off8[7] =
+        (s1 !== null ? s1[v * 4 + 3]! : indices1!.getW(v)) * SKIN_JOINT_STRIDE;
+      wgt8[0] = wa;
+      wgt8[1] = wb;
+      wgt8[2] = wc;
+      wgt8[3] = wd;
+      wgt8[4] = w1 !== null ? w1[v * 4]! : weights1!.getX(v);
+      wgt8[5] = w1 !== null ? w1[v * 4 + 1]! : weights1!.getY(v);
+      wgt8[6] = w1 !== null ? w1[v * 4 + 2]! : weights1!.getZ(v);
+      wgt8[7] = w1 !== null ? w1[v * 4 + 3]! : weights1!.getW(v);
+      if (dual)
+        blendDualSkinVertex8(t, off8, wgt8, px, py, pz, true, posed, v * 3, pose.stretch);
+      else
+        blendLinearSkinVertex8(t, off8, wgt8, px, py, pz, posed, v * 3);
+    } else if (dual)
       blendDualSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, true, posed, v * 3, pose.stretch);
     else
       blendLinearSkinVertex(t, a, b, c, d, wa, wb, wc, wd, px, py, pz, posed, v * 3);
@@ -158,5 +197,3 @@ export function evaluateSkinPose(
       : Math.max(-minX, maxX, -minY, maxY, -minZ, maxZ, 0) *
         SKIN_GPU_RELATIVE_ERROR;
 }
-
-const _point: THREE.Vector3 = new THREE.Vector3();

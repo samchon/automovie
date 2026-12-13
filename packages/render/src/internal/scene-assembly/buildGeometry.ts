@@ -86,14 +86,37 @@ export function buildGeometry(
         );
       if (mesh.indices !== null) geo.setIndex(mesh.indices);
       if (mesh.skin !== null) {
-        geo.setAttribute(
-          "skinIndex",
-          new THREE.Uint16BufferAttribute(mesh.skin.boneIndices, 4),
-        );
-        geo.setAttribute(
-          "skinWeight",
-          new THREE.Float32BufferAttribute(mesh.skin.weights, 4),
-        );
+        const stride: number = mesh.skin.influences ?? 4;
+        if (stride === 8) {
+          const vertices: number = mesh.positions.length / 3;
+          const idx0: Uint16Array = new Uint16Array(vertices * 4);
+          const idx1: Uint16Array = new Uint16Array(vertices * 4);
+          const w0: Float32Array = new Float32Array(vertices * 4);
+          const w1: Float32Array = new Float32Array(vertices * 4);
+          for (let v: number = 0; v < vertices; ++v) {
+            const src: number = v * 8;
+            const dst: number = v * 4;
+            for (let k: number = 0; k < 4; ++k) {
+              idx0[dst + k] = mesh.skin.boneIndices[src + k]!;
+              w0[dst + k] = mesh.skin.weights[src + k]!;
+              idx1[dst + k] = mesh.skin.boneIndices[src + 4 + k]!;
+              w1[dst + k] = mesh.skin.weights[src + 4 + k]!;
+            }
+          }
+          geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(idx0, 4));
+          geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(w0, 4));
+          geo.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute(idx1, 4));
+          geo.setAttribute("skinWeight1", new THREE.Float32BufferAttribute(w1, 4));
+        } else {
+          geo.setAttribute(
+            "skinIndex",
+            new THREE.Uint16BufferAttribute(mesh.skin.boneIndices, 4),
+          );
+          geo.setAttribute(
+            "skinWeight",
+            new THREE.Float32BufferAttribute(mesh.skin.weights, 4),
+          );
+        }
       }
       if (mesh.targets !== undefined && mesh.targets.length !== 0) {
         // Relative deltas, glTF's model; Three adds them before skinning. Three

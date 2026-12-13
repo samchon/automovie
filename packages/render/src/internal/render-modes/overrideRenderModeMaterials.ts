@@ -7,7 +7,9 @@ import { applyFormationCycleMaterial } from "../formation-instancing/applyFormat
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -73,13 +75,15 @@ export function overrideRenderModeMaterials(
       const cycle: IAutoMovieRenderFormationCycle | null =
         readBoundFormationCycle(mesh);
       const dual: boolean = readDualQuaternionSkinning(mesh);
+      const eight: boolean = readEightSlotSkinning(mesh);
       for (const material of made) {
         if (cycle !== null)
           applyFormationCycleMaterial(
             material,
             cycle,
           );
-        if (dual) applyDualQuaternionSkinning(material);
+        if (eight) applyEightSlotSkinning(material, dual);
+        else if (dual) applyDualQuaternionSkinning(material);
       }
       mesh.material = override;
     }
