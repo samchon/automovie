@@ -50,6 +50,7 @@ import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
+import { prepareSupportDescent } from "./prepareSupportDescent";
 import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
 import { humanFitVariablesUnit } from "./variables/humanFitVariablesUnit";
 import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
@@ -60,6 +61,8 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
  * The fit and what it misses by.
  * Parameter fixed: The body, the variables solved and whether its deep folds are
  * kept apart.
+ * Parameter exterior: Additional exterior contacts, if any.
+ * Parameter mode: Allow a feasibility descent for simultaneous hand supports.
  * Returns: The reader, at the rest of the fit, of the fitted posture, its
  * constraint residuals and feasibility, whether the loop converged and how it
  * ended.
@@ -67,6 +70,7 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
 export function prepareHumanBodyFitFit(
   fixed: Pick<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed>,
   exterior?: IHumanBodyFitExterior,
+  mode: "nearest" | "support" = "nearest",
 ): (
   props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior">,
   balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
@@ -85,6 +89,8 @@ export function prepareHumanBodyFitFit(
     (v: IAutoMovieMotionHumanJacobian.IVariable): number =>
       humanFitVariablesUnit(v),
   );
+  const recover: ReturnType<typeof prepareSupportDescent> | undefined =
+    mode === "support" && exterior === undefined ? prepareSupportDescent(units, bounds) : undefined;
   const index: readonly number[] = Array.from(
     { length: n },
     (_: unknown, i: number): number => i,
@@ -363,14 +369,23 @@ export function prepareHumanBodyFitFit(
       },
     };
 
+    const seed: Float64Array = props.start === undefined ? key : vector(props.start);
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
     IEvaluation
   > = prepareHumanSequentialConvexMinimise(
     problem,
     HUMAN_BODY_FIT_SEQUENTIAL_CONVEX,
-  )(props.start === undefined ? key : vector(props.start));
-    const r: IHumanBodyFitRowsReading = solved.evaluation.r;
+  )(seed);
+    const recovered: IHumanBodyFitMeritEvaluation | undefined =
+      recover !== undefined && !merit.holds(solved.evaluation.misses) &&
+      targets.length > 1 && angles.length === 0 && balance === undefined &&
+      balancePoints === undefined && props.centre === undefined &&
+      targets.some((t): boolean => t.bone === "leftHand" || t.bone === "rightHand") &&
+      targets.every((t): boolean =>
+        t.on === undefined && t.bound === undefined && t.required === undefined && t.price === undefined,
+      ) ? recover(merit, seed) : undefined;
+    const r: IHumanBodyFitRowsReading = (recovered ?? solved.evaluation).r;
     let exteriorClear: boolean = true;
     let closest: IHumanFitExteriorPair | undefined;
     const exteriorContacts: IAutoMovieMotionHumanBodyFitTypes.IExteriorContactResidual[] =
@@ -400,7 +415,7 @@ export function prepareHumanBodyFitFit(
         closest = pair;
     }
     const feasible: boolean =
-    exteriorClear && merit.holds(solved.evaluation.misses);
+    recovered !== undefined || (exteriorClear && merit.holds(solved.evaluation.misses));
     return {
     posture: r.written,
     ...(bearing.length === 0 ? {} : {
@@ -442,7 +457,7 @@ export function prepareHumanBodyFitFit(
         ...(r.balance?.inside ?? []).map((d: number): number => -d),
       ) * HUMAN_BODY_FIT_MM,
     feasible,
-    converged: solved.status === "converged" && feasible,
+    converged: recovered === undefined && solved.status === "converged" && feasible,
     reason: solved.status,
   };
   };

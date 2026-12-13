@@ -141,9 +141,12 @@ export function planBendStrategy(
   const D: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(target, hand),
   );
-  const speed: number = humanSkillQuantity(context.skill, "speed", 1.4, 1.0);
-  const down: number = speed * prepareHumanTimingAimed(0)(D);
-  const duration: number = 2 * down + hold;
+  // Admit the arm trajectory on the same clock that will drive playback.
+  const aimed: number =
+    humanSkillQuantity(context.skill, "speed", 1.4, 1.0) * prepareHumanTimingAimed(0)(D);
+  const down: number = authored?.down ?? aimed;
+  const travelTime: number = authored?.duration ?? 2 * down;
+  const duration: number = travelTime + hold;
   const clock: IAutoMovieMotionClock = motionClock(duration, [
     { name: "contact", time: down },
     { name: "deepest", time: down },
@@ -167,14 +170,15 @@ export function planBendStrategy(
       fix: "give hips for balance.by",
     }]);
   // A changing balance window can move the body during its hold.
-  const moving: number = window === null ? 2 * down : duration;
-  const rise: number = moving - down;
+  const moving: number = window === null ? travelTime : duration;
+  const rise: number = window === null ? down : down + hold;
+  const returning: number = moving - rise;
   // The body stands under the bend, its sway signed in the bending side's
   // frame, so a left bend mirrors a right one (`stand.plan`).
   const stood: ReturnType<typeof planStand> = planStand(
     {
       ...context,
-      params: { hold: 2 * down, ...(sway === undefined ? {} : { sway }) },
+      params: { hold: travelTime, ...(sway === undefined ? {} : { sway }) },
     },
     side,
   );
@@ -238,15 +242,14 @@ export function planBendStrategy(
             ),
         };
 
-  // How far down the bend is at a second: down over the descent, held,
-  // and up again over as long.
-  const { share }: ReturnType<
+  // TOWR d6c6787a, Spline. Each leg of the movement has its own local time.
+  const { share, profile }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function ratio(t: number): number {
     // The last instant of the bend is read by clamping.
     const clamped: number = Math.min(moving, Math.max(0, t));
-    return 1 - share(Math.max(down - clamped, clamped - rise, 0) / down);
+    return 1 - share(Math.max((down - clamped) / down, (clamped - rise) / returning, 0));
   }
 
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -351,12 +354,16 @@ export function planBendStrategy(
       : prepareResolveHumanPosture(body, contactBones);
   const solveShins: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, lowerLegs);
+  // The minimum-jerk reach peaks halfway. Keep that measured law on
+  // a fixed clock so shortening an authored cue cannot raise its own cap.
+  const pace: number | undefined = authored === undefined ? undefined : D * profile(0.5).ds / aimed;
   const reach: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
     start: 0,
     end: moving,
     span: armSpan,
+    ...(pace === undefined || pace === 0 ? {} : { pace: (): number => pace }),
     ...(region === undefined ? {} : { on: region.bone }),
     ...(apart ? { beside: arms } : { together: arms }),
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),

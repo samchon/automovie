@@ -4979,6 +4979,24 @@ describe("base lower", () => {
     assert.equal(refused.kind, "parameter");
     assert.equal(refused.axis, "brace");
 
+    const rushed: IAutoMovieMotionHumanPhases<"start" | "end" | "down" | "up"> =
+      requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+        phases: [
+          { name: "down", length: 0.05, fixed: true, event: false },
+          { name: "up", length: 0.05, fixed: true, event: false },
+        ],
+      }));
+    const pace: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanBase.lower(context, {
+        phases: rushed,
+        times: { start: "down", deepest: "up", end: "end" },
+        goal: goal(point),
+      }),
+    );
+    assert.equal(pace.kind, "reach");
+    assert.equal(pace.axis, "duration");
+    assert.equal(pace.value, 0.1);
+
     function lower(position: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
       const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
         phases,

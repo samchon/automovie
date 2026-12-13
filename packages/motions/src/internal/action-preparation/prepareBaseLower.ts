@@ -60,6 +60,7 @@ export function prepareBaseLower<Instant extends string>(
   const planned: ReturnType<typeof planBendStrategy> = planBendStrategy(
         {
           ...context,
+          offset: context.offset + start,
           params: {
             target: { kind: "point", frame: "world", at: target },
             hand,
@@ -70,7 +71,7 @@ export function prepareBaseLower<Instant extends string>(
         target,
         undefined,
         false,
-        { brace: brace !== undefined },
+        { brace: brace !== undefined, down: deepest - start, duration: end - start },
   );
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(supported.warnings ?? []), ...(frame.warnings ?? []), ...(planned.warnings ?? []),

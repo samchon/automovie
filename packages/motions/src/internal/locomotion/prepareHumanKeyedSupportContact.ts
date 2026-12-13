@@ -88,6 +88,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
       friction: contact.friction,
       fixed: still?.value,
       wholeFoot,
+      ...(effector.type === "hand" && effector.surface === "grip" ? { gripSocket: true } : {}),
       frame: shaped.frame,
       at: (t: number): ReturnType<typeof read.at> =>
         still === undefined ? read.at(t) : { success: true, value: still.value },

@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -13,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
@@ -26,37 +28,46 @@ export function prepareHumanKeyedSupportHand(
   bones: (pose: IAutoMoviePose) => IAutoMovieResolvedBones,
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
   const side: AutoMovieHumanSide = contact.window.part === "leftHand" ? "left" : "right";
-  const fitted = keys.map((key) => {
-    const posed: IAutoMoviePose = pose(key);
-    return { key, posed, bones: bones(posed) };
-  });
-  const hand: IAutoMovieResolvedBone =
-    fitted[0]!.bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  // A grip socket anchors a point, while a planted palm holds its frame.
+  // As with a heel pivot, subtract the rotated local offset at playback,
+  // not just at the keys where the arm is fitted.
+  const grip: boolean = contact.gripSocket === true;
+  const anchor: IAutoMovieVector3 = contact.fixed!.position;
   const local: IAutoMovieVector3 = contact.frame.point;
-  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    contact.fixed!.position,
-    AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, local),
-  );
-  return prepareHumanLimbTrackResult({
+  let first: IAutoMovieResolvedBone | undefined;
+  const track: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult({
     body: context.body,
     limb: `${side}Arm`,
     start: contact.start,
     end: contact.end,
     command: "AutoMovieMotionHumanBase.support",
     ...(context.work === undefined ? {} : { work: context.work }),
-    keys: fitted.map(({ key, posed, bones: resolved }): IHumanLimbKey => ({
-      time: key.time,
-      type: key.type,
-      pose: posed,
-      fixedWrist: true,
-      goal: {
-        point: wrist,
-        bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
-        rotation: hand.worldRotation,
-        contact: local,
-        reach: "exact",
-        planted: true,
-      },
-    })),
+    ...(grip ? {
+      position: (): IAutoMovieMotionHumanPreparedCurve => prepareHumanCurve({
+        type: "vector", keys: [{ type: "stop", time: contact.start, value: anchor }],
+      }),
+    } : {}),
+    keys: keys.map((key: IKey): IHumanLimbKey => {
+      const posed: IAutoMoviePose = pose(key);
+      const resolved: IAutoMovieResolvedBones = bones(posed);
+      const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      first ??= hand;
+      const { worldRotation: rotation }: IAutoMovieResolvedBone = grip ? hand : first;
+      return {
+        time: key.time,
+        type: key.type,
+        pose: posed,
+        ...(grip ? { retainFittedWrist: true } : { fixedWrist: true }),
+        goal: {
+          point: AutoMovieEngineVector3.subtract(anchor, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
+          bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+          rotation,
+          contact: local,
+          reach: "exact",
+          planted: true,
+        },
+      };
+    }),
   });
+  return grip && track.success ? { ...track, value: { ...track.value, pivot: local } } : track;
 }

@@ -1,5 +1,6 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
@@ -123,8 +124,22 @@ export function prepareSupportFloor(
     named,
   )(entry, entryState.pose);
   const held: readonly boolean[] = named.map(
-    ({ at: target, ground }: INamed, index: number): boolean => {
+    ({ at: target, ground, contact }: INamed, index: number): boolean => {
       const achieved: IAutoMovieVector3 = datum[index]!;
+      // An already planted palm identifies its material point in the
+      // wrist frame. Compare that anchor at SAME_PLACE precision, and
+      // separately verify that the displayed IK still closes on it.
+      const arm: IAutoMovieHumanLimbGoal | undefined = contact.part === "leftHand"
+        ? entry.limbs.leftArm : contact.part === "rightHand" ? entry.limbs.rightArm : undefined;
+      if (!ground && contact.target === "on" && contact.kind === "bear" &&
+        arm?.planted && arm.contact !== undefined && arm.rotation !== undefined) {
+        const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          arm.point, AutoMovieEngineQuaternion.rotateVector(arm.rotation, arm.contact),
+        );
+        if (AutoMovieEngineVector3.distance(anchor, target) <= SAME_PLACE &&
+          AutoMovieEngineVector3.distance(achieved, anchor) <= AutoMovieEngineFilmTolerance.REFINEMENT)
+          return true;
+      }
       return (
         Math.hypot(
           target.x - achieved.x,

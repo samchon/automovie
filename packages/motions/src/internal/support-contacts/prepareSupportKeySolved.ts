@@ -74,7 +74,7 @@ export function prepareSupportKeySolved(
       body,
       // An unbraced fit keeps the default variable set, unchanged.
       ...(braced ? { variables } : {}),
-    });
+    }, undefined, "support");
   return (
     preferred: IAutoMovieMotionHumanPosture,
     from: IAutoMovieMotionHumanPosture,

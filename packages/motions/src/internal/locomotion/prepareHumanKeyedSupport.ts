@@ -53,6 +53,7 @@ import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportConta
 import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
 import { prepareHumanKeyedSupportFlights as prepareFlights } from "./prepareHumanKeyedSupportFlights";
 import { prepareHumanKeyedSupportHand } from "./prepareHumanKeyedSupportHand";
+import { prepareGripTransfer } from "./prepareGripTransfer";
 import { prepareHumanKeyedSupportPivot } from "./prepareHumanKeyedSupportPivot";
 import { prepareHumanKeyedSupportBearing } from "./prepareHumanKeyedSupportBearing";
 import { prepareHumanKeyedSupportRegistration } from "./prepareHumanKeyedSupportRegistration";
@@ -227,6 +228,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   };
   const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
     { body },
+    undefined,
+    "support",
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
     body,
@@ -257,6 +260,16 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     else posed.push(fitted.value.value);
   }
   if (errors.length !== 0) return withContactWarnings({ success: false, value: null, errors }, { warnings });
+
+  if (props.balance === "free" && selfContacts.length === 0 && flights.length === 0 &&
+    contacts.some((c: IHumanKeyedSupportContact): boolean => c.gripSocket === true)) {
+    const transfer: ReturnType<typeof prepareGripTransfer> =
+      prepareGripTransfer(body, contacts, resolve, frames, register, fit);
+    for (let i: number = posed.length - 1; i > 0; --i) {
+      const more: IKey[] = transfer(posed[i - 1]!, posed[i]!);
+      if (more.length > 0) posed.splice(i, 0, ...more);
+    }
+  }
 
   function fitKey(time: number): IAutoMovieResult<IKey, IAutoMovieMotionError, null> {
     while (key < keys.length && keys[key]!.time <= time) stated = keys[key++];

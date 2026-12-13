@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -9,9 +10,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPrepared,
+  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPosture,
+} from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareLedgeFixtureGrips } from "../test/motions/prepareLedgeFixtureGrips";
@@ -115,6 +122,28 @@ describe("ledge ascend", async (): Promise<void> => {
     assert.ok(nclose(timeOf("bothFeetDown")!, 1.1, 1e-12));
     assert.ok(nclose(timeOf("handsFree")!, 1.35, 1e-12));
     assert.equal(crouched.contacts.length, 4);
+
+    // Measure the displayed sockets through the pull and the foot transfer,
+    // including times between the keys and the final instant of grip.
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, crouched);
+    const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+      AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const grip = {
+      left: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "left", "grip"),
+      right: AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip"),
+    };
+    const release: number = params.pull + params.step + params.follow + params.transfer;
+    for (let i: number = 0; i <= Math.ceil(release * 192); ++i) {
+      const time: number = Math.min(i / 192, release);
+      const pose: IAutoMoviePose = display(read(time, [], undefined, hangEntry.entry.posture));
+      for (const side of ["left", "right"] as const) {
+        const miss: number = AutoMovieEngineVector3.distance(
+          grip[side](pose).point, params.grips[side].transform.position,
+        );
+        assert.ok(miss <= AutoMovieEngineFilmTolerance.SITE, `${side} grip at ${time} s misses by ${miss} m`);
+      }
+    }
 
     const refused: ReturnType<typeof ascend> = ascend(motionActionContext(body, params), "climbUp", "standing");
     assert.ok(!refused.success);
