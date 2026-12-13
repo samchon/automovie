@@ -116,7 +116,7 @@ test("keeps the trunk's elliptical outline as each joint rounds over", (): void 
   }
 });
 
-test("keeps the lumbar end inside the rib cage and closes the chest below its pivot", (): void => {
+test("keeps the untapered lumbar end inside the rib cage and closes the chest below its pivot", (): void => {
   const bones: Bone[] = bindBones();
   // A roomy rib cage accommodates the entire waist through a twist.
   bones[2] = bone("chest", "spine", [0, 1.21, 0], 0.2);
@@ -126,30 +126,33 @@ test("keeps the lumbar end inside the rib cage and closes the chest below its pi
   const [waist, socket]: Ring[] = spine.rings;
   const ribs: Ring = chest.rings[0]!;
   assert.ok(socket && waist);
-  // This fixture's narrower waist continues into the rib cage. The two
-  // sagittal arcs meet at their superior pole.
-  near(socket.depth, waist.depth);
-  near(socket.breadth, waist.breadth);
-  near(socket.centre.y + socket.depth, ribs.centre.y + ribs.depth);
+  // Before the uniform bend clearance the narrower waist continues
+  // into the ribs with its sagittal arc meeting their superior pole.
+  const scale: number = (socket.centre.y - ribs.centre.y + socket.depth) / ribs.depth;
+  near(socket.depth / scale, waist.depth);
+  near(socket.breadth / scale, waist.breadth);
+  near((socket.centre.y - ribs.centre.y) / scale + waist.depth, ribs.depth);
   assert.ok(chest.basePole);
   near(chest.basePole.y, ribs.centre.y - ribs.depth);
   near(chest.basePole.x, ribs.centre.x);
   near(chest.basePole.z, ribs.centre.z);
 });
 
-test("contains a half-facet turn of the lumbar end within the chest octagon", (): void => {
+test("fits a half-facet turn exactly in the planar chest octagon", (): void => {
   const modules: Module[] = resolveHumanoidRingModules(bindBones());
   const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
   const waist: Ring = spine.rings[0]!;
   const socket: Ring = spine.rings[1]!;
   const ribs: Ring = modules.find((item: Module): boolean => item.bone === "chest")!.rings[0]!;
   near(socket.depth / waist.depth, socket.breadth / waist.breadth);
-  near(socket.centre.y + socket.depth, ribs.centre.y + ribs.depth);
+  // Undo only the uniform bend clearance. The independent wall test below
+  // requires actual contact at the angular limit on the finished mesh.
+  const scale: number = (socket.centre.y - ribs.centre.y + socket.depth) / ribs.depth;
   let furthest: number = -Infinity;
   for (const angle of [-Math.PI / 8, 0, Math.PI / 8]) {
     for (const point of socket.points) {
-      const x: number = point.x * Math.cos(angle) - point.z * Math.sin(angle);
-      const z: number = point.z * Math.cos(angle) + point.x * Math.sin(angle);
+      const x: number = (point.x * Math.cos(angle) - point.z * Math.sin(angle)) / scale;
+      const z: number = (point.z * Math.cos(angle) + point.x * Math.sin(angle)) / scale;
       for (const [i, a] of ribs.points.entries()) {
         const b: IAutoMovieVector3 = ribs.points[(i + 1) % ribs.points.length]!;
         const dx: number = b.x - a.x;
@@ -161,6 +164,53 @@ test("contains a half-facet turn of the lumbar end within the chest octagon", ()
   }
   near(furthest, 0);
 });
+
+for (const radius of [0.12, 0.2]) {
+  test(`fits the lumbar bevel against the sloping chest walls under combined turns, radius ${radius} m`, (): void => {
+    const bones: Bone[] = bindBones();
+    bones[2] = bone("chest", "spine", [0, 1.21, 0], radius);
+    const modules: Module[] = resolveHumanoidRingModules(bones);
+    const spine: Module = modules.find((item: Module): boolean => item.bone === "spine")!;
+    const chest: Module = modules.find((item: Module): boolean => item.bone === "chest")!;
+    const waist: Ring = spine.rings[0]!;
+    const socket: Ring = spine.rings[1]!;
+    const ribs: Ring = chest.rings[0]!;
+    const shoulders: Ring = chest.rings[1]!;
+    near(socket.depth / waist.depth, socket.breadth / waist.breadth);
+    assert.ok(socket.centre.y + socket.depth <= ribs.centre.y + ribs.depth);
+    // Slice the actual convex wall at each vertex's new height. The
+    // horizontal support there interpolates linearly between the two
+    // polygons. Each edge of either polygon contributes a wall normal.
+    let furthest: number = -Infinity;
+    for (const ring of [ribs, shoulders]) {
+      for (const [i, a] of ring.points.entries()) {
+        const b: IAutoMovieVector3 = ring.points[(i + 1) % ring.points.length]!;
+        const nx: number = a.z - b.z;
+        const nz: number = b.x - a.x;
+        function edge(section: Ring): number {
+          return Math.max(...section.points.map((p: IAutoMovieVector3): number => nx * p.x + nz * p.z));
+        }
+        const lo: number = edge(ribs);
+        const hi: number = edge(shoulders);
+        for (const point of [...socket.points, ...spine.rings[2]!.points]) {
+          for (const twist of [-Math.PI / 8, 0, Math.PI / 8]) {
+            const x: number = point.x * Math.cos(twist) - point.z * Math.sin(twist);
+            const z: number = point.z * Math.cos(twist) + point.x * Math.sin(twist);
+            const y: number = point.y - ribs.centre.y;
+            for (const bend of [-Math.PI / 8, 0, Math.PI / 8]) {
+              const forward: number = x * Math.cos(bend) - y * Math.sin(bend);
+              const height: number = x * Math.sin(bend) + y * Math.cos(bend);
+              const limit: number = lo + (hi - lo) * height / (shoulders.centre.y - ribs.centre.y);
+              furthest = Math.max(furthest, (forward * nx + z * nz - limit) / Math.hypot(nx, nz));
+            }
+          }
+        }
+      }
+    }
+    // These fixtures both touch the wall at a corner of the angular range.
+    near(furthest, 0);
+  });
+}
 
 test("bounds a staggered knuckle row by its projected finger girths", (): void => {
   const bones: Bone[] = bindBones();

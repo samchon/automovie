@@ -210,7 +210,8 @@ export function resolveHumanoidRingModules(
   );
   // Duplicating the rib cage on the lumbar carrier exposes its upper
   // facets when the chest twists.
-  const socket: ISection = lumbarSocket(lumbarRing, chestRing);
+  const shoulderRing: ISection = section(shoulderCentre, chest.radius, shoulderBreadth);
+  const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
   add(
     spine,
     [
@@ -304,7 +305,6 @@ export function resolveHumanoidRingModules(
     crown,
   );
   const neckBase: ISection = neckRings[0]!;
-  const shoulderRing: ISection = section(shoulderCentre, chest.radius, shoulderBreadth);
   // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
   // side of the neck-to-shoulder chord.
   const trapezius: ISection = {
