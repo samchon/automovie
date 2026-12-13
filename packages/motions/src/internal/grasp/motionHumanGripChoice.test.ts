@@ -263,11 +263,11 @@ describe("motionHumanGripChoice", () => {
 
   test("takes the hand the arm shows for a grasp the wrist holds only nearly", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    // At 0.45 m and -30 degrees the helmet's left wall asks the left wrist
-    // some two degrees past its range; at 0.6 m and -15 degrees it holds.
-    for (const [x, yaw, holds] of [
-      [0.45, -30, false],
-      [0.6, -15, true],
+    // The same wall crosses the fitted wrist's turn limit as the helmet turns.
+    for (const [x, yaw, fit] of [
+      [0.45, -42, "near"],
+      [0.45, -30, "outside"],
+      [0.6, -15, "exact"],
     ] as const) {
       const context: IAutoMovieMotionHumanActionContext = motionActionContext(
         body,
@@ -297,19 +297,20 @@ describe("motionHumanGripChoice", () => {
         time: 0,
       })).wrist;
       const turned: number = degrees(asked.rotation, taken.rotation);
-      if (holds) assert.ok(turned <= 1e-6, `held grasp turned ${turned} degrees`);
+      if (fit !== "near") assert.ok(turned <= 1e-6, `declared grasp turned ${turned} degrees`);
       else
         assert.ok(
           turned > 1 && turned <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
           `shown grasp turned ${turned} degrees`,
         );
-      // Either way the grasp stays on its site.
+      // The selected wrist stays on site in all three cases.
       assert.ok(
         AutoMovieEngineVector3.distance(asked.point, taken.point) <=
           AutoMovieEngineFilmTolerance.SITE,
       );
-      // The arm fitted to the taken wrist shows it to a hundredth of a degree.
-      const bones = preparePoseBones(body, ["leftHand"])(
+      // Refit independently to distinguish an exact or nearby closure from
+      // an unmodified request that still needs an approach.
+      const bones: ReturnType<ReturnType<typeof preparePoseBones>> = preparePoseBones(body, ["leftHand"])(
         prepareResolveHumanPosture(body)({
           ...context.entry.posture,
           limbs: {
@@ -327,7 +328,11 @@ describe("motionHumanGripChoice", () => {
         bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
         taken.rotation,
       );
-      assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
+      if (fit === "outside") {
+        // An unreachable orientation must stay a request for the caller's
+        // approach planner. Substituting the fitted wrist would lose the site.
+        assert.ok(off > AutoMovieEngineFilmTolerance.SITE_ATTITUDE, `unexpectedly reachable at ${off} degrees`);
+      } else assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
     }
   });
 

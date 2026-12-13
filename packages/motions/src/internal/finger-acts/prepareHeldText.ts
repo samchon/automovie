@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -105,6 +106,7 @@ export function prepareHeldText(
     kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum",
   };
   const bound: IStroke[] = [];
+  const wrists: [number, IAutoMovieRigidTransform][] = [];
   for (const [index, tap] of strokes.entries()) {
     const prefix: string = `taps[${index}]`;
     for (const name of ["approach", "dwell", "lift"] as const) {
@@ -121,17 +123,23 @@ export function prepareHeldText(
       }, context.offset + time)];
     const key: ReturnType<typeof bind> = bind(tap.key, `${prefix}.key`, false, time);
     if (!key.success) return [key];
-    const hover: ReturnType<typeof bind> = bind(tap.hover, `${prefix}.hover`, true, phases.time(tap.lifted));
+    const lifted: number = phases.time(tap.lifted);
+    const hover: ReturnType<typeof bind> = bind(tap.hover, `${prefix}.hover`, true, lifted);
     if (!hover.success) return [hover];
+    // A lift carries the wrist in the pad frame. The thumb can keep its
+    // contact angles while the wrist follows the authored lift, even at
+    // the digit's extension limit (Drake FixedOffsetFrame).
+    const inPad: IAutoMovieRigidTransform = tap.key.type === "offset"
+      ? AutoMovieEngineRigidTransform.prepareRelative(tap.key.transform)(wrist)
+      : wrist;
+    wrists.push([time, wrist], [phases.time(tap.released), wrist]);
+    if (tap.hover.type === "offset")
+      wrists.push([lifted, AutoMovieEngineRigidTransform.prepareCompose(tap.hover.transform)(inPad)]);
     bound.push({ ...tap, key: key.value, hover: hover.value });
   }
   const last: IStroke = bound.at(-1)!;
-  const heldTimes: readonly number[] = [
-    ...bound.flatMap(({ landed, released }): readonly number[] => [phases.time(landed), phases.time(released)]),
-    phases.time(last.lifted),
-  ];
-  const start: number = heldTimes[0]!;
-  const end: number = heldTimes.at(-1)!;
+  const start: number = wrists[0]![0];
+  const end: number = wrists.at(-1)![0];
   const settle: ReturnType<typeof admitHumanNumericRange> =
     admitHumanNumericRange("settle", phases.end - end, positive);
   if (!settle.success) return [settle];
@@ -146,8 +154,7 @@ export function prepareHeldText(
     ? context
     : AutoMovieMotionHumanAuthoring.over(context, [carry.value]);
   const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(under, {
-    holding, typing, prop, phases, screen: screenFrame.transform, wrist,
-    heldTimes,
+    holding, typing, prop, phases, screen: screenFrame.transform, wrists,
   });
   if (!arm.success) return carry === undefined ? [arm] : [carry, arm];
   const keys: ReturnType<typeof prepareHumanHandSequence> = prepareHumanHandSequence(

@@ -146,7 +146,9 @@ export function measureCustodyPush(
   }
   // Same nominal shoe-floor coefficient as workoutWallSit. Coulomb friction
   // gives the horizontal force bound for a purely horizontal handle reaction.
-  const maximum: number = 0.6 * weight;
+  // Use the same coefficient, mass, gravity order as the resistance above
+  // so an equal load cannot round one step above its inclusive limit.
+  const maximum: number = 0.6 * body.massModel.mass * gravity;
   if (newtons !== undefined && (newtons < 0 || newtons > maximum))
     refuse({
       kind: "parameter",

@@ -47,11 +47,25 @@ export function prepareHands(
       }
     }
   const exact: boolean[] = [];
+  // A transfer can move the trunk and hence both wrists. A hand carrying
+  // another prop needs the displayed frame at the opposite hand's transfer.
+  const transfers = new Map<string, { left: number[]; right: number[] }>();
+  for (const { subject, side, start, end } of spans) {
+    let times = transfers.get(subject);
+    if (times === undefined) {
+      times = { left: [], right: [] };
+      transfers.set(subject, times);
+    }
+    times[side].push(start, end);
+  }
   for (const span of spans) {
     const person: IAutoMovieMotionHumanSegment.IPerson =
       readHumanPerformancePerson(self, span.subject);
     const displayed: boolean = followsDisplayedHand(self, person, span);
-    const hand: Hand = prepareHand(self, person, span, displayed);
+    const hand: Hand = prepareHand(
+      self, person, span, displayed,
+      transfers.get(span.subject)![span.side === "left" ? "right" : "left"],
+    );
     for (const grip of span.grips) grip.hand = hand;
     if (displayed) exact[span.props[0]!] = true;
   }

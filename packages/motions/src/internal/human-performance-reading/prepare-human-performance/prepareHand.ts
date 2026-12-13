@@ -33,6 +33,7 @@ export function prepareHand(
   person: IAutoMovieMotionHumanSegment.IPerson,
   span: IHandSpan,
   displayed: boolean,
+  oppositeTransfers: readonly number[],
 ): Hand {
   // A hand that holds its prop from before the film is shown from the film's
   // first second.
@@ -60,6 +61,7 @@ export function prepareHand(
         to,
       ]),
     )
+    .concat(oppositeTransfers)
     .filter((time: number): boolean => span.start < time && time < end)
     .sort((a: number, b: number): number => a - b)
     .filter(

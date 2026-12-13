@@ -2,6 +2,7 @@ import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -246,13 +247,17 @@ export function prepareCustodyPush<Instant extends string>(
       position: grip.goal.point,
       rotation: grip.goal.rotation!,
     });
+    // A round handle lets the hand roll around its axis. Keep the same
+    // contact freedom when fitting and when checking the displayed wrist.
+    const freedom: IAutoMovieMotionContactFreedom = grip.goal.freedom ?? { type: "fixed" };
+    const fixed: boolean = freedom.type === "fixed";
     const goal: IHumanLimbKey["goal"] = {
       reach: "exact",
       point: wrist.position,
       rotation: wrist.rotation,
       bend: local(grip.goal.bend),
       contact: grip.goal.contact!,
-      freedom: { type: "fixed" },
+      freedom,
     };
     const carries: boolean = index === 0;
     const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
@@ -273,6 +278,7 @@ export function prepareCustodyPush<Instant extends string>(
             (key: IContactKey): IHumanLimbKey => ({
               ...key,
               type: "stop",
+              ...(fixed ? {} : { retainFittedWrist: true }),
               goal,
             }),
           ),
@@ -290,6 +296,7 @@ export function prepareCustodyPush<Instant extends string>(
       track: limb,
       hand: `${side}Hand`,
       keys,
+      ...(fixed ? {} : { freedoms: keys.map((): IAutoMovieMotionContactFreedom => freedom) }),
       point: handle.frame.translation,
       contact: grip.goal.contact!,
       rotation: wrist.rotation,

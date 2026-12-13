@@ -116,7 +116,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   const inputs = motion.inputs.map(({ target, delay }) => ({
     sample: prepareHumanFrame(context, target)().sample, delay: delay ?? 0,
   }));
-  function readScreen(t: number): IAutoMovieRigidTransform {
+  function readScreen(t: number, lifted: boolean = false): IAutoMovieRigidTransform {
     const at: IAutoMoviePose = show(read(
       t,
       inputs.map((input: (typeof inputs)[number]): IAutoMovieMotionFrameSample =>
@@ -126,11 +126,23 @@ test("The free thumb follows a held screen across both text dwells", async () =>
     ));
     const held: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame(at, "leftHand"))(heldOffset);
     const screen: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(held)(local);
-    assert.ok(AutoMovieEngineVector3.distance(pad(at).point, screen.position) < AutoMovieEngineFilmTolerance.SITE);
+    const target: IAutoMovieRigidTransform = lifted
+      ? AutoMovieEngineRigidTransform.prepareCompose(screen)(hover)
+      : screen;
+    const shown: ReturnType<typeof pad> = pad(at);
+    assert.ok(AutoMovieEngineVector3.distance(shown.point, target.position) < AutoMovieEngineFilmTolerance.SITE);
+    if (lifted) {
+      const up: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
+        AutoMovieEngineQuaternion.rotateVector(screen.rotation, { x: 0, y: 1, z: 0 });
+      assert.ok(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shown.point, screen.position), up) > 0);
+      assert.ok(-AutoMovieEngineVector3.dot(shown.normal, up) >= Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180));
+    }
     return screen;
   }
   const later = readScreen((windows[1]!.start + windows[1]!.end) * motion.end / 2);
   const earlier = readScreen((windows[0]!.start + windows[0]!.end) * motion.end / 2);
+  readScreen(2 * (approach + dwell + lift), true);
+  readScreen(approach + dwell + lift, true);
   assert.ok(AutoMovieEngineVector3.distance(later.position, earlier.position) > AutoMovieEngineFilmTolerance.SITE);
   assert.deepEqual(
     motion.events.filter(({ name }) => /^tap\d$/.test(name)).map(({ time }) => time),
