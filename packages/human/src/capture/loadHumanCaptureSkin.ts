@@ -38,9 +38,19 @@ export async function loadHumanCaptureSkin(
   let bytes: number = 0;
   let writable: boolean = false;
   let status: string = "unavailable";
+  // Both the encoder and the verified decoder already hash the whole
+  // payload. Record its trailer without hashing the archive again.
+  function payloadHash(archive: Uint8Array): string {
+    return "sha256:" + Array.from(
+      archive.subarray(-32),
+      (byte: number): string => byte.toString(16).padStart(2, "0"),
+    ).join("");
+  }
+  let payloadDigest: string | undefined;
   function report(result: IAutoMovieHumanPreparedSkin): IAutoMovieHumanPreparedSkin {
     console.info("human.skin.cache " + JSON.stringify({
       identity, status, hashMs, prepareCalls, prepareMs, bytes,
+      version: AutoMovieHumanPreparedSkin.version, payloadDigest,
       totalMs: performance.now() - start,
     }));
     return result;
@@ -65,6 +75,7 @@ export async function loadHumanCaptureSkin(
       const restored: IAutoMovieHumanPreparedSkin =
         AutoMovieHumanPreparedSkin.decode(archive, identity, maximumBytes);
       status = "hit";
+      payloadDigest = payloadHash(archive);
       return report(restored);
     }
   } catch (error) {
@@ -83,9 +94,10 @@ export async function loadHumanCaptureSkin(
       // Chromium 148.0.7778.96, inspector_network_agent.cc, FormDataToString
       // copies raw bytes into both text and binary DevTools messages. A Blob
       // keeps the archive out of those messages while preserving its length.
-      const archive: Blob = new Blob([
-        AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes),
-      ]);
+      const encoded: Uint8Array<ArrayBuffer> =
+        AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
+      const archive: Blob = new Blob([encoded]);
+      payloadDigest = payloadHash(encoded);
       bytes = archive.size;
       phase("upload");
       const saved: Response = await fetch(url, { method: "PUT", body: archive });

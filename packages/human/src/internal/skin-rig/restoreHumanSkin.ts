@@ -28,27 +28,23 @@ export function restoreHumanSkin(
   const { bodyMesh, coordinates, owners }: typeof data = data;
   if (bodyMesh.indices === null)
     throw new Error("A prepared Human skin needs indexed body triangles.");
-  function lazyProjection(mesh: IAutoMovieMesh): AutoMovieEngineImplicitSkinning.IMeshContact {
+  function lazyProjection(mesh: IAutoMovieMesh): () => AutoMovieEngineImplicitSkinning.IMeshPlacement {
     let shared: AutoMovieEngineImplicitSkinning.IMeshContact | undefined;
-    return {
-      instantiate(
-        axes?: Parameters<AutoMovieEngineImplicitSkinning.IMeshContact["instantiate"]>[0],
-      ): AutoMovieEngineImplicitSkinning.IProjectMeshContact {
-        shared ??= AutoMovieEngineImplicitSkinning.prepareMeshContact(
-          mesh, data.restBones, data.skeleton.helpers, data.jointAxes,
-        );
-        return shared.instantiate(axes);
-      },
+    return (): AutoMovieEngineImplicitSkinning.IMeshPlacement => {
+      shared ??= AutoMovieEngineImplicitSkinning.prepareMeshContact(
+        mesh, data.restBones, data.skeleton.helpers, data.jointAxes,
+      );
+      return shared.instantiatePositions();
     };
   }
-  const contact: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
+  const contact: ReturnType<typeof lazyProjection> | undefined =
     bodyMesh.contact === undefined && bodyMesh.skin?.strain === undefined
       ? undefined
       : lazyProjection(bodyMesh);
   const tongue: IAutoMovieMesh | undefined = data.mouthMeshes.find(
     (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
   )?.mesh;
-  const strain: AutoMovieEngineImplicitSkinning.IMeshContact | undefined =
+  const strain: ReturnType<typeof lazyProjection> | undefined =
     tongue?.skin?.strain === undefined
       ? undefined
       : lazyProjection(tongue);
@@ -72,7 +68,7 @@ export function restoreHumanSkin(
   };
   if (rest && tongue && strain && owners.includes("mouth.sac"))
     prepareHumanTongueContacts(
-      prepared, rest.mouth, tongue, strain.instantiate(), rest.thickness,
+      prepared, rest.mouth, tongue, strain(), rest.thickness,
     );
   return prepared;
 }

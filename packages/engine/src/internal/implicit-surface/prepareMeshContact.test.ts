@@ -115,6 +115,79 @@ const posed: IAutoMovieResolvedBone[] = [
 ];
 
 describe("prepareMeshContact", () => {
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Validate the source before creating either projection workspace.
+   * @evidence contracts/development/testing.md#behavioral-verification Remove the skin from a valid pair of contact fields and run model preparation.
+   * @evidence contracts/development/testing.md#independent-expectations The field carriers cannot supply the missing vertex weights, so preparation must reject the model immediately.
+   */
+  test("rejects an unbound contact mesh during preparation", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    assert.throws(
+      (): void => { prepareMeshContact({ ...source, skin: null }, rest); },
+      /needs a skinned mesh/u,
+    );
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation The CPU reader needs the posed contact regardless of whether that displacement has a unique preimage.
+   * @evidence contracts/development/testing.md#behavioral-verification Press the two tubes together and turn the chest by exactly half a turn. Give each point on the upper tube equal weight on the two carriers.
+   * @evidence contracts/development/testing.md#independent-expectations The two transverse coordinates collapse to the centre of the chest under the equal blend. The Z component translates by the carrier motion. Compare every projected coordinate to the independently positioned tubes at 1 nm, then return to rest. The inverse route must reject this singular blend.
+   */
+  test("places contacting points without inverting a singular blend", (): void => {
+    const source: IAutoMovieMesh = mesh("linear");
+    for (let v: number = count; v < 2 * count; ++v) {
+      source.skin!.weights[4 * v] = 0.5;
+      source.skin!.weights[4 * v + 1] = 0.5;
+    }
+    const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
+    const press: IAutoMovieResolvedBone[] = [
+      rest[0]!,
+      bone("spine", [0, 0, spacing], rest[1]!.worldRotation),
+      bone("chest", [0.05, 0, spacing], { x: 0, y: 0, z: 1, w: 0 }),
+    ];
+    const expected: Float64Array = Float64Array.from(source.positions);
+    for (let v: number = count; v < 2 * count; ++v) {
+      expected[3 * v] = 0.05;
+      expected[3 * v + 1] = 0;
+      expected[3 * v + 2] = expected[3 * v + 2]! + spacing - LIFT;
+    }
+    const project: AutoMovieEngineImplicitSkinning.IProjectContact =
+      prepareImplicitContact({
+        ...source.contact!,
+        carriers: [0, 1],
+        restBones: rest,
+        restPositions: source.positions,
+      });
+    const { vertices, shifts }: AutoMovieEngineImplicitSkinning.IProjection =
+      project(press, expected);
+    assert.ok(vertices.some((v: number): boolean => v >= count));
+    for (let i: number = 0; i < vertices.length; ++i)
+      for (let d: number = 0; d < 3; ++d) {
+        const v: number = 3 * vertices[i]! + d;
+        expected[v] = expected[v]! + shifts[3 * i + d]!;
+      }
+    const prepared: AutoMovieEngineImplicitSkinning.IMeshContact =
+      prepareMeshContact(source, rest);
+    const place: AutoMovieEngineImplicitSkinning.IMeshPlacement = prepared.instantiatePositions();
+    const out: Float64Array = new Float64Array(expected.length);
+    place.skin(press, out);
+    for (let v: number = count; v < 2 * count; ++v) {
+      assert.ok(Math.abs(out[3 * v]! - 0.05) <= 1e-9);
+      assert.ok(Math.abs(out[3 * v + 1]!) <= 1e-9);
+      assert.ok(Math.abs(out[3 * v + 2]! - source.positions[3 * v + 2]! - spacing + LIFT) <= 1e-9);
+    }
+    place.project(press, out);
+    for (let i: number = 0; i < out.length; ++i)
+      assert.ok(Math.abs(out[i]! - expected[i]!) <= 1e-9);
+    place.project(rest, out);
+    for (let i: number = 0; i < out.length; ++i)
+      assert.ok(Math.abs(out[i]! - source.positions[i]!) <= 1e-9);
+    assert.throws(
+      (): void => { prepared.instantiate()(press); },
+      /singular skinning transform/u,
+    );
+  });
+
   for (const method of ["linear", "dual-quaternion"] as const)
     /**
      * @evidence contracts/development/common.md#meaningful-documentation A separately weighted expression can open a gap between carriers that remain pressed.
@@ -198,8 +271,21 @@ describe("prepareMeshContact", () => {
         },
       ],
     };
-    const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact =
-      prepareMeshContact(source, rest).instantiate();
+    const prepared: AutoMovieEngineImplicitSkinning.IMeshContact =
+      prepareMeshContact(source, rest);
+    const project: AutoMovieEngineImplicitSkinning.IProjectMeshContact = prepared.instantiate();
+    const full: AutoMovieEngineImplicitSkinning.IMeshPlacement = prepared.instantiatePositions();
+    const points: Float64Array = new Float64Array(9);
+    const matrices: Float64Array = new Float64Array(27);
+    for (const weight of [1, 0, 0.5]) {
+      full.project(rest, points, [1], undefined, [1, weight], matrices);
+      assert.ok(Math.abs(points[7]! - 0.1025) < 1e-12);
+      assert.ok(Math.abs(points[8]! - 0.02 * weight) < 1e-12);
+      // All joint motions are identity. Include the two rigid endpoints
+      // even though the strain solve has only one free vertex.
+      for (let i: number = 0; i < matrices.length; ++i)
+        assert.ok(Math.abs(matrices[i]! - (i % 9 % 4 === 0 ? 1 : 0)) < 1e-12);
+    }
     const normals: Float64Array = new Float64Array(9);
     let reads: number = 0;
     function resolved(): number[] {
@@ -214,9 +300,10 @@ describe("prepareMeshContact", () => {
     assert.equal(reads, 1);
     assert.deepEqual(result.vertices, Int32Array.of(2));
     assert.deepEqual(result.normalVertices, Int32Array.of(0, 1, 2));
-    assert.deepEqual(result.shifts, plain.shifts);
+    for (const [i, value] of result.shifts.entries())
+      assert.ok(Math.abs(value - plain.shifts[i]!) < 1e-12);
     assert.ok(Math.abs(result.shifts[1]! + 0.0075) < 1e-12);
-    assert.equal(result.shifts[2], 0);
+    assert.ok(Math.abs(result.shifts[2]!) < 1e-12);
     const length: number = Math.hypot(20, 102.5);
     for (let i: number = 0; i < 9; i += 3) {
       const y: number = normals[i + 1]! - (i === 6 ? 0.1 : 0);
@@ -550,8 +637,14 @@ describe("prepareMeshContact", () => {
       for (let d: number = 0; d < 3; ++d)
         expected[3 * v + d] = expected[3 * v + d]! + crease.shifts[3 * i + d]!;
     });
+    const prepared: AutoMovieEngineImplicitSkinning.IMeshContact =
+      prepareMeshContact(source, rest);
     const combined: AutoMovieEngineImplicitSkinning.IDisplacement =
-      prepareMeshContact(source, rest).instantiate()(posed);
+      prepared.instantiate()(posed);
+    const full: Float64Array = new Float64Array(expected.length);
+    prepared.instantiatePositions().project(posed, full);
+    for (let i: number = 0; i < full.length; ++i)
+      assert.ok(Math.abs(full[i]! - expected[i]!) <= 1e-12);
     const landed: Float64Array = prepareSkinMeshInto(
       {
         ...source,

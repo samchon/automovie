@@ -107,12 +107,10 @@ export namespace AutoMovieEngineImplicitSkinning {
   /**
    * Prepare the driven surface's strain or contact projection.
    *
-   * When both are present, reconstruct the skin before projecting it onto
-   * the contact creases. Return each moved vertex's
-   * rest displacement, the posed shift carried back by the inverse of
-   * skinning's linear part there. Skinning the rest positions plus the
-   * displacement, as a sparse target at weight 1, lands each moved vertex
-   * exactly on its projection.
+   * Strain uses the driven surface. Add the remaining expression before
+   * projecting contact. Bind a complete reader for posed positions or
+   * request sparse offsets for a draw or a corrective bake. A rest
+   * offset requires an invertible skinning map at the moved vertex.
    *
    * @returns The shared region data and a factory for independent poses.
    */
@@ -130,6 +128,40 @@ export namespace AutoMovieEngineImplicitSkinning {
     instantiate(
       axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
     ): IProjectMeshContact;
+
+    /** Bind a full posed-surface reader for CPU clients. */
+    instantiatePositions(
+      axes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+    ): IMeshPlacement;
+  }
+
+  /**
+   * Write the complete posed surface in metres, in skeleton world space.
+   *
+   * Supply driven weights for the strain solve and the resolved weights
+   * including expressions for the resulting surface. Omit the latter when
+   * they coincide. Each placement overwrites the caller's XYZ buffer. For
+   * rest-space fitting, supply an additional buffer of nine entries per
+   * vertex for the row-major linear parts of the skin transforms.
+   */
+  export interface IMeshPlacement {
+    /** Sample the same skin before strain and contact for a fitting control. */
+    skin(
+      posed: readonly IAutoMovieResolvedBone[],
+      positions: Float64Array,
+      weights?: readonly (number | undefined)[],
+      helpers?: readonly IAutoMovieHelperPose[],
+    ): void;
+
+    /** Reconstruct the driven surface, add expressions and project contact. */
+    project(
+      posed: readonly IAutoMovieResolvedBone[],
+      positions: Float64Array,
+      driven?: readonly (number | undefined)[],
+      helpers?: readonly IAutoMovieHelperPose[],
+      resolved?: readonly (number | undefined)[],
+      jacobians?: Float64Array,
+    ): void;
   }
 
   /**

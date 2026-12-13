@@ -18,7 +18,6 @@ import type {
 
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
-import { applyHumanSkinDisplacement } from "./applyHumanSkinDisplacement";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { humanSpeechLining } from "./humanSpeechLining";
@@ -44,7 +43,7 @@ export function prepareHumanTongueContacts(
   prepared: IAutoMovieHumanPreparedSkin,
   mouth: IAutoMovieHumanOralAnatomy,
   tongue: IAutoMovieMesh,
-  project: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
+  project: AutoMovieEngineImplicitSkinning.IMeshPlacement,
   radius: number,
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
@@ -61,26 +60,27 @@ export function prepareHumanTongueContacts(
     pose: { skeleton: skeleton.id, root: null, joints: [] }, expression: null,
   };
   function reader(mesh: IAutoMovieMesh): (
-    pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], name: string,
-    reconstruct?: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
+    pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
+    reconstruct?: AutoMovieEngineImplicitSkinning.IMeshPlacement,
   ) => Float64Array {
-    const skin: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinMeshInto> =
-      AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers, jointAxes);
+    const skin: AutoMovieEngineImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
+      ? project.skin
+      : AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones, skeleton.helpers, jointAxes);
     const output: Float64Array = new Float64Array(mesh.positions.length);
-    const targets: IAutoMovieMeshMorphTarget[] = [...(mesh.targets ?? [])];
+    const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
     const morph: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights> =
       AutoMovieEngineSkinning.prepareMorphTargetWeights(targets);
     return (
-      pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], name: string,
-      reconstruct?: AutoMovieEngineImplicitSkinning.IProjectMeshContact,
+      pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
+      reconstruct?: AutoMovieEngineImplicitSkinning.IMeshPlacement,
     ): Float64Array => {
-      const weights: (number | undefined)[] = morph(pose);
-      const displacement: AutoMovieEngineImplicitSkinning.IDisplacement | undefined =
-        reconstruct?.(bones, weights, pose.helpers);
-      const index: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
+      const driven: (number | undefined)[] = morph(pose);
+      const index: number = typeof target === "number" ? target
+        : targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === target);
+      const weights: (number | undefined)[] = reconstruct && index >= 0 ? driven.slice() : driven;
       if (index >= 0) weights[index] = 1;
-      skin(bones, output, weights, pose.helpers);
-      if (displacement) applyHumanSkinDisplacement(output, displacement);
+      if (reconstruct) reconstruct.project(bones, output, driven, pose.helpers, weights, matrices);
+      else skin(bones, output, weights, pose.helpers);
       return output;
     };
   }
@@ -92,8 +92,6 @@ export function prepareHumanTongueContacts(
   const incisors: ReturnType<typeof reader> | undefined =
     lower === undefined ? undefined : reader(lower);
   const carried: Float64Array = new Float64Array(tongue.positions.length);
-  const jacobian: ReturnType<typeof AutoMovieEngineSkinning.prepareSkinJacobians> =
-    AutoMovieEngineSkinning.prepareSkinJacobians(tongue, restBones, skeleton.helpers, jointAxes);
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> = prepareHumanSkinTargetShape({
     positions: tongue.positions, normals: tongue.normals!, indices: tongue.indices!,
   });
@@ -114,13 +112,13 @@ export function prepareHumanTongueContacts(
     const index: number = targets.findIndex((t: IAutoMovieMeshMorphTarget): boolean => t.name === name);
     // The reader borrows one output buffer. Retain the rigid jaw sample
     // before reading the same mesh with the articulated helper chain.
-    carried.set(articulate({ ...pose, helpers: [] }, bones, name));
+    carried.set(articulate({ ...pose, helpers: [] }, bones, index));
     const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact({
       tongue, name, shape, vertices, original: targets[index],
       carried, tip: contact.point === "tip",
       teeth: contact.place === "edge" ? incisors?.(pose, bones, name) : undefined,
-      posed: articulate(pose, bones, name, project),
-      matrices: jacobian(bones, vertices, matrices, pose.helpers),
+      posed: articulate(pose, bones, index, project),
+      matrices,
       point: points[contact.point], target: places[contact.place],
       radius,
       query: AutoMovieEngineGeometry.createSignedMeshQuery(

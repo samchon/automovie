@@ -30,15 +30,15 @@ Preparation computes membership and rest excess once. Each participating field a
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The mesh needs a skin and either a strain policy or contact fields whose carriers exist in the rest list. The result creates independent workspaces. Call each with posed bones, the mesh’s driven weights and the current helper articulation.
+The mesh needs a skin and either a strain policy or contact fields whose carriers exist in the rest list. The result creates independent workspaces for sparse corrections or complete positions. Both use posed bones in rest order and the current helper articulation. Strain uses driven weights. Final positions, contact and normal reconstruction also include resolved expressions.
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-The same skinning evaluator places the participating regions before expression morphs. Strain correction fits the driven surface to the local skinning Jacobians and limits principal stretch before contact. For fixed weights and rotations the vertex transform is affine. Solving the three by three linear system maps each posed shift back to a rest displacement. A singular transform has no unique inverse and throws.
+For fixed weights and rotations the vertex transform has the form Ax + b. Strain fits the driven surface to the local matrices A and limits principal stretch. Adding a rest expression d after this solve adds A d in posed space. Project contact on that complete surface. A draw requesting a rest correction for a posed shift c needs a solution of A u = c. A singular transform has no unique inverse and the sparse reader throws. The complete reader can still write the forward positions.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
-The model shares field membership, rest excess and the rest surface operator. Contact alone partitions driven deltas by source vertex and skips skinning for disjoint boxes. Strain correction needs the driven surface before contact. It stores a sparse cotangent stencil and uses linear storage in corners and vertices. Each instance owns its solver buffers.
+The model shares field membership, rest excess and the sparse cotangent operator. On first use the sparse contact-only reader partitions all deltas by region and skips disjoint boxes at sampling. The complete reader evaluates every point once and scatters the matrices that feed the strain solve. A fitting caller requesting all derivatives gets the dense matrix output and the strain solver reads its subset from that output. Workspace storage grows linearly in corners, vertices and target entries. Each instance owns its buffers for the lifetime of its reader.
 
 # src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.bakeInBetweens
 
@@ -100,29 +100,43 @@ The sparse lists allow the caller to add only the moved entries. The mesh reader
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-A model-level preparation produces one callable projection per independently posed instance. Omitted axes use the table given at preparation.
+Each pose instance binds either a sparse correction reader or a complete position reader. Both use the prepared clinical axes unless their caller supplies instance axes.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The factory keeps the rest inputs and region subsets together. Instantiation binds skinning and Jacobian readers to the same clinical axes.
+Each factory binds the same rest bones, field membership and strain topology to one mutable workspace. Both compute positions and derivatives from the same weighted affine map for the requested pose.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The Human instance uses the prepared default. Render can supply an instance’s axes when it binds the same source model to another rig.
+Render requests sparse rest offsets for vertex shaders and supplies the instance’s axes. Human uses the prepared axes and reads full CPU positions. Preparing a contact bake also needs the sparse offsets to author rest morphs.
+
+# src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.IMeshPlacement
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+Both methods overwrite one XYZ triple per original vertex in skeleton world space, in metres. Bones follow rest order. Weights follow source target order. The projected path accepts separate driven and full weights, with the latter defaulting to the former. Its optional derivative output holds nine row-major entries per vertex. A wrong buffer length raises a range error.
+
+## @evidence contracts/development/design.md#principled-representation
+
+The raw reader places the weighted rest surface. The projected reader reconstructs the driven positions, adds the remaining expression displacement through the skinning map and then resolves contact. Its derivative describes skinning at fixed weights, excluding the subsequent constraints. Each pose supplies the inputs required for that sample. The caller owns the output buffers.
+
+## @evidence contracts/development/design.md#minimal-and-owned-surface
+
+Human reads the projected body or an articulated mouth part. Consonant fitting samples a raw jaw-carried tongue and the projected tongue with helpers active. It uses the derivative of the latter’s skinning map to fit a rest-space target. Both reads reuse the same binding. Ordinary position queries need no dense matrix output or inverse.
 
 # src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.IProjectMeshContact
 
 ## @evidence contracts/development/common.md#meaningful-documentation
 
-The reader consumes posed bones, optional driven weights in target order and optional helper poses. Its output uses the source mesh’s vertex numbers. For a strain mesh with authored normals, Render supplies a source-sized buffer. Only triples at the normal indices are valid. These include fixed corners of changed faces, which are absent from the displacement list. Their normals include every incident triangle on both sides of the boundary. The engine accumulates oriented incident areas on the reconstructed surface, then undoes the shader’s direction transform and any driven normal deltas. Position-only readers skip this work.
+The reader consumes posed bones, optional driven weights in target order and optional helper poses. Its output uses the source mesh’s vertex numbers. For a strain mesh with authored normals, Render supplies a source-sized buffer. Only triples at the normal indices are valid. These include fixed corners of changed faces, which are absent from the displacement list. Their normals include every incident triangle on both sides of the boundary. The engine accumulates oriented incident areas on the reconstructed surface, then undoes the shader’s direction transform and subtracts the resolved normal deltas. Position-only readers skip this work.
 
 ## @evidence contracts/development/design.md#principled-representation
 
-The preparer restricts each driven target to the same members as the weights and skin positions. It preserves target slots, excluding expression contributions from contact.
+Contact alone restricts all targets to the same members as the skin positions and preserves their source slots. With strain, the reader adds the resolved minus driven displacement after reconstruction. It requests full weights from the callback only for active contact or corrected normals. Without the callback the driven weights describe the complete pose.
 
 ## @evidence contracts/development/design.md#minimal-and-owned-surface
 
-The Human instance adds posed shifts. The renderer applies the corresponding rest offsets before drawing the relative morphs. Neither needs access to projection scratch storage.
+The renderer applies the rest offsets before drawing relative morphs. Human’s bake stores those same offsets as sampled targets. The optional normal output belongs to Render, and the sparse result identifies the valid entries.
 
 # src/skinning/AutoMovieEngineImplicitSkinning.ts#AutoMovieEngineImplicitSkinning.IDisplacement
 

@@ -22,6 +22,8 @@ import { prepareMorphedPositionsBuffer } from "./prepareMorphedPositionsBuffer";
  * and can cover a prefix when contact extends a strain patch. One pose
  * has one driven rest surface. Extra samples at its normal boundary
  * request positions only where the first pass has not produced them.
+ * A full CPU reader can supply a slot per source vertex to scatter the
+ * same derivatives directly into the strain solve. A negative slot omits it.
  */
 export function prepareSkinEvaluation(
   mesh: IAutoMovieMesh,
@@ -39,6 +41,7 @@ export function prepareSkinEvaluation(
   morphWeights?: readonly (number | undefined)[],
   rotations?: Float64Array,
   needed?: Uint8Array,
+  slots?: Int32Array,
 ) => void {
   const skin: IAutoMovieMeshSkin = mesh.skin!;
   const transforms: ReturnType<typeof prepareJointTransforms> =
@@ -99,6 +102,7 @@ export function prepareSkinEvaluation(
     morphWeights?: readonly (number | undefined)[],
     rotations?: Float64Array,
     needed?: Uint8Array,
+    slots?: Int32Array,
   ): void {
     const positions: Float64Array | undefined = out === undefined
       ? undefined
@@ -111,9 +115,12 @@ export function prepareSkinEvaluation(
       else blendLinear(vertex, point);
       if (rotations !== undefined && 9 * at < rotations.length)
         rotations.set(rotation, 9 * at);
-      if (matrices !== undefined && 9 * at < matrices.length)
-        for (let k: number = 0; k < 9; ++k)
-          matrices[9 * at + k] = map[k]!;
+      if (matrices !== undefined) {
+        const base: number = slots?.[vertex] ?? 9 * at;
+        if (base >= 0 && base < matrices.length)
+          for (let k: number = 0; k < 9; ++k)
+            matrices[base + k] = map[k]!;
+      }
       if (!point || out === undefined || positions === undefined) continue;
       const offset: number = 3 * vertex;
       // The first pass and its requested boundary read disjoint points.

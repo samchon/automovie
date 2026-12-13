@@ -35,20 +35,18 @@ test("reading a mouth part does not project the whole body", (): void => {
       }],
     },
   );
-  const empty: AutoMovieEngineImplicitSkinning.IDisplacement = {
-    regions: 0, vertices: new Int32Array(), positions: new Float64Array(), shifts: new Float64Array(),
-  };
   let calls: number = 0;
   let workspaces: number = 0;
-  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, {
-    instantiate(): AutoMovieEngineImplicitSkinning.IProjectMeshContact {
+  const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
+    prepared,
+    (): AutoMovieEngineImplicitSkinning.IMeshPlacement => {
       ++workspaces;
-      return (): AutoMovieEngineImplicitSkinning.IDisplacement => {
-        ++calls;
-        return empty;
+      return {
+        project(): void { ++calls; },
+        skin(): never { throw new Error("The body reader needs the placed skin."); },
       };
     },
-  });
+  );
   try {
     for (const weight of [0, 1]) {
       assert.ok(instance.patch({ expressionWeights: { jawOpen: weight } }).success);
@@ -241,5 +239,54 @@ test("body contact is prepared on the first body query across instances", (): vo
   } finally {
     first.dispose();
     second.dispose();
+  }
+});
+
+/**
+ * @evidence contracts/development/common.md#meaningful-documentation A CPU client needs one full expression table even when the same pose also requires strain.
+ * @evidence contracts/development/testing.md#behavioral-verification Translate a smooth tube after reconstruction at full, zero and half weight. Count sparse-table preparations through the source deltas.
+ * @evidence contracts/development/testing.md#independent-expectations A rigid post-strain translation of 20 mm moves every measured depth by exactly its weight times 20 mm. One change of pose cannot require the immutable source a second time. One nanometre covers double-precision roundoff.
+ */
+test("one expression table serves reconstruction and the final posed body", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
+      ...createHumanSkinTubeFace(), contact: false, correctives: false,
+    },
+  );
+  const source: IAutoMovieMesh = base.bodyMesh;
+  const delta: number[] = source.positions.map(
+    (_: number, i: number): number => i % 3 === 2 ? 0.02 : 0,
+  );
+  let reads: number = 0;
+  const bodyMesh: IAutoMovieMesh = {
+    ...source,
+    skin: {
+      ...source.skin!,
+      strain: { maximum: 2, radii: source.skin!.joints.map((): number => 0.1) },
+    },
+    targets: [{
+      name: "depth",
+      normals: null,
+      indices: null,
+      get positions(): number[] {
+        ++reads;
+        return delta;
+      },
+    }],
+  };
+  const instance: IAutoMovieHumanSkinInstance = restoreHumanSkin({
+    ...base, bodyMesh,
+  }).instantiate();
+  try {
+    const neutral: Float64Array = instance.positions().slice();
+    for (const weight of [1, 0, 0.5, 1]) {
+      assert.ok(instance.patch({ expressionWeights: { depth: weight } }).success);
+      const placed: Float64Array = instance.positions();
+      for (let i: number = 2; i < placed.length; i += 3)
+        assert.ok(Math.abs(placed[i]! - neutral[i]! - 0.02 * weight) <= 1e-9);
+    }
+    assert.equal(reads, 1);
+  } finally {
+    instance.dispose();
   }
 });
