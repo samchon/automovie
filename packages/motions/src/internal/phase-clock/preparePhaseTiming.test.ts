@@ -186,3 +186,18 @@ test("stops remeasuring once the anchors no longer change", () => {
   // The span opens at 0 s either way.
   assert.deepEqual(builds, [[0.5, 1]]);
 });
+
+test("refuses omitted or null phase lengths without throwing TypeError", (): void => {
+  for (const missing of [undefined, null] as unknown as IPhaseTimingAxis["length"][]) {
+    const plainFinding: IAutoMovieMotionError = readMotionFinding(
+      preparePhaseTiming(context, axes(missing, 1), builder([]), LAYOUT),
+    );
+    assert.equal(plainFinding.kind, "parameter");
+    assert.equal(plainFinding.axis, "phases[0].length");
+    const pinnedFinding: IAutoMovieMotionError = readMotionFinding(
+      preparePhaseTiming(context, axes(missing, { type: "at", time: 1.5 }), builder([]), LAYOUT),
+    );
+    assert.equal(pinnedFinding.kind, "parameter");
+    assert.equal(pinnedFinding.axis, "phases[0].length");
+  }
+});

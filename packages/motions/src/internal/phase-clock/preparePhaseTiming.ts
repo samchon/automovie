@@ -46,14 +46,16 @@ export function preparePhaseTiming(
     length: Exclude<IAutoMovieMotionHumanPhases.Length, IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt>;
   };
   if (lengths.every((item: IPhaseTimingAxis): item is Independent =>
-    typeof item.length === "number" || (item.length.type !== "at" && item.length.type !== "cycle"),
+    typeof item.length !== "object" ||
+    item.length === null ||
+    (item.length.type !== "at" && item.length.type !== "cycle"),
   )) {
     const durations: number[] = [];
     const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
     let drawn: Map<string, number> | undefined;
     for (const { length, axis } of lengths) {
       let repeat: number = 0;
-      if (typeof length === "object" && length.type === "range") {
+      if (typeof length === "object" && length !== null && length.type === "range") {
         drawn ??= new Map();
         repeat = drawn.get(length.range.key) ?? 0;
         drawn.set(length.range.key, repeat + 1);
@@ -94,7 +96,7 @@ export function preparePhaseTiming(
   const repeats: readonly number[] = lengths.map(
     (axis: IPhaseTimingAxis): number => {
       const length: IAutoMovieMotionHumanPhases.Length = axis.length;
-      if (typeof length === "number" || length.type !== "range") return 0;
+      if (typeof length !== "object" || length === null || length.type !== "range") return 0;
       const repeat: number = drawn.get(length.range.key) ?? 0;
       drawn.set(length.range.key, repeat + 1);
       return repeat;

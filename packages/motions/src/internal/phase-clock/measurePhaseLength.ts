@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPhaseTimingMeasured } from "./IPhaseTimingMeasured";
 import { admitPhaseDuration } from "./admitPhaseDuration";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
@@ -40,6 +41,15 @@ export function measurePhaseLength(
   repeat: number = 0,
 ): IAutoMovieResult<IPhaseTimingMeasured, IAutoMovieMotionError, null> {
   if (typeof length === "number") return measured(admitPhaseDuration(axis, length));
+  if (typeof length !== "object" || length === null)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis,
+      value: length,
+      feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
+      reason: `a phase length must be a number of seconds or a timed length, not ${String(length)}`,
+      fix: "give the phase a length of 0 or more seconds or a timed movement",
+    });
   if (length.type === "range") {
     const read: IAutoMovieMotionHumanVariation.IQuantified =
       AutoMovieMotionHumanVariation.quantity(context, {
