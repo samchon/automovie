@@ -114,8 +114,49 @@ export function prepareWalkFootSwing(
   const velocity: IAutoMovieVector3 = props.velocity;
   const bowX: number = props.bow?.x ?? 0;
   const bowZ: number = props.bow?.z ?? 0;
-  const toesRate: number = props.rates?.toes ?? 0;
-  const pitchRate: number = props.rates?.pitch ?? 0;
+  let toesRate: number = props.rates?.toes ?? 0;
+  let pitchRate: number = props.rates?.pitch ?? 0;
+  // When a foot leaves on its toe tip while the ball is still within bearing
+  // height of the floor, carrying a large forefoot-rocker pitch rate forward
+  // about the pinned toe tip swings the ball horizontally before it clears the
+  // floor. Bound the carried takeoff angular rates so the ball stays below the
+  // floor-skate speed limit while still in the bearing band.
+  if (
+    departure !== undefined &&
+    departure.socket === "toe" &&
+    sole !== undefined &&
+    (pitchRate !== 0 || toesRate !== 0)
+  ) {
+    const ballAt: ReturnType<typeof prepareHumanFootPoint> =
+      prepareHumanFootPoint(body, side, "ball");
+    const ballStart: IAutoMovieVector3 = ballAt(fromToes)(props.from);
+    if (ballStart.y <= departure.point.y + HUMAN_FOOT_BEARING) {
+      const dt: number = 1e-3;
+      const nextToes: number = fromToes + toesRate * dt;
+      const nextPlacement: IAutoMovieMotionHumanFoot.IPlacement = {
+        ankle: a,
+        rotation: HumanFootRotation(leaving, left + pitchRate * dt, rolled),
+      };
+      const toeNext: IAutoMovieVector3 = sole(nextToes)(nextPlacement);
+      const pinnedNext: IAutoMovieMotionHumanFoot.IPlacement = {
+        ankle: {
+          x: a.x + (departure.point.x - toeNext.x),
+          y: a.y,
+          z: a.z + (departure.point.z - toeNext.z),
+        },
+        rotation: nextPlacement.rotation,
+      };
+      const ballNext: IAutoMovieVector3 = ballAt(nextToes)(pinnedNext);
+      const ballSpeed: number =
+        Math.hypot(ballNext.x - ballStart.x, ballNext.z - ballStart.z) / dt;
+      const maxBallSpeed: number = 0.035;
+      if (ballSpeed > maxBallSpeed) {
+        const scale: number = maxBallSpeed / ballSpeed;
+        pitchRate *= scale;
+        toesRate *= scale;
+      }
+    }
+  }
   const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

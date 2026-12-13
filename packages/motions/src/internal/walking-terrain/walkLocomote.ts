@@ -258,6 +258,44 @@ function planWalk(
   // A swing joins the stance it left and the stance it lands in, each
   // settled at the swing's own two ends: constants of the step, settled once
   // for the plan, as its descent and its flight are.
+  // When entering a bent-arm gait (such as a run) from an already-bent arm
+  // pose, retain the entered elbow flexion up to the gait's cruising bend over
+  // the opening swing rather than dropping to relaxed arms and snapping back.
+  const relaxedElbow: number = body.relaxed.leftLowerArm![0];
+  const leftEnteredElbow: number =
+    gait.arms.elbow > relaxedElbow
+      ? Math.min(
+          gait.arms.elbow,
+          Math.max(
+            relaxedElbow,
+            context.entry.posture.joints.leftLowerArm?.[0] ?? relaxedElbow,
+          ),
+        )
+      : relaxedElbow;
+  const rightEnteredElbow: number =
+    gait.arms.elbow > relaxedElbow
+      ? Math.min(
+          gait.arms.elbow,
+          Math.max(
+            relaxedElbow,
+            context.entry.posture.joints.rightLowerArm?.[0] ?? relaxedElbow,
+          ),
+        )
+      : relaxedElbow;
+  const entryElbows:
+    | {
+        readonly left: number;
+        readonly right: number;
+        readonly progress: (t: number) => number;
+      }
+    | undefined =
+    leftEnteredElbow > relaxedElbow || rightEnteredElbow > relaxedElbow
+      ? {
+          left: leftEnteredElbow,
+          right: rightEnteredElbow,
+          progress: progress ?? prepareEntryProgress(steps),
+        }
+      : undefined;
   const unswung: ReturnType<typeof prepareWalkPosture> = prepareWalkPosture(
     body,
     gait,
@@ -287,6 +325,7 @@ function planWalk(
     ),
     swings,
     places,
+    entryElbows,
   );
 
   // The swinging arms are carried clear of the body, the hands passing the

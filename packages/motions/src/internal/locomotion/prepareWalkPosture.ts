@@ -55,6 +55,11 @@ export function prepareWalkPosture(
   solve: ReturnType<typeof prepareWalkLocomoteSolve>,
   swings: readonly IWalkLocomoteSwingsSwing[],
   places: IWalkLocomoteSwingPlaces,
+  entryElbows?: {
+    readonly left: number;
+    readonly right: number;
+    readonly progress: (t: number) => number;
+  },
 ): PreparePosture {
   const upright: IAutoMovieMotionHumanStandUpright.IAlignment = body.upright;
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
@@ -139,11 +144,22 @@ export function prepareWalkPosture(
           const clear: number = 1 - (1 - amount) ** 24;
           const held: number =
             abduction + (WALK_POSTURE_PELVIS + elbows) * clear;
-          const elbow: number = bent + (gait.arms.elbow - bent) * amount;
+          const settledEntry: number =
+            entryElbows === undefined ? 1 : entryElbows.progress(t);
+          const leftBase: number =
+            entryElbows === undefined
+              ? bent
+              : entryElbows.left + (bent - entryElbows.left) * settledEntry;
+          const rightBase: number =
+            entryElbows === undefined
+              ? bent
+              : entryElbows.right + (bent - entryElbows.right) * settledEntry;
+          const leftElbow: number = leftBase + (gait.arms.elbow - leftBase) * amount;
+          const rightElbow: number = rightBase + (gait.arms.elbow - rightBase) * amount;
           joints.leftUpperArm = [-shoulder * swing, held, 0];
           joints.rightUpperArm = [shoulder * swing, held, 0];
-          joints.leftLowerArm = [elbow - swung * swing, 0, 0];
-          joints.rightLowerArm = [elbow + swung * swing, 0, 0];
+          joints.leftLowerArm = [leftElbow - swung * swing, 0, 0];
+          joints.rightLowerArm = [rightElbow + swung * swing, 0, 0];
         } else {
           if (shapesLeft) Object.assign(joints, leftShape);
           if (shapesRight) Object.assign(joints, rightShape);
