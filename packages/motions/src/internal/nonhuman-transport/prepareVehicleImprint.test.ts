@@ -10,7 +10,7 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieVect
 
 import { vehicleEntities } from "../test/motions/vehicleEntities";
 
-import type { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
+import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "./prepareVehicleImprint";
 import { drive } from "./vehicle-motion/drive";
 
@@ -250,11 +250,25 @@ describe("prepareVehicleImprint", () => {
     });
   });
 
-  test("refuses a non-wheel, a patch under the other wheel, a sunken road and an early start", () => {
+  test("reports the tread gap at both wheels and both starts on a sunken road", (): void => {
+    const result: ReturnType<typeof AutoMovieMotionVehicle.imprint> =
+      AutoMovieMotionVehicle.imprint({ ...PROPS, ground: { height: (): number => -0.01 } });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ domain, path }) => [domain, path]), [
+      ["constraint", "$input.contacts[0].ground"],
+      ["constraint", "$input.contacts[1].ground"],
+      ["constraint", "$input.contacts[2].ground"],
+      ["constraint", "$input.contacts[3].ground"],
+    ]);
+    for (const error of result.errors)
+      assert.ok(near(error.value as number, 0.01, 1e-12));
+  });
+
+  test("refuses a non-wheel, a patch under the other wheel and an early start", (): void => {
     for (const [field, props] of [
       ["wheel", { ...PROPS, contacts: [{ ...CONTACTS[0]!, wheel: "column" }] }],
       ["outline", { ...PROPS, contacts: [{ ...CONTACTS[1]!, wheel: REAR[0] }] }],
-      ["ground", { ...PROPS, ground: { height: (): number => -0.01 } }],
       ["start", { ...PROPS, contacts: [{ ...CONTACTS[0]!, start: 1.99 }] }],
     ] as const satisfies readonly (readonly [string, AutoMovieMotionVehicle.IImprint<Link>])[]) {
       const refused = prepareVehicleImprint(props);

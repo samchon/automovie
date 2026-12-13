@@ -17,7 +17,8 @@ import { prepareLeggedImprint } from "../prepareLeggedImprint";
  * imprint surface supplies no normal there.
  *
  * @param props The placed movement, original ground, material and patches.
- * @returns Prepared ground history in authored contact order, or the first refusal.
+ * @returns Prepared ground history or null with the contact findings,
+ *   followed by the ground model's findings at the original contact indices.
  * @see AutoMovieEngineGroundImprint.prepare
  * @evidence contracts/development/common.md#meaningful-documentation Describes the displayed contact, load window, fixed history cut for later moves and unknown normals at impressions.
  * @evidence contracts/development/implementation.md#principled-implementation Uses the placed effector and the movement's own stance interval, with the original Engine imprint kernel determining material response.

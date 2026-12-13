@@ -205,7 +205,8 @@ export namespace AutoMovieMotionVehicle {
    * fit its tyre supports on the marked road at each film second.
    *
    * @param props The placed drive, its vehicle sheet and the authored road contacts.
-   * @returns The prepared ground history or the first contact or material refusal.
+   * @returns Prepared ground history or null with the contact findings,
+   *   followed by the ground model's findings at the original contact indices.
    * @see AutoMovieEngineGroundImprint.prepare
    * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
    * @evidence contracts/development/implementation.md#principled-implementation Uses the lowest point of the posed circular tread, and delegates ground deformation to the Engine.

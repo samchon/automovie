@@ -13,10 +13,10 @@ import type {
 import { STRAIGHT } from "../STRAIGHT";
 
 /**
- * The first two links of a chain from guides onto a target for a point of the
- * second, by the two-link closed form bent toward end, a direction in the
- * frame carrying the pair; none when that direction lies along the line to the
- * target.
+ * Close the pair toward the world-space pole direction when supplied.
+ *
+ * Otherwise rotate the parent's local `bend` into world space. A pole on
+ * the target axis defines no bend plane and yields `null`.
  */
 export function prepareBend(
   pair: readonly [IAutoMovieMotionChain.ILink, IAutoMovieMotionChain.ILink],

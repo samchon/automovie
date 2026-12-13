@@ -41,26 +41,26 @@ export function prepareLeggedImprint<
   let time: number | undefined;
   for (const [row, { stance: index, load, outline }] of props.contacts.entries()) {
     const axis: string = `contacts[${row}]`;
+    const before: number = errors.length;
     const stance: IAutoMovieMotionLegged.IStance<Effector> | undefined =
       footfalls.stances[index];
     if (
       stance === undefined ||
       index <= previous ||
+      stance.end <= stance.start ||
       stance.start < plan.start ||
       stance.start >= plan.end
     ) {
       errors.push(refuseImprintContact(
         `${axis}.stance`,
         index,
-        "Give distinct stances in index order with touchdown inside the movement.",
+        "Choose distinct stances in index order with touchdown and positive support time inside the movement.",
       ));
-      continue;
-    }
-    previous = index;
+    } else previous = index;
     if (!Number.isFinite(load) || load < 0) {
       errors.push(refuseImprintContact(`${axis}.load`, load, "Use a finite nonnegative normal load."));
-      continue;
     }
+    if (stance === undefined || errors.length !== before) continue;
     if (yielding && load > 0) {
       if (time !== stance.start) {
         reader ??= AutoMovieEngineEntity.prepare(plan.entity);
@@ -72,13 +72,13 @@ export function prepareLeggedImprint<
       const height: number =
         ground.sample?.(sole.x, sole.z).height ?? ground.height(sole.x, sole.z);
       const gap: number = sole.y - height;
+      // The surface height and the XZ patch constrain separate coordinates.
       if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID) {
         errors.push(refuseImprintContact(
           `${axis}.ground`,
           gap,
           "Use the movement's original ground.",
         ));
-        continue;
       }
       if (
         !AutoMovieEnginePlanarGeometry.pointInPolygon(
@@ -96,8 +96,8 @@ export function prepareLeggedImprint<
           index,
           "Enclose the displayed sole's contact point at touchdown.",
         ));
-        continue;
       }
+      if (errors.length !== before) continue;
     }
     contacts.push({
       index: row,
