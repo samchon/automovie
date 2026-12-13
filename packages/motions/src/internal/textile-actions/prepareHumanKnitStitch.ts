@@ -1,8 +1,11 @@
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -14,6 +17,7 @@ import {
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
@@ -84,14 +88,28 @@ export function prepareHumanKnitStitch(
     });
   const ratio: (time: number) => number = phases.linear("start", "end");
   // The trace reads the support arm before the ordinary carry layer runs.
-  // Keep that arm at entry throughout the stitch, independent of the fingers.
+  // Key only its solved shoulder, elbow and wrist. The grip owns the
+  // fingers, and the working arm must not inherit another reach goal.
+  const arm: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+    AutoMovieMotionHumanReach.prepareAngles(arm)(context.entry.pose);
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...context.entry.posture,
+    limbs: {},
+    digits: {},
+    joints: {
+      [`${arm}UpperArm`]: angles.upper,
+      [`${arm}LowerArm`]: angles.lower,
+      [`${arm}Hand`]: angles.hand,
+    },
+  };
   const steady: ReturnType<typeof AutoMovieMotionHumanPose.keys> =
     AutoMovieMotionHumanPose.keys(context, {
       phases,
-      channels: [side === "right" ? "leftArm" : "rightArm"],
+      channels: [`${arm}Arm`],
       keys: [
-        { time: "start", posture: context.entry.posture },
-        { time: "end", posture: context.entry.posture },
+        { time: "start", posture },
+        { time: "end", posture },
       ],
     });
   if (!steady.success)

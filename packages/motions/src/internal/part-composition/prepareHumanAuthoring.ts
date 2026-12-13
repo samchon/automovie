@@ -13,6 +13,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
+import { prepareContinuingGripTracks } from "./prepareContinuingGripTracks";
 
 /** Return a composed action or its independently admitted parts and findings. */
 export function prepareHumanAuthoringResult(
@@ -125,7 +126,11 @@ function compose(props: IPrepare): IAutoMovieMotionHumanPrepared {
   return {
     ...joined,
     end: props.phases.end,
-    tracks: orderHumanTracks(joined.tracks, joined.inputs),
+    tracks: orderHumanTracks(joined.holds.length === 0 ? joined.tracks : [
+      ...props.base.tracks,
+      ...prepareContinuingGripTracks(joined, props.phases.end),
+      ...added.tracks,
+    ], joined.inputs),
     events,
     contacts: [
       ...releaseHumanContacts(
