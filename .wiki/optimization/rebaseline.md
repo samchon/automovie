@@ -19,6 +19,23 @@ Measured by `verification` across Batch A Part 1 (4 concurrent processes) and Pa
 
 V8 discoveries routed from Batch A: (1) `createGjkSimplex` allocations plus `probeGjkExact`, `productGjkUpper`, `readShapePairContact` and `rotateVector` now dominate `gesture_clap` and `sdk_compose` (routed to `engine`); (2) `refine`, `unionArcs`, `runScore` and `composeAndScoreIntoSlot` still execute during `time(t)` on `sidePlank` and `carry_walk` (routed to `limbs`/`timing`).
 
+### Entity and legged matched single-worker comparison (`a8773cb19c` vs `50d934a51f`)
+
+Measured by `entities` with `--maxWorkers=1 --no-file-parallelism` across Batches 1–3 (`5677fc9b48`, `74e357250b`, `50d934a51f`, 0 type errors, all targeted suites green):
+
+| Suite or micro-benchmark | `a8773cb19c` ms | `50d934a51f` ms | Delta / verification |
+| --- | ---: | ---: | --- |
+| `packages/motions` `move.test.ts` (7/7) | 29,687 | 9,086 | -69.4% (3.27×); `vclose <= 1e-7`, `qclose <= 1e-12`, `slip/height/turn <= 1e-9` |
+| `packages/motions` `sit.test.ts` (1/1) | 200 | 123 | -38.5% |
+| `Legged.move` 3 m flat ground (warm in-memory) | 58.0 | 35.5 | -38.8%; full warm `AutoMovieMotionLegged.imprint` path ~90.9 ms (< 100 ms; 210 ms CI) |
+| `packages/archetypes` `rideQuadruped.test.ts` | 4,192 | 2,290 | -45.4% (1.83×); 1,441 canter samples 2,729 → 1,512 ms (~1.05 ms/sample); `tryFit` -82.1% |
+| `packages/archetypes` `createThrowingCircleArchetype.test.ts` | 3,744 | 1,845 | -50.7% |
+| `packages/archetypes` `createPourVesselArchetype.test.ts` | 1,713 | 1,202 | -29.8% |
+| `packages/archetypes` `layEquineTack.test.ts` | 1,348 | 1,148 | -14.8% |
+| `packages/archetypes` `planQuadrupedRestArchetype.test.ts` | 369 | 310 | -16.0% |
+| `packages/archetypes` `planEquineFlight.test.ts` | 1,250 | 1,089 | -12.9% |
+| `packages/archetypes` `prepareQuadrupedRidePose.test.ts` (25/25) | 2,242 | 1,987 | -11.4% across all 8 quadruped species |
+
 ## Uncontended quiet-CPU first-pass rebaseline (`6e5eef9ea8` vs `22f5fc378e`)
 
 Measured by `verification` during the quiet window 2026-12-13 16:40Z–16:56Z (0 concurrent Node, Vitest or esbuild processes) using matched in-memory bundles (`git archive` + esbuild), alternating base/current order, one warm-up plus repeated trials, recording medians and worst-case maxima. Single actions are strictly separated from SDK full performances; composite takes will be added as Part 2 completes.
