@@ -5,7 +5,7 @@ This working draft collects verified material for the next `COMMENT` review on [
 ## Revision scope
 
 - Product baseline: `6e5eef9ea8` (CI profile `49115520550`, merge `2c6d358386`).
-- First-pass published head: `22f5fc378e` (CI profile `49131861870`, merge `2d2b4bc94be4`; `build` `49131861746`, `test-build` `49131861797`, `e2e` `49131861731` passed; `test-run` `49131861766` and `website` `49131861773` pending completion).
+- First-pass published head: `22f5fc378e` (CI profile `49131861870`, merge `2d2b4bc94be4`; `build` `49131861746`, `test-build` `49131861797`, `e2e` `49131861731` passed; `test-run` `49131861766` completed with `failure`; `website` `49131861773` pending completion).
 - Local handover base: `a8773cb19c`.
 - Second-pass commits: pending owner commits and verification.
 
@@ -25,11 +25,11 @@ This working draft collects verified material for the next `COMMENT` review on [
 
 Notable whole-take preparation reductions in CI: `mat-work:2` 45.60 → 8.99 s (5.07×; all four `mat-work` takes moved from slow to measured), `trial:inchworm` 29.65 → 3.16 s (9.37×), `trial:pushUp` 21.44 → 2.51 s (8.55×), `trial:plank` 16.30 → 1.94 s (8.41×), `trial:sidePlank` 23.48 → 3.00 s (7.83×). `fixture:climbLadderAccess` (`7f1c4e48b6`) passed both type checking and playback (2,281.49 ms prep, 369.09 ms sample, 481 frames, 20 s).
 
-## User authority updates (2026-12-14 01:39, 01:41 and 01:47 KST)
+## User authority updates (2026-12-14 01:39, 01:41, 01:47 and 01:53 KST)
 
-At 01:39 KST the user explicitly authorized adjusting tolerances as needed ("no sacred cows"), keeping universal best-practice principles from the skills while judging outside them by universal engineering and open-source best practices, and proposing changes frankly for any obstructing rules in `AGENTS.md` or `.agents/skills/**`. At 01:41 KST the user further mandated trusting proven open-source implementations over the existing custom implementation, with no sacred cows across core, engine or primitives as long as repository conventions are met. At 01:47 KST the user approved five of the six initial skill proposals (warm starts, preparation-time value deduplication, film-scale solver tolerances, film-scale OSS adaptation and ephemeral in-memory diagnostics) and explicitly rejected relaxing the one-declaration-per-file rule (`convention.md:19`), which remains strictly enforced.
+At 01:39 KST the user explicitly authorized adjusting tolerances as needed ("no sacred cows"), keeping universal best-practice principles from the skills while judging outside them by universal engineering and open-source best practices, and proposing changes frankly for any obstructing rules in `AGENTS.md` or `.agents/skills/**`. At 01:41 KST the user further mandated trusting proven open-source implementations over the existing custom implementation, with no sacred cows across core, engine or primitives as long as repository conventions are met. At 01:47 KST the user approved five of the six initial skill proposals (warm starts, preparation-time value deduplication, film-scale solver tolerances, film-scale OSS adaptation and ephemeral in-memory diagnostics) and explicitly rejected relaxing the one-declaration-per-file rule (`convention.md:19`), which remains strictly enforced. At 01:53 KST the user approved proposal 7, permitting re-entrancy-guarded overwritten scratch workspaces (`Float64Array` / pose-frame buffers, full overwrite before read, zero escaping aliases) while keeping hidden result caches strictly forbidden.
 
-Every tolerance adjustment (such as aligning sub-millimetre robotics solver tolerances to `AutoMovieEngineFilmTolerance`) and every direct open-source core/engine/primitive replacement is documented in its commit body and in [audit-and-algorithms.md](../oss/audit-and-algorithms.md); the five approved skill edits are committed on this branch and tracked with the rejected and pending proposals in [skill-proposals.md](skill-proposals.md).
+Every tolerance adjustment (such as aligning sub-millimetre robotics solver tolerances to `AutoMovieEngineFilmTolerance`) and every direct open-source core/engine/primitive replacement is documented in its commit body and in [audit-and-algorithms.md](../oss/audit-and-algorithms.md); the six approved skill edits are committed on this branch and tracked alongside the rejected one-declaration-per-file proposal in [skill-proposals.md](skill-proposals.md).
 
 ## Second-pass root-cause changes and OSS rationale
 
