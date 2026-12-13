@@ -30,9 +30,9 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  * Lays out one reach to a contact and back on one clock: an optional wait,
  * the approach, a hold and the release.
  *
- * Use it for any action that goes to one contact and comes back; for any
- * other shape use {@link sequence}. The release takes the approach's length
- * when absent; the wait and the hold are none when absent. The instants are
+ * Use it for one contact and return. For other shapes use
+ * `AutoMovieMotionHumanPhases.sequenceResult`. The release defaults to the
+ * approach's length. Wait and hold default to zero. The instants are
  * `start`, `approach`, `contact`, `release` and `end`, the clock phrase's
  * `strokeStart`, `stroke` and `strokeEnd` by their other names, so a partner
  * or an interrupt may name either; each of `names` (`{ contact: "offered" }`)
