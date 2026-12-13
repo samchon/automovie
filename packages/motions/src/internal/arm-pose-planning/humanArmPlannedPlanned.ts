@@ -109,26 +109,18 @@ export function humanArmPlannedPlanned(
   const certificateOnly: boolean = decision?.certificateOnly === true;
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   type Project = ReturnType<typeof prepareProjectHumanLimb>;
+  type Fit = ReturnType<typeof prepareFitHumanLimb>;
   const projects: readonly Project[] = carries.map(
     ({ side }: IAutoMovieMotionHumanArmPlanned.IPlanned): Project =>
       prepareProjectHumanLimb(body, side === "left" ? "leftArm" : "rightArm"),
   );
   // A single arm's reach measures the same cold fit the hold opens on.
-  // Keep that projection for this trial only, as Ceres 2.2.0 reuses the
-  // evaluated point in internal/ceres/line_search_minimizer.cc. The
-  // checked reader still admits the goal, reach and resulting seed.
+  // Match prepareEntered's boundary for a reach without an entry seed.
   const share: boolean = still !== true && carries.length === 1 &&
-    span.ready > span.start && carries[0]!.hold === undefined;
+    span.ready > span.start + 1e-9 && carries[0]!.hold === undefined;
   let opening: IAutoMovieSeededChainFit | undefined;
   function measure(...args: Parameters<Project>): IAutoMovieSeededChainFit {
-    const fit: IAutoMovieSeededChainFit = projects[0]!(...args);
-    if (args[0] === ready) opening = fit;
-    return fit;
-  }
-  function projectChecked(...args: Parameters<Project>): IAutoMovieSeededChainFit {
-    const [pose, , placed, rival, near]: Parameters<Project> = args;
-    return opening !== undefined && pose === ready && rival === undefined &&
-      near === undefined && placed.length === 2
+    return opening !== undefined && args[0] === ready
       ? opening
       : projects[0]!(...args);
   }
@@ -204,11 +196,36 @@ export function humanArmPlannedPlanned(
   // on a reading, kept when the model's own reading admits it; otherwise
   // the optimiser's seed.
   let trajectoryContext: ReturnType<typeof prepareHumanArmTrajectoryContext> | undefined;
-  let checkedFits: readonly ReturnType<typeof prepareFitHumanLimb>[] | undefined;
+  const checkedFits: readonly Fit[] = still === true ? [] : projects.map(
+    (project: Project, index: number): Fit =>
+      prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", project),
+  );
   function lay(
     chosen: IChosen,
   ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
-    opening = undefined;
+    if (ready === undefined) return trace(chosen, checkedFits);
+    // Reject an impossible exact reach before spacing a path to it. Keep
+    // the evaluated point for both consumers, as LineSearchMinimizer does
+    // in Ceres 2.2.0 (internal/ceres/line_search_minimizer.cc).
+    const fit: Fit = checkedFits[0]!;
+    const first: ReturnType<Fit> = fit(ready, chosen.reads.aimed(0)(span.ready), ["left", "right"]);
+    if (!first.success) return first;
+    opening = first.value;
+    try {
+      return trace(chosen, [
+        (...args: Parameters<Fit>): ReturnType<Fit> =>
+          args[0] === ready && args[3] === undefined && args[4] === undefined
+            ? first
+            : fit(...args),
+      ]);
+    } finally {
+      opening = undefined;
+    }
+  }
+  function trace(
+    chosen: IChosen,
+    fits: readonly Fit[],
+  ): ReturnType<typeof prepareHumanArmTrajectoryTrajectory> {
     // Goal-family trials share the body's geometry and each arm's chart.
     // The trajectory mirror uses the right arm first.
     trajectoryContext ??= prepareHumanArmTrajectoryContext(
@@ -229,9 +246,7 @@ export function humanArmPlannedPlanned(
         waypoints: chosen.readers.waypoints,
       },
       inheritedPace,
-      checkedFits ??= projects.map((project: Project, index: number): ReturnType<typeof prepareFitHumanLimb> =>
-        prepareFitHumanLimb(body, carries[index]!.side === "left" ? "leftArm" : "rightArm", "ordinary", share ? projectChecked : project),
-      ),
+      fits,
       trajectoryContext,
       certificateOnly,
     );

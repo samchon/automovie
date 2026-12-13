@@ -22,7 +22,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanArmPlannedPlanned } from "./humanArmPlannedPlanned";
 
 for (const side of ["left", "right"] as const)
-  test(`fits one ${side} reach per candidate and keeps the first reachable wrist`, async (): Promise<void> => {
+  test(`rejects the distant ${side} goal before fitting the reachable wrist once`, async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const standing: IAutoMovieMotionHumanPosture =
       prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
@@ -81,5 +81,5 @@ for (const side of ["left", "right"] as const)
       const errorMm: number = 1000 * AutoMovieEngineVector3.distance(hand, t === 0 ? wrist : target.point);
       assert.ok(errorMm <= HUMAN_ARM_TRAJECTORY_TOLERANCE);
     }
-    assert.equal(projections, 2);
+    assert.equal(projections, 1);
   });
