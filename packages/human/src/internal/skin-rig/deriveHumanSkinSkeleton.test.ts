@@ -92,3 +92,34 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
       }
     }
 });
+
+test("places the articulated head pivot at Chancey et al. 2007 OC-C2 scaled by head size", (): void => {
+  for (const scale of [0.75, 1, 1.2]) {
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> =
+      createHumanSkinTubeFrames(scale);
+    const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+      frames,
+      deriveHumanJawRig(
+        frames.get("eye")!.origin,
+        createHumanSkinTubeFace().mouth,
+      ),
+    );
+    const bitragion = frames.get("head")!.origin;
+    const eye = frames.get("eye")!.origin;
+    const spanM: number =
+      Math.hypot(eye[0] - bitragion[0], eye[1] - bitragion[1]) / 1000;
+    const headScale: number = spanM / 0.0777;
+    const headOrigin = rig.jointPositions.get("head")!;
+    const expectedX: number = bitragion[0] / 1000 - 0.017 * headScale;
+    const expectedY: number = bitragion[1] / 1000 - 0.0331 * headScale;
+    assert.ok(
+      Math.abs(headOrigin[0] - expectedX) < 1e-12,
+      `scale ${scale}: X=${headOrigin[0]} vs ${expectedX}`,
+    );
+    assert.ok(
+      Math.abs(headOrigin[1] - expectedY) < 1e-12,
+      `scale ${scale}: Y=${headOrigin[1]} vs ${expectedY}`,
+    );
+    assert.equal(headOrigin[2], 0);
+  }
+});

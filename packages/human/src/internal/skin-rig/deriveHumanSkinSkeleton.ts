@@ -34,6 +34,21 @@ const IDENTITY_QUAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 /**
+ * Chancey et al. (2007), J. Biomech. 40(9):1953-1959, Table 1: OC-C2 centre
+ * of head rotation relative to the external auditory meatus (bitragion) in
+ * the Frankfort plane, metres.
+ */
+const CHANCEY_OC_C2_POSTERIOR_M: number = 0.017;
+const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
+
+/**
+ * Farkas (1994), Anthropometry of the Head and Face: reference sagittal
+ * tragion-to-orbit/eye span for scaling the OC-C2 offset proportionally to
+ * head size, metres.
+ */
+const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
+
+/**
  * Derive the complete 55-bone humanoid skeleton, 6 VRM 1.0 roll-constrained
  * twist helpers, clinical joint axes (ISB conventions with exact bilateral
  * pseudovector symmetry), automatic clinical rest-frame calibration and 61
@@ -127,8 +142,26 @@ export function deriveHumanSkinSkeleton(
     origin: [...spineTop],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
+  // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
+  // of rotation rather than the superficial bitragion midpoint (`head.origin`).
+  // Source: Chancey et al. (2007), "A biomechanical model of the cervical
+  // spine", J. Biomech. 40(9):1953-1959, Table 1 (50th-percentile male
+  // Frankfort-plane OC-C2 mean: 17.0 mm posterior, 33.1 mm inferior to the
+  // external auditory meatus), scaled homogeneously by sagittal tragion-to-eye
+  // span against Farkas (1994) adult mean (77.7 mm) so all statures and
+  // proportions preserve exact geometric similarity.
+  const headSpan: number = Math.hypot(
+    eyeRight.origin[0] - head.origin[0],
+    eyeRight.origin[1] - head.origin[1],
+  );
+  const headScale: number =
+    headSpan > 1e-6 ? headSpan / FARKAS_TRAGION_EYE_SPAN_M : 1;
   const headFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [...head.origin],
+    origin: [
+      head.origin[0] - CHANCEY_OC_C2_POSTERIOR_M * headScale,
+      head.origin[1] - CHANCEY_OC_C2_INFERIOR_M * headScale,
+      head.origin[2],
+    ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
   // The jaw turns about the centre of rotation of MetaHuman's opening.
