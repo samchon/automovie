@@ -7,7 +7,7 @@ import {
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { prepareRelateHumanRotation } from "../../action-preparation/prepareRelateHumanRotation";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { WALK_WINDOWS_STEP } from "../../locomotion/WALK_WINDOWS_STEP";
 import { prepareHumanAdaptiveKnots } from "../../posture-curves/prepareHumanAdaptiveKnots";
 import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
 import { type IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
@@ -46,7 +46,9 @@ export function bake(
       span.read === undefined ? undefined : prepareHumanAdaptiveKnots({
         start: 0,
         end: 1,
-        finest: Math.min(0.2, HUMAN_ARM_TRAJECTORY_STEP / duration),
+        // A toe rolls off within a frame. Fit the sole down to the same
+        // interval that distinguishes a stance from a pivot.
+        finest: WALK_WINDOWS_STEP / duration,
         tolerance: { kind: "absolute", absolute: AutoMovieEngineFilmTolerance.REFINEMENT },
         evaluate: (u: number): readonly number[] => {
           const { ankle, rotation, toes }: IWalkFootEnd =

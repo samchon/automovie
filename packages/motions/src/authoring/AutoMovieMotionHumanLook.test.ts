@@ -430,6 +430,28 @@ describe("look at", () => {
         nclose(cuedEvent("settled"), lag + headTime, 1e-9), "a cued look starts the head and the trunk after the eyes");
 
     const hung = look(side(1), "trunk", undefined, ["left", "right"]);
+    // A tenth of a degree beyond the eye and head shares leaves the
+    // hanging arms at rest. No intermediate key is needed on either ramp.
+    const yaw: number = 75.1 * Math.PI / 180;
+    const slight: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      AutoMovieMotionHumanLook.at(context, {
+        phases,
+        start: "start",
+        end: "end",
+        target: world(AutoMovieEngineVector3.add(eyes, {
+          x: Math.sin(yaw), y: 0, z: Math.cos(yaw),
+        })),
+        track: "frozen",
+        recruit: "trunk",
+        hanging: ["left", "right"],
+      }),
+    );
+    for (const bone of ["leftUpperArm", "rightUpperArm"]) {
+      const arm: IAutoMovieMotionHumanPreparedPart["tracks"][number] | undefined =
+        slight.tracks.find((track) => track.type === "joint" && track.bone === bone);
+      assert.ok(arm?.type === "joint");
+      assert.ok(arm.angles.times.length <= 4, "only ramp boundaries are needed for clear arms");
+    }
     const unhung = look(side(1), "head", undefined, ["left", "right"]);
     assert.ok(["leftUpperArm", "rightUpperArm"].every((bone) =>
         hung.part.tracks.some((track) => track.type === "joint" && track.bone === bone) &&

@@ -18,12 +18,14 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
   times: readonly number[],
   fit: (t: number) => IAutoMovieResult<Key, IAutoMovieMotionError, null>,
   value: (bone: AutoMovieHumanoidBone, key: Key) => IAutoMovieVector3,
-  opening?: Key,
+  opening: readonly Key[] = [],
+  stop?: (key: Key) => boolean,
+  certified?: (time: number) => boolean,
 ): ReturnType<typeof placeHumanFittedKeys<Key>> {
   if (times.length === 1) {
-    const only: ReturnType<typeof fit> = opening === undefined
+    const only: ReturnType<typeof fit> = opening.length === 0
       ? fit(times[0]!)
-      : { success: true, value: opening };
+      : { success: true, value: opening[0]! };
     if (!only.success) return only;
     const value: IHumanFittedKeys<Key> = { times: [...times], keys: [only.value] };
     return { ...only, value };
@@ -33,20 +35,21 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
     type: "checked",
     times,
     fitResult: fit,
-    ...(opening === undefined ? {} : { opening: [opening] }),
+    opening,
     error(keys: readonly Key[]): HumanFittedKeyProbe<Key> {
       const reads: readonly ((t: number) => IAutoMovieVector3)[] = bones.map(
         (bone: AutoMovieHumanoidBone): (t: number) => IAutoMovieVector3 =>
           prepareReadPreparedVector(prepareHumanCurve({
             type: "vector",
             keys: keys.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-              type: "pass",
+              type: stop?.(key) ? "stop" : "pass",
               time: key.time,
               value: value(bone, key),
             })),
           })),
       );
       return (t: number): ReturnType<HumanFittedKeyProbe<Key>> => {
+        if (certified?.(t)) return 0;
         const sampled: ReturnType<typeof fit> = fit(t);
         if (!sampled.success) return sampled;
         const wanted: Key = sampled.value;

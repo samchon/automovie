@@ -56,6 +56,11 @@ export function prepareGestureStrokeUpright(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
+  // With the shoulders at rest the palm turns beside the thigh. Put its
+  // inner edge at the named lateral. A shrug lifts both shoulder girdles.
+  const palmOffset: number = kind === "palmsUp"
+    ? sign * m.handBreadth / 2
+    : 0;
   // Each heel can project past its palm socket. Share the allowed skin
   // depth across the meeting plane before fitting either arm.
   const offsetFromPlane: number =
@@ -119,7 +124,7 @@ export function prepareGestureStrokeUpright(
           : (varied[key] ?? 0) - (base[key] ?? 0);
       }
       return at(
-        ((shares.lateral ?? 0) + offset("lateral")) * m.shoulderHalfWidth,
+        ((shares.lateral ?? 0) + offset("lateral")) * m.shoulderHalfWidth + palmOffset,
         (shares.height + offset("height")) * m.stature,
         (shares.range + offset("range")) * L * reach,
       );

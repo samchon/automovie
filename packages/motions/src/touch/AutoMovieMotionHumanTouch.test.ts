@@ -454,6 +454,39 @@ describe("touch partner takes", () => {
     );
     ordered(entryOf(patted, "touch"));
   });
+
+  for (const region of ["shoulderLeft", "shoulderRight"] as const)
+    test(`a short tap reaches the partner's ${region} and releases`, { timeout: 300_000 }, async () => {
+      const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+      const tapped: AutoMovieMotionHumanPerformance = stage(
+        body,
+        "touch",
+        approach.play({
+          name: "touch",
+          template: AutoMovieMotionHumanTouch.touch,
+          params: { target: { kind: "person", subject: "b", region }, kind: "tap" },
+        }),
+      );
+      assert.deepEqual(tapped.errors, []);
+      const entry: IAutoMovieScheduleEntry = entryOf(tapped, "touch");
+      ordered(entry);
+      const shoulder = body.surfaces.regions[region];
+      const site = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(shoulder);
+      const palm = AutoMovieMotionHumanHandFrame.prepareOf(
+        body, region === "shoulderLeft" ? "right" : "left", "palm", "flat",
+      );
+      const handAt = tapped.bones("a");
+      const partnerAt = tapped.preparePerformer("b").prepareBones([shoulder.bone]);
+      for (const cue of ["ready", "relax"]) {
+        const time: number | undefined = entry.events?.find((item) => item.name === cue)?.time;
+        assert.ok(time !== undefined);
+        const gap: number = AutoMovieEngineVector3.distance(
+          palm(handAt(time)).point,
+          site(partnerAt(time)[AutoMovieEngineBoneIndex[shoulder.bone]]!),
+        );
+        assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${region} at ${cue} is ${gap * 1000} mm away`);
+      }
+    });
 });
 
 describe("touch hold rail", () => {

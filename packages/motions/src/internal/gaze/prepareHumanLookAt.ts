@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -214,64 +214,72 @@ export function prepareHumanLookAt<Instant extends string>(
   }
   const fitted: ReturnType<typeof prepareHumanLiveGazeKeys<Key>> = withContactWarnings(
     live
-      ? prepareHumanLiveGazeKeys<Key>([...absolute, ...additive], times, fit, value, firstFit)
+      ? prepareHumanLiveGazeKeys<Key>([...absolute, ...additive], times, fit, value, [firstFit])
       : { success: true, value: { times: [firstFit.time], keys: [firstFit] } },
     timed, first, adjusted, initial,
   );
   if (fitted.value === null) return noHumanMotionValue(fitted);
   const keys: readonly Key[] = fitted.value.keys;
   const certifiedEnd: number = fitted.success ? props.phases.end : fitted.value.times.at(-1)!;
-  // A forearm can cross the waist halfway through the trunk's turn even
-  // when both ends clear. Fit it at the midpoint of each minimum-jerk ramp
-  // and key the actual angles, without applying that ramp a second time.
-  function hangingTracks(): IAutoMovieMotionHumanPreparedJoint[] {
+  // The trunk follows minimum jerk but the arm's clearance need not.
+  // Refine only a ramp whose interpolated arms miss the fitted clearance.
+  function hangingTracks(): IAutoMovieResult<IAutoMovieMotionHumanPreparedJoint[], IAutoMovieMotionError, null> {
     if (swing === undefined || !fitted.success || trunk.peak !== 1 ||
         (trunk.rise === 0 && trunk.fall === 0))
-      return tracks(trunk, arms, "replace");
+      return { success: true, value: tracks(trunk, arms, "replace") };
     const start: number = trunk.start + trunk.rise;
     const end: number = Math.max(start, trunk.end - trunk.fall);
     const held: Key[] = live
       ? keys.filter((key: Key): boolean => key.time >= start && key.time <= end)
       : [{ ...firstFit, time: start }, ...(end > start ? [{ ...firstFit, time: end }] : [])];
     const clear: NonNullable<typeof swing> = swing;
-    function middle(key: Key, time: number): Key {
+    const first: Key = held[0]!;
+    const last: Key = held.at(-1)!;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function ramp(time: number): IAutoMovieResult<Key, IAutoMovieMotionError, null> {
+      const rising: boolean = time < start;
+      const key: Key = rising ? first : last;
+      const weight: number = share(rising
+        ? (time - trunk.start) / trunk.rise
+        : (trunk.end - time) / trunk.fall);
       const base: IAutoMovieMotionHumanPosture = key.base;
-      return { time, base, posture: clear({
+      const posture: IAutoMovieMotionHumanPosture = clear({
         ...base,
         joints: {
           ...base.joints,
-          spine: addGazeTwist(base.joints.spine, value("spine", key).z / 2),
-          chest: addGazeTwist(base.joints.chest, value("chest", key).z / 2),
+          spine: addGazeTwist(base.joints.spine, value("spine", key).z * weight),
+          chest: addGazeTwist(base.joints.chest, value("chest", key).z * weight),
         },
-      }) };
+      });
+      return { success: true, value: { time, base, posture } };
     }
-    const first: Key = held[0]!;
-    const last: Key = held.at(-1)!;
     if (trunk.rise > 0)
-      held.unshift(
-        { ...first, time: trunk.start, posture: first.base },
-        middle(first, start - trunk.rise / 2),
-      );
+      held.unshift({ ...first, time: trunk.start, posture: first.base });
     if (trunk.fall > 0)
-      held.push(
-        middle(last, end + trunk.fall / 2),
-        { ...last, time: trunk.end, posture: last.base },
+      held.push({ ...last, time: trunk.end, posture: last.base });
+    function stop(key: Key): boolean {
+      return key === first || key === last || key.time === trunk.start || key.time === trunk.end;
+    }
+    const placed: ReturnType<typeof prepareHumanLiveGazeKeys<Key>> =
+      prepareHumanLiveGazeKeys<Key>(
+        arms, held.map((key: Key): number => key.time), ramp, value, held, stop,
+        (time: number): boolean => time >= start && time <= end,
       );
-    return arms.map((bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
+    if (!placed.success) return noHumanMotionValue(placed);
+    return { success: true, value: arms.map((bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
       prepareHumanJointTrack({
         start: trunk.start,
         end: trunk.end,
         bone,
         blend: "replace",
-        angles: held.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-          type: key === first || key === last || key.time === trunk.start || key.time === trunk.end
-            ? "stop"
-            : "pass",
+        angles: placed.value.keys.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          type: stop(key) ? "stop" : "pass",
           time: key.time,
           value: value(bone, key),
         })),
       }),
-    );
+    ) };
   }
   // The trunk's change is relative to the actual posture at each fitted key.
   function tracks(
@@ -298,6 +306,8 @@ export function prepareHumanLookAt<Instant extends string>(
         }),
     );
   }
+  const hangingArms: ReturnType<typeof hangingTracks> = hangingTracks();
+  if (!hangingArms.success) return withContactWarnings(hangingArms, fitted);
   const duration: number = props.phases.end;
   const events: IAutoMovieMotionEvent[] = [
     {
@@ -321,7 +331,7 @@ export function prepareHumanLookAt<Instant extends string>(
       ...(turnsTrunk
         ? tracks(trunk, additive, "add")
         : []),
-      ...hangingTracks(),
+      ...hangingArms.value,
       ...(recruit === "eyes"
         ? []
         : tracks(head, ["neck", "head"], "replace")),

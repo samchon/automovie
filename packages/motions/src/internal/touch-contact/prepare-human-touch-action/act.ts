@@ -251,6 +251,11 @@ export function act(
   }
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
+  const shoulderPalm: boolean =
+    partnerContact &&
+    form.lift > 0 &&
+    (p.effector ?? "palm") === "palm" &&
+    (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight");
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
     "hand",
@@ -277,15 +282,10 @@ export function act(
         share: p.arms === "straight" ? 1 : HUMAN_TOUCH_REACH_SHARE,
       },
     };
-    // Pat the top of the shoulder with the fingers pointing forward.
+    // Approach the top of the shoulder with the fingers pointing forward.
     // Following a facing partner's tangent puts the wrist beyond the
     // shoulder and pulls the forearm through the chest.
-    if (
-      partnerContact &&
-      kind === "pat" &&
-      (p.effector ?? "palm") === "palm" &&
-      (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight")
-    ) {
+    if (shoulderPalm) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -378,23 +378,37 @@ export function act(
           ...(duration === undefined ? {} : { cycleSeconds: duration }),
         });
   if (!measured.success) return withContactWarnings(measured, ...sites, picked, measuredTravel);
-  // Approach a partner from the raised end of the pat or tap. A direct
-  // sweep from rest to the contact can cut through the arm below it.
+  // A palm turning over a shoulder sweeps half a hand on either side
+  // of its centre. Leave that room on approach and withdrawal even for
+  // a short tap. Only the repetition follows the smaller stroke.
+  const approachHeight: number = shoulderPalm
+    ? Math.max(lift, context.body.measure.hand / 2)
+    : lift;
   const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
     partnerContact && lift > 0 && stroke?.type === "between"
-      ? stroke.to
+      ? approachHeight === lift ? stroke.to : {
+          ...stroke.to,
+          target: {
+            type: "offset",
+            of: stroke.from.target,
+            transform: { position: { x: 0, y: approachHeight, z: 0 }, rotation: IDENTITY },
+          },
+        }
       : undefined;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "lower" | "strokeStart" | "strokeEnd" | "relax", "ready">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "approach",
-          length: { type: "transport", reach: travel },
+          // The raised palm must line up with the contact before descent.
+          length: shoulderPalm
+            ? { type: "aimed", reach: travel + approachHeight, target: 0 }
+            : { type: "transport", reach: travel },
           event: false,
         },
         ...(raised === undefined ? [] : [{
           name: "lower" as const,
-          length: { type: "transport" as const, reach: lift },
+          length: { type: "transport" as const, reach: approachHeight },
           event: false,
         }]),
         { name: "strokeStart", length: measured.value, fixed: true },
@@ -478,7 +492,7 @@ export function act(
                       ...goal,
                       delay: 0,
                       // Lift from the surface before returning a pat to rest.
-                      ...(partnerContact && lift > 0 ? { retreat: lift } : {}),
+                      ...(partnerContact && lift > 0 ? { retreat: approachHeight } : {}),
                     },
                     start: "relax" as const,
                   }]
