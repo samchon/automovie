@@ -330,7 +330,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       summary:
         "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
       setting: "sport",
-      roles: { pit: "pitcher", bat: "batter", cat: "catcher", fie: "fielder" },
+      roles: { pit: "pitcher", batter: "batter", cat: "catcher", fie: "fielder" },
       needs: [],
       view: "side",
     },
@@ -343,13 +343,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       // A right-handed batter faces the plate from its first-base side, the
       // bat taken up from beside his back foot.
-      person("bat", "m1", 0.9, 0.7, 270, [
+      person("batter", "m1", 0.9, 0.7, 270, [
         act("pickUp", {
           prop: "bat",
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
-          use: { tip: "strike", line: "along" },
+          use: { tip: "strike", line: "square" },
         }),
         act("baseball", battingAddress("bat")),
         act(
@@ -379,7 +379,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 1.2, 0.95),
+      object("bat", "createBaseballBat", undefined, 0.6, 0.45),
       fielderGlove(),
     ],
   ),
@@ -395,16 +395,14 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "volleyball",
     [
-      // Volleyball's own ready stance, hands apart and open (`ballSport`
-      // `ready`), each held as long as the racket's ready position it
-      // replaces took in all, so the digs and sets keep their timing.
+      // The libero waits with both hands apart and open between digs.
       person("v1", "f1", -1, -1, 0, [
         act("ballSport", { kind: "ready", hold: 0.8 }),
         act("volleyDig", {}, { anchor: "vb-dig1" }),
-        // Give the setter time to reset after the first exchange.
+        // Give the setter the same reset beat between all three exchanges.
         act("ballSport", { kind: "ready", hold: 1.3 }),
         act("volleyDig", {}, { anchor: "vb-dig2" }),
-        act("ballSport", { kind: "ready", hold: 0.85 }),
+        act("ballSport", { kind: "ready", hold: 1.3 }),
         act("volleyDig", {}, { anchor: "vb-dig3" }),
         act("ballSport", { kind: "ready", hold: 1.4 }),
         act("gesture", { kind: "fistPump", count: 2, pump: FIST_PUMP }),
@@ -610,10 +608,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           hand: "right",
           handle: "primaryGrip",
           lift: 0.05,
-          use: { tip: "head", line: "along" },
+          use: { tip: "head", line: "forearm" },
         }),
         act("racket", golfAddress("driver", 0.8)),
         act("golfDrive", GOLF_DRIVE),
+        // Turn down the line before looking beyond the head's field of view.
+        act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
         act("look", {
           target: { kind: "point", frame: "world", at: { x: 40, y: 15, z: 0.6 } },
           duration: 1.6,
@@ -623,16 +623,18 @@ export const SCENES_GAMES: readonly IScene[] = [
       // addresses it and rolls it into the cup.
       {
         ...person("g2", "f1", 2.35, 1.1, 0, [
+          // Read the line with both hands free to brace on the knees.
+          act("crouch", { depth: "full", hold: 1.2 }),
           act("pickUp", {
             prop: "putter",
             hand: "right",
             handle: "primaryGrip",
             lift: 0.05,
-            use: { tip: "head", line: "along" },
+            use: { tip: "head", line: "forearm" },
           }),
-          act("crouch", { depth: "full", hold: 1.2 }),
           act("racket", golfAddress("putter", 0.6)),
           act("golfPutt", GOLF_PUTT),
+          act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
           act("look", { target: { kind: "prop", subject: "green", point: "cup" }, duration: 1.5 }),
         ]),
         y: GREEN_TOP,
@@ -1048,14 +1050,6 @@ export const SCENES_GAMES: readonly IScene[] = [
     },
     "forms",
     [
-      person("k1", "m1", -1.2, 0, 0, [
-        act("martialArt", { kind: "horseStance", hold: 1 }),
-        act("karatePunches", { count: 4 }),
-        act("frontStance", { hold: 0.5 }),
-        act("workout", { kind: "lowBlock", count: 2 }),
-        act("workout", { kind: "risingBlock", count: 2 }),
-        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
-      ]),
       person("k2", "f1", 0, 0, 0, [
         act("frontStance", { hold: 0.5 }),
         act("workout", { kind: "lowBlock", count: 2 }),
@@ -1065,6 +1059,14 @@ export const SCENES_GAMES: readonly IScene[] = [
         // The group bows after the last student finishes resetting to stand.
         act("stand", { hold: 0.5 }, { anchor: "mf-ready" }),
         act("gesture", { kind: "bow" }),
+      ]),
+      person("k1", "m1", -1.2, 0, 0, [
+        act("martialArt", { kind: "horseStance", hold: 1 }),
+        act("karatePunches", { count: 4 }),
+        act("frontStance", { hold: 0.5 }),
+        act("workout", { kind: "lowBlock", count: 2 }),
+        act("workout", { kind: "risingBlock", count: 2 }),
+        act("gesture", { kind: "bow" }, { sync: { of: "mf-ready", event: "end" } }),
       ]),
       person("k3", "m2", 1.2, 0, 0, [
         act("martialArt", { kind: "taiChiTransfer" }, { anchor: "mf-tai" }),

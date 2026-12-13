@@ -110,7 +110,7 @@ export function battingAddress(bat: string): IAutoMovieMotionHumanBaseball.IPara
       tool: {
         frame: ROOT,
         pose: {
-          position: { x: -0.2, y: 1.26, z: 0.23 },
+          position: { x: -0.1, y: 1.26, z: 0.23 },
           rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20),
         },
         support: "supportGrip",

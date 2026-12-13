@@ -27,7 +27,7 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   const pitch = flights[0]!;
   const hit = flights[1]!;
   assert.equal(pitch.source.subject, "pit");
-  assert.equal(hit.source.subject, "bat");
+  assert.equal(hit.source.subject, "batter");
   assert(pitch.launch < hit.launch && pitch.end >= hit.launch, "the bat meets the incoming pitch");
   contact(played, hit, "bat", "strike");
   assert(pitch.published.velocity.z < 0 && hit.published.velocity.z > 0, "the bat sends the ball back into the field");
