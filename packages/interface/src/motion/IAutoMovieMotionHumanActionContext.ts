@@ -159,7 +159,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * whichever role is planned first, and the same whichever that is. With no
    * partner it is this role's own meeting on its default places, which is not
    * solid. It may be read at plan time, so the partners' earlier actions must
-   * be placed first, as `AutoMovieMotionHumanChain.mutual` places them.
+   * be placed first, as `AutoMovieMotionHumanChain.together` places them.
    *
    * @param kind The kind of mutual action.
    * @param role This performer's role in it.

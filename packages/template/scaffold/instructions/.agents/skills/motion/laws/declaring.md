@@ -4,11 +4,11 @@ Compose a production template when public commands can express a needed interval
 
 ## Preparing with commands
 
-<!-- @reference `IAutoMovieMotionHumanTemplate`, `AutoMovieMotionHumanAuthoring.prepare` and `AutoMovieMotionHumanCarrier.push` show the public human template contract and prepared commands. -->
+<!-- @reference `IAutoMovieMotionHumanTemplate`, `AutoMovieMotionHumanAuthoring.prepareResult` and `AutoMovieMotionHumanCarrier.push` show the public human template contract and prepared commands. -->
 
-For people, prepare the phases, base and parts through their public owners in `@automovie/motions`. Return `AutoMovieMotionHumanAuthoring.prepare` of those parts and use the template as an ordinary playing. Read `AutoMovieMotionHumanAuthoring` for an example and the installed JSDoc for inputs and refusals.
+For people, prepare the phases, base and parts through their public owners in `@automovie/motions`. Return `AutoMovieMotionHumanAuthoring.prepareResult` of those parts and use the template as an ordinary playing. Read `AutoMovieMotionHumanAuthoring` for an example and the installed JSDoc for inputs and refusals.
 
-When a command must fit over prepared parts, give it the context from `AutoMovieMotionHumanAuthoring.over`. Pass each prepared part to `prepare` once, as the base or in the parts list. For a whole action that can play over a carrier, set `overlay`. Declare the channels a carrier `yields`.
+When a command must fit over prepared parts, give it the context from `AutoMovieMotionHumanAuthoring.over`. Pass each prepared part to `prepareResult` once, as the base or in the parts list. For a whole action that can play over a carrier, set `overlay`. Declare the channels a carrier `yields`.
 
 For an animal, vehicle or fixture, use the corresponding public planning API in `@automovie/motions`, such as `AutoMovieMotionQuadruped`, `AutoMovieMotionBird`, `AutoMovieMotionFlock`, `AutoMovieMotionFish`, `AutoMovieMotionSnake`, `AutoMovieMotionVehicle`, `AutoMovieMotionAircraft` or `AutoMovieMotionRotorcraft`. A coarse form without an archetype takes the law of its kind. Report a missing primitive to its package owner. In the template, use public commands and kernels for fits, searches and other motion computation.
 

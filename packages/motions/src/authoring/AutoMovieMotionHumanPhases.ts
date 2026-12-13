@@ -25,7 +25,7 @@ import { repeatHumanPhases } from "../internal/phase-clock/repeatHumanPhases";
  * the body, a held prop and a partner move on the same named instants.
  *
  * Every law starts here. Use `of` for one reach to a contact and back (take a
- * cup, press a button, touch a face), and `sequence` for any other shape (a
+ * cup, press a button, touch a face), and `sequenceResult` for any other shape (a
  * throw's wind-up, stride and release; a climb's rungs). Read the result
  * through its members: `time` for an instant's second, `ratio` for
  * minimum-jerk progress between two instants, `influence` for a modifier's weight window,
@@ -84,7 +84,7 @@ export namespace AutoMovieMotionHumanPhases {
    * the approach, a hold and the release.
    *
    * Use it for any action that goes to one contact and comes back; for any
-   * other shape use {@link sequence}. The release takes the approach's length
+   * other shape use {@link sequenceResult}. The release takes the approach's length
    * when absent; the wait and the hold are none when absent. The instants are
    * `start`, `approach`, `contact`, `release` and `end`, the clock phrase's
    * `strokeStart`, `stroke` and `strokeEnd` by their other names, so a partner
@@ -142,20 +142,6 @@ export namespace AutoMovieMotionHumanPhases {
    *   `participant` on a cycle span whose entity or cycle the context cannot
    *   read, or whose cycle stops first (axis `phases[i].length`); `parameter`
    *   on a phase pinned to end before it opens (axis `phases[i].length`).
-   */
-  export function sequence<
-    Name extends string,
-    Alias extends string = never,
-  >(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
-  ): ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<Name, Alias>> {
-    return prepareAuthoredHumanPhaseSequenceResult<Name, Alias>(context, props);
-  }
-
-  /**
-   * Lay out the same clock as {@link sequence} and return a refusal when a
-   * phase, anchor or alias cannot be timed.
    */
   export function sequenceResult<Name extends string, Alias extends string = never>(
     context: IAutoMovieMotionHumanActionContext,
@@ -244,7 +230,7 @@ export namespace AutoMovieMotionHumanPhases {
    * The seconds of a named pause (`AutoMovieMotionHumanTimingPause`), the
    * length a screenplay names for a hold or a short phase: `none` no time,
    * `brief` an interrupt's smooth blend, `beat` one swing of a wave, `long` a
-   * held pose. Use it as a still phase's `length` in `sequence`. Skill and seed
+   * held pose. Use it as a still phase's `length` in `sequenceResult`. Skill and seed
    * change nothing. No refusal.
    *
    * @param name The pause's name.

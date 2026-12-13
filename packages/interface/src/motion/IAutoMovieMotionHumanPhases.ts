@@ -17,7 +17,7 @@ import type { IAutoMovieMotionPhases } from "./IAutoMovieMotionPhases";
  * are the clock's own phrase (`IAutoMovieMotionClock`): the approach opens at
  * `strokeStart`, the contact is `stroke` and the release opens at
  * `strokeEnd`, so a reader may name either. Named phases in order
- * (`AutoMovieMotionHumanPhases.sequence`) take their own names as instants,
+ * (`AutoMovieMotionHumanPhases.sequenceResult`) take their own names as instants,
  * between `start` and `end`. Either may add names of its own for an instant
  * (`names`), which events, readers and cut rows accept beside the instant's.
  *

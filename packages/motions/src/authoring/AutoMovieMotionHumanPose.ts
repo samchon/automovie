@@ -355,14 +355,6 @@ export namespace AutoMovieMotionHumanPose {
     return poseKeysResult(context, props);
   }
 
-  /** Fit the supplied postures or return the first invalid key or interval. */
-  export function keysResult<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanPose.IKeys<Instant>,
-  ): ReturnType<typeof poseKeysResult<Instant>> {
-    return poseKeysResult(context, props);
-  }
-
   /**
    * Prepare exercise postures, bearing windows and an existing one-hand grip.
    *

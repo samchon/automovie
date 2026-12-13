@@ -49,7 +49,7 @@ export function poseExercise<Instant extends string>(
         );
   const posed: ReturnType<typeof poseExercise<Instant>> =
     support === undefined
-      ? AutoMovieMotionHumanPose.keysResult(context, {
+      ? AutoMovieMotionHumanPose.keys(context, {
           phases,
           keys: prepareHumanExerciseKeys(context, shapes),
         })

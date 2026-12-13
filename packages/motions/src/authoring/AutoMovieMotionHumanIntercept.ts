@@ -234,7 +234,7 @@ export namespace AutoMovieMotionHumanIntercept {
    * Otherwise the receiver enters standing with both feet planted.
    *
    * Compose the returned `phases`, `base` and `part` with
-   * `AutoMovieMotionHumanAuthoring.prepare`. On a playing, reserve both hands
+   * `AutoMovieMotionHumanAuthoring.prepareResult`. On a playing, reserve both hands
    * for the ball in `catching` so they do not deflect its incoming flight.
    *
    * @param context The receiver's entry, placement and flight readers.

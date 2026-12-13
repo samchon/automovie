@@ -18,7 +18,7 @@ import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool"
 
 /**
  * What a command returns: its share of a prepared motion. Pass it to
- * `AutoMovieMotionHumanAuthoring.prepare`; never edit or sample it.
+ * `AutoMovieMotionHumanAuthoring.prepareResult`; never edit or sample it.
  */
 export interface IAutoMovieMotionHumanPreparedPart {
   /** Its tracks, later ones over earlier ones. */

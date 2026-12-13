@@ -1126,7 +1126,7 @@ export namespace AutoMovieMotionHumanBase {
    * steps it takes.
    *
    * Use it to size the phase a `travel` fills: give that phase the measured
-   * `seconds` through `AutoMovieMotionHumanPhases.sequence`, never a guessed
+   * `seconds` through `AutoMovieMotionHumanPhases.sequenceResult`, never a guessed
    * length, because the gait decides the time.
    *
    * Inputs: `target`, the arrival frame, read at the action's start;

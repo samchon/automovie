@@ -531,7 +531,7 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * The performer's manner the gait law steps in (its pace, tempo and
-     * effort), as `AutoMovieMotionHumanPhases.sequence` takes it; the gait's
+     * effort), as `AutoMovieMotionHumanPhases.sequenceResult` takes it; the gait's
      * own when absent.
      */
     manner?: IAutoMovieMotionManner;

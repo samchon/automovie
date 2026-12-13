@@ -112,7 +112,7 @@ export function turnOver(
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: p.to,
     parts: [
-      AutoMovieMotionHumanPose.keysResult(context, {
+      AutoMovieMotionHumanPose.keys(context, {
         phases,
         keys,
         channels: [

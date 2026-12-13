@@ -130,7 +130,7 @@ export function prepareShakenHandshake(
       axis: "partner",
       value: partner,
       reason: `the posture ${partner} enters the handshake on is not placed yet`,
-      fix: "place the partner's earlier actions first, as AutoMovieMotionHumanChain.pair does",
+      fix: "place the partner's earlier actions first, as AutoMovieMotionHumanChain.together does",
     }, context.offset), result, clock);
   const clasped: IAutoMovieMotionHumanMeeting.IClasped =
     AutoMovieMotionHumanMeeting.clasp({

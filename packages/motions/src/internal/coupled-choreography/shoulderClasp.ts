@@ -7,8 +7,8 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * Two facing partners within arm's reach each rest their right palm on the
- * other's left shoulder, then return their hands. Pass to `AutoMovieMotionHumanChain.mutual`
- * with the `one` and `other` chains. The reaches start together and each palm
+ * other's left shoulder, then return their hands. Pass each role's playing and
+ * chain to `AutoMovieMotionHumanChain.together`. The reaches start together and each palm
  * stays through the touch law's contact phase and the nominal `hold` dwell in
  * seconds. The touch law can stretch the dwell with the rest of the action. The
  * touch law fits the arms and refuses targets out of reach.

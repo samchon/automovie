@@ -17,7 +17,7 @@ import {
  * A template computes nothing. It lays its phases
  * (`AutoMovieMotionHumanPhases`), asks the commands (`AutoMovieMotionHumanBase`,
  * `AutoMovieMotionHumanReach`, `AutoMovieMotionHumanGrip` and the rest) for a
- * base and parts, and returns {@link prepare} of them. When a command must fit
+ * base and parts, and returns {@link prepareResult} of them. When a command must fit
  * on what earlier ones did, it gets its context from {@link over}.
  * `AutoMovieMotionHumanEvaluator.prepareSample` returns the time sampler.
  *
@@ -28,7 +28,7 @@ import {
  * @example
  *   export function pressBell(
  *     context: IAutoMovieMotionHumanActionContext<{ bell: IAutoMovieMotionTarget }>,
- *   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepare> {
+ *   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
  *     const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "press" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
  *       phases: [
  *         { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
@@ -43,7 +43,7 @@ import {
  *       facing: "entry",
  *     });
  *     if (!target.success) return target;
- *     return AutoMovieMotionHumanAuthoring.prepare(context, {
+ *     return AutoMovieMotionHumanAuthoring.prepareResult(context, {
  *       phases,
  *       base: AutoMovieMotionHumanBase.entered(context, { phases }),
  *       parts: [
@@ -98,7 +98,9 @@ export namespace AutoMovieMotionHumanAuthoring {
    * @param context The template's context.
    * @param props The phases, the base and the parts.
    * @returns The prepared motion and its findings. The result retains playable
-   *   parts through the first failed command. A missing base leaves no motion.
+   *   parts through the first failed command, including any usable part of
+   *   that command. Findings follow base and part order. A missing base
+   *   leaves no motion.
    *   A `parameter` finding names axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
    *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that
@@ -116,19 +118,6 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   `parts[i].claims[j]` for a slot two parts claim at once: claim it in one
    *   part, or at times that do not overlap; (axis `weapons`) for two weapons
    *   that each carry a strike record: record the strike on one.
-   */
-  export function prepare(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanAuthoring.IPrepareResult,
-  ): ReturnType<typeof prepareHumanAuthoringResult> {
-    return prepareHumanAuthoringResult(context, props);
-  }
-
-  /**
-   * Compose an authored action and retain the base and parts admitted before
-   * an authored conflict, including the failing part's usable value. Collect
-   * each supplied part's findings in base and part order. An unavailable base
-   * leaves no playable value. Later parts can depend on the omitted content.
    */
   export function prepareResult(
     context: IAutoMovieMotionHumanActionContext,

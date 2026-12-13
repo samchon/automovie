@@ -4,7 +4,7 @@ import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 
 /**
  * Things two people do together or to each other in company, as rows of shipped
- * actions and as mutual records over them (`AutoMovieMotionHumanChain.mutual`). Register the
+ * actions and as mutual records over them (`AutoMovieMotionHumanChain.together`). Register the
  * rows a film uses.
  */
 export namespace IAutoMovieMotionHumanSocial {

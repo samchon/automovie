@@ -58,7 +58,7 @@ interface ICartonHold {
 /** Hold the entered stance while the left hand carries the carton. */
 function standWithCarton(
   context: IAutoMovieMotionHumanActionContext<ICartonHold>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepare> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const standing: ReturnType<typeof AutoMovieMotionHumanEntry.base> =
     AutoMovieMotionHumanEntry.base(context, ["standing"]);
   if (!standing.success) return standing;
@@ -69,8 +69,8 @@ function standWithCarton(
       axis: "hand",
     });
   if (!held.success) return held;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequence<"hold">> =
-    AutoMovieMotionHumanPhases.sequence(context, {
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "hold", length: context.params.hold, fixed: true, event: false },
       ],
@@ -112,7 +112,7 @@ function standWithCarton(
       }),
     );
   }
-  return AutoMovieMotionHumanAuthoring.prepare(context, {
+  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: { ...clock, value: AutoMovieMotionHumanBase.entered(context, { phases }) },
     parts,

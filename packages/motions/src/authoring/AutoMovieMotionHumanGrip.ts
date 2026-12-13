@@ -632,7 +632,7 @@ export namespace AutoMovieMotionHumanGrip {
    * How long a mechanism's drive takes, seconds: the phase a law gives the move
    * between `drive`'s `at` and `until`, read without arithmetic.
    *
-   * Use it to size that phase in `AutoMovieMotionHumanPhases.sequence`. A law
+   * Use it to size that phase in `AutoMovieMotionHumanPhases.sequenceResult`. A law
    * that times the move itself (to music, to a partner) states its own length
    * instead.
    *

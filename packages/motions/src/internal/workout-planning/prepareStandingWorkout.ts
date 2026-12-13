@@ -96,7 +96,7 @@ export function prepareStandingWorkout(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanPose.keysResult(context, {
+      AutoMovieMotionHumanPose.keys(context, {
         phases,
         channels: STANDING_WORKOUT_UPPER_BODY,
         keys: [

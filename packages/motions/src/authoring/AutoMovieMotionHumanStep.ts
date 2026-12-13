@@ -780,7 +780,7 @@ export namespace AutoMovieMotionHumanStep {
    *   or `base` findings on `from`, `to`, or `landing`
    *   for ineligible geometry, dock alignment, entry plants, or landing reach;
    *   on `seconds` outside 1.2 to 3 seconds, or on `docking` for an unsupported
-   *   mode. `parameter` for a cue name rejected by `Phases.sequence`.
+   *   mode. `parameter` for a cue name rejected by `Phases.sequenceResult`.
    */
   export function dock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

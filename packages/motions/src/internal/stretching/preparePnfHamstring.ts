@@ -58,7 +58,7 @@ export function preparePnfHamstring(
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
-    parts: [AutoMovieMotionHumanPose.keysResult(context, {
+    parts: [AutoMovieMotionHumanPose.keys(context, {
       phases,
       channels: [`${side}Leg`],
       keys: [

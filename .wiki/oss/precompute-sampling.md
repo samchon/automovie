@@ -46,7 +46,7 @@ ozz adds the layout half: keys sorted so everything needed at time t is adjacent
 
 ## Mapping onto automovie
 
-`AutoMovieMotionHumanEvaluator.prepareSample` returns the time sampler, and [AutoMovieMotionHumanAuthoring.prepare](../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring.ts) already cites ozz `744eb9d` ("tracks baked to data once, in the order the sampling job reads them"): the OSS split is the stated contract, and the violations are gaps between contract and implementation. The audit grep is `??= *prepare|??=$` over owned paths (`.wiki/architecture/motion-core.md`).
+`AutoMovieMotionHumanEvaluator.prepareSample` returns the time sampler, and [AutoMovieMotionHumanAuthoring.prepareResult](../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring.ts) already cites ozz `744eb9d` ("tracks baked to data once, in the order the sampling job reads them"): the OSS split is the stated contract, and the violations are gaps between contract and implementation. The audit grep is `??= *prepare|??=$` over owned paths (`.wiki/architecture/motion-core.md`).
 
 | Site | Hidden work inside a returned closure | Inputs already fixed at | OSS precedent for the fix |
 | --- | --- | --- | --- |
