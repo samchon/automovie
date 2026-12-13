@@ -8,6 +8,9 @@ import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { serialize } from "node:v8";
+import { deflateRawSync } from "node:zlib";
 
 import { SCENE_FPS } from "@automovie/gallery";
 import { BakeJobs } from "../src/baked/BakeJobs";
@@ -52,6 +55,30 @@ process.on("message", ({ key }) => {
   else compute();
 });
 `;
+
+/** Both the first worker and its replacement must use the parent's emitted program. */
+async function checkWorkerModules(): Promise<void> {
+  const modules: Buffer = deflateRawSync(
+    serialize(new Map([[pathToFileURL(__filename).href, FIXTURE]])),
+  );
+  const accepted: string[] = [];
+  const result: IBakeWorkerRun = await runBakeWorkers({
+    args: [__filename, "--check-modules"],
+    modules,
+    jobs: ["leave", "valid"].map((key: string) => ({ key, id: key })),
+    parallel: 1,
+    startupTimeout: 60_000,
+    takeTimeout: 2_000,
+    totalTimeout: 120_000,
+    accept: ({ key }): "baked" => {
+      accepted.push(key);
+      return "baked";
+    },
+    report: (line: string): void => console.log(line),
+  });
+  assert.deepEqual(result.failures, []);
+  assert.deepEqual(accepted, ["leave", "valid"]);
+}
 
 /**
  * A bounded gallery queue retires stalled or crashed processes, retains
@@ -325,6 +352,9 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "--check-modules")
+    throw new Error("Worker reloaded the entry instead of the supplied program");
+  await checkWorkerModules();
   checkBakeResultIdentity();
   const jobs: IBakeJob[] = BakeJobs.list();
   checkBakeCheckKeys(jobs);

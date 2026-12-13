@@ -60,6 +60,8 @@ export interface IBakeWorkerRun {
 
 interface IBakeWorkerOptions<Job extends IBakeWorkerJob> {
   args: readonly string[];
+  /** Compressed parent emit sent once on each new worker's standard input. */
+  modules?: Buffer;
   /** Worker environment; when absent, workers inherit the launcher environment. */
   env?: NodeJS.ProcessEnv;
   jobs: readonly Job[];
@@ -114,10 +116,11 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
       `  ${parallel} of ${requested} workers run: ${free} MB free holds ${parallel} of the ${TAKE_HEAP} MB a take may need`,
     );
   const space: number | null = oldSpace(free, parallel);
-  const args: readonly string[] =
-    space === null
-      ? options.args
-      : [`--max-old-space-size=${space}`, ...options.args];
+  const args: readonly string[] = [
+    ...(space === null ? [] : [`--max-old-space-size=${space}`]),
+    ...(options.modules === undefined ? [] : [require.resolve("./bakeWorkerEntry")]),
+    ...options.args,
+  ];
   if (space !== null)
     options.report(`  each worker's old space is bounded at ${space} MB`);
   let next: number = 0;
@@ -132,7 +135,7 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
       while (next < options.jobs.length && performance.now() < deadline) {
         const job: Job = options.jobs[next++]!;
         for (;;) {
-          worker ??= start(args, options.env);
+          worker ??= start(args, options.env, options.modules);
           const failure: IBakeWorkerFailure | null = await dispatch(
             worker.child,
             job,
@@ -230,11 +233,21 @@ function oldSpace(free: number, lanes: number): number | null {
     : null;
 }
 
-function start(args: readonly string[], env: NodeJS.ProcessEnv | undefined): IWorker {
+function start(
+  args: readonly string[],
+  env: NodeJS.ProcessEnv | undefined,
+  modules: Buffer | undefined,
+): IWorker {
   const child: ChildProcess = spawn(process.execPath, args, {
-    stdio: ["ignore", "inherit", "inherit", "ipc"],
+    stdio: [modules === undefined ? "ignore" : "pipe", "inherit", "inherit", "ipc"],
     env,
   });
+  if (modules !== undefined) {
+    // Killing a worker during startup can close the pipe during the write.
+    // The queue records the timeout or process closure through dispatch.
+    child.stdin!.on("error", () => {});
+    child.stdin!.end(modules);
+  }
   // An idle worker can fail before its next take installs the error listener.
   child.on("error", () => {});
   const closed: Promise<void> = new Promise((resolve) =>

@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 
-import { initialBakeInputs } from "./bakeInputs";
+import { initialBakeInputs, workerModules } from "./bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
@@ -299,6 +299,7 @@ async function main(): Promise<void> {
       ),
   );
   const reused: number = grouped.size - missing.length;
+  const modules: Buffer | undefined = workerModules!(missing.length);
   console.log(
     `${jobs.length} takes from ${grouped.size} compositions: ${reused} cached results, ${missing.length} to compute on ${Math.min(parallel, missing.length)} workers`,
   );
@@ -313,6 +314,7 @@ async function main(): Promise<void> {
       ? null
       : await runBakeWorkers({
           args: [__filename, "--child", staged, String(takeTimeout)],
+          modules,
           jobs: missing,
           parallel,
           startupTimeout: 5 * 60_000,

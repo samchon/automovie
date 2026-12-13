@@ -35,7 +35,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { initialBakeInputs } from "./bakeInputs";
+import { initialBakeInputs, workerModules } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck, writeBakeCheck } from "./bakeResults";
 import { bakeTakeProfile } from "./bakeTakeProfile";
@@ -291,6 +291,7 @@ async function main(): Promise<void> {
   const accepted: string[] = [];
   const { failures }: IBakeWorkerRun = await runBakeWorkers({
     args: [__filename, "--child", String(takeTimeout)],
+    modules: workerModules!(jobs.length),
     jobs,
     parallel: at === -1 ? os.availableParallelism() : Number(asked),
     startupTimeout: 2 * 60_000,
