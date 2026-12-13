@@ -26,7 +26,7 @@ export async function test_integration_skin_readback(): Promise<void> {
     const page: Page = await browser.newPage();
     await page.addScriptTag({ content: script });
     const errors: number[] = await page.evaluate<number[]>("SkinFixture.checkSkinReadback()");
-    assert.equal(errors.length, 2 * ((4 + 3 * 55) * (3 + 101 * 3) + 4));
+    assert.equal(errors.length, 4 * ((4 + 3 * 55) * (3 + 101 * 3) + 4));
     const maximum: number = errors.reduce((a: number, b: number): number => Math.max(a, b), 0);
     assert.ok(maximum <= 1e-6, `GPU discrepancy reached ${maximum} metres`);
   } finally {

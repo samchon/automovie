@@ -3,6 +3,8 @@ import * as THREE from "three";
 import type { ISkinReadbackPiece } from "./ISkinReadbackPiece";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
+import { eightSlotLinearSkinningVertex } from "./eightSlotLinearSkinningVertex";
+import { readEightSlotSkinning } from "./readEightSlotSkinning";
 
 /**
  * Route Three's skin and morph chunks to one pixel per vertex index.
@@ -33,11 +35,19 @@ export function createSkinReadbackPiece(
       gl_PointSize = 1.0;
     }
   `;
+  const eightSlot: boolean =
+    readEightSlotSkinning(mesh) ||
+    mesh.geometry.getAttribute("skinIndex1") !== undefined;
+  const vertexShader: string =
+    mesh.method === "dual-quaternion"
+      ? dualQuaternionSkinningVertex(source)
+      : eightSlot
+        ? eightSlotLinearSkinningVertex(source)
+        : source;
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     uniforms: { side: { value: side } },
-    vertexShader: mesh.method === "dual-quaternion"
-      ? dualQuaternionSkinningVertex(source)
-      : source,
+    ...(eightSlot ? { defines: { AUTOMOVIE_SKINNING_8: 1 } } : {}),
+    vertexShader,
     fragmentShader: /* glsl */ `
       varying vec3 localPosition;
       void main() {
