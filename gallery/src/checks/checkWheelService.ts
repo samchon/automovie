@@ -1,5 +1,5 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanSegment, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
 import { requireSceneResult } from "./requireSceneResult";
@@ -57,13 +57,18 @@ export const checkWheelService: checkSceneTakes.IReader = {
     );
     assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
 
-    function point(subject: string, id: string, seconds: number): IAutoMovieVector3 {
+    function mount(subject: string): (seconds: number) => sceneAffordanceFrame.AtTime {
       const object = composition.objects?.find((item) => item.subject === subject);
       assert(object, `The service rig needs ${subject}`);
-      return sceneAffordanceFrame(performance, SceneArchetype.model(object), subject, id, seconds).pose.translation;
+      return sceneAffordanceFrame.prepare(performance, SceneArchetype.model(object), subject);
     }
+    const hubMount = mount("hub");
+    const wheelMount = mount("wheel");
     function separation(seconds: number): number {
-      return AutoMovieEngineVector3.distance(point("hub", "mount", seconds), point("wheel", "mount", seconds));
+      return AutoMovieEngineVector3.distance(
+        hubMount(seconds)("mount").pose.translation,
+        wheelMount(seconds)("mount").pose.translation,
+      );
     }
     assert(separation(removed) > 0.075, "the wheel clears the pilot");
     assert(separation(seated) <= AutoMovieEngineFilmTolerance.SITE, "the same wheel reseats on the hub");

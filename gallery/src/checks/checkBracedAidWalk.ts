@@ -16,6 +16,7 @@ function read({ composition, performance }: checkSceneTakes.IPlayed): void {
   assert(object);
   const model = SceneArchetype.model(object);
   const pose = performance.prop("aid");
+  const aidAt = sceneAffordanceFrame.prepare(performance, model, "aid");
   const action = performance.segments("walker").find(({ name }) => name === "aidWalk");
   assert(action);
   for (const station of [1, 2, 3]) {
@@ -23,7 +24,7 @@ function read({ composition, performance }: checkSceneTakes.IPlayed): void {
     const loaded = requireSceneResult(performance.time({ of: "aided-walk", event: `aidLoad${station}` }));
     const unloaded = requireSceneResult(performance.time({ of: "aided-walk", event: `aidUnload${station}` }));
     assert(planted < loaded && loaded < unloaded, `station ${station} plants before bearing`);
-    const tip = sceneAffordanceFrame(performance, model, "aid", "tip", planted).pose.translation;
+    const tip = aidAt(planted)("tip").pose.translation;
     assert(Math.abs(tip.y) <= AutoMovieEngineFilmTolerance.SITE, `station ${station} plants on the floor`);
     const stationary = pose(planted).position;
     const middle = (loaded + unloaded) / 2;

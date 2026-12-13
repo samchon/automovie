@@ -59,22 +59,12 @@ function read(played: checkSceneTakes.IPlayed): void {
       name === "ready" || name.startsWith("contact"),
   );
   assert(contacts.length > 1, take.label);
+  const driverAt = mount(performance, composition, "driver");
+  const benchAt = mount(performance, composition, "bench");
   for (const event of contacts) {
     const at: number = screw.offset + event.time;
-    const tip: IAutoMovieVector3 = mounted(
-      performance,
-      composition,
-      "driver",
-      "face",
-      at,
-    );
-    const work: IAutoMovieVector3 = mounted(
-      performance,
-      composition,
-      "bench",
-      "top",
-      at,
-    );
+    const tip: IAutoMovieVector3 = driverAt(at)("face").pose.translation;
+    const work: IAutoMovieVector3 = benchAt(at)("top").pose.translation;
     assert(
       AutoMovieEngineVector3.distance(tip, work) <= TIP,
       take.label + " " + event.name,
@@ -83,20 +73,17 @@ function read(played: checkSceneTakes.IPlayed): void {
   performance.bones("w5")(screw.end);
 }
 
-/** A placed prop's affordance origin in the world at a film second, metres. */
-function mounted(
+/** Bind a placed prop's archetype model and affordance reader once for the check. */
+function mount(
   performance: IAutoMovieMotionHumanPerformance.IView,
   composition: IPlaygroundComposition,
   subject: string,
-  id: string,
-  at: number,
-): IAutoMovieVector3 {
+): (seconds: number) => sceneAffordanceFrame.AtTime {
   const model: SceneArchetype.Model = SceneArchetype.model(
     composition.objects!.find(
       (object: IPlaygroundComposition.IObject): boolean =>
         object.subject === subject,
     )!,
   );
-  return sceneAffordanceFrame(performance, model, subject, id, at).pose
-    .translation;
+  return sceneAffordanceFrame.prepare(performance, model, subject);
 }

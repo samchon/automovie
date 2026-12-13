@@ -29,11 +29,14 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   assert.equal(pitch.source.subject, "pit");
   assert.equal(hit.source.subject, "batter");
   assert(pitch.launch < hit.launch && pitch.end >= hit.launch, "the bat meets the incoming pitch");
-  contact(played, hit, "bat", "strike");
+  const bat = mount(played, "bat");
+  const baseball = mount(played, "baseball");
+  const fielderGlove = mount(played, "fielder-glove");
+  contact(bat, baseball, hit, "bat", "strike");
   assert(pitch.published.velocity.z < 0 && hit.published.velocity.z > 0, "the bat sends the ball back into the field");
   assert(hit.capturedAt !== undefined && hit.capturedAt > hit.launch, "the fielder takes the ball out of play");
-  const glove = site(played, "fielder-glove", "pocket", hit.capturedAt).pose;
-  const caught = site(played, "baseball", "grip", hit.capturedAt);
+  const glove = fielderGlove(hit.capturedAt)("pocket").pose;
+  const caught = baseball(hit.capturedAt)("grip");
   const diameter = caught.site.aperture;
   assert(diameter !== undefined && diameter > 0, "the caught ball declares its diameter");
   const gap = AutoMovieEngineVector3.distance(glove.translation, caught.pose.translation);
@@ -49,16 +52,22 @@ function golf(played: checkSceneTakes.IPlayed): void {
   const putt = putts[0]!;
   assert.equal(drive.source.subject, "g1");
   assert.equal(putt.source.subject, "g2");
-  contact(played, drive, "driver", "face");
-  contact(played, putt, "putter", "face");
-  const tee = site(played, "tee", "seat", drive.launch).pose.translation;
+  const driver = mount(played, "driver");
+  const golfBall = mount(played, "golfBall");
+  const putter = mount(played, "putter");
+  const puttBall = mount(played, "puttBall");
+  const teeMount = mount(played, "tee");
+  const greenMount = mount(played, "green");
+  contact(driver, golfBall, drive, "driver", "face");
+  contact(putter, puttBall, putt, "putter", "face");
+  const tee = teeMount(drive.launch)("seat").pose.translation;
   const ballBase = played.performance.prop("golfBall")(drive.launch).position;
   assert(AutoMovieEngineVector3.distance(tee, ballBase) <= CONTACT_POINT, "the driver starts with the ball resting on its tee");
   assert(drive.published.velocity.y > 0, "the drive lifts off the tee");
   assert.equal(putt.published.velocity.y, 0, "the putt leaves level with the green");
 
-  const cup = site(played, "green", "cup", played.performance.end).pose.translation;
-  const ball = site(played, "puttBall", "grip", played.performance.end).pose.translation;
+  const cup = greenMount(played.performance.end)("cup").pose.translation;
+  const ball = puttBall(played.performance.end)("grip").pose.translation;
   assert(
     Math.hypot(ball.x - cup.x, ball.z - cup.z) < AutoMovieArchetypePuttingGreen.CUP_DIAMETER / 2 && ball.y < cup.y,
     "the displayed ball finishes inside the cup",
@@ -77,14 +86,17 @@ function hammer(played: checkSceneTakes.IPlayed): void {
   assert(attitude?.kind === "spin" && attitude.rate > 0, "the released implement carries its spin into flight");
 }
 
+type PropAffordances = (seconds: number) => sceneAffordanceFrame.AtTime;
+
 function contact(
-  played: checkSceneTakes.IPlayed,
+  toolMount: PropAffordances,
+  ballMount: PropAffordances,
   flight: IAutoMovieMotionHumanPropFlight.IFlight,
   tool: string,
   face: string,
 ): void {
-  const working = site(played, tool, face, flight.launch).pose;
-  const ball = site(played, flight.prop, "grip", flight.launch);
+  const working = toolMount(flight.launch)(face).pose;
+  const ball = ballMount(flight.launch)("grip");
   const diameter: number | undefined = ball.site.aperture;
   assert(diameter !== undefined && diameter > 0, `${flight.prop} has no diameter`);
   const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -96,13 +108,12 @@ function contact(
   assert(gap <= CONTACT_POINT, `${tool} misses ${flight.prop} by ${gap} m`);
 }
 
-function site(
+/** Build one prop's rest model and affordance reader once for the check. */
+function mount(
   played: checkSceneTakes.IPlayed,
   subject: string,
-  point: string,
-  time: number,
-): sceneAffordanceFrame.IPlaced {
+): PropAffordances {
   const object = played.composition.objects?.find((item) => item.subject === subject);
   assert(object, `${played.scene.id} has no ${subject}`);
-  return sceneAffordanceFrame(played.performance, SceneArchetype.model(object), subject, point, time);
+  return sceneAffordanceFrame.prepare(played.performance, SceneArchetype.model(object), subject);
 }

@@ -270,23 +270,19 @@ function checkRide(
     };
   });
   const bonesAt = performance.bones(actor.subject);
+  const vehicleAt = sceneAffordanceFrame.prepare(performance, model, subject);
+  const socket: IAutoMovieHumanoidSurfaces.IFrame =
+    actor.body.surfaces.sockets.seat;
+  const seatSocketSlot: number = AutoMovieEngineBoneIndex[socket.bone];
+  const resolveSeat =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
   for (const share of RIDE_SHARES) {
     const at: number = ride.offset + share * ride.motion.end;
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
-    const support: sceneAffordanceFrame.IPlaced = sceneAffordanceFrame(
-      performance,
-      model,
-      subject,
-      params.seat!,
-      at,
-    );
-    const socket: IAutoMovieHumanoidSurfaces.IFrame =
-      actor.body.surfaces.sockets.seat;
-    const seatPoint: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-        bones[AutoMovieEngineBoneIndex[socket.bone]]!,
-      );
+    const siteAt: sceneAffordanceFrame.AtTime = vehicleAt(at);
+    const support: sceneAffordanceFrame.IPlaced = siteAt(params.seat!);
+    const seatPoint: IAutoMovieVector3 = resolveSeat(bones[seatSocketSlot]!);
     const onSeat: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
@@ -310,13 +306,7 @@ function checkRide(
           ({ socket }: IAutoMovieMotionHumanFoot.ISocket): boolean =>
             socket === "ball",
         )!.point;
-        const anchor: IAutoMovieVector3 = sceneAffordanceFrame(
-          performance,
-          model,
-          subject,
-          foot.rest,
-          at,
-        ).pose.translation;
+        const anchor: IAutoMovieVector3 = siteAt(foot.rest).pose.translation;
         assert(
           AutoMovieEngineVector3.distance(ball, anchor) <= AutoMovieMotionHumanFoot.BEARING,
           label + " " + foot.rest,
@@ -326,13 +316,7 @@ function checkRide(
       if (grip !== undefined) {
         const hand: AutoMovieHumanoidBone =
           side === "left" ? "leftHand" : "rightHand";
-        const anchor: sceneAffordanceFrame.IPlaced = sceneAffordanceFrame(
-          performance,
-          model,
-          subject,
-          grip,
-          at,
-        );
+        const anchor: sceneAffordanceFrame.IPlaced = siteAt(grip);
         const index = AutoMovieEngineBoneIndex[hand];
         const selected: IAutoMovieResolvedBones = Object.assign([], {
           [index]: bones[index],
@@ -360,25 +344,25 @@ function checkPush(
       part === "leftHand" && kind === "grip",
   )!;
   const bonesAt = performance.bones(actor.subject);
+  const cartAt = sceneAffordanceFrame.prepare(performance, model, subject);
+  const handles = PUSH_HANDLES.map(({ id, socket: key }) => {
+    const hand: IAutoMovieHumanoidSurfaces.IFrame =
+      actor.body.surfaces.sockets[key];
+    return {
+      id,
+      slot: AutoMovieEngineBoneIndex[hand.bone],
+      resolve: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand),
+    };
+  });
   for (const fraction of PUSH_FRACTIONS) {
     const share: number = window.start + (window.end - window.start) * fraction;
     const at: number = push.offset + push.motion.end * share;
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
-    for (const { id, socket: key } of PUSH_HANDLES) {
-      const hand: IAutoMovieHumanoidSurfaces.IFrame =
-        actor.body.surfaces.sockets[key];
-      const wrist: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(hand)(
-          bones[AutoMovieEngineBoneIndex[hand.bone]]!,
-        );
-      const handle: sceneAffordanceFrame.IPlaced = sceneAffordanceFrame(
-        performance,
-        model,
-        subject,
-        id,
-        at,
-      );
+    const siteAt: sceneAffordanceFrame.AtTime = cartAt(at);
+    for (const { id, slot, resolve } of handles) {
+      const wrist: IAutoMovieVector3 = resolve(bones[slot]!);
+      const handle: sceneAffordanceFrame.IPlaced = siteAt(id);
       const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(handle.pose.rotation),
         AutoMovieEngineVector3.subtract(wrist, handle.pose.translation),
@@ -401,8 +385,9 @@ function checkTravel(
   subject: string,
   label: string,
 ): void {
-  const start: IAutoMovieRigidTransform = performance.prop(subject)(0);
-  const stopped: IAutoMovieRigidTransform = performance.prop(subject)(
+  const propAt = performance.prop(subject);
+  const start: IAutoMovieRigidTransform = propAt(0);
+  const stopped: IAutoMovieRigidTransform = propAt(
     performance.end,
   );
   assert(
@@ -410,7 +395,7 @@ function checkTravel(
     label,
   );
   assert.deepEqual(
-    performance.prop(subject)(performance.end - STOPPED),
+    propAt(performance.end - STOPPED),
     stopped,
     label,
   );

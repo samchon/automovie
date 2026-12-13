@@ -412,12 +412,13 @@ function checkRecovery(
       side,
     ),
   }));
+  const bonesAt = performance.bones("dee");
   for (const [seconds, beat] of [
     [cue(recovery, "capture1"), "caught"],
     [rise.end, "risen"],
   ] as const) {
     const bones: IAutoMovieResolvedBones =
-      performance.bones("dee")(seconds);
+      bonesAt(seconds);
     for (const { side, read } of feet)
       assert(
         read(bones).some(

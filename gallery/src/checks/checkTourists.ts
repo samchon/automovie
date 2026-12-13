@@ -96,6 +96,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(body);
   const bonesAt = performance.bones("ivy");
   const propAt = performance.prop("camera");
+  const cameraAt = sceneAffordanceFrame.prepare(performance, camera, "camera");
   for (const share of [
     support.start,
     (support.start + support.end) / 2,
@@ -103,13 +104,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   ]) {
     const at: number = photo.offset + photo.motion.end * share;
     const frame: IAutoMovieRigidTransform = propAt(at);
-    const screen: IAutoMovieVector3 = sceneAffordanceFrame(
-      performance,
-      camera,
-      "camera",
-      "screen",
-      at,
-    ).pose.translation;
+    const screen: IAutoMovieVector3 = cameraAt(at)("screen").pose.translation;
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
     assert(
