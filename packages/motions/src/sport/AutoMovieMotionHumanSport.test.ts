@@ -607,16 +607,22 @@ describe("AutoMovieMotionHumanSport", () => {
    * @evidence contracts/development/testing.md#behavioral-verification Prepares the public athletics template on two bodies of one rig.
    * @evidence contracts/development/testing.md#independent-expectations The refusal's kind and axis are the documented ones; the admitted body differs only by its sex.
    */
-  test("reads the set's centre-of-mass stratum from the body's sex", async () => {
+  test("reads the set's centre-of-mass stratum from the body's sex", async (): Promise<void> => {
     const sexed: IAutoMovieMotionHumanBody = await fixture();
     assert.equal(sexed.sex, "male");
-    const play = (body: IAutoMovieMotionHumanBody) =>
-      AutoMovieMotionHumanSport.athletics(
+    function play(
+      body: IAutoMovieMotionHumanBody,
+    ): ReturnType<typeof AutoMovieMotionHumanSport.athletics> {
+      return AutoMovieMotionHumanSport.athletics(
         motionActionContext<IAutoMovieMotionHumanAthletics.IParams>(body, {
           hold: 0.2,
         }),
       );
+    }
     assert.ok(requireMotionValue(play(sexed)).end > 0);
+    const woman: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
+    assert.equal(woman.sex, "female");
+    assert.ok(requireMotionValue(play(woman)).end > 0);
     const unsexed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       sexed.skeleton,
       sexed.profile,
@@ -730,28 +736,28 @@ describe("AutoMovieMotionHumanSport", () => {
 describe("relay pass", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const PALM: IAutoMovieVector3 = { x: -0.2, y: 0.1, z: -0.3 };
-  const OFFSET = 2;
-  const TIME = 3.5;
+  const OFFSET: number = 2;
+  const TIME: number = 3.5;
   const nclose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 
-  /** The partner, standing just ahead and to the left. */
-  const partner: IAutoMovieMotionHumanPosture = new AutoMovieMotionHumanPerformance({
-    seed: "unit",
-    performers: [
-      {
-        subject: "b",
-        body,
-        at: { x: 0.35, y: 0, z: 0.45 },
-        yaw: 0,
-        proficiency: { type: "level", level: "trained" },
-      },
-    ],
-    composition: { type: "sequence", parts: [] },
-  }).posture("b")(0);
+  // The receiver stands ahead and to the left. Its idle hand is out of
+  // reach of the incoming right fist. The upsweep brings it back to meet it.
+  const receiver: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams> =
+    motionActionContext<IAutoMovieMotionHumanRelayPass.IParams>(
+      body,
+      { role: "outgoing", partner: "a", time: TIME, palm: PALM },
+      { subject: "b", at: { x: 0.35, y: 0, z: 0.45 } },
+    );
+  const offer: IAutoMovieMotionHumanPrepared = requireMotionValue(
+    AutoMovieMotionHumanSport.relayPass(receiver),
+  );
+  const readOffer: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, offer);
 
   function context(
     params: Partial<IAutoMovieMotionHumanRelayPass.IParams>,
     palm: IAutoMovieVector3 | null = PALM,
+    offering: boolean = true,
   ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams> {
     return motionActionContext<IAutoMovieMotionHumanRelayPass.IParams>(
       body,
@@ -768,7 +774,15 @@ describe("relay pass", async () => {
           {
             subject: "b",
             body,
-            plan: { end: 4, events: [], contacts: [], posture: () => partner },
+            plan: {
+              end: offer.end,
+              events: offering ? [...offer.events] : [],
+              contacts: offering ? [...offer.contacts] : [],
+              posture: (time: number): IAutoMovieMotionHumanPosture =>
+                offering
+                  ? readOffer(time, [], undefined, receiver.entry.posture)
+                  : receiver.entry.posture,
+            },
           },
         ],
       },
@@ -806,7 +820,14 @@ describe("relay pass", async () => {
     assert.ok(missing.location?.filmTime !== undefined && nclose(missing.location.filmTime, TIME));
   });
 
-  test("plans each role's reach, pass, hold and return around the shared second", () => {
+  test("refuses an incoming right fist when the receiver leaves the hand at rest", (): void => {
+    const finding: ReturnType<typeof readMotionFinding> = readMotionFinding(
+      AutoMovieMotionHumanSport.relayPass(context({ role: "incoming" }, null, false)),
+    );
+    assert.equal(finding.kind, "reach");
+  });
+
+  test("plans each role's reach, pass, hold and return around the shared second", (): void => {
     const pass: number = TIME - OFFSET;
     const hold: number = AutoMovieMotionHumanDefaults.number(context({}), {
       key: "handover.hold",
@@ -839,7 +860,8 @@ describe("relay pass", async () => {
       ],
     ];
     for (const [role, target, effector] of roles) {
-      const occurrence = context({ role });
+      const occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelayPass.IParams> =
+        context({ role });
       const travel: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(
         occurrence,
         { limb: "rightArm", side: "right", target, effector },

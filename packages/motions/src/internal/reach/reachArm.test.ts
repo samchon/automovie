@@ -172,6 +172,49 @@ describe("reachArm", async () => {
     assert.equal(refusal.axis, "stages[0].goal.target");
   });
 
+  test("a frozen shoulder offset stays in the world while the shoulder leans towards it", (): void => {
+    const target: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: { type: "link", link: "rightUpperArm" },
+      axes: "world",
+      transform: {
+        position: { x: 0, y: -0.3, z: 0.6 },
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    };
+    const frozen: IAutoMovieMotionHumanEffectorGoal = {
+      ...goal,
+      target,
+      track: "frozen",
+    };
+    const stage: IAutoMovieMotionHumanReachGoalStage<string> = {
+      type: "goal",
+      goal: frozen,
+      start: "contact",
+      end: "release",
+      touch: true,
+    };
+    const live: ReturnType<typeof reachArm> = reachArm(context, {
+      ...props,
+      stages: [{ ...stage, goal: { ...frozen, track: "live" } }],
+      recourse: ["lean"],
+    });
+    assert.equal(readMotionFinding(live).kind, "reach");
+    const read: ReturnType<typeof sampled> = sampled(requireMotionValue(reachArm(context, {
+      ...props,
+      stages: [stage],
+      recourse: ["lean"],
+    })));
+    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, target.transform.position);
+    const palm: ReturnType<typeof prepareFrame> = prepareFrame(body, "right", "palm", "relaxed");
+    for (const time of [phases.time("release"), phases.time("contact"), phases.time("release")]) {
+      const shown: ReturnType<typeof demand.map> = demand.map(display(read(time)));
+      assert.ok(shown[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z > shoulder.z);
+      const gap: number = AutoMovieEngineVector3.distance(palm(shown).point, expected);
+      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `palm missed the fixed frame by ${gap} m`);
+    }
+  });
+
   test("recruits recourse for a between-stroke whose turning endpoint lies beyond reach", () => {
     const beyond: IAutoMovieMotionHumanEffectorGoal = far();
     const strokeStage: IAutoMovieMotionHumanReach.IStage<string> = {
