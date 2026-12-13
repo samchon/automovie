@@ -1,6 +1,50 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified second-pass CI run on `a4d0fae56b` below alongside the first-pass `22f5fc378e` run to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified Conquest Batch CI run on `e23c112407` below alongside `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified Conquest Batch CI run on `e23c112407` (`motion-profile` 49165603395)
+
+[Motion profile 49165603395](https://github.com/samchon/automovie/actions/runs/49165603395) ran on pushed Conquest Batch head `e23c112407` and produced [combined artifact 16697912479](https://github.com/samchon/automovie/actions/runs/49165603395/artifacts/16697912479). Companion checks on `e23c112407`: [build 49165603374](https://github.com/samchon/automovie/actions/runs/49165603374), [test-build 49165603412](https://github.com/samchon/automovie/actions/runs/49165603412) and [e2e 49165603383](https://github.com/samchon/automovie/actions/runs/49165603383) all passed; `test-run` `49165603394` and `website` `49165603377` are running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Pass 2 `a4d0fae56b` (49151053024) | Conquest `e23c112407` (49165603395) | Delta vs prod / Pass 1 / Pass 2 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Total rows | 1,038 | 1,030 | 1,029 | 1,033 | +4 `#4986` basketball fixtures |
+| Measured (within budget) | 439 | 571 | 632 | 644 | +205 vs prod, +73 vs Pass 1, +12 vs Pass 2 |
+| Slow | 32 | 23 | 22 | 21 | -11 vs prod, -2 vs Pass 1, -1 vs Pass 2 |
+| Refused | 385 | 394 | 352 | 350 | -35 vs prod, -44 vs Pass 1, -2 vs Pass 2 |
+| Timeout | 26 | 25 | 17 | 9 | -17 vs prod, -16 vs Pass 1, -8 vs Pass 2 |
+| Error | 2 | 0 | 0 | 3 | 3 `arrestHumanStrikes` span errors (routed to `timing`) |
+| Missing | 154 | 17 | 6 | 6 | 0 missing fixtures (6 planned scenes; `SCENE_SIEGE` landed post-push in `3a07d1d2c3`) |
+| Prep < 10 ms / < 100 ms / ≥ 5 s | 33 / 104 / 110 | 67 / 174 / 92 | 73 / 204 / 76 | 74 / 215 / 60 | Whole-take counts, not per-action latencies |
+| Aggregate prep / samp / pack (all timed) | 1,631.67 / 72.10 / 2.70 s | 1,427.31 / 77.61 / 3.01 s | 1,345.64 / 77.52 / 3.35 s | 1,157.80 / 83.64 / 3.08 s | Across 665 timed rows vs 471 at prod |
+
+Matched CI aggregates on `e23c112407`:
+- vs `6e5eef9ea8` (n = 464): prep `1,571.47 → 741.43 s` (2.12×, 426 faster / 38 slower), samp `71.26 → 62.97 s` (1.13×).
+- vs `22f5fc378e` (n = 591): prep `1,399.18 → 916.80 s` (1.53×, 491 faster / 100 slower), samp `77.25 → 69.24 s` (1.12×).
+- vs `a4d0fae56b` (n = 652): prep `1,345.62 → 1,142.03 s` (1.18×, 474 faster / 178 slower), samp `77.52 → 82.95 s` (0.93×).
+
+Status transitions from `a4d0fae56b` to `e23c112407`:
+- 18 improved: 9 blade timeouts cleared (`knife-drill:0..3`, `sabre-bout:0..2`, `longsword-duel:1`, `knights:3` moved `timeout → refused`), 4 `scene:yoga-class:0..3` moved `refused → measured` (2.11–4.16 s), `trial:backSalto` (`refused → measured` 76 ms), `human:dropDown` (41 ms), `human:ropeTraverse` (134 ms), `human:climbUp` (1,066 ms), `human:mantle` (`refused → slow` 1,574 ms), plus `trial:gestureClap` (`slow → measured` 1.73 s) and 4 new `#4986` basketball fixtures (`NEW → measured`). Remaining 9 timeouts are `sword-drill:0..3` (4), `kitchen-and-yard:0,1,3` (3), `longsword-duel:0` (1) and `knights:1` (1).
+- Regressions routed immediately to owners: 3 `refused → error` (`scene:sparring:1`, `scene:boxing-counters:1/3`, `Error: Contact weapon ... has a live span that ends before it begins` in `arrestHumanStrikes`, routed to `timing`); 2 `measured → refused` (`fixture:stageHeadbutt`, `fixture:headbutt`, hip-hinge lean `-0.001 m` floating-point boundary epsilon, routed to `brace`); 1 `refused → timeout` (`scene:kitchen-and-yard:0`, routed to `limbs`); 1 `measured → slow` (`trial:blowNose` 1,338 → 4,003 ms, 2.99×, routed to `limbs`).
+
+| CI row | Prod `6e5eef9ea8` | Pass 1 `22f5fc378e` | Pass 2 `a4d0fae56b` | Conquest `e23c112407` | Speedup vs prod / notes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `trial:crawl` | 17.09 s / 927 ms (slow) | 15.60 s / 803 ms (slow) | 0.52 s / 50 ms (measured) | 0.14 s / 51 ms (measured) | 122× prep, 18.2× samp |
+| `trial:plank` | 16.30 s / 117 ms (slow) | 1.94 s / 69 ms (measured) | 1.14 s / 52 ms (measured) | 0.11 s / 20 ms (measured) | 148× prep, 5.85× samp |
+| `trial:sidePlank` | 23.48 s / 126 ms (slow) | 3.00 s / 108 ms (measured) | 1.19 s / 91 ms (measured) | 0.22 s / 32 ms (measured) | 107× prep, 3.94× samp |
+| `trial:pushUp` | 21.44 s / 108 ms (slow) | 2.51 s / 108 ms (measured) | 1.22 s / 73 ms (measured) | 0.27 s / 81 ms (measured) | 79× prep |
+| `trial:inchworm` | 29.65 s / 129 ms (slow) | 3.16 s / 83 ms (measured) | 0.91 s / 99 ms (measured) | 0.57 s / 93 ms (measured) | 52× prep |
+| `trial:bearCrawl` | 2.46 s / 774 ms | 2.01 s / 629 ms | 0.50 s / 75 ms | 0.32 s / 157 ms | 7.69× prep, 4.93× samp |
+| `fixture:crawlDown` | 0.70 s / 188 ms | 1.13 s / 307 ms | 0.29 s / 22 ms | 0.15 s / 31 ms | 4.67× prep, 6.06× samp |
+| `trial:gestureClap` | 13.71 s (slow) | 9.25 s (slow) | 4.90 s (slow) | 1.73 s (measured) | 7.92× prep, moved to measured |
+| `trial:backSalto` | refused | 0.09 s (measured) | refused | 0.08 s (measured) | Regression fixed (`5ae42865ea`) |
+| `scene:mat-work:2` | 45.60 s / 1,519 ms (slow) | 8.99 s / 1,284 ms | 6.32 s / 509 ms | 6.31 s / 573 ms | 7.23× prep, 2.65× samp |
+| `scene:talking-hands:0` | 11.89 s | 16.99 s (slow) | 7.13 s | 5.69 s | 2.09× prod, 2.99× Pass 1 |
+| `scene:charades:0` | 8.27 s | 12.09 s (slow) | 4.50 s | 4.14 s | 2.00× prod, 2.92× Pass 1 |
+| `scene:rehearsing-reactions:0` | 14.52 s | 12.30 s | 7.64 s | 3.52 s | 4.13× prod, 3.49× Pass 1 |
+| `scene:wine-toast:2` | 38.84 s (slow) | 15.48 s (slow) | 14.33 s (slow) | 11.63 s (slow) | 3.34× prod |
+| `scene:street-corner:0` | 10.11 s | 15.40 s | 9.21 s | 7.80 s | 1.30× prod, 1.97× Pass 1 |
+| `entity:AutoMovieMotionLegged.imprint` | n/a | 0.21 s | 0.13 s | 0.08 s | 2.63× Pass 1 (< 100 ms in CI) |
 
 ## Verified second-pass CI run on `a4d0fae56b` (`motion-profile` 49151053024)
 

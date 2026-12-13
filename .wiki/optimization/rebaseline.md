@@ -29,6 +29,23 @@ Measured by `verification` on `3a07d1d2c3` / `e23c112407` with one warm-up plus 
 | `#4986` `layup` (incl. `pickUp`) | n/a | n/a | 466.5 | CLEAN | n/a |
 | `#4986` `jumpShot` (incl. `pickUp`) | n/a | n/a | 494.6 | CLEAN | n/a |
 
+### Conquest Part 2: composite takes and legged (`911c046c68`, `concurrent = 9`)
+
+Measured by `verification` via exact `TakeCompute.take` at 30 fps (`concurrent = 9` host load disclosed). `AutoMovieMotionLegged.imprint` measured `62.8 ms` median (`68.3 ms` worst, `samp300` 0.9 ms) and `AutoMovieMotionLegged.plan` `0.5 ms` (`samp300` 0.2 ms).
+
+| Composite take (frames / film s) | Prod `6e5eef9ea8` prep | Pass 2 `a4d0fae56b` prep | Conquest `911c046c68` prep (samp) | Real-time ratio / notes |
+| --- | ---: | ---: | ---: | --- |
+| `rehearsing-reactions:0` (387 f / 16.1 s) | 22.49 s | 9.11 s | 3.79 s (463.1 ms) | 0.26× RT (5.93× prod, 2.40× Pass 2) |
+| `charades:0` (291 f / 12.1 s) | 13.85 s | 5.96 s | 4.86 s (578.3 ms) | 0.45× RT (2.85× prod) |
+| `talking-hands:0` (363 f / 15.1 s) | 21.35 s | 8.65 s | 8.59 s (742.7 ms) | 0.62× RT (2.49× prod) |
+| `street-corner:0` (414 f / 17.2 s) | 18.06 s | 12.02 s | 9.89 s (1,830.1 ms) | 0.68× RT (1.83× prod) |
+| `mat-work:2` (606 f / 25.2 s) | 55.56 s | 8.68 s | 10.29 s (1,004.1 ms) | 0.45× RT (5.40× prod under `concurrent = 9`) |
+| `powder-room:0` (346 f / 14.4 s) | 14.10 s | 13.45 s | 11.76 s (280.3 ms) | 0.84× RT (1.20× prod) |
+| `driving-a-screw:0` (127 f / 5.2 s) | 21.40 s | 17.76 s | 18.19 s (477.6 ms) | 3.58× RT |
+| `wine-toast:2` (89 f / 3.6 s) | 50.67 s | 24.05 s | 24.33 s (49.6 ms) | 6.71× RT (2.08× prod) |
+| `victory-lap:1` | error (41.90 s) | refused (53.58 s) | refused (23.07 s) | `w2.thumbsUp#1` hips 2.2 mm in rightThumbDistal (2.32× faster refusal) |
+| `a-bicycle-ride:2` | 57.16 s | refused (25.15 s) | refused (28.03 s) | Open reg (`rider.bikeTransfer#1` leg-arm 117.4 mm at 2.012 s, routed to `limbs`) |
+
 ## Final uncontended quiet-CPU second-pass benchmark (`22f5fc378e` vs `9c6db1a6d5` / `a4d0fae56b`)
 
 Measured by `verification` with 0 concurrent processes (`start = 0, end = 0`), alternating paired runs, one warm-up plus repeats, `keepNames: false`. Every SDK case recorded `orderDiff = 0`, `replayDiff = 0` and `readRecomp = 0` across forward, reverse and shuffled reads. Part 1 covers body setup and 14 SDK performances (`9c6db1a6d5`); Part 2 composite takes (`a4d0fae56b`) follow below.
