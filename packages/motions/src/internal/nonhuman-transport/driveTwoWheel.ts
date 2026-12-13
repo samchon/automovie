@@ -115,7 +115,26 @@ export function driveTwoWheel<Link extends string>(
         );
   if (chain !== null && "success" in chain) return chain;
   const driven: Link | undefined = vehicle.chain?.driven;
+  const rootAt = (
+    state: IAutoMovieMotionTrajectory.IState,
+  ): IAutoMovieRigidTransform => {
+    const degrees: number = lean(state);
+    const base: IAutoMovieRigidTransform = {
+      position: state.placement.translation,
+      rotation: state.placement.rotation,
+    };
+    return {
+      position: base.position,
+      rotation: AutoMovieEngineQuaternion.normalize(
+        degrees === 0 ? base.rotation : AutoMovieEngineQuaternion.multiply(
+          base.rotation,
+          tilt(-degrees),
+        ),
+      ),
+    };
+  };
   return {
+    root: (state: IAutoMovieMotionTrajectory.IState): IAutoMovieRigidTransform => rootAt(state),
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.
     pose: (

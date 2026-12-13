@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMeshGeometry,
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,6 +21,8 @@ export namespace AutoMovieArchetypeConvexCell {
     readonly points: readonly IAutoMovieVector3[];
     /** Visible closed boundary; its identity binds this record to its part. */
     readonly geometry: IAutoMovieMeshGeometry;
+    /** Admitted convex hull faces shared by mass and collider consumers. */
+    readonly hull?: IAutoMoviePhysicalHullFaces.IHull;
     /** Uniform local volume in cubic metres. */
     readonly volume: number;
     /** Centroid in cell-local metres. */

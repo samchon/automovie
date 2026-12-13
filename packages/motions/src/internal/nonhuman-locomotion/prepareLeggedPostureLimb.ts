@@ -86,10 +86,17 @@ export function prepareLeggedPostureLimb<
   ) ? prepareBend(side, plant.side) : null;
   const point: IAutoMovieVector3 = plant.effector.contact.position;
   const adjust: ReturnType<typeof prepareLeggedReachAdjustment> =
-    prepareLeggedReachAdjustment(project, advances, point, chain.slice(1).reduce(
-      (sum, { rest }): number => sum + AutoMovieEngineVector3.length(rest.position),
-      0,
-    ));
+    prepareLeggedReachAdjustment(
+      project,
+      advances,
+      point,
+      chain.slice(1).reduce(
+        (sum, { rest }): number => sum + AutoMovieEngineVector3.length(rest.position),
+        0,
+      ),
+      chain,
+      false,
+    );
   const tipLink: Link = plant.effector.link;
   const distalLink: Link | undefined = bend === null || links.length === 3
     ? undefined

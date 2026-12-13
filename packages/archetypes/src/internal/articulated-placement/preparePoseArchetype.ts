@@ -29,15 +29,21 @@ export function preparePoseArchetype<Id extends string>(
       parts: props.parts,
       affordances: props.affordances,
     });
-  const poseSpans = preparePoseSpanArchetype(
-    props.archetype,
-    props.spans,
-    props.parts,
-  );
+  const hasSpans: boolean = props.spans.length !== 0;
+  const poseSpans = hasSpans
+    ? preparePoseSpanArchetype(props.archetype, props.spans, props.parts)
+    : undefined;
   const pose = (travels: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArchetypePose<Id>> => {
     const result = articulate(travels);
     if (!result.success) return result;
     const posed: AutoMovieArchetypeArticulation.IResult = result.value;
+    if (poseSpans === undefined) {
+      const value: IArchetypePose<Id> = {
+        ...posed,
+        affordances: posed.affordances as IAutoMovieAffordance<Id>[],
+      };
+      return { success: true, value };
+    }
     const spanResult = poseSpans(posed.parts, posed.affordances);
     if (!spanResult.success) return spanResult;
     const spans: AutoMovieArchetypeSpan.IPose = spanResult.value;

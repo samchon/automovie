@@ -107,12 +107,18 @@ export function prepareQuadrupedRestFloor(
       AutoMovieEngineQuaternion.normalize(rotation);
     if (shape === undefined) {
       // A linear coordinate on a closed convex cell takes its minimum at a corner.
+      // Compute the rotation matrix's Y row once for all corners (gl-matrix mat3 from quat).
+      const { x: qx, y: qy, z: qz, w: qw } = unit;
+      const ryx: number = 2 * (qx * qy + qw * qz);
+      const ryy: number = 1 - 2 * (qx * qx + qz * qz);
+      const ryz: number = 2 * (qy * qz - qw * qx);
       let minimum: number = Infinity;
-      for (const point of cell!.points)
-        minimum = Math.min(
-          minimum,
-          AutoMovieEngineQuaternion.rotateVectorY(unit, point),
-        );
+      const points: readonly IAutoMovieVector3[] = cell!.points;
+      for (let i: number = 0; i < points.length; ++i) {
+        const point: IAutoMovieVector3 = points[i]!;
+        const y: number = ryx * point.x + ryy * point.y + ryz * point.z;
+        if (y < minimum) minimum = y;
+      }
       return transform.translation.y + minimum;
     }
     if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")

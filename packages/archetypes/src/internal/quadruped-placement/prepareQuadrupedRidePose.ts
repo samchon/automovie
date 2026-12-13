@@ -212,6 +212,14 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         : [{ id: contact.id, bone, frame: contact.frame }];
     },
   );
+  const carriedById: ReadonlyMap<string, IQuadrupedRidePoseTypesCarried> = new Map(
+    carried.map(
+      (contact: IQuadrupedRidePoseTypesCarried): readonly [string, IQuadrupedRidePoseTypesCarried] => [
+        contact.id,
+        contact,
+      ],
+    ),
+  );
   return { success: true, value: prepareSample };
 
   /** Prepare the root once for the consumers that read this pose. */
@@ -226,9 +234,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     return {
       sample: (): AutoMovieArchetype<Id, Dimension> => sample(goals.leftFore.surface === undefined, selected()),
       frame(id: string): IAutoMovieTransform | undefined {
-        const contact: IQuadrupedRidePoseTypesCarried | undefined = carried.find(
-          (each: IQuadrupedRidePoseTypesCarried): boolean => each.id === id,
-        );
+        const contact: IQuadrupedRidePoseTypesCarried | undefined = carriedById.get(id);
         return contact === undefined ? undefined : moveQuadrupedRigDelta(
           contact.frame,
           contact.bone,
@@ -268,13 +274,15 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           minimum = Math.max(minimum, centre - span);
           maximum = Math.min(maximum, centre + span);
         }
+        const basePreview: IQuadrupedPosePlanState = settled.preview;
+        const baseFloor: number = settled.floor;
         const travel: IQuadrupedForeRootFit<Pick<IQuadrupedRidePoseSelection, "settled" | "root">> | undefined = nearestQuadrupedForeRoot(
           0, { minimum, maximum }, cutsQuadrupedForeTravel(circles),
           256 * Number.EPSILON * settled.coordinateScale,
           (z: number): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
             let trial: IQuadrupedRidePoseTypesSettled;
             try {
-              trial = settle(goals, nod, z);
+              trial = settle(goals, nod, z, basePreview, baseFloor);
             } catch (error) {
               if (error instanceof RangeError) return undefined;
               throw error;
@@ -312,6 +320,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     goals: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRidePoseGoal>>,
     nod: number,
     shift: number = 0,
+    basePreview?: IQuadrupedPosePlanState,
+    knownFloor?: number,
   ): IQuadrupedRidePoseTypesSettled {
     const axial: QuadrupedPosePlanGoals = {
       neck: {
@@ -323,10 +333,32 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         ),
       },
     };
-    const preview: IQuadrupedPosePlanState = pose.read(
-      shift === 0 ? undefined : AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: shift }),
-      axial,
-    );
+    const preview: IQuadrupedPosePlanState =
+      basePreview !== undefined
+        ? {
+            joints: basePreview.joints,
+            frames: shift === 0
+              ? basePreview.frames
+              : basePreview.frames.map(
+                  (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
+                    frame === undefined
+                      ? undefined
+                      : {
+                          ...frame,
+                          translation: {
+                            x: frame.translation.x,
+                            y: frame.translation.y,
+                            z: frame.translation.z + shift,
+                          },
+                        },
+                ),
+          }
+        : nod === 0 && shift === 0
+          ? neutral
+          : pose.read(
+              shift === 0 ? undefined : AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: shift }),
+              axial,
+            );
     const targets: QuadrupedRidePoseTypesTargets = {
       leftFore: target("leftFore"),
       rightFore: target("rightFore"),
@@ -344,9 +376,8 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       leftHind: targets.leftHind.constraint,
       rightHind: targets.rightHind.constraint,
     };
-    // Spans and any old source effects remain live on every call. Only the
-    // geometry following this floor observation can share exact work.
-    const floor: number = -pose.bodyFloor(preview.frames);
+    // Pure Z translation leaves every part's lowest world Y invariant.
+    const floor: number = knownFloor ?? -pose.bodyFloor(preview.frames);
     const coordinateScale: number = Math.max(
       sourceScale,
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(

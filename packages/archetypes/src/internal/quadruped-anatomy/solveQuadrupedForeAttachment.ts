@@ -109,7 +109,7 @@ export function solveQuadrupedForeAttachment(
         },
         middle,
         edge,
-        Number.MIN_VALUE,
+        1e-9,
       );
       return feasible;
     }

@@ -145,7 +145,10 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
   const source: ReturnType<typeof readQuadrupedJoints> =
     readQuadrupedJoints(animal);
   const parts: readonly IAutoMovieModelPart[] = animal.parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart => structuredClone(part),
+    (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
+      ...part,
+      transform: part.transform === null ? null : AutoMovieArchetypeFrame.copy(part.transform),
+    }),
   );
   const floors: readonly QuadrupedRestFloorPartFloor[] = preparePoseQuadrupedRestFloor(
     animal,

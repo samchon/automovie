@@ -18,6 +18,14 @@ export function alongRideArchetype<Id extends string, D extends string>(
   ) => AutoMovieArchetypeRide.IPose<Id, D>,
   instants: readonly AutoMovieArchetypeRide.IAlongInstant[] = [],
 ): AutoMovieArchetypeRide.IRide<Id, D> {
+  const restFrames: ReadonlyMap<Id, IAutoMovieTransform> = new Map(
+    archetype.affordances.map(
+      (contact: IAutoMovieAffordance<Id>): readonly [Id, IAutoMovieTransform] => [
+        contact.id,
+        contact.frame,
+      ],
+    ),
+  );
   function read(t: number): AutoMovieArchetypeRide.IReading<Id, D> {
     const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
     const posed: AutoMovieArchetypeRide.IPose<Id, D> | undefined = pose?.(
@@ -44,11 +52,12 @@ export function alongRideArchetype<Id extends string, D extends string>(
     return { sample, frame };
 
     function frame(id: Id): IAutoMovieTransform {
-      const rest: IAutoMovieAffordance = archetype.affordance(id);
+      const restFrame: IAutoMovieTransform | undefined = restFrames.get(id);
+      if (restFrame === undefined) archetype.affordance(id);
       return AutoMovieArchetypeFrame.compose(
         placement,
         posed === undefined
-          ? rest.frame
+          ? restFrame!
           : (posed.frame?.(id) ?? sample.archetype.affordance(id).frame),
       );
     }

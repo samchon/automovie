@@ -45,6 +45,7 @@ export function ofConvexCellArchetype(input: readonly IAutoMovieVector3[]): Auto
         ),
       ),
     },
+    hull,
     volume: mass.volume,
     centroid: mass.centerOfMass,
     unit: mass.inertia,

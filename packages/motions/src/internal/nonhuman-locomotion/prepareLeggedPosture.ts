@@ -360,6 +360,9 @@ export function prepareLeggedPosture<
     for (const read of readers) read.place(t, frames[read.parent]!, links);
     return value;
   }
+  function rootOnly(t: number): IAutoMovieRigidTransform {
+    return rootAt(rotationAt(t), levelAt(t));
+  }
   return {
     success: true,
     value: {
@@ -367,6 +370,7 @@ export function prepareLeggedPosture<
       start,
       end,
       pose,
+      root: rootOnly,
       rate: (): null => null,
       cycles: [],
       instants: keys.map(

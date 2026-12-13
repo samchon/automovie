@@ -110,18 +110,20 @@ export function QuadrupedPoseAngles(
     limbs?: QuadrupedPosePlanLimbs,
     axial?: QuadrupedPosePlanGoals,
   ): IQuadrupedPosePlanState {
-    const placed: readonly (IAutoMovieTransform | undefined)[] = places.skeleton(
-      whole.read(undefined, root),
-    );
     // Each bone's goal, at the bone's place in the skeleton's bones.
     const goals: (QuadrupedPosePlanGoal | undefined)[] = [];
     let wanted: number = 0;
-    for (const bone of QUADRUPED_POSE_PLAN_AXIALS) {
-      const goal: QuadrupedPosePlanGoal | undefined = axial?.[bone];
-      if (goal === undefined) continue;
-      const place: number = QUADRUPED_SKELETON_INDEX[bone];
-      if (goals[place] === undefined) ++wanted;
-      goals[place] = structuredClone(goal);
+    if (axial !== undefined) {
+      for (const bone of QUADRUPED_POSE_PLAN_AXIALS) {
+        const goal: QuadrupedPosePlanGoal | undefined = axial[bone];
+        if (goal === undefined) continue;
+        const place: number = QUADRUPED_SKELETON_INDEX[bone];
+        if (goals[place] === undefined) ++wanted;
+        goals[place] =
+          goal.kind === "rotation"
+            ? { kind: "rotation", rotation: { ...goal.rotation } }
+            : { kind: "direction", direction: { ...goal.direction } };
+      }
     }
     if (limbs !== undefined) {
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
@@ -147,7 +149,8 @@ export function QuadrupedPoseAngles(
       }
     }
     const joints: QuadrupedPosePlanRotation[] = [];
-    if (wanted === 0) return { joints, frames: placed };
+    if (wanted === 0)
+      return { joints, frames: places.skeleton(whole.read(undefined, root)) };
     const current: IAutoMovieQuaternion[] = [];
     const rootRotation: IAutoMovieQuaternion =
       root === undefined

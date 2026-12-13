@@ -623,7 +623,6 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       });
     }
     const tailFollow: boolean = trajectory.tailFollow === true && !trial;
-    let tail: IPreparedQuadrupedTail<Affordance, Dimension> | undefined;
 
     function prepareTail(): IPreparedQuadrupedTail<Affordance, Dimension> {
       const outcome = quadrupedTailFollow(animal, species, quarters, plan.end);
@@ -655,6 +654,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         },
       };
     }
+    const tail: IPreparedQuadrupedTail<Affordance, Dimension> | undefined =
+      tailFollow ? prepareTail() : undefined;
 
     function findingTime(finding: IAutoMovieArchetypeError): number {
       return finding.location?.filmTime ?? 0;
@@ -802,8 +803,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
             notice(refuseQuadrupedReach(species.archetype, seconds, error));
             supported = null;
           }
-          if (tailFollow) {
-            tail ??= prepareTail();
+          if (tail !== undefined) {
             const current = new Set([...warnings, ...errors].map(findingKey));
             tail.readFindings(seconds, current, notice);
           }

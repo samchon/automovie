@@ -212,6 +212,15 @@ describe("planLeggedPose", () => {
       assert.equal(counts.prepared, prepared);
     }
   });
+
+  test("exposes root(t) matching pose(t).root across the window and held ends", () => {
+    const { props } = fixture(entity(1, LEG));
+    const plan = planLeggedPose(props);
+    assert.ok(!("success" in plan), reason(plan));
+    assert.ok(plan.root !== undefined);
+    const times: readonly number[] = [-0.25, 0, 0.5, 1, 1.5, 2, 2.25];
+    for (const t of times) assert.deepEqual(plan.root(t), plan.pose(t).root);
+  });
 });
 
 interface ICounts {

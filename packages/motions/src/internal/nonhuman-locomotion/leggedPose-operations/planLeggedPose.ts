@@ -46,6 +46,7 @@ import { prepareLeggedArticulationClosure } from "../leggedArticulation-operatio
 import { between } from "../leggedArticulation-operations/prepareLeggedArticulationClosure-operations/between";
 import { prepareLeggedArticulationProjection } from "../leggedArticulation-operations/prepareLeggedArticulationProjection";
 import { prepareLeggedReachAdjustment } from "../leggedArticulation-operations/prepareLeggedReachAdjustment";
+import { prepareLeggedTwoBoneDynamic } from "../leggedArticulation-operations/prepareLeggedTwoBoneDynamic";
 import { readLeggedArticulationSide } from "../leggedArticulation-operations/readLeggedArticulationSide";
 import { leggedRange } from "../leggedRange";
 import { type ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
@@ -745,6 +746,28 @@ export function planLeggedPose<
     limbs.map((limb, k) => verifyPath[k] || limb.side !== null
       ? prepareLeggedArticulationProjection(limb.chain)
       : []);
+  const finishSolvers: ReadonlyMap<
+    number,
+    ReturnType<typeof prepareLeggedTwoBoneDynamic>
+  >[] = limbs.map((limb: ILeggedPoseLimb<Link>, k: number) => {
+    const map = new Map<number, ReturnType<typeof prepareLeggedTwoBoneDynamic>>();
+    if (!limb.exact && limb.chain.length !== 3) return map;
+    const n: number = limb.chain.length;
+    for (const i of n >= 4 ? [n - 4, n - 3] : [n - 3]) {
+      map.set(
+        i,
+        prepareLeggedTwoBoneDynamic(
+          limb.chain[i]!,
+          limb.chain[i + 1]!,
+          projections[k]![i],
+          projections[k]![i + 1],
+          limb.advances[i],
+          limb.advances[i + 1],
+        ),
+      );
+    }
+    return map;
+  });
   // The straight pair above the carpus or hock may violate an extension
   // stop. Use its projected chord for the height cap, leaving the authored
   // ground targets unchanged.
@@ -968,7 +991,7 @@ export function planLeggedPose<
       target: goal.target,
       rotation: goal.rotation,
     });
-    return finish(limb, parent, reached, goal);
+    return finish(k, limb, parent, reached, goal);
   }
 
   // Each contact key inherits the chord on its stance side.
@@ -991,6 +1014,7 @@ export function planLeggedPose<
   // or carpus rigidly, else the two links before the tip. A pair with no bend
   // plane, or a target beyond its span, leaves FABRIK's posture.
   function finish(
+    k: number,
     limb: ILeggedPoseLimb<Link>,
     parent: IAutoMovieRigidTransform,
     reached: IAutoMovieMotionChain.IReachResult,
@@ -1053,18 +1077,14 @@ export function planLeggedPose<
       const base: IAutoMovieRigidTransform =
         i === 0 ? parent : frames[i - 1]!;
       // The pair's point is the tip's joint as FABRIK turned the links after
-      // it, a value of this read.
-      const pair: IAutoMovieMotionChain.IReachResult =
-        AutoMovieEngineMotionChain.prepareReach({
-          chain: [chain[i]!, chain[i + 1]!],
-          point,
-          solver: { type: "twoBone" },
-        })({
-          base: [turned[i]!, turned[i + 1]!],
-          parent: base,
-          target: goal.tip,
-          pole: middle,
-        });
+      // it; reuse the pair's prepared two-bone solver with this live offset.
+      const pair: IAutoMovieMotionChain.IReachResult = finishSolvers[k]!.get(i)!({
+        base: [turned[i]!, turned[i + 1]!],
+        parent: base,
+        target: goal.tip,
+        point,
+        pole: middle,
+      });
       // Out of the pair's span the closed form leaves the posture as it was.
       const distance: number = Math.sqrt(squared);
       if (
@@ -1462,6 +1482,7 @@ export function planLeggedPose<
     allGoals.filter((k: number): boolean => articulations[k] === null || closers[k] !== null),
     tail === null ? [] : [tail.parent, tail.links[0]!],
   );
+  const rootCarriage: (t: number) => ILeggedPoseCarried<Link> = prepareCarriage([], []);
 
   // Prepare the tail's whole response before a caller samples the plan.
   // The same carriage supplies its knot frames and the frame at a sample.
@@ -1575,11 +1596,17 @@ export function planLeggedPose<
     return { root, links, travels: {} };
   }
 
+  function rootOnly(requested: number): IAutoMovieRigidTransform {
+    const t: number = Math.min(last, Math.max(from, requested));
+    return rootCarriage(t).root;
+  }
+
   return {
     entity,
     start: from,
     end: last,
     pose,
+    root: rootOnly,
     rate: (): null => null,
     cycles: [footfalls.cycle],
     instants: [

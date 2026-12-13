@@ -46,7 +46,7 @@ export function emitApplyQuadrupedCarrierPose<Id extends string, D extends strin
         part.transform ??
         AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
       return {
-        ...copyApplyQuadrupedCarrierPose(part),
+        ...part,
         transform: moveQuadrupedRigDelta(frame, bone, deltas, part.id),
       };
     },

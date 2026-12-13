@@ -231,6 +231,8 @@ describe("tow", () => {
         times.map((t: number): string => JSON.stringify(plan.pose(t))),
         [...times].reverse().map((t: number): string => JSON.stringify(again.pose(t))).reverse(),
       );
+      assert.ok(plan.root !== undefined);
+      for (const t of times) assert.deepEqual(plan.root(t), plan.pose(t).root);
     });
 
     test("refuses a site that climbs out of the drawbar's reach, not before it does", () => {

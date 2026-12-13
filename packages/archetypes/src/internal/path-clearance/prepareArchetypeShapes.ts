@@ -31,24 +31,27 @@ export function prepareArchetypeShapes(
     let resolved: ReturnType<typeof prepareSolid>[] | undefined;
     return () => {
       const prepared = (rest ??= parts.map(prepareSolid));
-      const solids = original
-        ? prepared
-        : (resolved ??= posed.map((part, index) => {
-            const fixed = prepared[index];
-            return fixed?.id === part.id && fixed.geometry === part.geometry
-              ? fixed
-              : prepareSolid(part);
-          }));
+      const solids = original ? prepared : resolved;
       const result: IAutoMoviePhysicalShape[] = [];
-      for (const [index, part] of posed.entries()) {
-        const fixed = solids[index];
-        const read =
-          fixed?.id === part.id && fixed.geometry === part.geometry
-            ? fixed.read
-            : prepareSolid(part).read;
+      let replaced: ReturnType<typeof prepareSolid>[] | undefined;
+      for (let index: number = 0; index < posed.length; ++index) {
+        const part: IAutoMovieModelPart = posed[index]!;
+        const fixed = (solids ?? prepared)[index];
+        let read: PartReader;
+        if (fixed !== undefined && fixed.id === part.id && fixed.geometry === part.geometry) {
+          read = fixed.read;
+        } else {
+          const solid = prepareSolid(part);
+          read = solid.read;
+          if (!original && solids === undefined) {
+            replaced ??= prepared.slice(0, posed.length);
+            replaced[index] = solid;
+          }
+        }
         const shape: IAutoMoviePhysicalShape | undefined = read(part);
         if (shape !== undefined) result.push(shape);
       }
+      if (replaced !== undefined) resolved = replaced;
       return result;
     };
   };
@@ -77,7 +80,7 @@ function preparePart(
         ...geometry,
       };
       if (shape.kind === "hull")
-        return { ...shape, points: shape.points.map((point) => ({ ...point })) };
+        return { ...shape, points: shape.points.slice() };
       if (shape.kind === "box")
         return { ...shape, halfExtents: { ...shape.halfExtents } };
       return shape;
@@ -118,7 +121,15 @@ function localShape(
       throw new Error(
         `Convex cell ${part.id} no longer matches its visible geometry`,
       );
-    return hull(cell.points.map((point) => ({ ...point })));
+    const points: IAutoMovieVector3[] = cell.points.map((point) => ({ ...point }));
+    return {
+      ...base,
+      kind: "hull",
+      points,
+      hull: cell.hull ?? AutoMovieEnginePhysicalHullFaces.build(
+        points.map((point) => ({ ...point })),
+      ),
+    };
   }
   if (part.geometry.type !== "primitive") return undefined;
   const shape: IAutoMoviePrimitiveShape = part.geometry.shape;

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
@@ -41,25 +42,29 @@ export function driveHull<Link extends string>(
       ? null
       : prepareVehicleOars(vehicle.oars, trajectory, props.entity.rig);
   if (oars !== null && "success" in oars) return oars;
+  const rootAt = (
+    state: IAutoMovieMotionTrajectory.IState,
+    t: number,
+  ): IAutoMovieRigidTransform => {
+    const placement: IAutoMovieTransform =
+      fit === null
+        ? state.placement
+        : fit(
+            state,
+            Math.max(start, Math.min(t, end)),
+          ).placement;
+    return { position: placement.translation, rotation: placement.rotation };
+  };
   return {
+    root: rootAt,
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
-    ): IAutoMovieMotionPose<Link> => {
-      // The fitted endpoint holds with the trajectory.
-      const placement: IAutoMovieTransform =
-        fit === null
-          ? state.placement
-          : fit(
-              state,
-              Math.max(start, Math.min(t, end)),
-            ).placement;
-      return {
-        root: { position: placement.translation, rotation: placement.rotation },
-        links: {},
-        travels: oars === null ? {} : oars.travels(state),
-      };
-    },
+    ): IAutoMovieMotionPose<Link> => ({
+      root: rootAt(state, t),
+      links: {},
+      travels: oars === null ? {} : oars.travels(state),
+    }),
     cycles: oars === null ? [] : [oars.cycle],
     instants: oars === null ? [] : oars.instants,
     analytic: fit === null,

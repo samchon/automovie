@@ -142,7 +142,37 @@ export function driveAckermann<Link extends string>(
       ? null
       : prepareVehicleRideSpring(vehicle.suspension, trajectory);
   if (sprung !== null && "success" in sprung) return sprung;
+  const rootAt = (
+    state: IAutoMovieMotionTrajectory.IState,
+    t: number,
+    supported: ReturnType<VehicleFittedRide> | undefined = fit?.(state, t),
+  ): IAutoMovieRigidTransform => {
+    const placement: IAutoMovieTransform =
+      supported?.placement ?? state.placement;
+    const slide = slides?.frame(state.distance);
+    const base: IAutoMovieRigidTransform = {
+      position: placement.translation,
+      rotation:
+        slide && slide.angle !== 0 && yaw
+          ? AutoMovieEngineQuaternion.multiply(
+              placement.rotation,
+              yaw(slide.angle),
+            )
+          : placement.rotation,
+    };
+    const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
+    return offset === undefined
+      ? base
+      : AutoMovieEngineRigidTransform.prepareCompose(base)({
+          position: offset.translation,
+          rotation: offset.rotation,
+        });
+  };
   return {
+    root: (
+      state: IAutoMovieMotionTrajectory.IState,
+      t: number,
+    ): IAutoMovieRigidTransform => rootAt(state, t),
     pose: (
       state: IAutoMovieMotionTrajectory.IState,
       t: number,
@@ -152,27 +182,8 @@ export function driveAckermann<Link extends string>(
         state,
         t,
       );
-      const placement: IAutoMovieTransform =
-        supported?.placement ?? state.placement;
       const slide = slides?.frame(state.distance);
-      const base: IAutoMovieRigidTransform = {
-        position: placement.translation,
-        rotation:
-          slide && slide.angle !== 0 && yaw
-            ? AutoMovieEngineQuaternion.multiply(
-                placement.rotation,
-                yaw(slide.angle),
-              )
-            : placement.rotation,
-      };
-      const offset: IAutoMovieTransform | undefined = sprung?.sample(t).offset;
-      const root: IAutoMovieRigidTransform =
-        offset === undefined
-          ? base
-          : AutoMovieEngineRigidTransform.prepareCompose(base)({
-              position: offset.translation,
-              rotation: offset.rotation,
-            });
+      const root: IAutoMovieRigidTransform = rootAt(state, t, supported);
       // The pose's travels are keyed by link, as its contract states them.
       const travels: Partial<Record<Link, number>> = {};
       for (const spin of wheels.spins(wheels.sample(t, state)))

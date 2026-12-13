@@ -126,6 +126,9 @@ export class AutoMovieArchetype<
   /** Always null: no binary payload backs an archetype. */
   public readonly asset: null = null;
 
+  /** Shared empty travel map for rest-pose and reposed construction. */
+  static readonly #EMPTY_TRAVELS: ReadonlyMap<string, number> = new Map();
+
   /** What the producer built, at rest. */
   readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
 
@@ -183,7 +186,14 @@ export class AutoMovieArchetype<
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
     const posed: IArchetypePose<Id> =
-      admission ?? readArchetypeOperation(this.#pose(travelsArticulationArchetype(state)));
+      admission ??
+      readArchetypeOperation(
+        this.#pose(
+          Object.keys(state).length === 0
+            ? AutoMovieArchetype.#EMPTY_TRAVELS
+            : travelsArticulationArchetype(state),
+        ),
+      );
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;

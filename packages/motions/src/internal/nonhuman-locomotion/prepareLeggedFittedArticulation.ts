@@ -38,6 +38,9 @@ export function prepareLeggedFittedArticulation(
 > {
   const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
   const misses: Map<number, IAutoMovieMotionError> = new Map();
+  // Segment keys whose Hermite polynomial and adjacent tangents were identical
+  // and passed all interior probes in an earlier round of this same fit.
+  const passedSegments: Set<string> = new Set();
   // Placement evaluates the retained keys again when it admits a prefix.
   let guide!: LeggedArticulationGuide;
   const placed = placeHumanFittedKeys<ILeggedFittedArticulationKey>({
@@ -78,11 +81,26 @@ export function prepareLeggedFittedArticulation(
     ): (t: number) => number {
       const current: LeggedArticulationGuide = prepareLeggedArticulation(keys);
       guide = current;
+      const last: number = times.length - 1;
+      const segmentSignature = (index: number): string => {
+        const left: ILeggedFittedArticulationKey = keys[index - 1]!;
+        const right: ILeggedFittedArticulationKey = keys[index]!;
+        const prev: number = index - 1 > 0 && left.rate === "both" ? times[index - 2]! : NaN;
+        const next: number = index < last && right.rate === "both" ? times[index + 1]! : NaN;
+        return `${prev}|${left.time}|${right.time}|${next}`;
+      };
+      const segmentClean: Uint8Array = new Uint8Array(times.length);
+      const segmentProbes: Uint8Array = new Uint8Array(times.length);
+      const segmentFailed: Uint8Array = new Uint8Array(times.length);
+      for (let i: number = 1; i < times.length; ++i)
+        if (passedSegments.has(segmentSignature(i))) segmentClean[i] = 1;
       let worst: number = 1;
       const firstAfter: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         times.length, (index: number): number => times[index]!,
       );
       return (t: number): number => {
+        const next: number = firstAfter(t);
+        if (segmentClean[next] === 1) return 0;
         let goal: ILeggedFittedArticulationGoal;
         let frame: IAutoMovieRigidTransform;
         try {
@@ -92,16 +110,24 @@ export function prepareLeggedFittedArticulation(
           const observed: IAutoMovieMotionError = observeFailure(error, t);
           if (worst < Infinity) misses.set(t, observed);
           worst = Infinity;
+          segmentFailed[next] = 1;
           return Infinity;
         }
         const position: number = AutoMovieEngineVector3.distance(frame.position, goal.target);
         const attitude: number = readLeggedAttitudeDegrees(frame.rotation, goal.rotation);
-        const next: number = firstAfter(t);
         const positionError: number = position / RIGID;
         const attitudeError: number = goal.planted === true || (keys[next - 1]!.flat && keys[next]!.flat)
           ? attitude / SITE_ATTITUDE
           : 0;
         const error: number = Math.max(positionError, attitudeError);
+        if (error > 1) {
+          segmentFailed[next] = 1;
+        } else {
+          const seen: number = segmentProbes[next]! + 1;
+          segmentProbes[next] = seen;
+          if (seen === 3 && segmentFailed[next] === 0)
+            passedSegments.add(segmentSignature(next));
+        }
         if (error > worst) {
           const turn: boolean = attitudeError > positionError;
           misses.set(t, finding(

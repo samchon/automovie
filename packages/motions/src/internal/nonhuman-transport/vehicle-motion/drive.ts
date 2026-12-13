@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
@@ -53,6 +54,24 @@ export function drive<Link extends string>(
           throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
         return ride.pose(trajectory.at(t), t);
       },
+      ...(ride.root !== undefined
+        ? {
+            root: (t: number): IAutoMovieRigidTransform => {
+              if (!Number.isFinite(t))
+                throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
+              return ride.root!(trajectory.at(t), t);
+            },
+          }
+        : ride.analytic
+          ? {
+              root: (t: number): IAutoMovieRigidTransform => {
+                if (!Number.isFinite(t))
+                  throw new RangeError(`Vehicle pose time must be finite, got ${t}`);
+                const placement = trajectory.at(t).placement;
+                return { position: placement.translation, rotation: placement.rotation };
+              },
+            }
+          : {}),
       rate: ride.analytic
         ? (t: number): IAutoMovieMotionFrameSample | null =>
             readVehicleRideRate(trajectory.at(t))
