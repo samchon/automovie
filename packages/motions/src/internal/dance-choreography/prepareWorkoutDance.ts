@@ -162,8 +162,9 @@ export function prepareWorkoutDance(
           // shoulder widths.
           pattern: forwardInSteps(context, WORKOUT_DANCE[params.kind]),
           windows,
-          // The beat fixes the timing; the manner's extent lifts the swing.
-          clearance: 0.04 * manner.value.extent,
+          // At neutral extent the sole clears the other ankle's joint
+          // height. This provisional dance cue scales with the foot.
+          clearance: (context.body.measure.ankleHeight / context.body.measure.stature) * manner.value.extent,
         }),
       ), manner);
     }

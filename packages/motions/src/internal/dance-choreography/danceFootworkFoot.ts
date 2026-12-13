@@ -50,24 +50,29 @@ export function danceFootworkFoot(
   // it stops; a brush or a gesture grazes the floor in passing, so its
   // rise follows the travel's own share, and a slide keeps to the floor.
   // Each travel between two keys is prepared once, as the keys are known.
-  const travels: ((u: number) => IAutoMovieMotionHumanFoot.IPlacement)[] = [];
+  const travels: ((t: number) => IAutoMovieMotionHumanFoot.IPlacement)[] = [];
   for (let i: number = 0; i + 1 < keys.length; i++) {
     const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
     const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
     const from: IAutoMovieMotionHumanFoot.IPlacement = dwelt(key, key.leave);
     const to: IAutoMovieMotionHumanFoot.IPlacement = dwelt(next, next.time);
-    if (next.bears && next.clearance > 0)
-      travels.push(
-        prepareHumanFootSwing(body, side, from, to, next.clearance),
+    const leave: number = key.leave;
+    const span: number = Math.max(1e-9, next.time - leave);
+    if (next.bears && next.clearance > 0) {
+      const swing: ReturnType<typeof prepareHumanFootSwing> =
+        prepareHumanFootSwing(body, side, from, to, next.clearance);
+      travels.push((t: number): IAutoMovieMotionHumanFoot.IPlacement =>
+        swing((t - leave) / span),
       );
+    }
     else {
       const arc: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
         from,
         to,
         next.clearance,
       );
-      travels.push((u: number): IAutoMovieMotionHumanFoot.IPlacement =>
-        arc(share(Math.min(1, Math.max(0, u)))),
+      travels.push((t: number): IAutoMovieMotionHumanFoot.IPlacement =>
+        arc(share(Math.min(1, Math.max(0, (t - leave) / span)))),
       );
     }
   }
@@ -78,9 +83,7 @@ export function danceFootworkFoot(
     const key: IAutoMovieMotionHumanDanceFootKey = keys[i]!;
     if (t <= key.leave || i + 1 >= keys.length)
       return dwelt(key, Math.min(t, key.leave));
-    const next: IAutoMovieMotionHumanDanceFootKey = keys[i + 1]!;
-    const u: number = (t - key.leave) / Math.max(1e-9, next.time - key.leave);
-    return travels[i]!(u);
+    return travels[i]!(t);
   }
   const lastOf: (t: number) => number = prepareDanceFootworkLast(keys);
   function placed(t: number): IAutoMovieMotionHumanFoot.IPlacement {

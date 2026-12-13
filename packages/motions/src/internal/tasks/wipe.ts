@@ -117,78 +117,87 @@ export function wipe(
     defaulted("repeat.speed");
   const length: ReturnType<typeof AutoMovieMotionHumanTrace.length> = AutoMovieMotionHumanTrace.length(context, { path, frame, speed: speed.value });
   if (!length.success) return withContactWarnings(length, point, placement, opening, measured);
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      ...(params.manner === undefined ? {} : { manner: params.manner }),
-      phases: [
-        {
-          name: "reach",
-          length: { type: "transport", reach: travel },
-          event: false,
-        },
-        {
-          name: "strokeStart",
-          length: length.value,
-        },
-        { name: "strokeEnd", length: { type: "transport", reach: travel } },
-      ],
-      names: { strokeStart: "ready", strokeEnd: "relax" },
-    });
-  if (!timed.success) return withContactWarnings(timed, point, placement, opening, measured, length);
-  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+  const duration: number = length.value;
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  const stroke: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
-    context,
-    {
-      phases,
-      side,
-      stages: [
-        {
-          type: "trace",
-          path,
-          frame,
-          effector: palm,
-          align: "contact",
-          start: "strokeStart",
-          end: "strokeEnd",
-        },
-      ],
-      start: "start",
-      back: "end",
-      // The elbow at least strain among the places the trunk allows: the
-      // entry's own bend side, from a hanging arm, drops the elbow onto the
-      // hip and the circle's near point ends inside it.
-      elbow: { type: "strain" },
-      recourse: ["lean"],
-      shape: "flat",
-    },
-  );
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const preparedWarnings: readonly IAutoMovieMotionError[] =
-    withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ?? [];
-  if (!stroke.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
+  // The moving phases already apply the action tempo. A pace refusal
+  // changes their clock, not the patch, entry wrist or stroke geometry.
+  return AutoMovieMotionHumanPhases.preparePaced(context, prepare);
+
+  function prepare(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
+      AutoMovieMotionHumanPhases.sequenceResult(context, {
+        ...(params.manner === undefined ? {} : { manner: params.manner }),
+        phases: [
+          {
+            name: "reach",
+            length: { type: "transport", reach: travel },
+            event: false,
+          },
+          {
+            name: "strokeStart",
+            length: duration,
+          },
+          { name: "strokeEnd", length: { type: "transport", reach: travel } },
+        ],
+        names: { strokeStart: "ready", strokeEnd: "relax" },
+      });
+    if (!timed.success) return withContactWarnings(timed, point, placement, opening, measured, length);
+    const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
+    const stroke: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+      context,
+      {
+        phases,
+        side,
+        stages: [
+          {
+            type: "trace",
+            path,
+            frame,
+            effector: palm,
+            align: "contact",
+            start: "strokeStart",
+            end: "strokeEnd",
+          },
+        ],
+        start: "start",
+        back: "end",
+        // The elbow at least strain among the places the trunk allows: the
+        // entry's own bend side, from a hanging arm, drops the elbow onto the
+        // hip and the circle's near point ends inside it.
+        elbow: { type: "strain" },
+        recourse: ["lean"],
+        shape: "flat",
+      },
+    );
+    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+    const preparedWarnings: readonly IAutoMovieMotionError[] =
+      withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ?? [];
+    if (!stroke.success)
+      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        phases,
+        base,
+        parts: [{ ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
+      });
+    const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...stroke.value.base, stroke.value.part]);
+    return composeWipe(context, {
       base,
-      parts: [{ ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
+      traced,
+      side,
+      phases,
+      support,
+      defaults: [
+        ...(counted === undefined ? [] : [counted.use]),
+        radius.use,
+        speed.use,
+      ],
+      warnings: preparedWarnings,
+      transport: (goal: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
+        AutoMovieMotionHumanReach.trajectory(context, goal),
     });
-  const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([...stroke.value.base, stroke.value.part]);
-  return composeWipe(context, {
-    base,
-    traced,
-    side,
-    phases,
-    support,
-    defaults: [
-      ...(counted === undefined ? [] : [counted.use]),
-      radius.use,
-      speed.use,
-    ],
-    warnings: preparedWarnings,
-    transport: (goal: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
-      AutoMovieMotionHumanReach.trajectory(context, goal),
-  });
+  }
 }

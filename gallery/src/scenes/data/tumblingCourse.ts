@@ -22,6 +22,21 @@ export function floorTumble(
   const cos: number = Math.cos(angle);
   const cartwheel: boolean = kind === "cartwheel";
   const turn: number = kind === "roundOff" ? 180 : 0;
+  // As in prepareHandstand, fold the hip and shoulder by the trunk's
+  // pitch so the supporting leg and reaching arm still point down.
+  // Face along the floor course on entry and back towards the hands
+  // when the first cartwheel foot lands.
+  function folded(foot: AutoMovieHumanSide, yaw: number): IAutoMovieMotionHumanExerciseKey.IKey {
+    const pitch: number = 120; // handstand.fold in AutoMovieMotionHumanDefaults
+    const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(pitch, 0, yaw, pitch);
+    return {
+      ...key,
+      joints: {
+        ...key.joints,
+        [foot === "left" ? "leftUpperLeg" : "rightUpperLeg"]: [pitch, 0, 0],
+      },
+    };
+  }
   const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, turn);
   const hands: IAutoMovieMotionHumanGymnastics.IContactCourse["hands"] = cartwheel
     ? {
@@ -38,11 +53,13 @@ export function floorTumble(
     kick: { seconds: 0.3, posture: posture(35, cartwheel ? -side * 35 : 0, 0, 80) },
     handsDown: {
       seconds: 0.32,
-      posture: posture(cartwheel ? 18 : 125, cartwheel ? -side * 105 : 0, 0, 135),
+      posture: folded(lead, cartwheel ? side * 90 : 0),
     },
     inverted: {
       seconds: 0.3,
-      posture: posture(cartwheel ? 0 : 180, cartwheel ? -side * 180 : 0, turn / 2, 180),
+      // Both arms follow the line between the hand stations. The round-off
+      // turns on release, once the hands no longer fix that line.
+      posture: posture(180, 0, cartwheel ? side * 180 : 0, 180),
     },
     feetDown: { seconds: cartwheel ? 0.18 : 0.52, posture: straight },
     relax: { seconds: 0.36, posture: straight },
@@ -53,7 +70,10 @@ export function floorTumble(
       kind,
       lead,
       firstHandUp: { seconds: 0.18, posture: posture(0, -side * 238, 0, 142) },
-      firstFootDown: { seconds: 0.24, posture: posture(10, side * 42, 0, 70) },
+      firstFootDown: {
+        seconds: 0.24,
+        posture: folded(lead === "left" ? "right" : "left", -side * 90),
+      },
     };
   return {
     ...common,

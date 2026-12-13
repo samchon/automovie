@@ -80,7 +80,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gesture", { kind: "cheer" }),
       ]),
     ],
-    [object("table", "createTable", "coffee", 0, 0.65, 180)],
+    [{ ...object("table", "createTable", "coffee", 0, 0.65, 180), fixed: true }],
   ),
   scene(
     {

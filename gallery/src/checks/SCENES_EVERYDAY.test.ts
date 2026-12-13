@@ -33,9 +33,9 @@ for (const job of checkSceneTakes.list(["meeting"]))
     });
     for (const [index, time] of friends[0]!.entries())
       assert.ok(nclose(time, friends[1]![index]!), "the two hands arrive together");
-    // Half-frame samples catch sliding toes and fingers crossing a thigh
-    // between the displayed frames of the walk and open-hand gestures.
-    for (const hz of [SCENE_FPS, FILM_FPS, 2 * FILM_FPS]) {
+    // Cal's forearm can cross the torso between half-frame samples while
+    // lifting the phone. Read the greeting down to quarter frames.
+    for (const hz of [SCENE_FPS, FILM_FPS, 2 * FILM_FPS, 4 * FILM_FPS]) {
       const { findings } = AutoMovieMotionHumanVerdicts.read(performance, hz);
       assert.deepEqual(findings, [], `the greeting clears both bodies and moves continuously at ${hz} Hz`);
     }

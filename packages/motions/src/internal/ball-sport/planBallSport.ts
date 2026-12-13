@@ -209,15 +209,11 @@ export function planBallSport(
     "strokeEnd",
   );
   const arm: number = m.upperArm + m.forearm;
-  function local(
-    posture: IAutoMovieMotionHumanPosture,
-    v: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return prepareHumanFramePoint({
-      origin: { x: 0, y: 0, z: 0 },
-      yaw: posture.yaw,
-    })(v);
-  }
+  // All these strokes keep the entry heading while the trunk sinks or pitches.
+  const local: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: entry.yaw,
+  });
   function rest(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanArmAngles.IAngles {
@@ -305,12 +301,12 @@ export function planBallSport(
       // nearly straight (Volleyball Canada, Basic Passing, pre-contact).
       for (const side of ["left", "right"] as const) {
         const sign: number = side === "left" ? 1 : -1;
-        const pad: IAutoMovieVector3 = {
+        const pad: IAutoMovieVector3 = local({
           x: sign * palmExtent(body, side),
           y: 0,
           z: 0,
-        };
-        const facing: IAutoMovieVector3 = { x: -sign, y: 0, z: 0 };
+        });
+        const facing: IAutoMovieVector3 = local({ x: -sign, y: 0, z: 0 });
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -328,7 +324,7 @@ export function planBallSport(
               // The platform: nearly straight arms from the displayed shoulders, lifted at the contact.
               const below: number =
                 ((PLATFORM - LIFT * stroke(t)) * Math.PI) / 180;
-              const along: IAutoMovieVector3 = local(posture, {
+              const along: IAutoMovieVector3 = local({
                 x: 0,
                 y: -Math.sin(below),
                 z: Math.cos(below),
@@ -339,9 +335,9 @@ export function planBallSport(
                     shoulders(posture),
                     AutoMovieEngineVector3.scale(along, arm),
                   ),
-                  local(posture, pad),
+                  pad,
                 ),
-                facing: local(posture, facing),
+                facing,
                 forward: along,
               };
             },
@@ -363,16 +359,18 @@ export function planBallSport(
           lateral: "inside",
           distance: "close",
         });
+        // The two grid points follow the same pelvis and differ only in height.
+        const lift: number = overhead(entry).y - crown(entry).y;
         // The set's hand frame, mirrored to this side.
         const sign: number = side === "left" ? 1 : -1;
-        const facing: IAutoMovieVector3 = {
+        const facing: IAutoMovieVector3 = local({
           ...SET_HAND.facing,
           x: sign * SET_HAND.facing.x,
-        };
-        const fingers: IAutoMovieVector3 = {
+        });
+        const forward: IAutoMovieVector3 = local({
           ...SET_HAND.fingers,
           x: sign * SET_HAND.fingers.x,
-        };
+        });
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -383,14 +381,10 @@ export function planBallSport(
             weight: into,
             span,
             together: stretching(),
-            place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
-              point: AutoMovieEngineVector3.prepareLerp(
-                crown(posture),
-                overhead(posture),
-              )(stroke(t)),
-              facing: local(posture, facing),
-              forward: local(posture, fingers),
-            }),
+            place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+              const point: IAutoMovieVector3 = crown(posture);
+              return { point: { ...point, y: point.y + lift * stroke(t) }, facing, forward };
+            },
             bend: "raised",
           }),
         );
@@ -409,11 +403,12 @@ export function planBallSport(
           lateral: "shoulder",
           distance: "far",
         });
-        const facing: IAutoMovieVector3 = {
+        const facing: IAutoMovieVector3 = local({
           x: side === "left" ? -1 : 1,
           y: 0,
           z: 0,
-        };
+        });
+        const forward: IAutoMovieVector3 = local({ x: 0, y: 0, z: 1 });
         primitives.push(
           ...humanPlacedArm({
             body,
@@ -427,8 +422,8 @@ export function planBallSport(
             shape: "relaxed",
             place: (posture: IAutoMovieMotionHumanPosture) => ({
               point: waist(posture),
-              facing: local(posture, facing),
-              forward: local(posture, { x: 0, y: 0, z: 1 }),
+              facing,
+              forward,
             }),
             bend: "forward",
           }),
@@ -448,7 +443,7 @@ export function planBallSport(
           }),
         }),
       );
-      const heading: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
+      const heading: IAutoMovieVector3 = local({ x: 0, y: 0, z: 1 });
       const pivot = prepareHumanTrunkPosePivot(body);
       function tilted(pitch: number): IAutoMovieMotionHumanPosture {
         return pivot(entry, { pitch, roll: 0 });
@@ -500,12 +495,12 @@ export function planBallSport(
       thrown = release.value;
       const delivery = AutoMovieEngineVector3.prepareLerp(drawn, released);
       for (const side of ["left", "right"] as const) {
-        const beside: IAutoMovieVector3 = local(entry, {
+        const beside: IAutoMovieVector3 = local({
           x: (side === "left" ? 1 : -1) * BALL,
           y: 0,
           z: 0,
         });
-        const facing: IAutoMovieVector3 = local(entry, {
+        const facing: IAutoMovieVector3 = local({
           x: side === "left" ? -1 : 1,
           y: 0,
           z: 0,

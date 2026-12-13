@@ -51,7 +51,7 @@ import {
 } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { HUMAN_PLACEMENT_BASIS, type IHumanPlacementBasisContext } from "../frame-composition/humanPlacementBasis";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
-import { STRIKING_MISS } from "./STRIKING_MISS";
+import { strikeAccuracy } from "./strikeAccuracy";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { STRIKING_STANCE } from "./STRIKING_STANCE";
 import { PUNCH_GUARD_DROP } from "./prepare-human-strike-punch/PUNCH_GUARD_DROP";
@@ -273,10 +273,6 @@ export function prepareHumanStrikePunch(
     context,
     preparedBody,
   );
-  const aim: { x: number; z: number } | undefined =
-    typeof p.accuracy === "object"
-      ? { x: p.accuracy.x, z: p.accuracy.z }
-      : undefined;
   const publish = (context as IAutoMovieMotionHumanActionContext & IHumanPlacementBasisContext)[HUMAN_PLACEMENT_BASIS];
   // A simultaneous partner aiming at this body can read the settled entry,
   // shift and trunk while the arm fits to the partner's moving target.
@@ -367,18 +363,7 @@ export function prepareHumanStrikePunch(
       limb: `${side}Arm`,
       effector,
       target,
-      outcome:
-        p.feint !== undefined
-          ? { type: "feint", share: p.feint }
-          : p.accuracy === "graze"
-            ? { type: "graze" }
-            : p.accuracy === "miss"
-              ? { type: "miss", clearance: STRIKING_MISS }
-              : p.at.kind === "person"
-                ? { type: "stop" }
-                : p.at.kind === "none"
-                  ? { type: "extend" }
-                  : { type: "land" },
+      ...strikeAccuracy(p),
       peak: STRIKING_RANGES.punchPeak,
       start: "start",
       time: "impact",
@@ -391,7 +376,6 @@ export function prepareHumanStrikePunch(
             : p.technique === "hammerfist"
               ? { type: "preset", preset: "front" }
               : { type: "strain" },
-      ...(aim === undefined ? {} : { aim }),
     });
   }
 }

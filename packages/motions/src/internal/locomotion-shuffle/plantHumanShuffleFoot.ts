@@ -29,6 +29,7 @@ export function plantHumanShuffleFoot(
       ): IAutoMovieMotionHumanPreparedContact => ({
         part: side === "left" ? "leftFoot" : "rightFoot",
         kind: "plant",
+        ...(side === shuffle.pivot ? { socket: "ball" as const } : {}),
         start: (k === 0 ? 0 : starts[k - 1]!.end) / duration,
         end: start / duration,
         support: { kind: "ground" },

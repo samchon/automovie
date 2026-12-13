@@ -69,7 +69,7 @@ describe("wipe", async () => {
         body,
       );
       assert.ok(tangle.success);
-        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
+        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle, JSON.stringify(tangle.value.worst));
 
       const step: number = 1e-6;
       const handover = at(strokeEnd);
@@ -107,7 +107,7 @@ describe("wipe", async () => {
           person,
         );
         assert.ok(tangle.success);
-        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle);
+        assert.ok(tangle.value.worst.value <= HUMAN_MOTION_AUDIT_LIMITS.tangle, JSON.stringify(tangle.value.worst));
       });
 
   function withBalance(balance: IAutoMovieMotionHumanBalance): ReturnType<typeof wipe> {

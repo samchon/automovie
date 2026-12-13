@@ -32,6 +32,7 @@ describe("plantHumanShuffleFoot", () => {
     for (const plant of plants) {
       assert.equal(plant.part, "leftFoot");
       assert.equal(plant.kind, "plant");
+      assert.equal(plant.socket, undefined);
       assert.deepEqual(plant.support, { kind: "ground" });
     }
   });
@@ -40,6 +41,7 @@ describe("plantHumanShuffleFoot", () => {
     const plants = plantHumanShuffleFoot(shuffle({ pivot: "right" }), "right", WINDOWS);
     assert.deepEqual(spans(plants), [[0, 1]]);
     assert.equal(plants[0]!.part, "rightFoot");
+    assert.equal(plants[0]!.socket, "ball");
   });
 
   test("plants an airborne entry foot only once it has landed", () => {

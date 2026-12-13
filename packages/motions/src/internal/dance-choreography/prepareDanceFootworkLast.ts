@@ -7,10 +7,13 @@ import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 export function prepareDanceFootworkLast(
   keys: readonly IAutoMovieMotionHumanDanceFootKey[],
 ): (t: number) => number {
+  const arrivals: number[] = keys.map(
+    (key: IAutoMovieMotionHumanDanceFootKey): number => key.time,
+  );
   const firstAfter: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      keys.length,
-      (i: number): number => keys[i]!.time,
+      arrivals.length,
+      (i: number): number => arrivals[i]!,
     );
   return (t: number): number => Math.max(0, firstAfter(t) - 1);
 }

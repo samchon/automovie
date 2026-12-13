@@ -23,6 +23,7 @@ export function composeWipe(
   const strokeEnd: number = phases.time("strokeEnd");
   const approach: ReturnType<IWipeStroke["transport"]> = stroke.transport({
     part: traced,
+    stretches: true,
     side,
     span: {
       start: phases.time("start"),
@@ -42,6 +43,7 @@ export function composeWipe(
   const approached: IAutoMovieMotionHumanPreparedPart = approach.value;
   const withdrawal: ReturnType<IWipeStroke["transport"]> = stroke.transport({
     part: approached,
+    stretches: true,
     side,
     span: {
       start: strokeEnd,

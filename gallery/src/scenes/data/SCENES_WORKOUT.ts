@@ -417,7 +417,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           count: 2, ready: 0.8, seatTravel: "seatTravel", handleTravel: "handleTravel",
           seatStroke: 0.30, handleStroke: 0.56, legs: 0.56, pull: 0.24, handsAway: 0.32, recover: 1.28,
         }),
-        act("getUp", {}),
+        act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("walk", { to: to(-2.4, 2.38) }),
         act("sitCarried", { seat: seat("bike", "saddle"), hold: 0.1 }),
         act("cycling", {
@@ -456,7 +456,9 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       ]),
     ],
     [
-      { ...object("erg", "createRowingMachine", undefined, -2.4, -0.04), fixed: true },
+      // The seat front at the catch is 0.3192 m ahead of the rail centre.
+      // Start with it a handbreadth behind Uli's standing position.
+      { ...object("erg", "createRowingMachine", undefined, -2.4, -0.42), fixed: true },
       { ...object("bike", "createExerciseBike", undefined, -2.4, 2.65, 0, 0, {
         saddleHeight: 0.80, handlebarWidth: 0.48, crank: 0.165,
       }), fixed: true },

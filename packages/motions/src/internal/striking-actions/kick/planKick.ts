@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanWeapon,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
@@ -39,7 +39,7 @@ import {
 import {
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/AutoMovieMotionHumanWeapon";
-import { STRIKING_MISS } from "../STRIKING_MISS";
+import { strikeAccuracy } from "../strikeAccuracy";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
 import { readStrikeParams } from "../readStrikeParams";
 import { CHAMBER } from "./CHAMBER";
@@ -123,18 +123,12 @@ export function planKick(
     clock.value;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
-  const outcome: IAutoMovieMotionHumanWeapon.IOutcome =
-    p.feint !== undefined
-      ? { type: "feint", share: p.feint }
-      : p.at.kind === "none"
-        ? { type: "extend" }
-        : p.accuracy === "graze"
-          ? { type: "graze" }
-          : p.accuracy === "miss"
-            ? { type: "miss", clearance: STRIKING_MISS }
-            : p.at.kind === "person"
-              ? { type: "stop" }
-              : { type: "land" };
+  const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    context.body.rest[
+      side === "left" ? AutoMovieEngineBoneIndex.leftUpperLeg : AutoMovieEngineBoneIndex.rightUpperLeg
+    ]!,
+    { x: 0, y: 0, z: m.thigh },
+  );
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   // The round kick's support foot turns outward on its ball, its heel
@@ -188,34 +182,35 @@ export function planKick(
         ? { type: "shin", side, at: SHIN }
         : { type: "foot", side, point: "ball" },
       target: target.value,
-      outcome,
+      ...strikeAccuracy(p),
       peak: STRIKING_RANGES.kickPeak,
       start: "start",
       time: "impact",
       end: "end",
       ...(round ? {} : { impact: PUSH }),
-      ...(typeof p.accuracy === "object"
-        ? { aim: { x: p.accuracy.x, z: p.accuracy.z } }
-        : {}),
       // The chamber: the knee raised toward a point a thigh's length before
       // its own hip joint, at that joint's height, so the knee rises over the
       // kicking leg's line instead of the body's middle. The root is the rig
       // origin on the floor, so the joint's rest place over it lifts the point.
       windup: {
+        // Fold the shank vertically beneath the raised knee. A pole alone
+        // leaves the ankle on the backward extension of the strike line,
+        // which can run past the hip's reach on a high or oblique target.
+        target: {
+          type: "offset",
+          of: { type: "root" },
+          transform: {
+            position: { ...knee, y: knee.y - m.shank },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
         bend: {
           type: "pole",
           target: {
             type: "offset",
             of: { type: "root" },
             transform: {
-              position: AutoMovieEngineVector3.add(
-                context.body.rest[
-                  side === "left"
-                    ? AutoMovieEngineBoneIndex.leftUpperLeg
-                    : AutoMovieEngineBoneIndex.rightUpperLeg
-                ]!,
-                { x: 0, y: 0, z: m.thigh },
-              ),
+              position: knee,
               rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
           },
