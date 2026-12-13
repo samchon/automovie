@@ -25,9 +25,11 @@ This working draft collects verified material for the next `COMMENT` review on [
 
 Notable whole-take preparation reductions in CI: `mat-work:2` 45.60 → 8.99 s (5.07×; all four `mat-work` takes moved from slow to measured), `trial:inchworm` 29.65 → 3.16 s (9.37×), `trial:pushUp` 21.44 → 2.51 s (8.55×), `trial:plank` 16.30 → 1.94 s (8.41×), `trial:sidePlank` 23.48 → 3.00 s (7.83×). `fixture:climbLadderAccess` (`7f1c4e48b6`) passed both type checking and playback (2,281.49 ms prep, 369.09 ms sample, 481 frames, 20 s).
 
-## User authority update (2026-12-14 01:39 KST)
+## User authority updates (2026-12-14 01:39 and 01:41 KST)
 
-The user explicitly authorized adjusting tolerances as needed ("no sacred cows"), keeping universal best-practice principles from the skills while judging outside them by universal engineering and open-source best practices, and proposing changes frankly for any obstructing rules in `AGENTS.md` or `.agents/skills/**`. Every tolerance adjustment (such as aligning sub-millimetre robotics solver tolerances to `AutoMovieEngineFilmTolerance`) is documented in its commit body and below; proposed skill revisions are collected in [skill-proposals.md](skill-proposals.md) for user review without modifying `.agents/skills/**` directly.
+At 01:39 KST the user explicitly authorized adjusting tolerances as needed ("no sacred cows"), keeping universal best-practice principles from the skills while judging outside them by universal engineering and open-source best practices, and proposing changes frankly for any obstructing rules in `AGENTS.md` or `.agents/skills/**`. At 01:41 KST the user further mandated trusting proven open-source implementations over the existing custom implementation, with no sacred cows across core, engine or primitives as long as repository conventions are met.
+
+Every tolerance adjustment (such as aligning sub-millimetre robotics solver tolerances to `AutoMovieEngineFilmTolerance`) and every direct open-source core/engine/primitive replacement is documented in its commit body and in [audit-and-algorithms.md](../oss/audit-and-algorithms.md); proposed skill revisions are collected in [skill-proposals.md](skill-proposals.md) for user review without modifying `.agents/skills/**` directly.
 
 ## Second-pass root-cause changes and OSS rationale
 
