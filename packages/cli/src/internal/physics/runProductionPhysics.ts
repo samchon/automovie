@@ -45,13 +45,15 @@ export async function runProductionPhysics(
     throw new Error("Input module must export createPhysicalInput().");
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     await producer.createPhysicalInput();
-  const result = await AutoMovieEnginePhysicalSimulation.compute(input);
+  const result: Awaited<ReturnType<typeof AutoMovieEnginePhysicalSimulation.compute>> =
+    await AutoMovieEnginePhysicalSimulation.compute(input);
   if (!result.success) return result;
-  const simulation = result.value;
-  const archive = await AutoMovieEnginePhysicalPlayback.encode(
-    simulation.cache,
-    Number(limit ?? 268_435_456),
-  );
+  const simulation: IAutoMoviePhysicalSimulation = result.value;
+  const archive: Awaited<ReturnType<typeof AutoMovieEnginePhysicalPlayback.encode>> =
+    await AutoMovieEnginePhysicalPlayback.encode(
+      simulation.cache,
+      Number(limit ?? 268_435_456),
+    );
   if (!archive.success)
     return {
       ...archive,
@@ -61,7 +63,7 @@ export async function runProductionPhysics(
         frames: simulation.cache.frames,
       },
     };
-  const bytes = archive.value;
+  const bytes: Uint8Array<ArrayBuffer> = archive.value;
   const output: string = path.resolve(root, destination);
   const manifest: string = JSON.stringify(
     {

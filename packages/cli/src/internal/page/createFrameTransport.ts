@@ -60,13 +60,14 @@ export function createFrameTransport(port: number): IFrameTransport {
 
     let buffer: Buffer | undefined = Buffer.allocUnsafe(transfer.length);
     let offset: number = 0;
-    const finish = (status: number, reason?: string): void => {
-      buffer = undefined;
-      delete transfer.cancel;
-      if (status !== 204) transfers.delete(id);
-      res.statusCode = status;
-      res.end(reason);
-    };
+    const finish: (status: number, reason?: string) => void =
+      (status: number, reason?: string): void => {
+        buffer = undefined;
+        delete transfer.cancel;
+        if (status !== 204) transfers.delete(id);
+        res.statusCode = status;
+        res.end(reason);
+      };
     transfer.cancel = (): void => finish(404);
 
     req.on("data", (chunk: Buffer): void => {

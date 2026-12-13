@@ -124,7 +124,8 @@ function videoClock(
 ): ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> {
   const clock: AutoMovieEngineCaptureRecord.IRetainedVideoClock | undefined =
     stored.type === "video" ? stored.clock : undefined;
-  const retained = clock?.value;
+  const retained: AutoMovieEngineCaptureRecord.IRetainedVideoClock["value"] | undefined =
+    clock?.value;
   if (retained?.type === "unusable" && retained.reason === "invalid-frame")
     throw new Error(
       "The retained decoder clock contains an invalid or duplicate native frame.",

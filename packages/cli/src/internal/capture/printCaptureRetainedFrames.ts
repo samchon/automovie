@@ -15,7 +15,8 @@ export function printCaptureRetainedFrames(
       requested: found.requested,
       truncated: found.truncated,
       frames: found.frames.map((frame) => {
-        const { frame: index, picture } = frame.value;
+        const { frame: index, picture }: AutoMovieCliCaptureTypes.IRetainedFrameValue =
+          frame.value;
         if (!frame.success || picture === null) {
           status = 1;
           return {
@@ -26,7 +27,8 @@ export function printCaptureRetainedFrames(
               : frame.errors.map(({ reason }) => reason).join("\n"),
           };
         }
-        const { file, fileSha256, inspection, presentation } = picture;
+        const { file, fileSha256, inspection, presentation }: AutoMovieCliCaptureTypes.IRetainedPicture =
+          picture;
         return {
           success: true,
           frame: index,

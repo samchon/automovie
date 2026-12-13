@@ -161,7 +161,8 @@ export async function runProductionCheck(
 const DAMAGED_JSON: unique symbol = Symbol("damaged verification JSON");
 
 /** Receipt payloads that serialize the canonical SDK result. */
-const VALIDATION_RECEIPT_FORMAT = "result-value" as const;
+const VALIDATION_RECEIPT_FORMAT: NonNullable<IReceipt["validationFormat"]> =
+  "result-value";
 
 /**
  * Failed criterion admission: a blank unit, no bound or reversed bounds.
@@ -186,7 +187,7 @@ type IOutcome = Pick<
 interface IReceipt {
   readonly signature: string;
   readonly outcome: IOutcome;
-  readonly validationFormat?: typeof VALIDATION_RECEIPT_FORMAT;
+  readonly validationFormat?: "result-value";
   readonly measurement?: number;
   readonly recordSha256?: string;
 }

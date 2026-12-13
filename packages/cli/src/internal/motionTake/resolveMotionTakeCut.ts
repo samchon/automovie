@@ -31,7 +31,7 @@ export function resolveMotionTakeCut(
     ...shots,
   ]);
   if (!cut.success) return cut;
-  const { sequence } = cut.value;
+  const { sequence }: IAutoMovieCut.IData = cut.value;
   const prepared: ReturnType<
     typeof AutoMovieEnginePlayback.preparePlaybackTimeline
   > = AutoMovieEnginePlayback.preparePlaybackTimeline(sequence, shots);

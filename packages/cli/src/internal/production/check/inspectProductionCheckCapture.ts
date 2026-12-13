@@ -42,7 +42,8 @@ export async function inspectProductionCheckCapture(
       evidence,
     };
   }
-  const observation = AutoMovieEngineCaptureRecord.observe(record);
+  const observation: ReturnType<typeof AutoMovieEngineCaptureRecord.observe> =
+    AutoMovieEngineCaptureRecord.observe(record);
   if (!observation.success)
     return absent(
       observation.errors.map(({ cause, reason }): string => {
@@ -58,7 +59,7 @@ export async function inspectProductionCheckCapture(
         }
       }).join("\n"),
     );
-  const capture = observation.value;
+  const capture: IAutoMovieCaptureRecord.IObserved = observation.value;
   if (capture === null || capture.subject !== check.subject)
     return absent("Capture the selected subject with its diagnostic enabled.");
 

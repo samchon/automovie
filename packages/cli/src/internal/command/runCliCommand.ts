@@ -139,7 +139,8 @@ export async function runCliCommand(
       }: typeof import("../physics/runProductionPhysics") = await import(
         "../physics/runProductionPhysics"
       );
-      const result = await runProductionPhysics(cwd, command.args);
+      const result: Awaited<ReturnType<typeof runProductionPhysics>> =
+        await runProductionPhysics(cwd, command.args);
       if (!result.success) {
         console.error(JSON.stringify({
           errors: result.errors,

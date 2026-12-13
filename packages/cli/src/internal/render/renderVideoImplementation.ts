@@ -474,7 +474,9 @@ export async function renderVideoImplementation(
       // The scratch and staging folders are ready; the draw observes its own
       // operations.
       acknowledge("prepare-render");
-      const drawnResult =
+      const drawnResult: Awaited<
+        ReturnType<typeof props.host.render.AutoMovieRenderVideo.renderDrawnVideo>
+      > =
         await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
           session,
           spec: PRODUCTION_RENDER_SPEC,
