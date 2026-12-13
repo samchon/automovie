@@ -3,6 +3,7 @@ import { AutoMovieArchetypeCloth, AutoMovieArchetypeCord } from "@automovie/arch
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieResult,
@@ -176,6 +177,25 @@ describe("AutoMovieMotionHumanTextile", () => {
     refusal(AutoMovieMotionHumanTextile.tieShoelace(motionActionContext(body, props, { props: [loose] })), "prop");
   });
 
+  test("keeps the eyelet fixed and only lets free particles enter a grip", async (): Promise<void> => {
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const lace: ReturnType<typeof AutoMovieMotionHumanObject.textile> = AutoMovieMotionHumanObject.textile(
+      "lace", requireArchetypeFixture(AutoMovieArchetypeCord.create({ model: "lace", diameter: 0.004 })),
+      PLACEMENT, { ...GRID, columns: 1, anchors: [{ id: "eye", particle: 2, position: null }] },
+    );
+    assert.ok(lace.success);
+    const props: AutoMovieMotionHumanTextile.ITie = {
+      ...course(lace.value), cross: heldStroke(1.32, 0.33), thread: heldStroke(1.25, 0.39), cinch: heldStroke(1.27, 0.25),
+    };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.ITie> =
+      motionActionContext(body, props, { props: [lace.value] });
+    for (const particle of [-1, 1.5, 2, 5])
+      refusal(AutoMovieMotionHumanTextile.tieShoelace({
+        ...context,
+        params: { ...props, grasp: { ...props.grasp, left: { ...props.grasp.left, particle } } },
+      }), "grasp.left.particle");
+  });
+
   test("waves its held staff and refuses a flag pinned to a different one", async () => {
     const body = await humanFixtureBody("m-average");
     const model = requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "flag" }));
@@ -195,5 +215,6 @@ describe("AutoMovieMotionHumanTextile", () => {
     assert.deepEqual(watch(plan, ["extended", "reversed", "settled"]), [0.25, 0.5, 0.75]);
     assert.ok(plan.holds.some(({ prop, side }) => prop === rigid.subject && side === "right"));
     refusal(AutoMovieMotionHumanTextile.waveFlag({ ...context, params: { ...props, staff: "other" } }), "flag");
+    refusal(AutoMovieMotionHumanTextile.waveFlag({ ...context, params: { ...props, flag: "missing" } }), "prop");
   });
 });

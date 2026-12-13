@@ -16,6 +16,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
 
 /**
@@ -30,6 +31,15 @@ export function prepareHumanKnitStitch(
     needle, tip, restingNeedle, ready, inserted, wrapped, drawn, slipped,
     insertSeconds, wrapSeconds, drawSeconds, slipSeconds, side, digits,
   }: AutoMovieMotionHumanTasks.IKnitStitch = context.params;
+  if (needle === restingNeedle.prop)
+    return refuseHumanMotion({
+      kind: "parameter",
+      performer: context.subject,
+      axis: "restingNeedle.prop",
+      value: needle,
+      reason: "the working needle cannot trace a stitch relative to itself",
+      fix: "name the other hand's needle as the resting frame",
+    }, context.offset);
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.KnitInstant>, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "insert", length: insertSeconds, fixed: true, event: false },

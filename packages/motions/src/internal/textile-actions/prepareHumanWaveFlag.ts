@@ -13,6 +13,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring";
 import type { AutoMovieMotionHumanTextile } from "../../everyday/AutoMovieMotionHumanTextile";
+import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -21,7 +22,9 @@ export function prepareHumanWaveFlag(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.IWave>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { flag, staff, side, frame, outward, inward, settle } = context.params;
-  const domain = context.prop(flag).prop.soft;
+  const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(context, flag);
+  if (!binding.success) return binding;
+  const domain: typeof binding.value.prop.soft = binding.value.prop.soft;
   if (domain === undefined || !("lattice" in domain) || domain.lattice.columns < 2 ||
       domain.anchors.filter(({ particle, binding }) => particle < domain.lattice.columns &&
         binding?.kind === "node" && binding.node === staff).length !== domain.lattice.columns)

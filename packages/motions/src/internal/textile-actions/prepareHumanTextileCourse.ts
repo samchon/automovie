@@ -149,7 +149,7 @@ export function prepareHumanTextileCourse(
       : [...reaches.filter((reach: Part): boolean => reach.success),
           ...reaches.filter((reach: Part): boolean => !reach.success)];
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases, base, parts, ...(decisive === undefined ? {} : { decisive }),
+    phases, base, parts, decisive: decisive ?? final.name,
   }), entered, held, withdrawn, timing);
 }
 
