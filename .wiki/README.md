@@ -2,7 +2,7 @@
 
 ## Handover
 
-Start with the [December 14 handover](optimization/handover.md). It separates the source changes, the checks that ran on each revision and the work left for verification. Compare the current [PR head](https://github.com/samchon/automovie/pull/5016) with the checkout before using a CI result.
+Start with the [December 14 handover](optimization/handover.md), the [100 ms investigation](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) and the [next session brief](optimization/handover.md#next-session-brief). It separates the source changes, the checks that ran on each revision and the work left for verification. Compare the current [PR head](https://github.com/samchon/automovie/pull/5016) with the checkout before using a CI result.
 
 | Question | Start here |
 | --- | --- |
