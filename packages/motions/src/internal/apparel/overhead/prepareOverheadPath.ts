@@ -22,7 +22,6 @@ import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadPath } from "./IOverheadPath";
 import type { IOverheadPathProps } from "./IOverheadPathProps";
 import type { IOverheadPlacement } from "./IOverheadPlacement";
-import type { IOverheadStops } from "./IOverheadStops";
 import { CLEAR } from "./prepare-overhead-path/CLEAR";
 import { FORWARD } from "./prepare-overhead-path/FORWARD";
 import type { ICourse } from "./prepare-overhead-path/ICourse";
@@ -168,25 +167,18 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   const value: IOverheadPlacement = {
     apex: apex.frame,
     path,
-    stops(start, handGap, admit): IAutoMovieResult<IOverheadStops, IAutoMovieMotionError, null> {
-      const selected = choose(
-        start,
-        handGap,
-        admit,
-      );
-      if (!selected.success) return selected;
-      const { keys, lengths, released } = selected.value;
-      return { ...selected, value: {
+    stops: (start, handGap, admit, fit) =>
+      choose(start, ({ keys, lengths, released }: ICourse) => fit({
         frames: keys.map(({ frame }: IKey): IAutoMovieRigidTransform => frame),
         lengths,
         released,
-      } };
-    },
+      }), handGap, admit),
   };
   return { success: true, value };
 
   function path(start: IAutoMovieRigidTransform, handGap?: IOverheadHandGap): IAutoMovieResult<IOverheadPath, IAutoMovieMotionError, null> {
-    const selected = choose(start, handGap);
+    const selected: IAutoMovieResult<ICourse, IAutoMovieMotionError, null> =
+      choose<ICourse>(start, (value: ICourse) => ({ success: true, value }), handGap);
     if (!selected.success) return selected;
     const { keys, lengths, released } = selected.value;
     const moves: readonly ReturnType<typeof prepareBetween>[] = keys
@@ -213,11 +205,12 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     } };
   }
 
-  function choose(
+  function choose<T>(
     start: IAutoMovieRigidTransform,
+    fit: (course: ICourse) => IAutoMovieResult<T, IAutoMovieMotionError, null>,
     handGap?: IOverheadHandGap,
     admit?: AdmitOverheadSpan,
-  ): IAutoMovieResult<ICourse, IAutoMovieMotionError, null> {
+  ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
     const lowered: IAutoMovieRigidTransform = atFall(0);
     const liftFailure: { result?: ReturnType<typeof refuseHumanMotion> } = {};
     const lifted: boolean | undefined = admit?.("lift", start, apex.frame,
@@ -238,89 +231,94 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
         reason: "the loop or a carrying hand meets an upper body on the lift to the crown",
         fix: "present the loop clear of both bodies before lifting",
       });
-    let fall: number = limit;
-    let neckKey: IKey = neckLevel;
-    let released: boolean = false;
-    if (handGap !== undefined) {
-      const candidate: number | undefined = settledFall(
-        fall,
-        (degrees: number): number => handGap.shoulders(atFall(degrees)),
-      );
-      const settled: number | undefined =
-        admit === undefined || candidate === undefined
-          ? candidate
-          : admit("lower", apex.frame, neckLevel.frame) &&
-              admit("assistedSeat", neckLevel.frame, lowered)
-            ? admittedFall(lowered, candidate, atFall, (from, to) =>
-                admit("assistedSeat", from, to),
-              )
-            : undefined;
-      if (settled !== undefined) fall = settled;
-      else {
-        // Use half the opening's spare radial clearance to pass behind the
-        // head. Check the complete passage before letting the assistant go.
-        const spare: number =
-          props.halfBreadth - props.body.measure.headRadius;
-        const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          neck,
-          AutoMovieEngineVector3.scale(forward, spare / 2),
-        );
-        neckKey = {
-          frame: centred(level, behind),
-          pivot: props.wear,
-        };
-        const sweeps: IOverheadHandGap["sweeps"] = handGap.sweeps;
-        const carrierFall: number | undefined =
-          admit === undefined
-            ? sweeps !== undefined && clearsBetween(apex, neckKey, sweeps.assisted)
-              ? admittedFall(neckKey.frame, fall, atFall, (from, to) =>
-                  clearsBetween(
-                    { frame: from, pivot: neckKey.pivot },
-                    { frame: to, pivot: neckKey.pivot },
-                    sweeps.carried,
-                  ),
-                )
-              : undefined
-            : admit("lower", apex.frame, neckKey.frame)
-              ? admittedFall(neckKey.frame, fall, atFall, (from, to) =>
-                  admit("carriedSeat", from, to),
-                )
-              : undefined;
-        if (carrierFall === undefined)
-          return refuseHumanMotion({
-            kind: "reach",
-            axis: "prop",
-            value: handGap.shoulders(atFall(0)),
-            reason:
-              "the loop cannot clear the partner during handover at the nape",
-            fix: "use a loop whose grips reach farther from the partner or adjust their entry pose",
-          });
-        fall = carrierFall;
-        released = true;
-      }
-    }
-    const final: IAutoMovieRigidTransform = atFall(fall);
-    const keys: IKey[] = [{ frame: start, pivot: props.centre }, apex, neckKey];
-    if (!released) keys.push({ frame: lowered, pivot: props.wear });
-    keys.push({ frame: final, pivot: props.wear });
-
-    // The last segment includes the front's travel about the nape as well
-    // as any translation of the pivot.
-    const turnLength: number = arcAt(fall);
-    const lengths: number[] = keys
-      .slice(0, -1)
-      .map((key: IKey, i: number): number => {
-        const last: boolean = i + 2 === keys.length;
-        if (last && !released) return Math.max(1e-6, turnLength);
-        const pivotOf: ReturnType<typeof preparePivot> = preparePivot(
-          key.pivot,
-        );
-        const travel: number = AutoMovieEngineVector3.distance(
-          pivotOf(key.frame),
-          pivotOf(keys[i + 1]!.frame),
-        );
-        return Math.max(1e-6, travel + (last ? turnLength : 0));
+    if (handGap === undefined) return complete(limit, neckLevel, false);
+    const candidate: number | undefined = settledFall(
+      limit,
+      (degrees: number): number => handGap.shoulders(atFall(degrees)),
+    );
+    const settled: number | undefined =
+      admit === undefined || candidate === undefined
+        ? candidate
+        : admit("lower", apex.frame, neckLevel.frame) &&
+            admit("assistedSeat", neckLevel.frame, lowered)
+          ? admittedFall(lowered, candidate, atFall, (from, to) =>
+              admit("assistedSeat", from, to),
+            )
+          : undefined;
+    // MoveIt Task Constructor 8762faeab116, core/src/container.cpp,
+    // FallbacksPrivatePropagator::nextJob. A clear sweep is only a candidate:
+    // both wrists must also hold the level nape stop. The carried route
+    // releases the assistant after clearance and omits that stop.
+    const assisted: IAutoMovieResult<T, IAutoMovieMotionError, null> | undefined =
+      settled === undefined ? undefined : complete(settled, neckLevel, false);
+    if (assisted?.success || assisted?.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
+      return assisted;
+    const spare: number = props.halfBreadth - props.body.measure.headRadius;
+    const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      neck,
+      AutoMovieEngineVector3.scale(forward, spare / 2),
+    );
+    const neckKey: IKey = { frame: centred(level, behind), pivot: props.wear };
+    const sweeps: IOverheadHandGap["sweeps"] = handGap.sweeps;
+    const carrierFall: number | undefined =
+      admit === undefined
+        ? sweeps !== undefined && clearsBetween(apex, neckKey, sweeps.assisted)
+          ? admittedFall(neckKey.frame, limit, atFall, (from, to) =>
+              clearsBetween(
+                { frame: from, pivot: neckKey.pivot },
+                { frame: to, pivot: neckKey.pivot },
+                sweeps.carried,
+              ),
+            )
+          : undefined
+        : admit("lower", apex.frame, neckKey.frame)
+          ? admittedFall(neckKey.frame, limit, atFall, (from, to) =>
+              admit("carriedSeat", from, to),
+            )
+          : undefined;
+    if (carrierFall === undefined)
+      return assisted ?? refuseHumanMotion({
+        kind: "reach",
+        axis: "prop",
+        value: handGap.shoulders(atFall(0)),
+        reason: "the loop cannot clear the partner during handover at the nape",
+        fix: "use a loop whose grips reach farther from the partner or adjust their entry pose",
       });
-    return { success: true, value: { keys, lengths, released } };
+    const carried: IAutoMovieResult<T, IAutoMovieMotionError, null> =
+      complete(carrierFall, neckKey, true);
+    return carried.success || assisted === undefined ? carried : {
+      ...carried,
+      errors: [...assisted.errors, ...carried.errors],
+    };
+
+    function complete(
+      fall: number,
+      neckKey: IKey,
+      released: boolean,
+    ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
+      const final: IAutoMovieRigidTransform = atFall(fall);
+      const keys: IKey[] = [{ frame: start, pivot: props.centre }, apex, neckKey];
+      if (!released) keys.push({ frame: lowered, pivot: props.wear });
+      keys.push({ frame: final, pivot: props.wear });
+
+      // The last segment includes the front's travel about the nape as well
+      // as any translation of the pivot.
+      const turnLength: number = arcAt(fall);
+      const lengths: number[] = keys
+        .slice(0, -1)
+        .map((key: IKey, i: number): number => {
+          const last: boolean = i + 2 === keys.length;
+          if (last && !released) return Math.max(1e-6, turnLength);
+          const pivotOf: ReturnType<typeof preparePivot> = preparePivot(
+            key.pivot,
+          );
+          const travel: number = AutoMovieEngineVector3.distance(
+            pivotOf(key.frame),
+            pivotOf(keys[i + 1]!.frame),
+          );
+          return Math.max(1e-6, travel + (last ? turnLength : 0));
+        });
+      return fit({ keys, lengths, released });
+    }
   }
 }

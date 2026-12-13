@@ -34,6 +34,7 @@ import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
 import type { IOverheadHandGapSweeps } from "./IOverheadHandGapSweeps";
+import type { IOverheadStops } from "./IOverheadStops";
 import type { IOverheadSweep } from "./IOverheadSweep";
 import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
@@ -49,10 +50,11 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
  * former `dressing/internal/placeOverHead.ts` at 40279a63a. Certify the
  * origin interpolation the prepared custody track actually displays.
  */
-function course(
+function course<T>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IMeasure,
-): IAutoMovieResult<ILoopCourse, IAutoMovieMotionError, null> {
+  fit: (route: ILoopCourse) => IAutoMovieResult<T, IAutoMovieMotionError, null>,
+): IAutoMovieResult<T, IAutoMovieMotionError, null> {
   const distinct: ReturnType<typeof requireOtherPerformer> = requireOtherPerformer(
     context.subject,
     props.partner,
@@ -197,27 +199,24 @@ function course(
     wear, front, centre, halfBreadth: inner, body: partner.body, bones, clearance,
   });
   if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
-  const stopped = placement.value.stops(entry, handGap, admit);
+  const stopped: IAutoMovieResult<T, IAutoMovieMotionError, null> =
+    placement.value.stops(entry, handGap, admit, (path: IOverheadStops) => fit({
+      path,
+      lowering: path.lengths.slice(1).reduce(
+        (sum: number, distance: number): number => sum + distance,
+        0,
+      ),
+      side,
+      other,
+      hold,
+      brace,
+      bothHeld,
+      seat: partner.body.surfaces.regions.sternum.bone,
+    }));
   const findings: readonly IAutoMovieMotionError[] = [
     ...warnings, ...(placement.warnings ?? []), ...(stopped.warnings ?? []),
   ];
-  if (!stopped.success) return { ...stopped, warnings: findings };
-  const path = stopped.value;
-  const lowering: number = path.lengths.slice(1).reduce(
-    (sum, distance) => sum + distance,
-    0,
-  );
-  const value: ILoopCourse = {
-    path,
-    lowering,
-    side,
-    other,
-    hold,
-    brace,
-    bothHeld,
-    seat: partner.body.surfaces.regions.sternum.bone,
-  };
-  return findings.length === 0 ? { success: true, value } : { success: true, value, warnings: findings };
+  return findings.length === 0 ? stopped : { ...stopped, warnings: findings };
 }
 
 export { course as prepareHumanNeckLoopCourse };

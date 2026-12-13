@@ -117,7 +117,29 @@ function prepareRoute(
     reader.prop.shapes ?? [],
     [...actor, ...receiving],
   );
-  const failure = certify("lift", entry, lifted) ?? certify("descent", lifted, placed);
+  // MoveIt Task Constructor 8762faeab116, demo/src/pick_place_task.cpp,
+  // "lift object": separate a normal lift from the move across the obstacle.
+  // A helmet uses the head's normal, so the rim clears a tilted crown too.
+  let raised: IAutoMovieRigidTransform | undefined;
+  let rise: number = 0;
+  const blocked: ReturnType<typeof certify> = certify("lift", entry, lifted);
+  if (blocked !== undefined) {
+    rise = AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(lifted.position, entry.position),
+      upward,
+    );
+    if (rise <= 0) return withContactWarnings(blocked, handFrame, crownFrame);
+    raised = {
+      position: AutoMovieEngineVector3.addScaled(entry.position, upward, rise),
+      rotation: entry.rotation,
+    };
+    if (certify("raise", entry, raised) || certify("traverse", raised, lifted))
+      return withContactWarnings(blocked, handFrame, crownFrame);
+  }
+  const traverse: number = AutoMovieEngineVector3.distance(
+    (raised ?? entry).position, lifted.position,
+  );
+  const failure: ReturnType<typeof certify> = certify("descent", lifted, placed);
   if (failure !== undefined) return withContactWarnings(failure, handFrame, crownFrame);
 
   function certify(
@@ -141,6 +163,9 @@ function prepareRoute(
   }
   const value: IOverHeadRoute = {
     entry,
+    raised,
+    rise,
+    traverse,
     lifted,
     placed,
     side,

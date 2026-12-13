@@ -18,10 +18,9 @@ export function measureHumanReachOverHead(
   if (props.direction === "off") return measureHumanReachRemoveHelmet(context, props);
   const prepared = prepareRoute(context, props);
   if (!prepared.success) return prepared;
-  const { entry, lifted, placed } = prepared.value;
-  const raised: number = humanTimingTransport(
-    AutoMovieEngineVector3.distance(entry.position, lifted.position),
-  );
+  const { rise, traverse, lifted, placed }: typeof prepared.value = prepared.value;
+  const raised: number = humanTimingTransport(traverse) +
+    (rise > 0 ? humanTimingTransport(rise) : 0);
   const landed: number = raised + humanTimingTransport(
     AutoMovieEngineVector3.distance(lifted.position, placed.position),
   );

@@ -182,8 +182,9 @@ export namespace wardrobeTemplatePlanFixtures {
   /** A rigid stage ribbon with grips angled for passage to the nape. */
   export function stagedWardrobeNeckLoop(
     crown: IAutoMovieRigidTransform,
+    // Present the clasp midway between the two floor marks, 400 mm apart.
+    claspZ: number = 0.4 / 2,
   ): IAutoMovieMotionHumanProp {
-    // At crown + 20 mm the rear ribbon already penetrates the dresser's chest.
     const ribbon: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "medal",
       requireArchetypeFixture(AutoMovieArchetypeNecklace.create({
@@ -191,7 +192,7 @@ export namespace wardrobeTemplatePlanFixtures {
         length: 0.9,
         breadth: 0.22,
       })),
-      { at: { x: 0, y: crown.position.y + 0.04, z: 0.17 }, yaw: 0 },
+      { at: { x: 0, y: crown.position.y + 0.04, z: claspZ }, yaw: 0 },
     );
     const shapes: IAutoMoviePhysicalShape[] = [...ribbon.shapes!];
     const affordances: IAutoMovieAffordance[] =

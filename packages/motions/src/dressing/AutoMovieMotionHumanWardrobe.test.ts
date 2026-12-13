@@ -446,11 +446,14 @@ describe("dressing wardrobe template plan helmet", () => {
  * Scenarios:
  * 1. A two-handed loop lifts, seats and transfers on the authored clock.
  * 2. Zero time to descend refuses before the course is prepared.
+ * 3. A clasp already inside the dresser's chest cannot begin the lift.
  */
 describe("dressing wardrobe template plan neck loop", () => {
   const { ZERO, eventTime, stagedWardrobeNeckLoop } = wardrobeTemplatePlanFixtures;
 
-  test("Preserve the authored neck loop cues and transfer wear to its recipient", async () => {
+  async function heldLoop(
+    claspZ?: number,
+  ): Promise<IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IPlaceOverHead>> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const recipient: IAutoMovieMotionHumanBody = await humanFixtureBody(
       "f-small",
@@ -464,7 +467,7 @@ describe("dressing wardrobe template plan neck loop", () => {
       partner,
       { target: { type: "site", site: "crown" } },
     )(0));
-    const prop: IAutoMovieMotionHumanProp = stagedWardrobeNeckLoop(crown);
+    const prop: IAutoMovieMotionHumanProp = stagedWardrobeNeckLoop(crown, claspZ);
     const params: AutoMovieMotionHumanWardrobe.IPlaceOverHead = {
       prop: prop.subject,
       partner: "recipient",
@@ -513,22 +516,38 @@ describe("dressing wardrobe template plan neck loop", () => {
         undefined,
         staged.entry.posture,
       );
+    return motionActionContext(body, params, {
+      posture,
+      props: [prop],
+      holds: { left: prop.subject, right: prop.subject },
+      partners: [
+        {
+          subject: params.partner,
+          body: recipient,
+          plan: syntheticHumanPlan({
+            duration: 3,
+            posture: partner.entry.posture,
+          }),
+        },
+      ],
+    });
+  }
+
+  test("Refuse the original presentation inside the dresser's chest", async (): Promise<void> => {
+    const blocked: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IPlaceOverHead> =
+      await heldLoop(0.17);
+    const finding: IAutoMovieMotionError = readMotionFinding(
+      AutoMovieMotionHumanWardrobe.placeOverHead(blocked),
+    );
+    assert.equal(finding.kind, "reach");
+    assert.equal(finding.path, "prop");
+    assert.match(finding.reason, /dresser's body against the loop/);
+  });
+
+  test("Preserve the authored neck loop cues and transfer wear to its recipient", async (): Promise<void> => {
     const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanWardrobe.IPlaceOverHead> =
-      motionActionContext(body, params, {
-        posture,
-        props: [prop],
-        holds: { left: prop.subject, right: prop.subject },
-        partners: [
-          {
-            subject: params.partner,
-            body: recipient,
-            plan: syntheticHumanPlan({
-              duration: 3,
-              posture: partner.entry.posture,
-            }),
-          },
-        ],
-      });
+      await heldLoop();
+    const params: AutoMovieMotionHumanWardrobe.IPlaceOverHead = context.params;
     const motion: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanWardrobe.placeOverHead(context));
     assert.equal(motion.family, "dress");
@@ -538,7 +557,7 @@ describe("dressing wardrobe template plan neck loop", () => {
       ["lifted", 1], ["placed", 2], ["release", 2.25], ["relax", 2.75],
     ] as const) assert.equal(eventTime(motion, event), time);
     const wear = motion.wears.find(
-      ({ prop: subject }) => subject === prop.subject,
+      ({ prop: subject }) => subject === params.prop,
     );
     assert.equal(wear?.wearer, params.partner);
     assert.equal(wear?.start, 2.25 / 2.75);

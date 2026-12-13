@@ -24,9 +24,10 @@ export interface IOverheadPlacement {
   path: (start: IAutoMovieRigidTransform, handGap?: IOverheadHandGap) => IAutoMovieResult<IOverheadPath, IAutoMovieMotionError, null>;
 
   /** Select and certify the stop keys of an independently driven loop. */
-  stops: (
+  stops: <T>(
     start: IAutoMovieRigidTransform,
     handGap: IOverheadHandGap,
     admit: AdmitOverheadSpan,
-  ) => IAutoMovieResult<IOverheadStops, IAutoMovieMotionError, null>;
+    fit: (stops: IOverheadStops) => IAutoMovieResult<T, IAutoMovieMotionError, null>,
+  ) => IAutoMovieResult<T, IAutoMovieMotionError, null>;
 }

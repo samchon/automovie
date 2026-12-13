@@ -11,6 +11,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
@@ -40,9 +41,13 @@ export function prepareHumanReachOverHead<Instant extends string>(
   const prepared: ReturnType<typeof prepareRoute> = prepareRoute(context, props);
   if (!prepared.success) return prepared;
   const route: typeof prepared.value = prepared.value;
-  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "lifted" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const rise: number = route.raised === undefined ? 0 : humanTimingTransport(route.rise);
+  const raised: number = rise === 0 ? 0 :
+    lifted * rise / (rise + humanTimingTransport(route.traverse));
+  const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"lift" | "raised" | "lifted" | "placed" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: [
-      { name: "lift", length: lifted, fixed: true, event: false },
+      { name: "lift", length: raised, fixed: true, event: false },
+      { name: "raised", length: lifted - raised, fixed: true, event: false },
       { name: "lifted", length: placed - lifted, fixed: true, event: false },
       { name: "placed", length: release - placed, fixed: true, event: false },
       {
@@ -72,6 +77,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
       path: [
         { time: "start", pose: route.entry },
+        ...(route.raised === undefined ? [] : [{ time: "raised" as const, pose: route.raised }]),
         { time: "lifted", pose: route.lifted },
         { time: "placed", pose: route.placed },
       ],
