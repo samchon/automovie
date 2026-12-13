@@ -369,6 +369,10 @@ export namespace MotionInventory {
       guard: "courtGuard",
       stageCatch: "stageCatch",
       highHandContest: "highHandContest",
+      jumpShot: "jumpShot",
+      layup: "layup",
+      rebound: "rebound",
+      boxOut: "boxOut",
     },
     AutoMovieMotionHumanDarts: {
       throwDart: "throwDart",

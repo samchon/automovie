@@ -205,5 +205,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   for (const name of ["stomp", "legSweep"] as const) solo(act(name, { at: low }));
   solo(act("closeStrike", { at: upper, technique: "horizontalElbow" }));
   solo(act("footStrike", { at: trunk, technique: "side" }));
+  for (const action of [
+    act("jumpShot", { prop: "ball", at: { x: 0, y: 3.05, z: 4.5 } }),
+    act("layup", { prop: "ball", at: { x: 0, y: 3.05, z: 1.5 }, feet: "both" }),
+  ])
+    fixtures.set(action.name, {
+      version: 3,
+      seed: action.name,
+      performers: [person("a", "m1", 0, 0, 0, [
+        act("pickUp", { prop: "ball", handle: "grip", lift: 0.15 }),
+        action,
+      ])],
+      objects: [object("ball", "createSphericalBall", "basketball", 0, 0.35, 0, 0.9)],
+      mutuals: [],
+    });
+  solo(act("rebound", { at: { x: 0, y: 2.8, z: 0.3 } }));
+  solo(act("boxOut", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
   return fixtures;
 }
