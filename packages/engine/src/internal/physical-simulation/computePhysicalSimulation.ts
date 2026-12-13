@@ -351,19 +351,30 @@ export async function computePhysicalSimulation(
         });
       }
     }
-    const floored: readonly IPhysicalSimulationFloored[] = owned.bodies.flatMap(
+    const floored: readonly (IPhysicalSimulationFloored & {
+      readonly bodyIndex: number;
+    })[] = owned.bodies.flatMap(
       (
         body: IAutoMoviePhysicalSimulationInput.IBody,
         at: number,
-      ): IPhysicalSimulationFloored[] =>
-        body.profile.segments.map(
-          (segment, index: number): IPhysicalSimulationFloored => ({
-            rigid: bound.segments[at]![index]!,
-            shapes: preparePhysicalFloorShapes(segment.shapes, owned.floorBounds),
-            body: body.id,
-            bone: segment.bone,
-          }),
-        ),
+      ): (IPhysicalSimulationFloored & { readonly bodyIndex: number })[] =>
+        body.profile.segments.flatMap((segment, index: number) => {
+          const shapes = preparePhysicalFloorShapes(
+            segment.shapes,
+            owned.floorBounds,
+          );
+          return shapes.length === 0
+            ? []
+            : [
+                {
+                  rigid: bound.segments[at]![index]!,
+                  shapes,
+                  body: body.id,
+                  bone: segment.bone,
+                  bodyIndex: at,
+                },
+              ];
+        }),
     );
     const wake: ReturnType<typeof preparePhysicalWake> =
       preparePhysicalWake(settling);
@@ -491,20 +502,38 @@ export async function computePhysicalSimulation(
             if (blow.softens) blow.struck.softened = t + blow.complianceSeconds;
           }
         // Settled bodies the predicted poses reach wake before detection.
-        advance(reach);
+        advance(membership.size === 0 ? undefined : reach);
         if (membership.size < simulated) stepped = true;
         const returned = checkReturnPath?.(tick, "after");
         if (returned?.success === false)
           return { ...returned, value: completedPrefix() };
-        for (const { rigid, shapes, body, bone } of floored) {
+        const checkStaticFloor: boolean = step === start + 1 && substep === 1;
+        for (let fi: number = 0; fi < floored.length; ++fi) {
+          const item = floored[fi]!;
+          const rigid: AutoMovieEngineXpbdBody = item.rigid;
+          if (
+            !checkStaticFloor &&
+            !rigid.dynamic &&
+            bound.settled[item.bodyIndex] !== undefined
+          )
+            continue;
           const pose: IAutoMovieRigidTransform = {
             position: rigid.translation(),
             rotation: rigid.rotation(),
           };
-          for (const shape of shapes) {
+          const shapes: IPhysicalSimulationFloored["shapes"] = item.shapes;
+          for (let si: number = 0; si < shapes.length; ++si) {
+            const shape = shapes[si]!;
             const bounds = shape.escape(pose);
             if (bounds !== null) return {
-              ...refusePhysicalFloorEscape(owned.floorBounds, bounds, body, bone, shape.id, t),
+              ...refusePhysicalFloorEscape(
+                owned.floorBounds,
+                bounds,
+                item.body,
+                item.bone,
+                shape.id,
+                t,
+              ),
               value: completedPrefix(),
             };
           }

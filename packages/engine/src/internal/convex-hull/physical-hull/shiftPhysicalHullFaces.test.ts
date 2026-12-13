@@ -39,5 +39,17 @@ describe("shiftPhysicalHullFaces", () => {
       assert.deepEqual(shifted.faces[i]!.normal, rebuilt.faces[i]!.normal);
       assert.deepEqual(shifted.faces[i]!.loop, rebuilt.faces[i]!.loop);
     }
+
+    // Also verify direct flat/edge shifting when the source hull already carries tables.
+    const sourceWithTables = buildPhysicalHullFaces(points, true);
+    const shiftedTables = shiftPhysicalHullFaces(sourceWithTables, origin);
+    assert.deepEqual(shiftedTables.flat!.starts, rebuilt.flat!.starts);
+    assert.equal(shiftedTables.flat!.planes.length, rebuilt.flat!.planes.length);
+    for (let i: number = 0; i < shiftedTables.flat!.planes.length; ++i)
+      assert.ok(Math.abs(shiftedTables.flat!.planes[i]! - rebuilt.flat!.planes[i]!) < 1e-12);
+    assert.equal(shiftedTables.flat!.edges.length, rebuilt.flat!.edges.length);
+    for (let i: number = 0; i < shiftedTables.flat!.edges.length; ++i)
+      assert.ok(Math.abs(shiftedTables.flat!.edges[i]! - rebuilt.flat!.edges[i]!) < 1e-12);
+    assert.deepEqual(shiftedTables.edges, rebuilt.edges);
   });
 });

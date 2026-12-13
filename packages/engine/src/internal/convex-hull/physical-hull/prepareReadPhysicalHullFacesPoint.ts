@@ -41,21 +41,6 @@ export function prepareReadPhysicalHullFacesPoint(
 // Re-entrancy-guarded overwritten leaf scratch shared across prepared hull point readers.
 let sharedDistances: Float64Array | undefined = new Float64Array(64);
 
-function checkoutDistances(count: number): {
-  buffer: Float64Array;
-  borrowed: boolean;
-} {
-  const own: Float64Array | undefined = sharedDistances;
-  if (own !== undefined) {
-    sharedDistances = undefined;
-    return {
-      buffer: own.length < count ? new Float64Array(count) : own,
-      borrowed: true,
-    };
-  }
-  return { buffer: new Float64Array(count), borrowed: false };
-}
-
 /** Same ordered plane and edge tests for both results. */
 function prepareNearest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
@@ -68,8 +53,12 @@ function prepareNearest(
   const starts: readonly number[] = flat.starts;
   if (details === false) {
     return (p: IAutoMovieVector3): number => {
-      const slot = checkoutDistances(count);
-      const distances: Float64Array = slot.buffer;
+      const borrowed: Float64Array | undefined = sharedDistances;
+      sharedDistances = undefined;
+      const distances: Float64Array =
+        borrowed !== undefined && borrowed.length >= count
+          ? borrowed
+          : new Float64Array(count);
       try {
         const px: number = p.x;
         const py: number = p.y;
@@ -140,15 +129,21 @@ function prepareNearest(
         }
         return Math.sqrt(least);
       } finally {
-        if (slot.borrowed) sharedDistances = distances;
+        if (borrowed !== undefined)
+          sharedDistances =
+            distances.length > borrowed.length ? distances : borrowed;
       }
     };
   }
   const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
   const tolerance: number = hull.tolerance;
   return (p: IAutoMovieVector3): IAutoMoviePhysicalHullNearest.IResult => {
-    const slot = checkoutDistances(count);
-    const distances: Float64Array = slot.buffer;
+    const borrowed: Float64Array | undefined = sharedDistances;
+    sharedDistances = undefined;
+    const distances: Float64Array =
+      borrowed !== undefined && borrowed.length >= count
+        ? borrowed
+        : new Float64Array(count);
     try {
       const px: number = p.x;
       const py: number = p.y;
@@ -253,7 +248,9 @@ function prepareNearest(
             : outward,
       };
     } finally {
-      if (slot.borrowed) sharedDistances = distances;
+      if (borrowed !== undefined)
+        sharedDistances =
+          distances.length > borrowed.length ? distances : borrowed;
     }
   };
 }

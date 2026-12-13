@@ -42,6 +42,7 @@ import {
   prepareBilinearAngleBoxCandidates,
   type IPreparedBilinearAngleBoxCandidates,
 } from "../rotation/bilinearAngleBoxCandidates/index";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import type { ICoordinate } from "./ICoordinate";
 
@@ -257,6 +258,38 @@ export function jointProjectionPrepare(
   const secondHasFrame: boolean = secondAxisFrame !== undefined;
   const secondNeutral: number = secondHasFrame ? secondAxisFrame!.neutral : 0;
   const secondSign: number = secondHasFrame ? secondAxisFrame!.sign : 1;
+
+  // Interior SVD short-circuit metadata for narrow-span 2-DOF joints whose
+  // clamp owns the domain constraint without flexed ceilings (e.g. wrists,
+  // necks, ankles): when the unconstrained SVD maximizer lies strictly inside
+  // the box with distinct singular values, no corner or boundary candidate can
+  // beat or tie it within GAMMA, bypassing full 14-candidate enumeration.
+  const canInteriorSvd: boolean =
+    canFastBox &&
+    hasSecond &&
+    constraint !== null &&
+    clampJointToSkeletonOwnsConstraint(props.clamp, constraint) &&
+    prepareFlexedCeiling(constraint, "abduction") === null &&
+    prepareFlexedCeiling(constraint, "twist") === null &&
+    ranges[0]!.min < ranges[0]!.max &&
+    ranges[1]!.min < ranges[1]!.max &&
+    ranges[0]!.max - ranges[0]!.min < 180 &&
+    ranges[1]!.max - ranges[1]!.min < 180 &&
+    Math.abs(ranges[0]!.min) <= 1024 &&
+    Math.abs(ranges[0]!.max) <= 1024 &&
+    Math.abs(ranges[1]!.min) <= 1024 &&
+    Math.abs(ranges[1]!.max) <= 1024;
+  const svdOwnedClamp: IJointClamp | undefined = canInteriorSvd
+    ? props.clamp
+    : undefined;
+  const svdXMin: number = canInteriorSvd ? ranges[0]!.min : 0;
+  const svdXMax: number = canInteriorSvd ? ranges[0]!.max : 0;
+  const svdYMin: number = canInteriorSvd ? ranges[1]!.min : 0;
+  const svdYMax: number = canInteriorSvd ? ranges[1]!.max : 0;
+  const svdXLow: number = svdXMin + 1e-4;
+  const svdXHigh: number = svdXMax - 1e-4;
+  const svdYLow: number = svdYMin + 1e-4;
+  const svdYHigh: number = svdYMax - 1e-4;
 
   // Cached unpacked native box clamp metadata keyed by liveClamp identity.
   let cachedClamp: IJointClamp | undefined;
@@ -504,15 +537,74 @@ export function jointProjectionPrepare(
         modulePairsScratch = undefined;
         const pairsBuf: number[] = borrowedPairs ?? [];
         try {
-          const pairs: number[] | null = candidateBox!.fromScalarsFlat(
-            MODULE_DOT_SCRATCH[0]!,
-            MODULE_DOT_SCRATCH[1]!,
-            MODULE_DOT_SCRATCH[2]!,
-            MODULE_DOT_SCRATCH[3]!,
-            refRig0,
-            refRig1,
-            pairsBuf,
-          );
+          const m00: number = MODULE_DOT_SCRATCH[0]!;
+          const m01: number = MODULE_DOT_SCRATCH[1]!;
+          const m10: number = MODULE_DOT_SCRATCH[2]!;
+          const m11: number = MODULE_DOT_SCRATCH[3]!;
+          let pairs: number[] | null = null;
+          if (canInteriorSvd && liveClamp === svdOwnedClamp) {
+            const scale: number = Math.max(
+              Math.abs(m00),
+              Math.abs(m01),
+              Math.abs(m10),
+              Math.abs(m11),
+            );
+            if (scale > 0) {
+              const invScale: number = 1 / scale;
+              const ma: number = m00 * invScale;
+              const mb: number = m01 * invScale;
+              const mc: number = m10 * invScale;
+              const md: number = m11 * invScale;
+              const u1: number = ma + md;
+              const v1: number = mc - mb;
+              const u2: number = ma - md;
+              const v2: number = mc + mb;
+              if (u1 * u1 + v1 * v1 > 1e-8 && u2 * u2 + v2 * v2 > 1e-8) {
+                const rotPhase: number = Math.atan2(v1, u1);
+                const refPhase: number = Math.atan2(v2, u2);
+                const anchorX: number =
+                  refRig0 < svdXMin
+                    ? svdXMin
+                    : refRig0 > svdXMax
+                      ? svdXMax
+                      : refRig0;
+                const anchorY: number =
+                  refRig1 < svdYMin
+                    ? svdYMin
+                    : refRig1 > svdYMax
+                      ? svdYMax
+                      : refRig1;
+                const rawX: number = (rotPhase + refPhase) * RAD2DEG;
+                const rawY: number = (refPhase - rotPhase) * RAD2DEG;
+                const svdX: number =
+                  rawX + 360 * Math.round((anchorX - rawX) / 360);
+                const svdY: number =
+                  rawY + 360 * Math.round((anchorY - rawY) / 360);
+                if (
+                  svdX > svdXLow &&
+                  svdX < svdXHigh &&
+                  svdY > svdYLow &&
+                  svdY < svdYHigh
+                ) {
+                  pairsBuf.length = 2;
+                  pairsBuf[0] = svdX;
+                  pairsBuf[1] = svdY;
+                  pairs = pairsBuf;
+                }
+              }
+            }
+          }
+          if (pairs === null) {
+            pairs = candidateBox!.fromScalarsFlat(
+              m00,
+              m01,
+              m10,
+              m11,
+              refRig0,
+              refRig1,
+              pairsBuf,
+            );
+          }
           if (pairs !== null) {
             return scoreBox!.scoreScalar!(
               lx,
@@ -527,10 +619,10 @@ export function jointProjectionPrepare(
               props,
               liveClamp,
               requested,
-              MODULE_DOT_SCRATCH[0]!,
-              MODULE_DOT_SCRATCH[1]!,
-              MODULE_DOT_SCRATCH[2]!,
-              MODULE_DOT_SCRATCH[3]!,
+              m00,
+              m01,
+              m10,
+              m11,
               refRig0,
               refRig1,
             );

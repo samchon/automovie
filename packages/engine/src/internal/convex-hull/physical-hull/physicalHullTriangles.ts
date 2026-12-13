@@ -25,22 +25,58 @@ export function physicalHullTriangles(
 
   // The first tetrahedron: the farthest pair among the axis extremes, the
   // point farthest from their line, and the point farthest from that plane.
-  let first: number = 0;
-  let second: number = 0;
-  let span: number = -1;
-  for (const axis of ["x", "y", "z"] as const) {
-    let low: number = 0;
-    let high: number = 0;
-    for (let i: number = 1; i < count; i++) {
-      if (points[i]![axis] < points[low]![axis]) low = i;
-      if (points[i]![axis] > points[high]![axis]) high = i;
+  let minXi: number = 0;
+  let maxXi: number = 0;
+  let minYi: number = 0;
+  let maxYi: number = 0;
+  let minZi: number = 0;
+  let maxZi: number = 0;
+  const p0: IAutoMovieVector3 = points[0]!;
+  let minX: number = p0.x;
+  let maxX: number = p0.x;
+  let minY: number = p0.y;
+  let maxY: number = p0.y;
+  let minZ: number = p0.z;
+  let maxZ: number = p0.z;
+  for (let i: number = 1; i < count; ++i) {
+    const p: IAutoMovieVector3 = points[i]!;
+    if (p.x < minX) {
+      minX = p.x;
+      minXi = i;
     }
-    const length: number = points[high]![axis] - points[low]![axis];
-    if (length > span) {
-      span = length;
-      first = low;
-      second = high;
+    if (p.x > maxX) {
+      maxX = p.x;
+      maxXi = i;
     }
+    if (p.y < minY) {
+      minY = p.y;
+      minYi = i;
+    }
+    if (p.y > maxY) {
+      maxY = p.y;
+      maxYi = i;
+    }
+    if (p.z < minZ) {
+      minZ = p.z;
+      minZi = i;
+    }
+    if (p.z > maxZ) {
+      maxZ = p.z;
+      maxZi = i;
+    }
+  }
+  let first: number = minXi;
+  let second: number = maxXi;
+  let span: number = maxX - minX;
+  if (maxY - minY > span) {
+    span = maxY - minY;
+    first = minYi;
+    second = maxYi;
+  }
+  if (maxZ - minZ > span) {
+    span = maxZ - minZ;
+    first = minZi;
+    second = maxZi;
   }
   if (span <= tolerance) return [];
   const a: IAutoMovieVector3 = points[first]!;
@@ -100,13 +136,22 @@ export function physicalHullTriangles(
   joinPhysicalHullTriangles(faces[2]!, 2, faces[3]!, 1);
 
   const pending: IPhysicalHullTriangle[] = [];
+  const edgeByFrom: Int32Array = new Int32Array(count).fill(-1);
+  const edgeByTo: Int32Array = new Int32Array(count).fill(-1);
   function file(index: number, among: readonly IPhysicalHullTriangle[]): void {
-    for (const face of among)
-      if (readPhysicalHullTriangleDistance(face, points[index]!) > tolerance) {
+    const p: IAutoMovieVector3 = points[index]!;
+    const px: number = p.x;
+    const py: number = p.y;
+    const pz: number = p.z;
+    for (let f: number = 0; f < among.length; ++f) {
+      const face: IPhysicalHullTriangle = among[f]!;
+      const n: readonly [number, number, number] = face.normal;
+      if (n[0] * px + n[1] * py + n[2] * pz - face.offset > tolerance) {
         if (face.outside.length === 0) pending.push(face);
         face.outside.push(index);
         return;
       }
+    }
   }
   for (let i: number = 0; i < count; i++)
     if (i !== first && i !== second && i !== third && i !== fourth)
@@ -157,40 +202,42 @@ export function physicalHullTriangles(
     const fan: IPhysicalHullTriangle[] = new Array<IPhysicalHullTriangle>(
       horizonCount,
     );
-    for (let at: number = 0; at < horizonCount; ++at) {
-      const edge: IPhysicalHullHorizonEdge = horizon[at]!;
-      const created: IPhysicalHullTriangle = createPhysicalHullTriangle(
-        points,
-        edge.from,
-        edge.to,
-        apex,
-      );
-      joinPhysicalHullTriangles(created, 0, edge.beyond, edge.side);
-      for (let prev: number = 0; prev < at; ++prev) {
-        const earlier: IPhysicalHullHorizonEdge = horizon[prev]!;
-        if (earlier.from === edge.from || earlier.to === edge.to)
+    try {
+      for (let at: number = 0; at < horizonCount; ++at) {
+        const edge: IPhysicalHullHorizonEdge = horizon[at]!;
+        if (edgeByFrom[edge.from] !== -1 || edgeByTo[edge.to] !== -1)
           throw new Error("A hull horizon must be one closed loop");
+        edgeByFrom[edge.from] = at;
+        edgeByTo[edge.to] = at;
+        const created: IPhysicalHullTriangle = createPhysicalHullTriangle(
+          points,
+          edge.from,
+          edge.to,
+          apex,
+        );
+        joinPhysicalHullTriangles(created, 0, edge.beyond, edge.side);
+        fan[at] = created;
       }
-      fan[at] = created;
-    }
-    for (let i: number = 0; i < horizonCount; ++i) {
-      const created: IPhysicalHullTriangle = fan[i]!;
-      const c0: number = created.corners[0]!;
-      const c1: number = created.corners[1]!;
-      let after: IPhysicalHullTriangle | undefined;
-      let before: IPhysicalHullTriangle | undefined;
-      for (let j: number = 0; j < horizonCount; ++j) {
-        const next: IPhysicalHullTriangle = fan[j]!;
-        if (after === undefined && next.corners[0] === c1) after = next;
-        if (before === undefined && next.corners[1] === c0) before = next;
+      for (let i: number = 0; i < horizonCount; ++i) {
+        const created: IPhysicalHullTriangle = fan[i]!;
+        const c0: number = created.corners[0]!;
+        const c1: number = created.corners[1]!;
+        const afterIdx: number = edgeByFrom[c1]!;
+        const beforeIdx: number = edgeByTo[c0]!;
+        if (afterIdx < 0 || beforeIdx < 0)
+          throw new Error("A hull horizon must be one closed loop");
+        // The fan's triangles meet along the edges to and from the apex.
+        created.neighbours[1] = fan[afterIdx]!;
+        created.sides[1] = 2;
+        created.neighbours[2] = fan[beforeIdx]!;
+        created.sides[2] = 1;
       }
-      if (after === undefined || before === undefined)
-        throw new Error("A hull horizon must be one closed loop");
-      // The fan's triangles meet along the edges to and from the apex.
-      created.neighbours[1] = after;
-      created.sides[1] = 2;
-      created.neighbours[2] = before;
-      created.sides[2] = 1;
+    } finally {
+      for (let at: number = 0; at < horizonCount; ++at) {
+        const edge: IPhysicalHullHorizonEdge = horizon[at]!;
+        edgeByFrom[edge.from] = -1;
+        edgeByTo[edge.to] = -1;
+      }
     }
     faces.push(...fan);
     for (const face of visible)

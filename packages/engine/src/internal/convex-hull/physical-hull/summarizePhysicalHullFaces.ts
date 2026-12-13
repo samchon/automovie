@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { PHYSICAL_HULL_COORDS } from "./PHYSICAL_HULL_COORDS";
 import { physicalHullEdges } from "./physicalHullEdges";
 import { physicalHullFlat } from "./physicalHullFlat";
 
@@ -72,7 +73,9 @@ export function summarizePhysicalHullFaces(
       if (-outermost > buried) buried = -outermost;
     }
   }
-  return {
+  const hull: IAutoMoviePhysicalHullFaces.IHull & {
+    [PHYSICAL_HULL_COORDS]?: Float64Array;
+  } = {
     faces,
     vertices,
     centre,
@@ -87,4 +90,23 @@ export function summarizePhysicalHullFaces(
         }
       : {}),
   };
+  if (includeTables && vertexCount > 0) {
+    const coords: Float64Array = new Float64Array(vertexCount * 3);
+    let safeCoords: boolean = true;
+    for (let i: number = 0, o: number = 0; i < vertexCount; ++i, o += 3) {
+      const v: IAutoMovieVector3 = vertices[i]!;
+      coords[o] = v.x;
+      coords[o + 1] = v.y;
+      coords[o + 2] = v.z;
+      if (
+        safeCoords &&
+        (Math.abs(v.x) >= 1e150 ||
+          Math.abs(v.y) >= 1e150 ||
+          Math.abs(v.z) >= 1e150)
+      )
+        safeCoords = false;
+    }
+    if (safeCoords) hull[PHYSICAL_HULL_COORDS] = coords;
+  }
+  return hull;
 }

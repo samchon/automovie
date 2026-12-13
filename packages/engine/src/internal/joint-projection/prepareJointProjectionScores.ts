@@ -1066,13 +1066,33 @@ export function prepareJointProjectionScores(
       ) {
         const refR0: number = refRig0!;
         const refR1: number = refRig1!;
-        const refC0: number = Math.cos(refR0 * HALF_DEG2RAD);
-        const refS0: number = Math.sin(refR0 * HALF_DEG2RAD);
+        let refC0: number;
+        let refS0: number;
+        if (refR0 === m0Min) {
+          refC0 = m0MinCos;
+          refS0 = m0MinSin;
+        } else if (refR0 === m0Max) {
+          refC0 = m0MaxCos;
+          refS0 = m0MaxSin;
+        } else {
+          const h0: number = refR0 * HALF_DEG2RAD;
+          refC0 = Math.cos(h0);
+          refS0 = Math.sin(h0);
+        }
         let refC1: number = 1;
         let refS1: number = 0;
         if (hasSecond) {
-          refC1 = Math.cos(refR1 * HALF_DEG2RAD);
-          refS1 = Math.sin(refR1 * HALF_DEG2RAD);
+          if (refR1 === m1Min) {
+            refC1 = m1MinCos;
+            refS1 = m1MinSin;
+          } else if (refR1 === m1Max) {
+            refC1 = m1MaxCos;
+            refS1 = m1MaxSin;
+          } else {
+            const h1: number = refR1 * HALF_DEG2RAD;
+            refC1 = Math.cos(h1);
+            refS1 = Math.sin(h1);
+          }
         }
         const mm01: number = m01!;
         const mm10: number = m10!;

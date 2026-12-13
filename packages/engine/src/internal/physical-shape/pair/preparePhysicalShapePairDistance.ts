@@ -471,14 +471,14 @@ function solveConvexPairGjk(
           break;
         }
       }
-      if (duplicate) return vLen - radiusSum;
+      if (duplicate) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
 
       simplex.vertices[simplex.size++] = next;
       if (!reduceHullSegmentSimplex(simplex, reduced, work))
         return Number.NaN;
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, work.ray);
       const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
-      if (uu >= vv) return vLen - radiusSum;
+      if (uu >= vv) return vDotW > 0 ? vLen - radiusSum : Number.NaN;
 
       const previous: IHullSegmentSimplex = simplex;
       simplex = reduced;

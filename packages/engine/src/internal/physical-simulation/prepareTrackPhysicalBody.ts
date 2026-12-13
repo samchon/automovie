@@ -233,11 +233,10 @@ export function prepareTrackPhysicalBody(
     const pushed = impulseSteps.has(step);
     const declared: IAutoMoviePhysicalSimulationInput.ITarget =
       body.targets[step]!;
-    const authoredAt: (
-      t: number,
-    ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
-      prepareAuthored(declared, step);
-    const assessBalance = prepareBalance(authoredAt);
+    let authoredAtCache:
+      | ((t: number) => Record<string, IAutoMovieSamplePhysicalTarget.IResult>)
+      | undefined;
+    let assessBalanceCache: ReturnType<typeof prepareBalance> | undefined;
     return (
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
@@ -271,6 +270,10 @@ export function prepareTrackPhysicalBody(
         if (bound.released[at] !== true) release();
         return observed(before);
       }
+      const authoredAt: (
+        t: number,
+      ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+        (authoredAtCache ??= prepareAuthored(declared, step));
       const authoredGoals: Record<
       string,
       IAutoMovieSamplePhysicalTarget.IResult
@@ -366,6 +369,8 @@ export function prepareTrackPhysicalBody(
       const supports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking ? endpointSupports : balanceSupports;
 
+      const assessBalance: ReturnType<typeof prepareBalance> =
+        (assessBalanceCache ??= prepareBalance(authoredAt));
       const assessment: AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined =
       assessBalance({
         state: recovery[body.id],

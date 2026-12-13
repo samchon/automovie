@@ -64,6 +64,14 @@ export function prepareSolveProjection(
   // box clamp without a flexed twist ceiling (true for all canonical forearms).
   let fixedLow: number | undefined;
   let fixedHigh: number | undefined;
+  let fixedFNull: boolean = false;
+  let fixedFMin: number = 0;
+  let fixedFMax: number = 0;
+  let fixedANull: boolean = false;
+  let fixedAMin: number = 0;
+  let fixedAMax: number = 0;
+  let fixedTNull: boolean = false;
+  let fixedHasPlainBox: boolean = false;
   const ownedLower: IOwnedJointClamp | undefined = (clampLower as IClamp).owned;
   if (ownedLower !== undefined && ownedLower.producer === clampLower) {
     const c: IAutoMovieJointConstraint | null | undefined =
@@ -73,8 +81,17 @@ export function prepareSolveProjection(
       c !== undefined &&
       (c.swingTwist === undefined || c.swingTwist === null) &&
       (c.swingDeg === undefined || c.swingDeg === null) &&
-      prepareFlexedCeiling(c, "twist") === null
+      prepareFlexedCeiling(c, "twist") === null &&
+      prepareFlexedCeiling(c, "abduction") === null
     ) {
+      fixedHasPlainBox = true;
+      fixedFNull = c.flexion === null;
+      fixedFMin = c.flexion === null ? 0 : c.flexion.min;
+      fixedFMax = c.flexion === null ? 0 : c.flexion.max;
+      fixedANull = c.abduction === null;
+      fixedAMin = c.abduction === null ? 0 : c.abduction.min;
+      fixedAMax = c.abduction === null ? 0 : c.abduction.max;
+      fixedTNull = c.twist === null;
       if (c.twist === null) {
         fixedLow = 0;
         fixedHigh = 0;
@@ -177,50 +194,151 @@ export function prepareSolveProjection(
       placed === undefined
         ? restInverse
         : AutoMovieEngineQuaternion.inverse(placed);
+    const reqJoint: IAutoMovieJointPose = request.joint;
+    const reqAbove: IAutoMovieQuaternion = request.above;
+    const reqRot: IAutoMovieQuaternion = request.rotation;
+    const abx: number = reqAbove.x;
+    const aby: number = reqAbove.y;
+    const abz: number = reqAbove.z;
+    const abw: number = reqAbove.w;
+    const rtx: number = reqRot.x;
+    const rty: number = reqRot.y;
+    const rtz: number = reqRot.z;
+    const rtw: number = reqRot.w;
+    const erx: number = effectorRestInverse.x;
+    const ery: number = effectorRestInverse.y;
+    const erz: number = effectorRestInverse.z;
+    const erw: number = effectorRestInverse.w;
+
+    let baseF: number | null = reqJoint.flexion;
+    let baseA: number | null = reqJoint.abduction;
+    if (fixedHasPlainBox) {
+      if (baseF !== null)
+        baseF = fixedFNull
+          ? 0
+          : baseF < fixedFMin
+            ? fixedFMin
+            : baseF > fixedFMax
+              ? fixedFMax
+              : baseF;
+      if (baseA !== null)
+        baseA = fixedANull
+          ? 0
+          : baseA < fixedAMin
+            ? fixedAMin
+            : baseA > fixedAMax
+              ? fixedAMax
+              : baseA;
+    }
 
     function clampedAt(twist: number): IAutoMovieJointPose {
-      return clampLower({ ...request.joint, twist });
+      if (fixedHasPlainBox) {
+        const ct: number = fixedTNull
+          ? 0
+          : twist < fixedLow!
+            ? fixedLow!
+            : twist > fixedHigh!
+              ? fixedHigh!
+              : twist;
+        return {
+          bone: reqJoint.bone,
+          flexion: baseF,
+          abduction: baseA,
+          twist: ct,
+        };
+      }
+      return clampLower({ ...reqJoint, twist });
     }
 
     let articulatedCached: IAutoMovieQuaternion | undefined;
     let neededCached: IAutoMovieQuaternion | undefined;
     function getArticulated(): IAutoMovieQuaternion {
       return (articulatedCached ??=
-        request.readArticulated?.() ?? lowerRotation(request.joint));
+        request.readArticulated?.() ?? lowerRotation(reqJoint));
+    }
+    function multiplyInvAboveLowerRot(
+      low: IAutoMovieQuaternion,
+    ): IAutoMovieQuaternion {
+      // Inline inverse(above * low) * reqRot: since both above and low are unit
+      // rotations, inverse(p) = conj(p) / |p|^2.
+      const lx: number = low.x;
+      const ly: number = low.y;
+      const lz: number = low.z;
+      const lw: number = low.w;
+      const px: number = abw * lx + abx * lw + aby * lz - abz * ly;
+      const py: number = abw * ly - abx * lz + aby * lw + abz * lx;
+      const pz: number = abw * lz + abx * ly - aby * lx + abz * lw;
+      const pw: number = abw * lw - abx * lx - aby * ly - abz * lz;
+      const pSq: number = px * px + py * py + pz * pz + pw * pw;
+      const invSq: number = pSq > 0 ? 1 / pSq : 1;
+      const ix: number = -px * invSq;
+      const iy: number = -py * invSq;
+      const iz: number = -pz * invSq;
+      const iw: number = pw * invSq;
+      return {
+        x: iw * rtx + ix * rtw + iy * rtz - iz * rty,
+        y: iw * rty - ix * rtz + iy * rtw + iz * rtx,
+        z: iw * rtz + ix * rty - iy * rtx + iz * rtw,
+        w: iw * rtw - ix * rtx - iy * rty - iz * rtz,
+      };
     }
     function getNeeded(): IAutoMovieQuaternion {
-      if (neededCached !== undefined) return neededCached;
-      const articulated: IAutoMovieQuaternion = getArticulated();
-      neededCached = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(request.above, articulated),
-        ),
-        request.rotation,
-      );
-      return neededCached;
+      return (neededCached ??= multiplyInvAboveLowerRot(getArticulated()));
     }
 
     function effectorOf(joint: IAutoMovieJointPose): IAutoMovieQuaternion {
       // The same three coordinates on this fixed basis/frame compose the
       // original articulation, so its already completed needed rotation is exact.
       const unchanged: boolean =
-        Object.is(joint.flexion, request.joint.flexion) &&
-        Object.is(joint.abduction, request.joint.abduction) &&
-        Object.is(joint.twist, request.joint.twist);
-      const carried: IAutoMovieQuaternion = unchanged
-        ? getNeeded()
-        : AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(
-              AutoMovieEngineQuaternion.multiply(
-                request.above,
-                lowerRotation(joint),
-              ),
-            ),
-            request.rotation,
-          );
-      return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(effectorRestInverse, carried),
-      );
+        Object.is(joint.flexion, reqJoint.flexion) &&
+        Object.is(joint.abduction, reqJoint.abduction) &&
+        Object.is(joint.twist, reqJoint.twist);
+      let cx: number;
+      let cy: number;
+      let cz: number;
+      let cw: number;
+      if (unchanged) {
+        const carried: IAutoMovieQuaternion = getNeeded();
+        cx = carried.x;
+        cy = carried.y;
+        cz = carried.z;
+        cw = carried.w;
+      } else {
+        const low: IAutoMovieQuaternion = lowerRotation(joint);
+        const lx: number = low.x;
+        const ly: number = low.y;
+        const lz: number = low.z;
+        const lw: number = low.w;
+        const px: number = abw * lx + abx * lw + aby * lz - abz * ly;
+        const py: number = abw * ly - abx * lz + aby * lw + abz * lx;
+        const pz: number = abw * lz + abx * ly - aby * lx + abz * lw;
+        const pw: number = abw * lw - abx * lx - aby * ly - abz * lz;
+        const pSq: number = px * px + py * py + pz * pz + pw * pw;
+        const invSq: number = pSq > 0 ? 1 / pSq : 1;
+        const ix: number = -px * invSq;
+        const iy: number = -py * invSq;
+        const iz: number = -pz * invSq;
+        const iw: number = pw * invSq;
+        cx = iw * rtx + ix * rtw + iy * rtz - iz * rty;
+        cy = iw * rty - ix * rtz + iy * rtw + iz * rtx;
+        cz = iw * rtz + ix * rty - iy * rtx + iz * rtw;
+        cw = iw * rtw - ix * rtx - iy * rty - iz * rtz;
+      }
+      const ex: number = erw * cx + erx * cw + ery * cz - erz * cy;
+      const ey: number = erw * cy - erx * cz + ery * cw + erz * cx;
+      const ez: number = erw * cz + erx * cy - ery * cx + erz * cw;
+      const ew: number = erw * cw - erx * cx - ery * cy - erz * cz;
+      const sq: number = ex * ex + ey * ey + ez * ez + ew * ew;
+      if (sq > 1e-300 && sq < 1e300) {
+        const inv: number = 1 / Math.sqrt(sq);
+        return { x: ex * inv, y: ey * inv, z: ez * inv, w: ew * inv };
+      }
+      return AutoMovieEngineQuaternion.normalize({
+        x: ex,
+        y: ey,
+        z: ez,
+        w: ew,
+      });
     }
 
     // A continued solve starts from its supplied reference twist (Tolani,

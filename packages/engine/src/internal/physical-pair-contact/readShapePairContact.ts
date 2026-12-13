@@ -564,15 +564,22 @@ function solveConvexPairContact(
           break;
         }
       }
-      if (duplicate)
-        return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+      if (duplicate) {
+        if (vDotW > 0)
+          return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+        return FALLBACK;
+      }
 
       simplex.vertices[simplex.size++] = next;
       if (!reduceHullSegmentSimplex(simplex, reduced, gjk)) return OVERLAPPING;
       const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, gjk.ray);
       const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
-      if (uu >= vv)
-        return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+      if (uu >= vv) {
+        --simplex.size;
+        if (vDotW > 0)
+          return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+        return FALLBACK;
+      }
 
       const previous: IHullSegmentSimplex = simplex;
       simplex = reduced;

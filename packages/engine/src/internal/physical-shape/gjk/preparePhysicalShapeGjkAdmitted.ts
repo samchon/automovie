@@ -25,9 +25,16 @@ export function preparePhysicalShapeGjkAdmitted(
   const arithmetic: GjkEnclosure = new GjkEnclosure();
   return {
     admit: (solid) => {
-      const { points, radius } = solid;
-      if (!admitsGjkRadius(radius) || !admitsGjkPoints(points))
-        return undefined;
+      const radius: number = solid.radius;
+      if (!admitsGjkRadius(radius)) return undefined;
+      const packed: Float64Array | undefined = (solid as IPackedAdmittedSolid)[
+        GJK_ADMITTED_COORDS
+      ];
+      if (packed !== undefined) {
+        return packed.length > 0 ? (solid as IPackedAdmittedSolid) : undefined;
+      }
+      const points: readonly IAutoMovieVector3[] = solid.points;
+      if (!admitsGjkPoints(points)) return undefined;
       const count: number = points.length;
       const coords: Float64Array = new Float64Array(count * 3);
       for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
@@ -43,26 +50,39 @@ export function preparePhysicalShapeGjkAdmitted(
       };
       return admitted;
     },
-    query: (a, b, axis) =>
-      a !== undefined && b !== undefined
-        ? certifyGjkDistance(
-            a.points,
-            b.points,
-            toGjkExactVector,
-            probeGjkExact,
-            arithmetic.add(
+    query: (a, b, axis) => {
+      if (a === undefined || b === undefined) return unresolvedGjkBound();
+      const aCoords: Float64Array | undefined = (a as IPackedAdmittedSolid)[
+        GJK_ADMITTED_COORDS
+      ];
+      const bCoords: Float64Array | undefined = (b as IPackedAdmittedSolid)[
+        GJK_ADMITTED_COORDS
+      ];
+      const sumRadius: readonly [number, number] =
+        a.radius === 0 && b.radius === 0
+          ? ZERO_RADIUS
+          : arithmetic.add(
               toGjkExactInterval(a.radius),
               toGjkExactInterval(b.radius),
-            ),
-            floor,
-            axis,
-            arithmetic,
-            (a as IPackedAdmittedSolid)[GJK_ADMITTED_COORDS],
-            (b as IPackedAdmittedSolid)[GJK_ADMITTED_COORDS],
-          )
-        : unresolvedGjkBound(),
+            );
+      return certifyGjkDistance(
+        aCoords !== undefined ? EMPTY_POINTS : a.points,
+        bCoords !== undefined ? EMPTY_POINTS : b.points,
+        toGjkExactVector,
+        probeGjkExact,
+        sumRadius,
+        floor,
+        axis,
+        arithmetic,
+        aCoords,
+        bCoords,
+      );
+    },
   };
 }
+
+const EMPTY_POINTS: readonly IAutoMovieVector3[] = [];
+const ZERO_RADIUS: readonly [number, number] = [0, 0];
 
 interface IPackedAdmittedSolid
   extends AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid {
