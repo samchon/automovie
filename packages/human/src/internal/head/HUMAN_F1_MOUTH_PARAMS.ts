@@ -1,5 +1,6 @@
 import { HUMAN_F1_TRUNK_LENGTH_NECK } from "../trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_NECK";
 import type { IHumanMouthConstructionParams } from "./mouth-construction/IHumanMouthConstructionParams";
+import { HUMAN_MOUTH_PRIOR_SAC } from "./mouth-prior/HUMAN_MOUTH_PRIOR_SAC";
 
 /**
  * Specimen parameter preset for F1's mouth.
@@ -30,7 +31,7 @@ export const HUMAN_F1_MOUTH_PARAMS: IHumanMouthConstructionParams = {
   valleyReachMm: 6,
   sac: {
     stepMm: 0.25,
-    shoulder: 0.56,
+    shoulder: HUMAN_MOUTH_PRIOR_SAC.vault.shoulder,
     domeClearanceMm: 2,
     domeShares: [1, 0.7, 0.5, 0.35, 0.25, 0.16, 0.1, 0.06, 0.03, 0.012],
     archStepMm: 2,

@@ -168,4 +168,27 @@ describe("humanOralSac", (): void => {
       }
     }
   });
+
+  test("forms an upper convex hull over the cavity-to-dome cheek width knots without shrinking inside the arch", (): void => {
+    const knots = sac.part.front.positive.knots;
+    // The pharyngeal rounded end precedes the cavity's first section (`sac.back`).
+    // From the last rounded-end knot through the front pole, consecutive slopes
+    // must be strictly decreasing (Andrew's monotone chain upper convex hull).
+    const startIdx: number = knots.findIndex((k): boolean => k.station >= sac.back - 1e-6);
+    assert.ok(startIdx >= 1, `expected cavity start index >= 1, got ${startIdx}`);
+    const hull = knots.slice(startIdx - 1);
+    assert.ok(hull.length >= 3);
+    for (let i: number = 1; i + 1 < hull.length; ++i) {
+      const a = hull[i - 1]!;
+      const b = hull[i]!;
+      const c = hull[i + 1]!;
+      const cross: number =
+        (b.station - a.station) * (c.value - b.value) -
+        (b.value - a.value) * (c.station - b.station);
+      assert.ok(
+        cross < 1e-9,
+        `concave width knot at station ${b.station.toFixed(2)} mm (cross=${cross.toExponential(3)})`,
+      );
+    }
+  });
 });

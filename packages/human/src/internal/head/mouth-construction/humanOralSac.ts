@@ -227,25 +227,26 @@ export function humanOralSac(
     }
   }
   widths.push(...rows.slice(first + cavity.length));
-  // Non-shrinking convex-envelope fairing over the interior cheek-to-dome
-  // width knots eliminates concave corners where the piecewise-linear arch
-  // hull meets the vestibule dome so the natural cubic does not ring into
-  // vertical ribs along the inner cheek, while preserving width >= arch(x).
-  for (let pass: number = 0; pass < 3; ++pass) {
-    const next: number[] = widths.map((row): number => row.width);
-    for (let i: number = first; i + 2 < widths.length; ++i) {
-      const a = widths[i - 1]!;
-      const b = widths[i]!;
-      const c = widths[i + 1]!;
-      const span: number = c.station - a.station;
-      if (!(span > 0)) continue;
-      const u: number = (b.station - a.station) / span;
-      const chord: number = a.width + u * (c.width - a.width);
-      if (chord > b.width) next[i] = 0.5 * (b.width + chord);
+  // Upper convex hull (Andrew 1979, monotone chain) over the cavity, arch
+  // envelope, and vestibule dome width knots: retains only extreme convex
+  // stations so the natural cubic spline `across(sign)` cannot ring across
+  // concave arch-to-dome corners into vertical inner-cheek ribs, while
+  // strictly preserving width(s) >= arch(s) everywhere.
+  const upperHull: { station: number; width: number }[] = [];
+  for (let i: number = first - 1; i < widths.length; ++i) {
+    const c = widths[i]!;
+    while (upperHull.length >= 2) {
+      const a = upperHull[upperHull.length - 2]!;
+      const b = upperHull[upperHull.length - 1]!;
+      const cross: number =
+        (b.station - a.station) * (c.width - b.width) -
+        (b.width - a.width) * (c.station - b.station);
+      if (cross >= 0) upperHull.pop();
+      else break;
     }
-    for (let i: number = first; i + 2 < widths.length; ++i)
-      widths[i] = { station: widths[i]!.station, width: next[i]! };
+    upperHull.push(c);
   }
+  widths.splice(first - 1, widths.length - (first - 1), ...upperHull);
   function across(sign: number): IAutoMovieViewPart.IOutline {
     return {
       knots: widths.map(

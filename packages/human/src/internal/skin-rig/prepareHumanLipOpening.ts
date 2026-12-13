@@ -66,10 +66,20 @@ export function prepareHumanLipOpening(
   const rightZ: number = right >= 0 ? lateral(right) : 0;
   const paired: boolean = lowerCentre >= 0 && upperCentre >= 0 && leftZ < 0 && rightZ > 0;
   const width: number = paired ? 500 * (rightZ - leftZ) : mouth.width;
-  // ESTIMATE: the two layers join over a quarter mucosal thickness (0.5 mm),
-  // wider than the first 0.15 mm collar ring for C1 continuity across the
-  // commissure without pinching the outer 2 mm of the open mouth corners shut.
-  const transition: number = Math.min(width, HUMAN_MOUTH_PRIOR_MUCOSA / 4);
+  // Derived: span the commissure tangent join over the single boundary rim
+  // step immediately medial of the commissure so the cheek meets the corner
+  // with a common tangent without flattening interior open-lip columns into
+  // a horizontal pinch; capped at one mucosal thickness for sparse fixtures.
+  let cornerStep: number = Infinity;
+  if (paired) {
+    const midZ: number = 500 * (leftZ + rightZ);
+    for (let v: number = 0; v < sides.length; ++v) {
+      if (sides[v] === 0) continue;
+      const d: number = width - Math.abs(1000 * lateral(v) - midZ);
+      if (d > 1e-4 && d < cornerStep) cornerStep = d;
+    }
+  }
+  const transition: number = Math.min(width, HUMAN_MOUTH_PRIOR_MUCOSA, cornerStep);
   const samples: Map<number, ISample> = new Map();
   const rear: number = mouth.front - width;
   const low: number = mouth.menton[1];

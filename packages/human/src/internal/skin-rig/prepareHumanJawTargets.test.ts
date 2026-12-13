@@ -934,4 +934,106 @@ describe("prepareHumanJawTargets", (): void => {
     assert.equal(result.articulation.find((t) => t.name === "jaw_open_corrective")?.driver?.bone, "jaw");
     assert.equal(result.face.find((t) => t.name === "mouthClose")?.driver, undefined);
   });
+
+  test("chin skin below the lower vermilion border tracks full rigid jaw rotation without clamping at -mouth.lower", (): void => {
+    const { mouth } = createHumanSkinTubeFace();
+    const front: number = mouth.front / 1000;
+    const height: number = mouth.stomion / 1000;
+    const width: number = mouth.width / 1000;
+    // Midline chin vertex 22 mm below stomion (past mouth.lower = 10 mm, above menton).
+    const chinOffsetMm: number = -(mouth.lower + 12);
+    const chinY: number = (mouth.stomion + chinOffsetMm) / 1000;
+    const positions: number[] = [
+      front, height, 0,
+      front, height, 0,
+      front, height, -width,
+      front, height, width,
+      front, chinY, 0,
+    ];
+    const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions,
+      jawWeights: Float64Array.of(0, 1, 0, 0, 1),
+      carried: [{
+        name: "jawOpen",
+        indices: [0, 1],
+        positions: [0, 0.005, 0, 0, -0.04, 0],
+        normals: null,
+      }],
+      motions: new Map(),
+      mouth,
+      lining: [],
+      rimSides: Int8Array.of(1, -1, 1, 1, 0),
+      lipContact: (): number => mouth.stomion,
+      followers: NO_FOLLOWERS,
+      shape,
+    }).articulation[0]!;
+    const chinMoved: number[] = [0, 1, 2].map(
+      (k: number): number => positions[12 + k]! + shiftOf(target, 4)[k]!,
+    );
+    const chinPosed: number[] = about(OPEN, [0, 0, 0], chinMoved);
+    const chinRigid: number[] = about(OPEN, [0, 0, 0], positions.slice(12, 15));
+    // With full rigid rotation over `h`, the chin retreats with the mandible rather
+    // than clamping at `-mouth.lower` and bulging forward by several millimetres.
+    const bulgeMm: number = (chinPosed[0]! - chinRigid[0]!) * 1000;
+    assert.ok(
+      Math.abs(bulgeMm) < 1.5,
+      `chin forward bulge ${bulgeMm.toFixed(3)} mm relative to rigid mandible`,
+    );
+  });
+
+  test("an open lip rim medial of the commissure follows the unpinched rational arc at its mesh ring step", (): void => {
+    const { mouth } = createHumanSkinTubeFace();
+    const front: number = mouth.front / 1000;
+    const height: number = mouth.stomion / 1000;
+    const width: number = mouth.width / 1000;
+    // Include an inner rim pair 0.4 mm medial of the right commissure (modeling
+    // a real port mesh ring step < HUMAN_MOUTH_PRIOR_MUCOSA = 2 mm) and a test
+    // pair 1.0 mm medial of the right commissure.
+    const zNear: number = width - 0.0004;
+    const zTest: number = width - 0.001;
+    const positions: number[] = [
+      front, height, 0,
+      front, height, 0,
+      front, height, -width,
+      front, height, width,
+      front, height, zNear,
+      front, height, zNear,
+      front, height, zTest,
+      front, height, zTest,
+    ];
+    const target: IAutoMovieMeshMorphTarget = prepareHumanJawTargets({
+      jaw: JAW,
+      method: "linear",
+      positions,
+      jawWeights: Float64Array.of(0, 1, 0, 0, 0, 1, 0, 1),
+      carried: [{
+        name: "jawOpen",
+        indices: [0, 1],
+        positions: [0, 0.005, 0, 0, -0.04, 0],
+        normals: null,
+      }],
+      motions: new Map(),
+      mouth,
+      lining: [],
+      rimSides: Int8Array.of(1, -1, 1, 1, 1, -1, 1, -1),
+      lipContact: (): number => mouth.stomion,
+      followers: NO_FOLLOWERS,
+      shape,
+    }).articulation[0]!;
+    const upperY: number = height + shiftOf(target, 6)[1]!;
+    const lowerMoved: number[] = [0, 1, 2].map(
+      (k: number): number => positions[21 + k]! + shiftOf(target, 7)[k]!,
+    );
+    const lowerY: number = about(OPEN, [0, 0, 0], lowerMoved)[1]!;
+    const gapMm: number = (upperY - lowerY) * 1000;
+    const s: number = zTest / width;
+    const corner: number = (s * s) / (1 + s * (1 - s));
+    const expectedGapMm: number = -(0.947 - 0.045) * (1 - corner) * JAW.channels[0]!.incisorShift[1] * 1000;
+    assert.ok(
+      Math.abs(gapMm - expectedGapMm) < 0.05,
+      `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected unpinched ${expectedGapMm.toFixed(3)} mm`,
+    );
+  });
 });

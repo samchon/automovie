@@ -97,3 +97,40 @@ test("bounds every held tongue section half width by its lingual support minus c
     );
   }
 });
+
+test("keeps a non-increasing anterior width scale when a mid-blade lingual bound clamps the tongue", (): void => {
+  // Narrow the lingual bound sharply at the premolar region (x = 30..36 mm) while
+  // leaving the anterior region (x = 40..49 mm) wider; clamping must not leave
+  // an anterior section wider in law-ratio than the clamped section behind it.
+  const tongue: IAutoMovieHumanTongueRest = {
+    back: 0,
+    tip: 50,
+    floor: 0,
+    tipTop: 10,
+    dorsum: 20,
+    molars: 25,
+    margin: [
+      [5, 22],
+      [25, 19],
+      [33, 12.5],
+      [40, 14.5],
+      [48, 12],
+    ],
+  };
+  const sections: IHumanTongueSection[] = humanTongueSections(tongue);
+  const byShare: Map<number, IHumanTongueSection> = new Map(
+    sections.map((s): [number, IHumanTongueSection] => [s.share, s]),
+  );
+  let prevRatio: number = Infinity;
+  for (let i: number = 0; i < HUMAN_MOUTH_PRIOR_TONGUE.shares.length; ++i) {
+    const share: number = HUMAN_MOUTH_PRIOR_TONGUE.shares[i]!;
+    const lawWidth: number = HUMAN_MOUTH_PRIOR_TONGUE.width[i]!;
+    const section: IHumanTongueSection = byShare.get(share)!;
+    const ratio: number = section.half / lawWidth;
+    assert.ok(
+      ratio <= prevRatio + 1e-9,
+      `share ${share} law-ratio ${ratio.toFixed(4)} exceeded posterior ratio ${prevRatio.toFixed(4)}`,
+    );
+    prevRatio = ratio;
+  }
+});
