@@ -24,20 +24,31 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
   // Four rounded components give at most one unit of Euclidean error.
   // Normalization at most doubles it. The dot deficit is half its square.
   const dotError: number = 2 / SceneTrack.ROTATION_SCALE ** 2;
-  for (const subject of ["near", "off"]) {
+  const track: SceneTrack.IPrepared = SceneTrack.prepare(baked.track);
+  const horses = ["near", "off"].map((subject): {
+    subject: string;
+    carried: Set<string>;
+    group: number;
+    ride: playgroundVehicleTrajectory.ITrajectory;
+    start?: IAutoMovieVector3;
+    strides: boolean;
+  } => {
     const horse: IPlaygroundComposition.IObject = scene.objects!.find((o) => o.subject === subject)!;
     const ride: ReturnType<typeof playgroundVehicleTrajectory> =
       playgroundVehicleTrajectory(horse, SceneArchetype.model(horse));
     assert(ride.success && ride.value?.plan);
     const carried: Set<string> = new Set(ride.value.plan.entity.bodies.flatMap(({ parts }) => parts));
     const group: number = baked.figures.length + baked.props.indexOf(subject);
-    let start: IAutoMovieVector3 | undefined;
-    let strides: boolean = false;
-    for (let frame: number = 0; frame < baked.track.frames; ++frame) {
-      const seconds: number = Math.min(frame / SCENE_FPS, baked.duration);
-      const shown: SceneTrack.IPlacement[] = SceneTrack.sample(baked.track, seconds)[group]!;
+    return { subject, carried, group, ride: ride.value, strides: false };
+  });
+  for (let frame: number = 0; frame < baked.track.frames; ++frame) {
+    const seconds: number = Math.min(frame / SCENE_FPS, baked.duration);
+    const placements: SceneTrack.IPlacement[][] = track.sample(seconds);
+    for (const horse of horses) {
+      const { subject, carried, group, ride } = horse;
+      const shown: SceneTrack.IPlacement[] = placements[group]!;
       const local: Map<string, SceneTrack.IPlacement> = new Map(shown.map((p) => [p.bone, p]));
-      for (const part of ride.value.model(seconds, {}).parts) {
+      for (const part of ride.model(seconds, {}).parts) {
         if (!carried.has(part.id)) continue;
         const read: SceneTrack.IPlacement | undefined = local.get(SceneTrack.PROP_PART + part.id);
         const at: string = `${subject} ${part.id} at ${seconds} s`;
@@ -45,11 +56,12 @@ test("baked animal parts follow the same moving links as the live ride", (): voi
         assert(vclose(read.position, part.transform.translation, positionError), at);
         assert(qclose(read.rotation, part.transform.rotation, dotError), at);
         if (part.id === "leftForeCannon") {
-          start ??= read.position;
-          if (!vclose(start, read.position, 2 * positionError)) strides = true;
+          horse.start ??= read.position;
+          if (!vclose(horse.start, read.position, 2 * positionError)) horse.strides = true;
         }
       }
     }
-    assert(strides, `${subject} moves its foreleg relative to the trunk`);
   }
+  for (const { subject, strides } of horses)
+    assert(strides, `${subject} moves its foreleg relative to the trunk`);
 });
