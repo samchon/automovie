@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -51,8 +52,24 @@ export function reachPrepareArm<Instant extends string>(
     observation === undefined && props.keep === undefined
       ? movingReachSite(context, props)
       : undefined;
+  const onRoot: boolean =
+    observation === undefined &&
+    props.keep === undefined &&
+    movingSite === undefined &&
+    props.stages.some(
+      (stage: IAutoMovieMotionHumanReach.IStage<string>): boolean => {
+        if (stage.type !== "goal" || stage.goal.track === "frozen")
+          return false;
+        let target: IAutoMovieMotionFrameTarget = stage.goal.target;
+        while (target.type === "offset") target = target.of;
+        return (
+          target.type === "root" &&
+          (target.entity ?? context.subject) === context.subject
+        );
+      },
+    );
   const beneath: IAutoMovieMotionHumanPreparedPart | undefined =
-    movingSite === undefined && props.keep === undefined
+    movingSite === undefined && props.keep === undefined && !onRoot
       ? undefined
       : props.beneath;
   const staged: IAutoMovieMotionHumanActionContext =
@@ -157,6 +174,9 @@ export function reachPrepareArm<Instant extends string>(
         ...(observation === undefined ? {} : { observation }),
         ...(on === undefined ? {} : { on }),
         ...(movingSite === undefined ? {} : { movingSite }),
+        ...(onRoot && on === undefined && movingSite === undefined
+          ? { onRoot: true as const }
+          : {}),
         ...(wristAngles ? { wristAngles: true } : {}),
       })
     : prepareHumanKeptReach(

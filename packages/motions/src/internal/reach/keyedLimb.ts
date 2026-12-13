@@ -59,6 +59,7 @@ export function keyedLimb(
     entry?: IHumanLimbKey["goal"];
     on?: AutoMovieHumanoidBone;
     movingSite?: IAutoMovieMotionFrameTargetSite;
+    onRoot?: true;
     observation?: IReachObservation;
     wristAngles?: true;
   },
@@ -77,9 +78,10 @@ export function keyedLimb(
       i === 0 || key.time > all[i - 1]!.time,
   );
   const target: IAutoMovieMotionFrameTarget | undefined =
-    props.on === undefined
-      ? props.movingSite
-      : { type: "link", link: props.on };
+    props.on !== undefined
+      ? { type: "link", link: props.on }
+      : props.movingSite ??
+        (props.onRoot === true ? { type: "root" } : undefined);
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
     target === undefined
       ? undefined
