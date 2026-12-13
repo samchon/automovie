@@ -71,3 +71,26 @@ test("a trusted sheet excludes donors facing the other way", (): void => {
     assert.equal(row.size, 0);
   }
 });
+
+test("enforces the Abdrashitov et al. 5% diagonal and 35 degree trust thresholds", (): void => {
+  const query: ReturnType<typeof prepareHumanBodyWeightQuery> = sheets(false);
+  const diagonal: number = Math.SQRT2;
+  const row: Map<AutoMovieSkinJoint, number> = new Map();
+  // Upper sheet lies on z = 0.01 with outward normal (0, 0, 1).
+  assert.equal(query([0.5, 0.5, 0.01 + 0.0499 * diagonal], [0, 0, 1], row), true);
+  assert.ok(row.size > 0);
+  assert.equal(query([0.5, 0.5, 0.01 + 0.0501 * diagonal], [0, 0, 1], row), false);
+  assert.equal(row.size, 0);
+  const insideAngle: number = (34.9 * Math.PI) / 180;
+  const outsideAngle: number = (35.1 * Math.PI) / 180;
+  assert.equal(
+    query([0.5, 0.5, 0.01], [Math.sin(insideAngle), 0, Math.cos(insideAngle)], row),
+    true,
+  );
+  assert.ok(row.size > 0);
+  assert.equal(
+    query([0.5, 0.5, 0.01], [Math.sin(outsideAngle), 0, Math.cos(outsideAngle)], row),
+    false,
+  );
+  assert.equal(row.size, 0);
+});

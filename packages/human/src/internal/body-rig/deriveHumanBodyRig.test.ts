@@ -409,3 +409,133 @@ test("a symmetric helper pair tied across the fourth slot leaves the midline sym
   });
   assert.ok(boneIndices.every((index: number): boolean => index < 3));
 });
+
+test("quadratic-logit share laws match the independent Newton fit at five representative stations", (): void => {
+  const { body }: IBody = build(1);
+  // Reference shares computed independently by an offline unrounded multinomial
+  // Newton + Armijo fit on MetaHuman body weights (tolerance 1e-3 bounds the
+  // softmax perturbation from 4-decimal rounding of stored coefficients in
+  // HUMAN_BODY_WEIGHTS_METAHUMAN across 10 basis terms).
+  const cases: readonly {
+    family: string;
+    segment: keyof IHumanBodyRig["segments"]["left"];
+    bone: AutoMovieSkinJoint;
+    probe: readonly [number, number, number];
+    expected: Readonly<Record<string, number>>;
+  }[] = [
+    {
+      family: "Shoulder",
+      segment: "shoulder",
+      bone: "leftShoulder",
+      probe: [0.5, 0.1, 0.2],
+      expected: {
+        leftShoulder: 0.978571,
+        leftShoulderOuter: 0.017734,
+        leftShoulderScapula: 0.003696,
+      },
+    },
+    {
+      family: "UpperArm",
+      segment: "upperArm",
+      bone: "leftUpperArm",
+      probe: [0.25, -0.15, 0.15],
+      expected: {
+        leftUpperArmBack: 0.278106,
+        leftUpperArmFront: 0.001278,
+        leftUpperArmInner: 0.000189,
+        leftUpperArmOuter: 0.35617,
+        leftUpperArmTwist1Corrective: 0.312006,
+        leftUpperArmTwist2Corrective: 0.047578,
+        leftUpperArmTriceps: 0.002382,
+        leftUpperArmBiceps: 0.002291,
+      },
+    },
+    {
+      family: "LowerLeg",
+      segment: "lowerLeg",
+      bone: "leftLowerLeg",
+      probe: [0.35, 0.12, -0.08],
+      expected: {
+        leftLowerLegKnee: 0.009178,
+        leftLowerLegKneeBack: 0.000364,
+        leftLowerLegTwist1: 0.507781,
+        leftLowerLegTwist1Corrective: 0,
+        leftLowerLegTwist2: 0.482677,
+      },
+    },
+    {
+      family: "Foot",
+      segment: "foot",
+      bone: "leftFoot",
+      probe: [0.2, 0.05, 0.1],
+      expected: {
+        leftFoot: 0.761596,
+        leftAnkleBack: 0.000017,
+        leftAnkleFront: 0.238387,
+      },
+    },
+    {
+      family: "UpperChest",
+      segment: "upperChest",
+      bone: "upperChest",
+      probe: [0.4, 0.25, 0.3],
+      expected: {
+        upperChest: 0.96748,
+        leftPectoral: 0.024039,
+        rightPectoral: 0,
+        leftLatissimus: 0.008481,
+        rightLatissimus: 0,
+      },
+    },
+  ];
+  for (const item of cases) {
+    const seg: IHumanBodySegment = body.segments.left[item.segment];
+    const point: [number, number, number] = [0, 0, 0];
+    for (let d: number = 0; d < 3; ++d)
+      point[d] =
+        seg.origin[d]! +
+        seg.reference *
+          (item.probe[0] * seg.along[d]! +
+            item.probe[1] * seg.anterior[d]! +
+            item.probe[2] * seg.outward[d]!);
+    const weights: Map<AutoMovieSkinJoint, number> = new Map([[item.bone, 1]]);
+    body.share(point, weights);
+    for (const [joint, expected] of Object.entries(item.expected)) {
+      const actual: number = weights.get(joint as AutoMovieSkinJoint) ?? 0;
+      assert.ok(
+        Math.abs(actual - expected) < 1e-3,
+        `${item.family} ${joint}: got ${actual}, expected ${expected}`,
+      );
+    }
+    // Bilateral reflection across the sagittal plane must yield identical shares on the right side.
+    const rightSeg: IHumanBodySegment = body.segments.right[item.segment];
+    const rightPoint: [number, number, number] = [0, 0, 0];
+    for (let d: number = 0; d < 3; ++d)
+      rightPoint[d] =
+        rightSeg.origin[d]! +
+        rightSeg.reference *
+          (item.probe[0] * rightSeg.along[d]! +
+            item.probe[1] * rightSeg.anterior[d]! +
+            item.probe[2] * rightSeg.outward[d]!);
+    const rightBone: AutoMovieSkinJoint =
+      item.bone === "upperChest"
+        ? "upperChest"
+        : (item.bone.replace(/^left/, "right") as AutoMovieSkinJoint);
+    const rightWeights: Map<AutoMovieSkinJoint, number> = new Map([[rightBone, 1]]);
+    body.share(rightPoint, rightWeights);
+    for (const [joint, expected] of Object.entries(item.expected)) {
+      const mirrored: AutoMovieSkinJoint = (
+        joint.startsWith("left")
+          ? joint.replace(/^left/, "right")
+          : joint.startsWith("right")
+            ? joint.replace(/^right/, "left")
+            : joint
+      ) as AutoMovieSkinJoint;
+      const actual: number = rightWeights.get(mirrored) ?? 0;
+      assert.ok(
+        Math.abs(actual - expected) < 1e-3,
+        `${item.family} mirrored ${mirrored}: got ${actual}, expected ${expected}`,
+      );
+    }
+  }
+});
