@@ -11,6 +11,7 @@ import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
+import { compareCodeUnits } from "./compareCodeUnits";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
@@ -300,10 +301,6 @@ export function syncPersistentCollisionWorld(
   }
 
   return true;
-}
-
-function compareCodeUnits(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {

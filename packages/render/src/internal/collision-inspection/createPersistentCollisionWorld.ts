@@ -20,6 +20,7 @@ import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IPersistentSceneNode } from "./IPersistentSceneNode";
 import { JOINTED } from "./JOINTED";
+import { compareCodeUnits } from "./compareCodeUnits";
 import { createDynamicAabbTree } from "./createDynamicAabbTree";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
@@ -489,10 +490,6 @@ export function createPersistentCollisionWorld(
 }
 
 const DYNAMIC_FAT_MARGIN: number = 0.02;
-
-function compareCodeUnits(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 function groupKeyOf(
   group: IAutoMovieSceneCollision.IGroup | undefined,

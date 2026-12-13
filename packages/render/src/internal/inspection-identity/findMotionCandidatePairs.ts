@@ -7,6 +7,7 @@ import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMot
 import type { IDynamicAabbNode } from "../collision-inspection/IDynamicAabbNode";
 import type { IDynamicAabbTree } from "../collision-inspection/IDynamicAabbTree";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
+import { compareCodeUnits } from "../collision-inspection/compareCodeUnits";
 import { createDynamicAabbTree } from "../collision-inspection/createDynamicAabbTree";
 import { insertDynamicAabbLeaf } from "../collision-inspection/insertDynamicAabbLeaf";
 import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
@@ -67,7 +68,7 @@ export function findMotionCandidatePairs(
         if (excluded?.has(other.id) === true) return;
         if (moved + other.moved < Math.min(thickness, other.thickness) / 2)
           return;
-        const ordered: boolean = id < other.id;
+        const ordered: boolean = compareCodeUnits(id, other.id) < 0;
         const left: string = ordered ? id : other.id;
         const right: string = ordered ? other.id : id;
         const groupPartners: string[] | undefined = partners.get(left);
@@ -111,10 +112,10 @@ export function findMotionCandidatePairs(
   for (const [id, begin, end, owner] of stationary)
     visit(id, begin, end, 0, owner);
 
-  // Sort each distinct first path once. Default string ordering uses the
-  // same code units as the pair orientation (ECMA-262 CompareArrayElements).
+  // Sort each distinct first path once, then only its own partners.
   const pairs: (readonly [string, string])[] = [];
-  for (const left of [...partners.keys()].sort())
-    for (const right of partners.get(left)!.sort()) pairs.push([left, right]);
+  for (const left of [...partners.keys()].sort(compareCodeUnits))
+    for (const right of partners.get(left)!.sort(compareCodeUnits))
+      pairs.push([left, right]);
   return pairs;
 }

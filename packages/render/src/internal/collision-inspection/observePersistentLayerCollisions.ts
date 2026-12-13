@@ -22,6 +22,7 @@ import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
+import { compareCodeUnits } from "./compareCodeUnits";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
@@ -454,10 +455,6 @@ export function observePersistentLayerCollisions(
       settledOutcomes,
     },
   };
-}
-
-function compareCodeUnits(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
