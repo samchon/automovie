@@ -7,15 +7,18 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { AutoMovieMotionHumanChain } from "../chain/AutoMovieMotionHumanChain";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanObject } from "../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanPerformance } from "../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanTextile } from "./AutoMovieMotionHumanTextile";
 
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
@@ -157,6 +160,58 @@ describe("AutoMovieMotionHumanTextile", () => {
     pins(plan, rope.subject, 0.75);
     const rigid = AutoMovieMotionHumanObject.prop(rope.subject, model, PLACEMENT);
     refusal(AutoMovieMotionHumanTextile.pullRope(motionActionContext(body, props, { props: [rigid] })), "prop");
+  });
+
+  test("carries each rope station with its own hand and unloads both at release", async (): Promise<void> => {
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    // A three-metre line runs from x=2.6 to -0.4 in 10 cm steps. The plane
+    // supports its particle centres, one radius above the table.
+    const rope: ReturnType<typeof AutoMovieMotionHumanObject.textile> = AutoMovieMotionHumanObject.textile(
+      "rope", requireArchetypeFixture(AutoMovieArchetypeCord.create({ model: "rope", length: 3, diameter: 0.02 })),
+      { at: { x: 1.1, y: 1.16, z: 0.29 }, yaw: 0 },
+      { ...GRID, columns: 1, rows: 31,
+        colliders: [{ kind: "plane", id: "station", normal: { x: 0, y: 1, z: 0 }, offset: 1.17 }] },
+    );
+    assert.ok(rope.success);
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "pull",
+      performers: [{ subject: "actor", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" } }],
+      props: [rope.value],
+      composition: AutoMovieMotionHumanChain.subject("actor").play({
+        name: "pullRope", template: AutoMovieMotionHumanTextile.pullRope,
+        params: {
+          prop: "rope", approach: 0.25, hold: 0.25, withdraw: 0.25,
+          grasp: {
+            left: { particle: 24, at: at(0.2, 1.17, 0.29) },
+            right: { particle: 28, at: at(-0.2, 1.17, 0.29) },
+          },
+          pull: { seconds: 0.25, to: { left: at(0.2, 1.23, 0.15), right: at(-0.2, 1.23, 0.15) } },
+        },
+      }).node,
+    });
+    assert.deepEqual(performance.errors, []);
+    const read: (time: number) => number[] = requireMotionValue(performance.soft("rope"));
+    const bones: ReturnType<typeof performance.bones> = performance.bones("actor");
+    for (const [side, particle] of [["left", 24], ["right", 28]] as const) {
+      const grip: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+        AutoMovieMotionHumanObject.prepareGrip(body, { side });
+      const load: (time: number) => IAutoMovieVector3 = requireMotionValue(performance.softLoad("rope", "actor", side));
+      const gap: (time: number) => number = (time: number): number => {
+        const { position }: ReturnType<typeof grip> = grip(bones(time));
+        const coordinates: number[] = read(time);
+        const index: number = 3 * particle;
+        return Math.hypot(coordinates[index]! - position.x, coordinates[index + 1]! - position.y,
+          coordinates[index + 2]! - position.z);
+      };
+      const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      assert.ok(gap(0) > 0.1);
+      assert.deepEqual(load(0), zero);
+      for (const time of [0.25, 0.375, 0.5, 0.625]) assert.equal(gap(time), 0, side);
+      assert.notDeepEqual(load(0.375), zero);
+      assert.deepEqual(load(0.75), zero);
+      assert.ok(gap(0.875) > 0.1);
+    }
   });
 
   test("threads and cinches an anchored lace through the same two grips", async () => {
