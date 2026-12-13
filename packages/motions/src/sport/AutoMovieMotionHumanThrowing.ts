@@ -79,28 +79,31 @@ export namespace AutoMovieMotionHumanThrowing {
   }
 
   /**
-   * Throw what the hand holds at a target, from planted feet.
+   * Throw what the hand holds (or a projectile launched from a held implement's
+   * working point) at a target, from planted feet.
    *
-   * The thrown prop is the one named, held in the throwing hand (the hand
-   * that holds it when no hand is named), or, with none named, whatever the
-   * dominant or named hand holds. The style places the releasing hand
-   * relative to the entered shoulder and sets the release angle and the time
-   * to release, as `throwBall`'s do, each varied by the thrower's skill and the
-   * take; `angle` replaces the style's angle. The prop's origin flies through
-   * the target's place at the release second on the drag-free path at that
-   * angle, so a farther target is a faster throw; a person's region, a prop's
-   * point and a world point all aim it. The delivery keeps both feet planted.
+   * Without `implement`, the thrown prop is the one named, held in the
+   * throwing hand (the hand that holds it when no hand is named), or, with
+   * none named, whatever the dominant or named hand holds. With `implement`,
+   * the throwing hand retains custody of `implement.prop` and launches the
+   * separate `prop` from `implement.point` at the rigid-lever release speed.
+   * The style places the releasing hand relative to the entered shoulder and
+   * sets the release angle and the time to release, each varied by the
+   * thrower's skill and the take; `angle` replaces the style's angle, and
+   * `attitude` sets the flight orientation (`velocity`, `fixed`, `spin` or
+   * lever whole half-`turns`). The prop's origin flies through the target's
+   * place at the release second on the drag-free path at that angle, so a
+   * farther target is a faster throw; a person's region, a prop's point and a
+   * world point all aim it. The delivery keeps both feet planted.
    * It takes no manner: the clock is the style's, drawn by skill and seed.
    *
    * @param context The thrower, the target and the throw's options.
    * @returns The prepared delivery with its physical launch, `release`
    *   decisive.
-   *   Findings include `parameter` on `style` for a style
-   *   with no planted release (only `overarm`, `underarm` and `toss` have
-   *   one), and on `implement` or `attitude` when given (#4955: a lever and a
-   *   set flight attitude are not composed);
-   *   `affordance` on `prop` when the hand holds nothing or the named hand
-   *   does not hold the named prop; `reach` on `target` when the style's
+   *   Findings include `parameter` on `style`, `implement` or `attitude` for an
+   *   unknown style, missing implement working point or invalid spin axis/rate;
+   *   `affordance` on `prop` or `implement` when the hand holds nothing or does
+   *   not hold the named prop/implement; `reach` on `target` when the style's
    *   angles cannot reach it; and `pass`'s refusals.
    * @mechanics delegated
    */

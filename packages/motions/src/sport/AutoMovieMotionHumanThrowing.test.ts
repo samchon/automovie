@@ -1128,11 +1128,37 @@ describe("sport throwing a held prop", () => {
       const heading: number = Math.atan2(point.x - launch.point.x, point.z - launch.point.z);
       assert.ok(Math.abs(Math.atan2(x, z) - heading) < 0.05, "it heads for the point");
     }
+    const rugbyPlan = requireMotionValue(
+      Throwing.throwObject(
+        motionActionContext(body, { target, style: "rugby" }, held),
+      ),
+    );
+    assert.deepStrictEqual(
+      rugbyPlan.launches.map(({ prop }) => prop),
+      ["bottle"],
+      "rugby delivery launches the held bottle",
+    );
+    const spinningPlan = requireMotionValue(
+      Throwing.throwObject(
+        motionActionContext(body, { target, attitude: { kind: "turns" } }, held),
+      ),
+    );
+    assert.equal(spinningPlan.launches[0]!.attitude?.kind, "spin");
+
     const refusals = [
       [{ target }, { ...held, holds: {}, carried: {} }, "affordance", "prop"],
-      [{ target, style: "rugby" }, held, "parameter", "style"],
-      [{ target, implement: { prop: "sling", point: "pouch" } }, held, "parameter", "implement"],
-      [{ target, attitude: { kind: "turns" } }, held, "parameter", "attitude"],
+      [
+        { target, implement: { prop: "bottle", point: "missingPoint" } },
+        held,
+        "parameter",
+        "implement",
+      ],
+      [
+        { target, attitude: { kind: "spin", axis: { x: 0, y: 0, z: 0 }, rate: 360 } },
+        held,
+        "parameter",
+        "attitude",
+      ],
     ] as const;
     for (const [params, options, kind, axis] of refusals) {
       const declined = Throwing.throwObject(motionActionContext(body, params, options));

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -13,7 +14,9 @@ import {
 import { reportHumanVariations } from "../seeded-variation/reportHumanVariations";
 import { throwingThrowObject } from "../throwing/throwingThrowObject";
 import type { IHeldThrow } from "./IHeldThrow";
-import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
+import { OBJECT_DELIVERY } from "./prepare-object-throw/OBJECT_DELIVERY";
+import { applyThrowAttitude } from "./prepare-object-throw/applyThrowAttitude";
+import { resolveThrowAttitude } from "./prepare-object-throw/resolveThrowAttitude";
 import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -29,7 +32,7 @@ export function prepareHeldThrow(
   props: IHeldThrow,
 ): ReturnType<typeof throwingThrowObject> {
   const { side, prop, point, style }: IHeldThrow = props;
-  const row: IDelivery = DELIVERY[style];
+  const row: IDelivery = OBJECT_DELIVERY[style];
   const elevation: number = props.elevation ?? row.elevation;
   // The release angle's trial spread at this skill, drawn as a bounded
   // offset about the nominal angle, so feasibility is judged on the angle.
@@ -99,7 +102,31 @@ export function prepareHeldThrow(
     AutoMovieMotionHumanCustody.prepareElevationAim(
       elevation + tilt.offset[0]!,
     )(centre, target)!;
-  return withContactWarnings(throwingThrowObject(
+  const shoulderBone = `${side}UpperArm` as const;
+  const shoulder: IAutoMovieVector3 = context.body.poseResolution
+    .prepareBones([shoulderBone])
+    .map(context.entry.pose)[AutoMovieEngineBoneIndex[shoulderBone]]!
+    .worldPosition;
+  const resolvedAttitude: ReturnType<typeof resolveThrowAttitude> =
+    resolveThrowAttitude(
+      props.attitude,
+      shoulder,
+      centre,
+      release.rotation,
+      velocity,
+      target,
+      context.offset + deliver.value,
+    );
+  if (!resolvedAttitude.success)
+    return withContactWarnings(
+      resolvedAttitude,
+      tilted,
+      accurate,
+      shifted,
+      wrist,
+      aimed,
+    );
+  const thrown: ReturnType<typeof throwingThrowObject> = throwingThrowObject(
     {
       ...context,
       params: {
@@ -121,5 +148,32 @@ export function prepareHeldThrow(
         shift.use,
       ]),
     ],
-  ), tilted, accurate, shifted, wrist, aimed);
+  );
+  let finalAttitude = resolvedAttitude.value;
+  if (
+    props.attitude?.kind === "turns" &&
+    thrown.value !== null &&
+    thrown.value.launches.length > 0
+  ) {
+    const emitted = thrown.value.launches[0]!;
+    const refined = resolveThrowAttitude(
+      props.attitude,
+      shoulder,
+      emitted.point,
+      emitted.rotation ?? release.rotation,
+      emitted.velocity,
+      target,
+      emitted.time,
+    );
+    if (refined.success && refined.value !== undefined)
+      finalAttitude = refined.value;
+  }
+  const applied: ReturnType<typeof throwingThrowObject> =
+    thrown.value === null || finalAttitude === undefined
+      ? thrown
+      : {
+          ...thrown,
+          value: applyThrowAttitude(thrown.value, finalAttitude),
+        };
+  return withContactWarnings(applied, tilted, accurate, shifted, wrist, aimed);
 }
