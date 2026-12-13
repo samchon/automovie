@@ -116,7 +116,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
   })]],
   ["slidingTackle", [
     act("run", { to: SceneBuild.to(0, 3), pace: "sprint" }, {
-      until: { type: "event", event: "leftHeelStrike2" },
+      until: { type: "event", event: "leftHeelStrike1" },
     }),
     act("slidingTackle", {
       feet: "left", side: "right", lean: 0.12, push: 0.14,

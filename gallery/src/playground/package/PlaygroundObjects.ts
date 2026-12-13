@@ -30,7 +30,8 @@ import type { playgroundWaterLaw } from "./playgroundWaterLaw";
  * affordance, is replaced by that object's seat or opening before the chain is
  * built. A seat names its object as its carrier whenever the sit reads anything
  * of that object: an object that travels a `trajectory`, so a sit on it moves with
- * it, or a seat that declares the rests and holds its sitter takes
+ * it, a seat named by a following action (`retainSupport`), or a seat
+ * that declares the rests and holds its sitter takes
  * (`IAutoMovieAffordance.footrests`, `handholds`), so what bears on them bears
  * on the object (`IAutoMovieMotionHumanSeated.ISeat.carrier`).
  */
@@ -284,6 +285,7 @@ export namespace PlaygroundObjects {
       kind: "seat" | "aperture",
       id: string | undefined,
       path: string,
+      retainSupport: boolean = false,
     ): unknown {
       const object = objects.find((candidate) => candidate.subject === subject);
       if (object === undefined) {
@@ -326,7 +328,7 @@ export namespace PlaygroundObjects {
           motions.AutoMovieMotionHumanObject.prepareSeat(
             rest,
             id,
-            object.trajectory !== undefined || object.tow !== undefined ||
+            retainSupport || object.trajectory !== undefined || object.tow !== undefined ||
               declared?.footrests !== undefined ||
               declared?.handholds !== undefined
               ? subject
@@ -359,7 +361,8 @@ export namespace PlaygroundObjects {
       if (typeof value !== "object" || value === null) return value;
       const record: Record<string, unknown> = value as Record<string, unknown>;
       const id = typeof record.id === "string" ? record.id : undefined;
-      if (typeof record.$seat === "string") return reference(record.$seat, "seat", id, path);
+      if (typeof record.$seat === "string")
+        return reference(record.$seat, "seat", id, path, record.retainSupport === true);
       if (typeof record.$aperture === "string") return reference(record.$aperture, "aperture", id, path);
       return Object.fromEntries(
         Object.entries(record).map(([key, inner]) => [key, walk(inner, `${path}.${key}`)]),

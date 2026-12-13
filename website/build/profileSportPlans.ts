@@ -130,9 +130,10 @@ function footwork(cases: HumanCases): void {
   stage(cases, act("trampolineBounce", {
     bed: { type: "root", entity: "bed" }, stiffness: { linear: 5000, cubic: 40000 },
     keep: 0.5, push: 0.25, apex: 0.3, count: 2, seconds: 3,
-  }), () => [support("bed", [])]);
+  }), () => [{ subject: "bed", frame: pose(0, 0, 0), points: {} }]);
   cases.set("canopyDescent", humanPlan([{
     ...person("a", "m1", 0, 0, 0, [
+      act("aerialJump", { apex: 0.3, push: 0.672 }),
       act("canopyDescent", {
         drag: 0.01, canopy: { height: 30, drag: 0.25, inflation: 1 }, land: world(0, 0, 0),
       }),

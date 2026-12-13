@@ -57,6 +57,14 @@ function deck(): IAutoMovieMotionHumanProp[] {
   });
   return [{
     subject: "carrier", frame, motion, affordances: grips,
+    shapes: grips.map((grip) => ({
+      id: grip.id, kind: "capsule", material: "steel", radius: grip.aperture / 2,
+      halfLength: (grip.length - grip.aperture) / 2,
+      transform: {
+        position: grip.frame.translation,
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    })),
     points: { left: { point: left, normal }, right: { point: right, normal } },
   }];
 }

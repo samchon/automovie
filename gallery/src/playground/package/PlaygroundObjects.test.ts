@@ -221,6 +221,19 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(partial.errors[0]?.location?.subject, "cuirass");
   });
 
+  test("a static seat retains its support only when a later action needs it", (): void => {
+    const bench = SceneBuild.object("bench", "createBench", "flat", 0, 0);
+    const seat = SceneBuild.seat("bench", "seat");
+    const resolved = PlaygroundObjects.resolve({
+      plain: seat, bearing: { ...seat, retainSupport: true },
+    }, [bench]);
+    assert.ok(resolved.success);
+    assert.equal(Object.hasOwn(resolved.value.plain as object, "carrier"), false);
+    assert.deepEqual(resolved.value.bearing, {
+      ...(resolved.value.plain as object), carrier: "bench", point: "seat",
+    });
+  });
+
   test("generated seats and chains share collision-free source bindings", (): void => {
     const { act, object, person, seat } = SceneBuild;
     const composition: IPlaygroundComposition = {

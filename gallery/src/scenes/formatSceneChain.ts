@@ -61,12 +61,12 @@ export function formatSceneChain(
   function value(v: unknown): string {
     return indent(literal(v, imports, { name: nameOf, seat: seatSource }), "  ");
   }
-  function seatSource(subject: string, id: string | undefined): string {
-    const key: string = JSON.stringify([subject, id]);
+  function seatSource(subject: string, id: string | undefined, retainSupport: boolean): string {
+    const key: string = JSON.stringify([subject, id, retainSupport]);
     const existing: ISeatSource | undefined = seats.get(key);
     if (existing !== undefined) return existing.name;
     const name: string = claim(`${nameOf(subject)}Seat${seats.size}`, ["", "Reader"]);
-    seats.set(key, { name, subject, id });
+    seats.set(key, { name, subject, id, retainSupport });
     return name;
   }
   function placedSecond(at: IPlaygroundComposition.Seconds, stem: string, mayHold: boolean): string {
@@ -465,7 +465,7 @@ ${parts.map(({ subject, act }) =>
   if (seats.size !== 0) {
     imports.add("AutoMovieMotionHumanObject");
     const seatedBindings: string[] = [];
-    for (const { name, subject, id } of seats.values()) {
+    for (const { name, subject, id, retainSupport } of seats.values()) {
       const object: IPlaygroundComposition.IObject | undefined = objects.find((placed) => placed.subject === subject);
       if (object === undefined) {
         seatedBindings.push(
@@ -480,7 +480,7 @@ ${parts.map(({ subject, act }) =>
       const model: string = nameOf(subject);
       const seatId: string = id === undefined ? "undefined" : JSON.stringify(id);
       const match: string = id === undefined ? "" : ` && site.id === ${seatId}`;
-      const carrier: string = trajectories.has(object)
+      const carrier: string = retainSupport || trajectories.has(object)
         ? JSON.stringify(subject)
         : `${model}.affordances.some((site) => site.kind === "seat"${match} && (site.footrests !== undefined || site.handholds !== undefined)) ? ${JSON.stringify(subject)} : undefined`;
       if (SceneArchetype.fits(object)) seatedBindings.push(`if (${model} === null) return unavailable();`);
@@ -571,6 +571,7 @@ function rideFindingsSource(): string[] {
 }
 
 interface ISeatSource {
+  retainSupport: boolean;
   name: string;
   subject: string;
   id: string | undefined;
@@ -581,7 +582,7 @@ interface IFittedCostumeSource {
   conflicting: boolean;
 }
 
-type SeatSource = (subject: string, id: string | undefined) => string;
+type SeatSource = (subject: string, id: string | undefined, retainSupport: boolean) => string;
 
 interface ILiteralBindings {
   name(subject: string): string;
@@ -732,7 +733,10 @@ function literal(value: unknown, imports: Set<string>, bindings?: ILiteralBindin
       return `AutoMovieMotionHumanObject.prepareApertures(${name})(${name}At)${typeof id === "string" ? `.find((o) => o.id === ${JSON.stringify(id)})!` : "[0]!"}`;
     }
     if (typeof seated === "string" && bindings !== undefined)
-      return bindings.seat(seated, typeof id === "string" ? id : undefined);
+      return bindings.seat(
+        seated, typeof id === "string" ? id : undefined,
+        (value as Record<string, unknown>).retainSupport === true,
+      );
     const entries: string[] = Object.entries(value).map(
       ([key, inner]): string =>
         `${/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)}: ${literal(inner, imports, bindings).replaceAll("\n", "\n  ")}`,

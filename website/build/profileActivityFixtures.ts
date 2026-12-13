@@ -52,13 +52,13 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
   ], [object("cup", "createDrinkware", "mug", -0.25, 0.3, 0, 0.9)]);
 
   stage("lieOnSurface", [person("a", "m1", -0.72, 0, 270, [
-    act("everydaySit", { seat: seat("bed", "rightSide"), hold: 0.5 }),
+    act("everydaySit", { seat: { ...seat("bed", "rightSide"), retainSupport: true }, hold: 0.5 }),
     act("lieOnSurface", { prop: "bed", edge: "rightSide", hold: 1 }),
   ])], [object("bed", "createBed", "single", 0, 0, 0, 0, { height: 0.49 })]);
 
   stage("slideOff", [person("a", "m1", 0, 0.3, 0, [
-    act("everydaySit", { seat: seat("bench", "surface"), hold: 0.5 }),
-    act("slideOff", { on: { kind: "prop", subject: "bench", point: "surface" } }),
+    act("everydaySit", { seat: { ...seat("bench", "seat"), retainSupport: true }, hold: 0.5 }),
+    act("slideOff", { on: { kind: "prop", subject: "bench", point: "seat" } }),
   ])], [{ ...object("bench", "createBench", "flat", 0, 0, 90), fixed: true }]);
   stage("push", [person("pusher", "m1", 0, -0.91, 0, [
     act("approachCart", { cart: "cart" }),
@@ -73,13 +73,13 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
   const ladder = object("ladder", "createLadder", "fixed", 0, 0.35, 180, 0, { rungs: 8, spacing: 0.3 });
   stage("climbLadderAccess", [person("a", "m1", 0, 0, 0, [
     act("climbLadderAccess", {
-      ladder: "ladder", rungs: 4, seconds: 20, landing: { prop: "deck", point: "top" },
+      ladder: "ladder", seconds: 20, landing: { prop: "deck", point: "top" },
     }),
   ])], [
     { ...ladder, fixed: true },
     { ...object("deck", "createTable", "dining", 0, 0.75, 0, 0.45, { height: 0.75 }), fixed: true },
   ]);
-  const tree = object("tree", "createTree", "whiteOak", 0, 0.38, 0, 0, { branches: 3 });
+  const tree = object("tree", "createTree", "whiteOak", 0, 0.38, 0, 0, { branches: 3, branchHeight: 1.8 });
   stage("climbTree", [person("a", "m1", 0, 0, 0, [
     act("climbTree", { tree: "tree", to: 1, seconds: 10 }),
     act("dropFromBranch", { holdSeconds: 0.5, dropSeconds: 0.5, landingRootHeight: 0 }),
