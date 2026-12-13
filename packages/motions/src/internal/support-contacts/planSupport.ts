@@ -407,7 +407,6 @@ export function planSupport(
       keys.push(...stepped.keys);
       if (events !== undefined) bear = keys.length - 2;
       laid = stepped.laid;
-      time = stepped.time;
     } else if (
       i > 0 &&
       (added.length > 0 || (paired !== undefined && i === 1))
@@ -415,12 +414,12 @@ export function planSupport(
       const union: ISupportContactPlaced[] = [...previous, ...added];
       // The helped performer sets the feet down halfway from take to seat.
       // The helper needs the same grip key to follow the same timed trajectory.
+      time += move / 2;
       const midway: SupportStepLocated =
         paired !== undefined && i === 1
-          ? locate(i - 0.5, (ends[i - 1]! + ends[i]!) / 2)
+          ? locate(i - 0.5, time)
           : located;
       const place: SupportContactPlace = midway(laid);
-      time += move / 2;
       const heldAt: ReturnType<SupportKeySolve> = solve(
         prefer(before.posture, place),
         before.posture,
@@ -446,8 +445,10 @@ export function planSupport(
       });
       if (events !== undefined) bear = keys.length - 2;
       laid = floor.record(laid, posture, union);
-      time += move / 2;
-    } else time += move;
+    }
+    // Use the same instant as the placed contacts. Adding the lift and
+    // set-down intervals can end the track just before its final sample.
+    time = ends[i]!;
     const prior: ISupportStepKey = keys.at(-1)!;
     const place: SupportContactPlace = located(laid);
     const intended: IAutoMovieMotionHumanPosture = prefer(prior.posture, place);

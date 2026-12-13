@@ -283,7 +283,8 @@ export function upright(
       stance(
         "onRope",
         [hand("right", right), hand("left", left), ...feet],
-        CLIMB,
+        // Keep the entered hanging posture until the first hand changes.
+        undefined,
       ),
     );
     while (Math.max(right, left) - 2 * step >= start - step) {

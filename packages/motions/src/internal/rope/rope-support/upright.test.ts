@@ -1,12 +1,13 @@
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { upright } from "./upright";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
@@ -68,16 +69,23 @@ describe("upright", () => {
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [tallRope] },
     );
     const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
-    const endPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
-      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
-    );
+    // Exact membership matters here. Even a one-ulp short track drops the
+    // climber back to the underlying pose on the last frame.
+    for (const track of climbed.tracks)
+      if (track.type === "posture" || track.type === "goals")
+        assert.equal(track.end, climbed.end, track.type);
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed);
+    const posture: ReturnType<typeof read> = read(climbed.end, [], undefined, climbCtx.entry.posture);
+    const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+      AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const endPose: ReturnType<typeof display> = display(posture);
 
     const descendCtx = motionActionContext(
       body,
       { kind: "descend" as const, rope: "rope", line: "line" },
       {
-        at: { x: 0, y: 0, z: -0.35 },
-        yaw: 0,
+        posture,
         pose: endPose,
         base: { kind: "hanging" },
         props: [tallRope],
@@ -86,6 +94,25 @@ describe("upright", () => {
     const descended = requireMotionValue(upright(descendCtx, descendCtx.params));
     assert.equal(descended.ends?.kind, "standing");
     assert.equal(descended.defaults.length, 7);
+    assert.ok(descended.events.some(({ name }) => name === "hand1"));
+    assert.ok(descended.events.some(({ name }) => name === "lock2"));
+    for (const track of descended.tracks)
+      if (track.type === "posture" || track.type === "goals")
+        assert.equal(track.end, descended.end, track.type);
+    const opening: number | undefined = descended.events.find(({ name }) => name === "onRope")?.time;
+    assert.ok(opening !== undefined && opening > 0);
+    const descent: typeof read = AutoMovieMotionHumanEvaluator.prepareRead(body, descended);
+    const held: IAutoMovieResolvedBones = body.poseResolution.resolveMap(endPose);
+    const samples: IAutoMovieResolvedBones[] = [0, opening / 2, opening].map(
+      (time) => body.poseResolution.resolveMap(display(descent(time, [], undefined, posture))),
+    );
+    for (const side of ["left", "right"] as const) {
+      const grip: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+        AutoMovieMotionHumanObject.prepareGrip(body, { side });
+      const { position }: ReturnType<typeof grip> = grip(held);
+      assert.ok(position.y > 2, side);
+      for (const sample of samples) assert.deepEqual(grip(sample).position, position, side);
+    }
 
     const refused = readMotionFinding(upright(descendCtx, {
           kind: "descend",

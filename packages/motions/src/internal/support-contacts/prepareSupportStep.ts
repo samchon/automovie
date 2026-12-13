@@ -148,6 +148,7 @@ export function prepareSupportStep(
     );
     const interval: number =
       steps === 1 ? props.move / 3 : (2 * props.move) / (3 * (steps + 1));
+    const bearingTime: number = props.time + interval * (steps + 1);
     const warnings: IAutoMovieMotionError[] = [];
     // A stepping foot's trajectory keeps the heading it leaves with (turned out
     // from the body's), read once from the key it leaves.
@@ -221,7 +222,7 @@ export function prepareSupportStep(
         false,
         stance.prefer !== undefined,
         undefined,
-        props.time + interval * (steps + 1),
+        bearingTime,
       );
     }
     // The set-down key, solved once the first lift is known, places each
@@ -284,14 +285,13 @@ export function prepareSupportStep(
       return heelTarget(foot, foot.heel(bones[foot.heelIndex]!), CRAWL_LIFT);
     }
     const keys: ISupportStepKey[] = [];
-    let time: number = props.time;
     let landed: IAutoMovieMotionHumanPosture | undefined;
     let above: readonly IAutoMovieVector3[] = [];
     let start: IAutoMovieMotionHumanPosture = first;
     for (let l: number = 0; l < steps; l++) {
       const lift: string =
         l === 0 ? `lift${props.index}` : `lift${props.index}Via${l + 1}`;
-      time += interval;
+      const time: number = props.time + interval * (l + 1);
       // The lift shifts the body onto the supports it keeps. Until the
       // stepping limb sets down those supports alone bear, so each later
       // key of the swing prefers the body as the key before it bore and
@@ -378,7 +378,6 @@ export function prepareSupportStep(
       oldPlace = props.old(laid);
       place = props.located(laid);
     }
-    time += interval;
     const fitted: ReturnType<SupportKeySolve> = landed === undefined
       ? setDown(start)
       : { success: true, value: landed };
@@ -387,7 +386,7 @@ export function prepareSupportStep(
     const posture: IAutoMovieMotionHumanPosture = fitted.value;
     keys.push({
       posture,
-      time,
+      time: bearingTime,
       name: `bear${props.index}`,
       contacts: union,
       located: props.located,
@@ -396,7 +395,6 @@ export function prepareSupportStep(
     const value: ISupportStepped = {
       keys,
       laid: record(laid, posture, union),
-      time: time + props.move / 3,
     };
     return { success: true, value, ...(warnings.length === 0 ? {} : { warnings }) };
   };
