@@ -1,3 +1,5 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 
@@ -14,4 +16,13 @@ export interface IHumanLidSurface {
     pitch: number,
     carried: ReadonlyMap<number, IHumanLidShift>,
   ): void;
+
+  /**
+   * Harmonically extend a direct outer-face channel into the orbital skin
+   * patch with zero displacement on the anterior lid shelf and C¹ zero slope
+   * at both boundaries.
+   */
+  extend(
+    carried: ReadonlyMap<number, AutoMovieVector3Tuple>,
+  ): Map<number, AutoMovieVector3Tuple>;
 }

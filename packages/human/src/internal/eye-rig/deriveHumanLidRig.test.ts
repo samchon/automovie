@@ -513,6 +513,68 @@ describe("deriveHumanLidRig", (): void => {
     assert.ok(nclose(pz, offset, 1e-12));
   });
 
+  test("extends direct cheekSquint displacements smoothly across the orbital patch with C1 Hermite harmonic weights", (): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const r: number = RADIUS + 0.0002;
+    const x: number = RADIUS + 0.006;
+    const offset: number = 0.004;
+    // Same isosceles orbital patch as above: vertex 5 sits at harmonic s = 0.5
+    // between anterior lid shelf (vertex 4, s = 1) and outer orbital rim (vertex 6, s = 0).
+    const points: AutoMovieVector3Tuple[] = [
+      [0.8 * r, 0, -0.6 * r],
+      [0.8 * r, 0.6 * r, 0],
+      [0.8 * r, 0, 0.6 * r],
+      [0.8 * r, -0.6 * r, 0],
+      [x - offset, 0, 0],
+      [x, 0, offset],
+      [x + offset, 0, 0],
+    ];
+    const gaps: Float64Array = Float64Array.from(
+      points,
+      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+    );
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!,
+      centre: [0, 0, 0],
+      radius: (): number => RADIUS,
+      equator: RADIUS,
+      margins: [[0, 1, 2], [0, 3, 2]],
+      vertices: [0, 1, 2, 3, 4, 5],
+      gaps: gaps.slice(0, 6),
+    };
+    const binding: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(
+      side,
+      {
+        positions: points.flat(),
+        indices: [4, 5, 6],
+        coordinates: [
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          1, 0, 0, 1, 0, 0, 1, 0, 0,
+        ],
+        owners: ["eye.pocket", "trunk"],
+      },
+      new Map([[4, 1]]),
+      Int32Array.from([0, 1, 2, 3, 4, 5, 6]),
+    );
+    assert.ok(binding);
+    // Raise outer orbital rim vertex 6 vertically by 4 mm (modeling cheekSquint).
+    const dy: number = 0.004;
+    const extended: Map<number, AutoMovieVector3Tuple> = binding.extend(
+      new Map([[6, [0, dy, 0]]]),
+    );
+    const d5: AutoMovieVector3Tuple | undefined = extended.get(5);
+    assert.ok(d5 !== undefined, "expected free orbital vertex 5 to receive harmonic cheekSquint extension");
+    const thetaOuter: number = Math.atan2(dy, points[6]![0]);
+    const theta5: number = Math.atan2(points[5]![1] + d5[1], points[5]![0] + d5[0]);
+    // At s = 0.5, Hermite outer weight (1 - s)^2 (1 + 2s) = 0.5 -> exact half angular elevation.
+    assert.ok(
+      nclose(theta5, thetaOuter / 2, 1e-12),
+      `orbital vertex elevation ${theta5} differed from half outer elevation ${thetaOuter / 2}`,
+    );
+    // Inner lid shelf (vertex 4) receives zero direct outer-channel shift.
+    assert.equal(extended.get(4), undefined);
+  });
+
   /**
    * A triangle across the driven rim has one directly displaced corner.
    *

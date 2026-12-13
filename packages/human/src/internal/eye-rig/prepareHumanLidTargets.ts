@@ -266,6 +266,9 @@ export function prepareHumanLidTargets(
         const raised: AutoMovieVector3Tuple | undefined = prior.get(v)?.position;
         if (raised !== undefined)
           for (let a: number = 0; a < 3; ++a) back[a]! -= raised[a]!;
+        const directShift: AutoMovieVector3Tuple | undefined = direct.get(v)?.position;
+        if (directShift !== undefined)
+          for (let a: number = 0; a < 3; ++a) back[a]! -= directShift[a]!;
         // Keep the projected contact of the lining to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
         if (Math.hypot(...back) <= (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)) continue;
@@ -301,10 +304,17 @@ export function prepareHumanLidTargets(
 
 
     // The lid channels, the cheek's raise among them, keep the face beyond
-    // the lids, at rest.
+    // the lids and extend harmonically across the orbital skin patch (zero on
+    // the lid shelf, C¹ smooth at the outer rim) so cheekSquint and blink never
+    // form a step cliff or diagonal hatching seam along the orbital boundary.
     for (const channel of ["eyeBlink", "eyeWide", "eyeSquint", "cheekSquint"]) {
       const name: string = `${channel}${suffix}`;
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
+      if (surface !== undefined && field.size !== 0) {
+        for (const [v, delta] of surface.extend(field)) {
+          if (Math.hypot(...delta) > SIGNIFICANT_SHIFT) field.set(v, delta);
+        }
+      }
       const moved: number[] = [];
       for (const [v, [sx, sy, sz]] of field) {
         if (Math.hypot(sx, sy, sz) <= SIGNIFICANT_SHIFT) continue;

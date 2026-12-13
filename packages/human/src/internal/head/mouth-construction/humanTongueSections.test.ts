@@ -134,3 +134,19 @@ test("keeps a non-increasing anterior width scale when a mid-blade lingual bound
     prevRatio = ratio;
   }
 });
+
+test("keeps a rounded Ada.dna dorsal dome with aspect ratio below 2 across the mid-dorsum", (): void => {
+  const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
+  const sections: IHumanTongueSection[] = humanTongueSections(tongue);
+  for (const s of sections) {
+    if (s.share < 0.29 || s.share > 0.65) continue;
+    assert.ok(
+      s.half / s.up < 2.0,
+      `share ${s.share} flattened dorsum aspect ${(s.half / s.up).toFixed(2)} >= 2.0 (half=${s.half.toFixed(2)}, up=${s.up.toFixed(2)})`,
+    );
+    assert.ok(
+      s.shoulderUp <= 0.42,
+      `share ${s.share} boxy dorsal shoulder ${s.shoulderUp} > 0.42`,
+    );
+  }
+});

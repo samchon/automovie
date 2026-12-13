@@ -59,6 +59,7 @@ export function prepareHumanLipOpening(
     upper: boolean;
     weight: number;
     turn: number;
+    lag: number;
     lateral: number;
     corner: number;
   }
@@ -112,13 +113,20 @@ export function prepareHumanLipOpening(
     const t: number = u >= 1
       ? z / width
       : Math.sign(z) * (1 - (distance * u * (2 - u)) / width);
-    // Derived: the homogeneous sum for weights (1, 1.5, 1) is
-    // 1 + s(1 − s). Only the last control belongs to the corner.
+    // VocalTractLab elliptical lip contour (Birkholz 2013): open height
+    // follows sqrt(1 - s^2), matching Luna's measured SKM_Face.dna lateral
+    // opening (0.850 at s=0.5, 0.360 at s=0.94 vs 0.164 for the old rational
+    // quadratic) while the Hermite corner blend keeps finite slope at s = 1.
     const s: number = Math.abs(t);
-    const corner: number = s * s / (1 + s * (1 - s));
+    const corner: number = 1 - Math.sqrt(Math.max(0, 1 - s * s));
     samples.set(v, {
       upper, weight: fade(radial) * fade(extent), lateral: t,
       corner,
+      // Fade the lower lip's soft-tissue lag smoothly to zero across the lower
+      // vermilion height (`0 >= h >= -height`) so the sublabial hollow and chin
+      // pad follow the exact rigid mandible turn without creating an M-wave
+      // step against the attached lower gum or rigid chin.
+      lag: upper ? 1 : fade(Math.min(1, Math.max(0, -h / height))),
       // Carry the full vertical lever arm `h` below the lower rim so the chin
       // tracks the mandible's rigid rotation all the way to menton instead of
       // clamping at `-height` and folding a horizontal crease across the chin.
@@ -157,15 +165,19 @@ export function prepareHumanLipOpening(
     const tiltCos: number = Math.cos(rad) - 1;
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
-    const lowerDX: number = cornerX - lowerX;
-    const lowerDY: number = cornerY - lowerY;
 
     return (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array): void => {
       const row: ISample | undefined = samples.get(v);
       if (!row) return;
+      const baseX: number = opening ? retreat + row.lag * (lowerX - retreat) : lowerX;
+      const baseY: number = opening ? fall + row.lag * (lowerY - fall) : lowerY;
       const displacement: number[] = [
-        row.upper ? upperX + row.corner * upperDX : lowerX + row.corner * lowerDX + tiltSin * row.turn,
-        row.upper ? upperY + row.corner * upperDY : lowerY + row.corner * lowerDY + tiltCos * row.turn,
+        row.upper
+          ? upperX + row.corner * upperDX
+          : baseX + row.corner * (cornerX - baseX) + tiltSin * row.turn,
+        row.upper
+          ? upperY + row.corner * upperDY
+          : baseY + row.corner * (cornerY - baseY) + tiltCos * row.turn,
         cornerZ * row.lateral,
       ];
       for (let k: number = 0; k < 3; ++k) {

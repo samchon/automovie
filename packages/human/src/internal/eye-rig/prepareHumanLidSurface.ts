@@ -131,7 +131,7 @@ export function prepareHumanLidSurface(
   );
   for (const v of face.keys())
     if (cheek === null || cheek.unknown[coincident[v]!]! < 0) face.delete(v);
-  const extend: ReturnType<typeof prepareHumanLidExterior> | null = cheek === null
+  const outer: ReturnType<typeof prepareHumanLidExterior> | null = cheek === null
     ? null
     : prepareHumanLidExterior(side, positions, points, face, coincident, cheek);
   const chords: ReturnType<typeof prepareHumanLidChords> =
@@ -184,7 +184,12 @@ export function prepareHumanLidSurface(
       }
     }
     chords(samples, radius);
-    extend?.(samples, radius, carried);
+    outer?.project(samples, radius, carried);
   }
-  return { vertices: new Set([...points.keys(), ...face.keys()]), project };
+  function extend(
+    carried: ReadonlyMap<number, AutoMovieVector3Tuple>,
+  ): Map<number, AutoMovieVector3Tuple> {
+    return outer?.extend(carried) ?? new Map();
+  }
+  return { vertices: new Set([...points.keys(), ...face.keys()]), project, extend };
 }
