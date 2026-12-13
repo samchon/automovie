@@ -101,16 +101,24 @@ export function humanTongueSections(
     return rise * smoothstep5((x - tongue.molars) / blade);
   }
   const centres: number[] = law.centre.map((level: number): number => level * height);
+  // Enforce a non-increasing anterior width scale across arch-bounded sections
+  // so clamping behind the premolars cannot leave the anterior blade wider in
+  // law-ratio than the section behind it (preventing scalloped lateral shoulders).
+  let activeScale: number = width;
   const held: IHumanTongueSection[] = law.shares.map(
     (share: number, i: number): IHumanTongueSection => {
       const level: number = centres[i]!;
       const adjusted: number = level + lift(stations[i]!);
+      const bound: number = marginAt(stations[i]!);
+      if (Number.isFinite(bound) && law.width[i]! > 0) {
+        activeScale = Math.min(activeScale, (bound - law.clearance) / law.width[i]!);
+      }
       return {
         share,
         centre: tongue.floor + adjusted,
         up: top(share) * height - level,
         down: (raised ? level : adjusted) - law.bottom[i]! * registered,
-        half: Math.min(law.width[i]! * width, marginAt(stations[i]!) - law.clearance),
+        half: Math.min(law.width[i]! * activeScale, bound - law.clearance),
         shoulderUp: law.shoulderUp[i]!,
         shoulderDown: law.shoulderDown[i]!,
       };

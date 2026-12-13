@@ -66,9 +66,10 @@ export function prepareHumanLipOpening(
   const rightZ: number = right >= 0 ? lateral(right) : 0;
   const paired: boolean = lowerCentre >= 0 && upperCentre >= 0 && leftZ < 0 && rightZ > 0;
   const width: number = paired ? 500 * (rightZ - leftZ) : mouth.width;
-  // ESTIMATE: the two layers join over one mucosal thickness, limited to
-  // the lip's half-width. This is a geometric scale, not material stiffness.
-  const transition: number = Math.min(width, HUMAN_MOUTH_PRIOR_MUCOSA);
+  // ESTIMATE: the two layers join over a quarter mucosal thickness (0.5 mm),
+  // wider than the first 0.15 mm collar ring for C1 continuity across the
+  // commissure without pinching the outer 2 mm of the open mouth corners shut.
+  const transition: number = Math.min(width, HUMAN_MOUTH_PRIOR_MUCOSA / 4);
   const samples: Map<number, ISample> = new Map();
   const rear: number = mouth.front - width;
   const low: number = mouth.menton[1];
@@ -108,7 +109,10 @@ export function prepareHumanLipOpening(
     samples.set(v, {
       upper, weight: fade(radial) * fade(extent), lateral: t,
       corner,
-      turn: upper ? 0 : (1 - corner) * Math.max(-height, h) / 1000,
+      // Carry the full vertical lever arm `h` below the lower rim so the chin
+      // tracks the mandible's rigid rotation all the way to menton instead of
+      // clamping at `-height` and folding a horizontal crease across the chin.
+      turn: upper ? 0 : ((1 - corner) * h) / 1000,
     });
     include(v);
   }
@@ -138,7 +142,9 @@ export function prepareHumanLipOpening(
       cornerY = (carried[3 * right + 1]! + carried[3 * left + 1]!) / 2;
       cornerZ = (carried[3 * right + 2]! - carried[3 * left + 2]!) / 2;
     }
-    const tilt: number = opening ? Math.sin(motion.flexion * Math.PI / 180) : 0;
+    const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
+    const tiltSin: number = Math.sin(rad);
+    const tiltCos: number = Math.cos(rad) - 1;
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
     const lowerDX: number = cornerX - lowerX;
@@ -148,8 +154,8 @@ export function prepareHumanLipOpening(
       const row: ISample | undefined = samples.get(v);
       if (!row) return;
       const displacement: number[] = [
-        row.upper ? upperX + row.corner * upperDX : lowerX + row.corner * lowerDX + tilt * row.turn,
-        row.upper ? upperY + row.corner * upperDY : lowerY + row.corner * lowerDY,
+        row.upper ? upperX + row.corner * upperDX : lowerX + row.corner * lowerDX + tiltSin * row.turn,
+        row.upper ? upperY + row.corner * upperDY : lowerY + row.corner * lowerDY + tiltCos * row.turn,
         cornerZ * row.lateral,
       ];
       for (let k: number = 0; k < 3; ++k) {

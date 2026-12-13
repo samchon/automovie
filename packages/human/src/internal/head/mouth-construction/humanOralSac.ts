@@ -227,6 +227,25 @@ export function humanOralSac(
     }
   }
   widths.push(...rows.slice(first + cavity.length));
+  // Non-shrinking convex-envelope fairing over the interior cheek-to-dome
+  // width knots eliminates concave corners where the piecewise-linear arch
+  // hull meets the vestibule dome so the natural cubic does not ring into
+  // vertical ribs along the inner cheek, while preserving width >= arch(x).
+  for (let pass: number = 0; pass < 3; ++pass) {
+    const next: number[] = widths.map((row): number => row.width);
+    for (let i: number = first; i + 2 < widths.length; ++i) {
+      const a = widths[i - 1]!;
+      const b = widths[i]!;
+      const c = widths[i + 1]!;
+      const span: number = c.station - a.station;
+      if (!(span > 0)) continue;
+      const u: number = (b.station - a.station) / span;
+      const chord: number = a.width + u * (c.width - a.width);
+      if (chord > b.width) next[i] = 0.5 * (b.width + chord);
+    }
+    for (let i: number = first; i + 2 < widths.length; ++i)
+      widths[i] = { station: widths[i]!.station, width: next[i]! };
+  }
   function across(sign: number): IAutoMovieViewPart.IOutline {
     return {
       knots: widths.map(
