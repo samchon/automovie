@@ -94,6 +94,26 @@ describe("prepareHumanKeyedSupport fixed-cycle reuse, self-contacts, and forearm
     readBurpee(palms1, [], undefined);
     assert.deepEqual(readBurpee(plank1, [], undefined).root, forwardPlank);
 
+    // 1b. Burpee poses omitting finger joints default to flat floor-bearing palms.
+    const stripFingers = (pose: typeof MAT_POSES.crouch): typeof MAT_POSES.crouch => ({
+      ...pose,
+      joints: Object.fromEntries(
+        Object.entries(pose.joints).filter(
+          ([bone]) => !/(Thumb|Index|Middle|Ring|Little)/.test(bone),
+        ),
+      ),
+    });
+    const bareBurpee: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanMat.burpee(motionActionContext(body, {
+        ...burpee,
+        count: 1,
+        crouch: stripFingers(MAT_POSES.crouch),
+        plank: stripFingers(MAT_POSES.plank),
+        bottom: stripFingers(MAT_POSES.bottom),
+      })),
+    );
+    assert.ok(bareBurpee.end > 0, "burpee with omitted finger joints must prepare");
+
     // 2. Quadriceps stretch resolves self-contact on both sides.
     for (const side of ["left", "right"] as const) {
       const quadPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(

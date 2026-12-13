@@ -16,6 +16,7 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { SIDES } from "../reference-frames/SIDES";
 import { standingExerciseFeet } from "../workout-planning/standing-exercise/standingExerciseFeet";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
@@ -68,8 +69,12 @@ export function prepareBurpee(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
   const home: IAutoMovieMotionHumanExerciseKey.IKey = standingWorkoutUpright(context.entry.posture.joints);
+  const flatHands: IAutoMovieMotionHumanLieDown.IPose["joints"] = {
+    ...HumanHandShape("left", "flat"),
+    ...HumanHandShape("right", "flat"),
+  };
   const shape = (pose: IAutoMovieMotionHumanLieDown.IPose): IAutoMovieMotionHumanExerciseKey.IKey =>
-    ({ ...pose, yaw: 0, lift: 0 });
+    ({ ...pose, joints: { ...flatHands, ...pose.joints }, yaw: 0, lift: 0 });
   const down: IAutoMovieMotionHumanExerciseKey.IKey = shape(crouch);
   const long: IAutoMovieMotionHumanExerciseKey.IKey = shape(plank);
   const chest: IAutoMovieMotionHumanExerciseKey.IKey = shape(bottom);
