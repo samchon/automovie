@@ -13,6 +13,25 @@ At [5e178cff3f](https://github.com/samchon/automovie/commit/5e178cff3f), the 14 
 - The [entity and legged inventory](../../gallery/src/scenes/data/SCENES_ENTITY.test.ts) has 90 function members in 24 other namespaces. All 37 [unstaged law names](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts) belong to those 90. The other 53 still need the scene coverage check. The [direct SDK fixtures](../../website/build/profileEntityFixtures.ts) for the 37 exercise a separate consumer.
 - [Profile 49115520550](../ci/motion-profiles.md#complete-run-on-december-13-2026) at `6e5eef9ea8` listed 884 executable cases and 154 gaps across 1,038 rows. A scene can mention several names, repeat them or fail before the next action. The [worker](../../website/build/profileWorker.ts) also includes standalone trials and independent staged variants. Never divide a case count by the number of functions.
 
+### Public primitives and template overlap
+
+At [96d3765c47](https://github.com/samchon/automovie/commit/96d3765c47), four public directories expose **768 callable names** under the [primitive ownership rules](../../.agents/skills/motion/primitives/ownership.md). This is a directory count. Reusable kernels also live elsewhere in Engine.
+
+| SDK source directory | Owners with callables | Function bodies | Callable aliases | Additional overload signatures |
+| --- | ---: | ---: | ---: | ---: |
+| [Engine motion](../../packages/engine/src/motion/index.ts) | 52 | 231 | 0 | 13 on 6 names |
+| [Human authoring](../../packages/motions/src/authoring/index.ts) | 44 | 444 | 3 | 10 on 5 names |
+| [Legged](../../packages/motions/src/legged/index.ts) | 5 | 16 | 0 | 0 |
+| [Entity](../../packages/motions/src/entity/index.ts) | 19 | 74 | 0 | 0 |
+
+Follow non-type re-exports from the [Engine](../../packages/engine/src/index.ts) and [Motions](../../packages/motions/src/index.ts) entry points. Count one function body per exported namespace/member and inspect exported constants for function aliases. Exclude constructors, data and types. The three [hand frame aliases](../../packages/motions/src/authoring/AutoMovieMotionHumanHandFrame.ts) expose internal readers. Engine motion includes eight envelope functions beside 223 functions under the `AutoMovieEngineMotion` prefix. [Kinematics](../../packages/engine/src/kinematics/index.ts) alone adds 161 bodies outside this boundary. Four [Group](../../packages/motions/src/authoring/AutoMovieMotionHumanGroup.ts) members also appear in the 421 templates (`assistedTransferBody`, `borne`, `bearing`, `reactToCue`). Excluding these leaves 764 names.
+
+[Grammar](../../packages/motions/src/grammar/AutoMovieMotionHumanGrammar.ts) declares 11 axes and eight operators as data. [Chain](../../packages/motions/src/chain/AutoMovieMotionHumanChain.ts) and [ChainCore](../../packages/motions/src/chain/AutoMovieMotionHumanChainCore.ts) declare six methods and inherit `next` and `with` from Engine. Layers use input data. The mutual operator names `mutual` and `pair` in its description, but the public builder is `together`. Reconcile that description with the builder.
+
+All 421 primary template functions resolve through the Motions barrel. [Inventory completeness](../../gallery/src/motions/package/MotionInventory.test.ts) checks the reverse direction through SDK types in CI. The 63 extra rows supply 55 fixed presets, four additional aliases and the four replacements above. Production chains receive functions directly, so user-defined laws have no fixed count.
+
+Compare one-return wrappers by resolved callee and arguments, ignoring type arguments. [Authoring](../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring.ts) exposes `prepare` and `prepareResult`, [Phases](../../packages/motions/src/authoring/AutoMovieMotionHumanPhases.ts) exposes `sequence` and `sequenceResult`, and [Pose](../../packages/motions/src/authoring/AutoMovieMotionHumanPose.ts) exposes `keys` and `keysResult` with matching calls in each pair. Check callers before consolidating these spellings. The two template names `dressingFasten` and `handlingFasten` also accept the same input type and call `prepareFastenAction(context)`. A shared body can still serve distinct contracts, as `seatedFold` and `hurdlerStretch` demonstrate with different parameter types. None of these pairs establishes two executions in one action.
+
 ### Which consumers can reach a candidate?
 
 The source screen found a possible named call path to at least one candidate for 332 of 421 template functions and 390 of 480 bindings. Of the 421, 390 reached at least one of 247 distinct public authoring functions. Of those 247, 144 reached a candidate. Across all 444 exported authoring function bodies, 238 reached a candidate. Direct SDK users can call commands outside the template paths.
