@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTouch,
@@ -34,6 +35,7 @@ import { handToFacePhone } from "../face-gestures/handToFacePhone";
 import { prepareHandToFaceRegion } from "../face-gestures/prepareHandToFaceRegion";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -212,6 +214,9 @@ export function prepareHumanReachFace<Instant extends string>(
   const stroke: IAutoMovieMotionHumanTouch.ITouch = {
     body,
     clock,
+    ...(context.handover === undefined ? {} : {
+      together: humanArmPlannedTogether(context.handover, true, context.tempo),
+    }),
     side,
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     effector,
@@ -253,7 +258,15 @@ export function prepareHumanReachFace<Instant extends string>(
           }
         : {}),
   };
-  const touch: ReturnType<typeof touchPrimitive> = touchPrimitive(stroke);
+  // A periodic chest or shoulder stroke can return to its starting pose
+  // at every subdivision of the hold. Anchor its authored events so the
+  // arm follows the cheek through each peak as well as between peaks.
+  const touch: ReturnType<typeof touchPrimitive> = touchPrimitive(
+    stroke,
+    context.beneath?.flatMap((part: IAutoMovieMotionHumanPreparedPart): number[] =>
+      part.events.map(({ time }: IAutoMovieMotionEvent): number => time),
+    ),
+  );
   const warnings: IAutoMovieMotionError[] = [
     ...heldWarnings,
     ...(fitted.warnings ?? []),
