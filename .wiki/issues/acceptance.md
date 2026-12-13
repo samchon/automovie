@@ -1,6 +1,42 @@
-# Acceptance of PR #5016 at 21823e47bd
+# Acceptance of PR #5016
 
-The first implementation is incomplete. Seven empty Gallery scenes and unfinished CI cleanup directly affect seven issues. The other 198 still need acceptance decisions. The available runs do not establish a completion percentage.
+## Recheck at d583548049
+
+On 2026-12-13 KST, GitHub listed 237 open issues. All 205 in the [issue index](#issue-index) were open. The other 32 matched the [Human exclusions](dependencies.md#scope-at-the-december-13-intake). No new issue entered this PR. Count the 24 closed aliases under their surviving issues and retain the 28 [unnumbered requests](#requests-without-an-issue-number) as cases.
+
+The [hosted checks](#check-boundaries) ran on `ccb00a094a`, 34 commits behind this cut. Five passed and three failed. All 158 distinct source paths and 146 distinct check paths in the index exist at `d583548049`. Their presence establishes where to investigate. Acceptance still requires the issue's cases and any [tracker checks](dependencies.md#tracker-acceptance).
+
+### Changes since 21823e47bd
+
+`git diff --name-only 21823e47bd d583548049` intersects one or both selected paths in 20 rows. The other 185 rows can still inherit changes through their dependencies. The following groups cover the 20 rows once. The run descriptions come from the named commits. They have no verdict for the combined revision.
+
+| Issues | Changed paths or observations | Remaining check |
+| --- | --- | --- |
+| #4949 | `0bd5ebdb68` registered [column-to-square](../../gallery/src/scenes/data/SCENE_COLUMN_TO_SQUARE.ts). The first kneel had 11.43 mm of thumb penetration at 24.92 s. `c0f99aec80` records [hand clearance](../../packages/motions/src/internal/floor-support/kneeling/planKneel.test.ts) at 48 Hz, [four takes](../../gallery/src/checks/SCENE_COLUMN_TO_SQUARE.test.ts) and a 331-frame website check after the fix. | Recheck the kneel on the integrated build. The second scene, `line-volley`, remains empty. |
+| #4950, #4951, #4952, #4955, #4956 | The same [scene list](../../gallery/src/scenes/data/SCENES_PLANNED.ts) still has `mounted-archery` and `chariot` under #4950, `cannon-crew` under #4952, `throwing-weapons` under #4955 and one shared `siege` under #4951 and #4956. | Together with `line-volley`, six records still return [no cast, composition or takes](../../gallery/src/scenes/data/SceneBuild.ts). Check each replacement through the installed SDK, Gallery and website. |
+| #4942, #4953, #4958, #4959 | The file changed only for the formation. These four rows also select that file. | Reproduce their own cases. The formation run covers none of them. |
+| #5031 | `0fa61e98ba` changed the ring resolver and its tests. The commit reports 507 matching images. | Inspect the [six form findings](../visual/polygon-man.md#form-findings) and matching collision surfaces. Image agreement alone leaves pre-existing defects open. |
+| #4904, #4900, #4869, #4973, #4979, #5018 | The handshake, meeting, touch, reach and installed composition paths changed. `513da298b4` records four meetings at 12, 24 and 48 Hz and 214 of 216 motion tests passing. | Reproduce brace timing, leg continuation and the three phone takes with torso overlap at 96 Hz. Run [installed composition](../../test/src/fixtures/e2e-template-sdk/test_sdk_motion_compose.ts) separately for role order and foot drift. |
+| #5099, #5100 | `874412a3d6` changed the shared [entity scene test](../../gallery/src/scenes/data/SCENES_ENTITY.test.ts). `7580e5ea59` changed [legged playback](../../packages/motions/src/internal/nonhuman-locomotion/legged-motion/move.test.ts). | Match each [unstaged law](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts) to an available rig and check the displayed takes. |
+| #5034 | `d583548049` added [half-frame rounding and rate checks](../../packages/ingest/src/internal/wave/resampleProductionAudio.test.ts). It records 18/18 wave and speech cases at 11:18:50 KST and 10/10 film sound cases at 11:19:41 KST. | Check the integrated shot boundaries under #5042 separately from resampling. |
+
+### Independent regression groups
+
+The following five files account for 22 distinct failures on `ccb00a094a`. Reproduce each file once before assigning individual cases. The counts cover whole files, including cases outside the listed issues.
+
+| Investigation | Cases | First comparison |
+| --- | ---: | --- |
+| [Sports](../../packages/motions/src/sport/AutoMovieMotionHumanSport.test.ts) #4921, #4932, #4934 | 7 | Match the authored contact time to the footfall, strike or exchange. Separate a refused setup from a missed contact. |
+| [Mat](../../packages/motions/src/exercise/AutoMovieMotionHumanMat.test.ts) #4927, #4928 | 6 | Measure support drift at entry, through the hold and on exit. Reuse the same run for #4994 and #5009. |
+| [Standing exercise](../../packages/motions/src/internal/workout-planning/prepareStandingExercise.test.ts) #4993, #4924 | 3 | Compare the planted feet and repetition clock with the declared support windows. |
+| [Wardrobe](../../packages/motions/src/dressing/AutoMovieMotionHumanWardrobe.test.ts) #4849, #4974 | 3 | Check sleeve clearance and the exact frame of the transfer from grip to wear. |
+| [Textile](../../packages/motions/src/everyday/AutoMovieMotionHumanTextile.test.ts) #4964 | 3 | Compare the two grip trajectories with the material anchors before and after release. |
+
+Two source findings have independent checks. #5003 still uses a [provisional step of 0.35 hip heights](../../packages/motions/src/internal/dance-choreography/WORKOUT_DANCE_STEP.ts). Measure ankle range and heel roll across builds. For #5033, `git grep -n campaign/performance d583548049 -- .github/workflows` finds the startup job and five cancellation exceptions. Verify the retained workflows after cleanup.
+
+## Baseline at 21823e47bd
+
+The sections below preserve the earlier source and check selections. At that revision, seven empty Gallery scenes and unfinished CI cleanup directly affected seven issues. The available runs do not establish a completion percentage.
 
 This December 13 snapshot covers the [205 issues and their dependencies](dependencies.md), including the 24 [merged scenarios](dossier.md#merged-into-a-concrete-issue) and 28 [requests without an issue number](#requests-without-an-issue-number). It excludes uncommitted work. The [46 optimization missions](dependencies.md#performance-work) and [campaign requirements](dependencies.md#campaign-work-beyond-issue-closure) overlap these issues. Keep their measurements separate.
 
