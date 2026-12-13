@@ -84,7 +84,10 @@ function makeSphereProp(
   };
 }
 
-function makeSlingProp(subject: string): IAutoMovieMotionHumanProp {
+function makeSlingProp(
+  subject: string,
+  held?: IAutoMovieMotionHumanProp.IHeld,
+): IAutoMovieMotionHumanProp {
   return {
     subject,
     frame: { position: { x: -0.2, y: 0.9, z: 0.1 }, rotation: IDENTITY },
@@ -94,6 +97,13 @@ function makeSlingProp(subject: string): IAutoMovieMotionHumanProp {
         normal: { x: 0, y: -1, z: 0 },
       },
     },
+    ...(held === undefined ? {} : { held }),
+    affordances: [
+      testAffordance("grip", "handle", { x: 0, y: 0, z: 0 }, undefined, {
+        grip: "power",
+        aperture: 0.03,
+      }),
+    ],
     shapes: [
       {
         id: "pouch",
@@ -319,6 +329,46 @@ describe("prepareObjectThrow (#4955 weapon throws, attitudes, styles, and implem
     assert.ok(midFlight.position.z > readProp(releaseTime).position.z);
     assert.ok(
       AutoMovieEngineQuaternion.angle(midFlight.rotation, readProp(releaseTime).rotation) >= 0,
+    );
+
+    // Full performance sling throw: sling remains held while stone launches cleanly
+    const heldSling = makeSlingProp("sling", {
+      subject: "a",
+      side: "right",
+      site: "grip",
+    });
+    const slungStone = makeSphereProp("slungStone", 0.025, 0.12);
+    const slingPerf = new AutoMovieMotionHumanPerformance({
+      seed: "throw-sling-perf",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      props: [heldSling, slungStone],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "throwObject",
+        template: AutoMovieMotionHumanThrowing.throwObject,
+        params: {
+          prop: "slungStone",
+          implement: { prop: "sling", point: "pouch" },
+          target: { kind: "point", frame: "world", at: { x: 0, y: 1.2, z: 6 } },
+          style: "overarm",
+        },
+      }).node,
+    });
+    assert.deepEqual(slingPerf.errors, []);
+    const slingRelease = slingPerf
+      .segments("a")[0]!
+      .motion.events.find(({ name }) => name === "release")!.time;
+    const readSlung = slingPerf.prop("slungStone");
+    assert.ok(
+      readSlung(slingRelease + 0.25).position.z > readSlung(slingRelease).position.z,
+      "slung stone advances along +Z after release in full performance",
     );
   });
 

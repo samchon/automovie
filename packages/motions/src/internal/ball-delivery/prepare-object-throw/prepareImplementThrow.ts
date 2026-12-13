@@ -34,6 +34,9 @@ import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
 import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -94,6 +97,12 @@ export function prepareImplementThrow(
       reason: `${implement.prop} enters in both hands; this delivery uses one`,
       fix: `enter with ${implement.prop} held solely in the ${side} hand`,
     });
+  const carried: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
+    context,
+    side,
+    implement.prop,
+  );
+  if (!carried.success) return carried;
 
   const implementBinding: ReturnType<typeof readHumanPropBinding> =
     readHumanPropBinding(context, implement.prop);
@@ -357,6 +366,8 @@ export function prepareImplementThrow(
   };
   const launchPart: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     launches: [launch],
+    contacts: [humanHeldGrip(carried.value)],
+    holds: [humanHeldHold(context, carried.value)],
   });
   return withContactWarnings(
     AutoMovieMotionHumanAuthoring.prepareResult(context, {
@@ -376,6 +387,7 @@ export function prepareImplementThrow(
       decisive: "release",
       interrupts: THROW_CUTS,
     }),
+    carried,
     tilted,
     accurate,
     shifted,

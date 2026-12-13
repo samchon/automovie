@@ -12,5 +12,11 @@ export interface IFlightTakeoffPushFoot {
   support: IAutoMovieMotionHumanContactWindowGround | IAutoMovieMotionHumanContactWindowPropSupport;
   flat: IAutoMovieMotionHumanFoot.IPlacement;
   lift: number;
-  read: (posture: IAutoMovieMotionHumanPosture, weight: number) => ReturnType<ReturnType<typeof prepareHumanLegReader>>;
+  read: (
+    posture: IAutoMovieMotionHumanPosture,
+    weight: number,
+  ) => {
+    goal: ReturnType<ReturnType<typeof prepareHumanLegReader>>;
+    toes: readonly [number, number, number];
+  };
 }

@@ -7,6 +7,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -15,9 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { computeBodyReach } from "./arrest-human-strikes/computeBodyReach";
 import { encloseCurveRange } from "./arrest-human-strikes/encloseCurveRange";
 import { prepareBodyBounds } from "./arrest-human-strikes/prepareBodyBounds";
@@ -342,5 +345,94 @@ describe("human strike scan swept bounds (#4774)", async () => {
       })(0, 1);
     assert.equal(remoteEvents.length, 0);
     assert.equal(zeroOverlapReads, 0);
+  });
+
+  test("arrestHumanStrikes skips weapon windows cut away before they begin", () => {
+    const standingPose: IAutoMoviePose = {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: [],
+    };
+    const motion: IAutoMovieMotionHumanPrepared = {
+      end: 1.0,
+      events: [],
+      contacts: [],
+      tracks: [],
+      inputs: [],
+      claims: [],
+      defaults: [],
+      variations: [],
+      holds: [],
+      wears: [],
+      mounts: [],
+      drives: [],
+      launches: [],
+      cues: [],
+      weapons: [
+        {
+          id: "rightArm.upperArm",
+          bone: "rightUpperArm",
+          tip: { x: 0, y: -0.2, z: 0 },
+          tail: { x: 0, y: 0, z: 0 },
+          radius: 0.05,
+          start: 0.6,
+          end: 0.8,
+          speed: 3,
+        },
+      ],
+      modifiers: [],
+      limits: [],
+      forces: [],
+      flights: 0,
+      interrupts: {},
+    };
+    const posture = {
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    };
+    const shown = { posture, fits: { leaf: [], carried: {} } };
+    const segment: IAutoMovieMotionHumanSegment = {
+      id: "cut-strike",
+      index: 0,
+      name: "punch",
+      params: {},
+      offset: 1.0,
+      entryTime: 1.0,
+      entry: 0,
+      end: 1.4, // Cut before weapon window [1.6, 1.8] even begins.
+      motion,
+      context: {} as IAutoMovieMotionHumanSegment["context"],
+      composed: {
+        motion,
+        read: () => shown,
+        representative: (seconds: number): number => seconds,
+        own: () => posture,
+        leaf: () => shown,
+      },
+      stops: [],
+    };
+    const person = {
+      performer: {
+        subject: "bea",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" as const },
+      },
+      initial: posture,
+      standing: standingPose,
+      segments: [segment],
+      holds: [],
+      overlays: [],
+      layers: [],
+    } as unknown as IAutoMovieMotionHumanSegment.IPerson;
+    const state = {
+      people: [person],
+    } as unknown as IHumanPerformanceState;
+    assert.deepStrictEqual(arrestHumanStrikes(state), []);
   });
 });

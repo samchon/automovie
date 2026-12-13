@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
@@ -16,6 +18,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -24,12 +27,12 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { fixedFlightSurface } from "../flight/fixedFlightSurface";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
+import { prepareHumanMaterialContactFloorBones } from "../material-contact/geometry/prepareHumanMaterialContactFloorBones";
 import { SIDES } from "../reference-frames/SIDES";
 import { ZERO } from "../reference-frames/ZERO";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
@@ -46,6 +49,7 @@ import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { prepareJumpPath } from "./prepareJumpPath";
+import { prepareOneFootRocker } from "./prepareOneFootRocker";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 
@@ -161,6 +165,10 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const bottom: number = start + descent;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const entry: IAutoMovieMotionHumanPosture = humanBeneathPosed(context.entry.pose, context.entry.posture);
+  const entryBones: IAutoMovieResolvedBones = preparePoseBones(body, [
+    "leftToes",
+    "rightToes",
+  ])(context.entry.pose);
   const leftReading: ReturnType<typeof prepareFoot> = prepareFoot("left");
   if (!leftReading.success) return leftReading;
   const rightReading: ReturnType<typeof prepareFoot> = prepareFoot("right");
@@ -257,11 +265,21 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     // The feet leave at `end`: a read past it, as the action's limb seeding
     // samples its whole span, holds no foot on the floor the root has left.
     if (t > end) return { ...posture, limbs: {} };
+    const leftStep = left.read(posture, weight);
+    const rightStep = right.read(posture, weight);
     return {
       ...posture,
+      joints:
+        weight === 0
+          ? posture.joints
+          : {
+              ...posture.joints,
+              leftToes: leftStep.toes,
+              rightToes: rightStep.toes,
+            },
       limbs: {
-        leftLeg: left.read(posture, weight),
-        rightLeg: right.read(posture, weight),
+        leftLeg: leftStep.goal,
+        rightLeg: rightStep.goal,
       },
     };
   }
@@ -358,10 +376,31 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     if (!isLevelFlightSupport({ position: contact, rotation: flat.rotation }) ||
         Math.abs(contact.y - plane.value) > AutoMovieEngineFilmTolerance.SITE)
       return withContactWarnings(flightTakeoffRefusal("base", bearing.kind, "both feet must start flat on the level support they bear on", context.offset + start, contact), plane);
-    const heading: number = humanFootHeading(flat.rotation);
-    const turn: ReturnType<ReturnType<typeof prepareHumanFootPivot>> = prepareHumanFootPivot(body, side, "ball")(
+    const toesBone: AutoMovieHumanoidBone = `${side}Toes`;
+    const toeJoint: IAutoMovieJointPose | undefined =
+      context.entry.pose.joints.find(
+        (joint: IAutoMovieJointPose): boolean => joint.bone === toesBone,
+      );
+    const angles: readonly [number, number, number] = [
+      toeJoint?.flexion ?? 0,
+      toeJoint?.abduction ?? 0,
+      toeJoint?.twist ?? 0,
+    ];
+    const toeClearance: number = Math.max(
+      0,
+      prepareHumanMaterialContactFloorBones(body, [toesBone])(
+        entryBones,
+        plane.value,
+      )?.clearance ?? Infinity,
+    );
+    const rocker = prepareOneFootRocker(
+      body,
+      side,
+      flat,
       contact,
-      heading,
+      angles,
+      JUMP_PUSH_HEEL,
+      toeClearance,
     );
     const planted: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,
@@ -372,15 +411,16 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
     return { ...plane, value: {
       support: bearing,
       flat,
-      lift: turn(-JUMP_PUSH_HEEL).ankle.y - flat.ankle.y,
-      read: (posture: IAutoMovieMotionHumanPosture, weight: number): ReturnType<typeof planted> => {
-        const placed: IAutoMovieMotionHumanFoot.IPlacement = weight === 0
-          ? flat
-          : turn(-JUMP_PUSH_HEEL * weight);
+      lift: rocker(1).placement.ankle.y - flat.ankle.y,
+      read: (posture: IAutoMovieMotionHumanPosture, weight: number) => {
+        const roll = rocker(weight);
         return {
-          ...planted(posture, placed.ankle, placed.rotation, true),
-          contact: offset,
-          reach: "exact",
+          goal: {
+            ...planted(posture, roll.placement.ankle, roll.placement.rotation, true),
+            contact: roll.offset,
+            reach: "exact",
+          },
+          toes: [roll.flexion, angles[1], angles[2]] as const,
         };
       },
     } };

@@ -32,14 +32,29 @@ export function arrestHumanStrikes(
     (person: IAutoMovieMotionHumanSegment.IPerson): IStriking[] =>
       person.segments.flatMap(
         (segment: IAutoMovieMotionHumanSegment): IStriking[] =>
-          segment.motion.weapons.map(
-            (weapon: IAutoMovieMotionHumanPreparedWeapon): IStriking => ({
-              person,
-              segment,
-              weapon,
-              limb: limbOf(weapon.bone),
-              swept: prepareSweepHumanWeapon(self, person, segment, weapon),
-            }),
+          segment.motion.weapons.flatMap(
+            (weapon: IAutoMovieMotionHumanPreparedWeapon): IStriking[] => {
+              // Skip weapon windows trimmed away by a cut or late entry so
+              // prepareResolveEvents never receives an inverted or empty span.
+              const start: number = Math.max(
+                segment.offset + weapon.start,
+                segment.entryTime,
+              );
+              const end: number = Math.min(
+                segment.offset + weapon.end,
+                segment.end,
+              );
+              if (end <= start) return [];
+              return [
+                {
+                  person,
+                  segment,
+                  weapon,
+                  limb: limbOf(weapon.bone),
+                  swept: prepareSweepHumanWeapon(self, person, segment, weapon),
+                },
+              ];
+            },
           ),
       ),
   );

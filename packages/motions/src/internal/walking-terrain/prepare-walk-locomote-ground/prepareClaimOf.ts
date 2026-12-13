@@ -33,7 +33,19 @@ export function prepareClaimOf(
     const place: number | undefined = places[swing.place];
     const claim: IClaim | undefined =
       place === undefined ? undefined : claims[place];
-    if (flies) return prepared(claim?.flight, side, swing.off)(swing.u);
+    if (flies) {
+      const airborne: number = prepared(
+        claim?.flight,
+        side,
+        swing.off,
+      )(swing.u);
+      if (claim?.landing === undefined || swing.u < WALK_DESCENT_START)
+        return airborne;
+      // A running swing settles horizontally ahead of the pelvis before
+      // strike; honor its pre-strike reach descent so the leg reaches the
+      // stationary sole without pulling.
+      return Math.max(airborne, claim.landing(swing.u, current));
+    }
     if (swing.u < WALK_DESCENT_START) return undefined;
     // The airborne ankle does not lower its support. Transfer only the
     // lowering the landing foot actually needs at the instant of strike.

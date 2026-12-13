@@ -3,6 +3,13 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanVerdicts,
+} from "../../index";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -31,4 +38,36 @@ test("a soft walking landing keeps the authored heading through the swing", asyn
       assert.ok(nclose(heading, 0, 1e-10), `${side} at ${at} turned ${heading} degrees`);
     }
   }
+});
+
+test("a running closing swing lands without 240 Hz heel skate", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const perf = AutoMovieMotionHumanPerformance.prepare({
+    seed: "noncontact cut controls",
+    performers: [
+      {
+        subject: "actor",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("actor")
+      .play({
+        name: "brace",
+        anchor: "before",
+        template: AutoMovieMotionHumanEveryday.brace,
+        params: { hold: 2 },
+      })
+      .until({ type: "share", ratio: 0.5 })
+      .play({
+        name: "run",
+        anchor: "after",
+        template: AutoMovieMotionHumanGait.run,
+        params: { to: { x: 0, y: 0, z: 4 } },
+      }).node,
+  });
+  assert.ok(perf.success);
+  assert.deepEqual(AutoMovieMotionHumanVerdicts.read(perf.value, 240).findings, []);
 });
