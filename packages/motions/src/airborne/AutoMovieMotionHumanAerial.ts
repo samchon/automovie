@@ -1,3 +1,4 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -16,6 +17,7 @@ import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFli
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
 import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../internal/reference-frames/prepareHumanBeneathObservation";
 import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
 
 /** Airborne action templates that use the performer's current exit frame. */
@@ -188,11 +190,57 @@ export namespace AutoMovieMotionHumanAerial {
     if (!initial.success) return withContactWarnings(initial, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = initial.value;
     const release: number = phases.time("flight");
-    const propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
+    let propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
       AutoMovieMotionHumanFlight.velocityFromPush(solved.value, release);
     if (!propelled.success) return withContactWarnings(propelled, solved, initial);
-    const launched: ReturnType<typeof push> = push(context, phases, propelled.value);
+    let launched: ReturnType<typeof push> = push(context, phases, propelled.value);
     if (!launched.success) return withContactWarnings(launched, solved, initial, propelled);
+    // A shaped horizontal salto reopens into the standing leg pose, so the flat
+    // soles land lower than the raised-heel takeoff by the push's vertical lift.
+    // Re-scale the horizontal take-off speed in closed form for that true
+    // touchdown duration before running the angular flight solver once.
+    if (
+      p.to !== undefined &&
+      p.shape !== "straight" &&
+      Math.hypot(propelled.value.x, propelled.value.z) > 1e-6
+    ) {
+      const lifted = prepareHumanBeneathObservation(
+        AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
+      )(release);
+      if (lifted.success) {
+        const extraDrop: number = lifted.value.root.y - context.entry.posture.root.y;
+        if (Math.abs(extraDrop) > 1e-4) {
+          const g: number = AutoMovieEngineGravity.STANDARD;
+          const vy: number = solved.value.velocity.y;
+          const baseVerticalSpeed: number = solved.value.duration * g - vy;
+          const discriminant: number = baseVerticalSpeed * baseVerticalSpeed + 2 * g * extraDrop;
+          if (discriminant >= 0) {
+            const landingDuration: number = (vy + Math.sqrt(discriminant)) / g;
+            const ratio: number = solved.value.duration / landingDuration;
+            const adjusted: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
+              AutoMovieMotionHumanFlight.velocityFromPush(
+                {
+                  ...solved.value,
+                  duration: landingDuration,
+                  velocity: {
+                    x: solved.value.velocity.x * ratio,
+                    y: vy,
+                    z: solved.value.velocity.z * ratio,
+                  },
+                },
+                release,
+              );
+            if (adjusted.success) {
+              const relaunched: ReturnType<typeof push> = push(context, phases, adjusted.value);
+              if (relaunched.success) {
+                propelled = adjusted;
+                launched = relaunched;
+              }
+            }
+          }
+        }
+      }
+    }
     const rotation: ReturnType<typeof AutoMovieMotionHumanFlight.prepareRotate> =
       AutoMovieMotionHumanFlight.prepareRotate(
         AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),

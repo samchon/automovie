@@ -98,6 +98,48 @@ export function prepareHumanFlightRotation(
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     )(first);
+  // After a horizontal push-off, the legs trail behind the hips on raised
+  // heels. A shaped foot-landing flight reopens its legs back beneath the hips
+  // (the standing entry leg pose) so the soles land flat under the target
+  // rather than pulling the hips backward during landing recovery.
+  const shiftedTakeoff: boolean =
+    props.shape !== "straight" &&
+    props.landing !== "body" &&
+    Math.hypot(
+      entry.root.x - context.entry.posture.root.x,
+      entry.root.z - context.entry.posture.root.z,
+    ) > 1e-4;
+  const terminalJoints: IAutoMovieMotionHumanPosture["joints"] = shiftedTakeoff
+    ? ((): IAutoMovieMotionHumanPosture["joints"] => {
+        const legs: IAutoMovieMotionHumanPosture["joints"] = { ...entry.joints };
+        const legBones: ReadonlySet<string> = new Set([
+          "leftUpperLeg",
+          "leftLowerLeg",
+          "leftFoot",
+          "rightUpperLeg",
+          "rightLowerLeg",
+          "rightFoot",
+        ]);
+        for (const joint of context.entry.pose.joints) {
+          if (legBones.has(joint.bone)) {
+            legs[joint.bone] = [
+              joint.flexion ?? 0,
+              joint.abduction ?? 0,
+              joint.twist ?? 0,
+            ];
+          }
+        }
+        return legs;
+      })()
+    : entry.joints;
+  const last: IAutoMovieResolvedBones = shiftedTakeoff
+    ? bonesAt(assemble({ ...flat, joints: terminalJoints }).pose)
+    : first;
+  const lastCentre: IAutoMovieVector3 = shiftedTakeoff
+    ? AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+        body.massModel,
+      )(last)
+    : firstCentre;
   const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     entry.root,
@@ -206,9 +248,11 @@ export function prepareHumanFlightRotation(
     AutoMovieEngineMotionAirborneRotation.prepareTabulated(
       body.massModel,
       (time: number): IAutoMovieResolvedBones =>
-        time === start || time === end || props.shape === "straight"
+        time === start || props.shape === "straight"
           ? first
-          : bonesAt(assemble({ ...flat, joints: joints(time) }).pose),
+          : time === end
+            ? last
+            : bonesAt(assemble({ ...flat, joints: joints(time) }).pose),
       {
         start, end, step,
         ...(closed < open ? { hold: { start: closed, end: open } } : {}),
@@ -337,7 +381,7 @@ export function prepareHumanFlightRotation(
   ): number {
     const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       arrived,
-      AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre),
+      AutoMovieEngineQuaternion.rotateVector(orientation, lastCentre),
     );
     return Math.hypot(terminal.x - destination.x, height, terminal.z - destination.z);
   }
@@ -387,8 +431,8 @@ export function prepareHumanFlightRotation(
       .map((name): IAutoMovieVector3 => {
         const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
         const point: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(first[AutoMovieEngineBoneIndex[socket.bone]]!);
-        return AutoMovieEngineVector3.subtract(point, firstCentre);
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(last[AutoMovieEngineBoneIndex[socket.bone]]!);
+        return AutoMovieEngineVector3.subtract(point, lastCentre);
       });
     return (orientation: IAutoMovieQuaternion): number =>
       Math.min(...sole.map((point: IAutoMovieVector3): number =>
@@ -407,23 +451,25 @@ export function prepareHumanFlightRotation(
       ? key({ spine: [-25, 0, 0], chest: [-20, 0, 0], neck: -30 },
           { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 })
       : key({}, FLIGHT_ROTATION_SHAPES[props.shape]);
-    const blend: ReturnType<typeof prepareHumanShapeBlend> =
-      prepareHumanShapeBlend(entry.joints, {
-        ...entry.joints,
-        ...shape.joints,
-      });
+    const closedJoints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...entry.joints,
+      ...shape.joints,
+    };
+    const closeBlend: ReturnType<typeof prepareHumanShapeBlend> =
+      prepareHumanShapeBlend(entry.joints, closedJoints);
+    const openBlend: ReturnType<typeof prepareHumanShapeBlend> = shiftedTakeoff
+      ? prepareHumanShapeBlend(terminalJoints, closedJoints)
+      : closeBlend;
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const closingRate: number = 1 / (closed - start);
     const openingRate: number = 1 / (end - open);
     return (time: number): IAutoMovieMotionHumanPosture["joints"] =>
-      blend(
-        time < closed
-          ? share((time - start) * closingRate)
-          : time <= open
-            ? 1
-            : share((end - time) * openingRate),
-      );
+      time < closed
+        ? closeBlend(share((time - start) * closingRate))
+        : time <= open
+          ? closeBlend(1)
+          : openBlend(share((end - time) * openingRate));
   }
 
   function refuseLanding(value: number, time: number, point: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
