@@ -225,10 +225,14 @@ export function preparePlaceHumanIntent(
                       basisContext: IAutoMovieMotionHumanActionContext,
                       duration: number,
                       fit: (borrowed: () => boolean) => T,
-                    ): T => {
-                      basisUsed = true;
-                      return rawBasis(basisContext, duration, fit);
-                    },
+                    ): T =>
+                      rawBasis(basisContext, duration, (borrowed: () => boolean): T => {
+                        try {
+                          return fit(borrowed);
+                        } finally {
+                          if (borrowed()) basisUsed = true;
+                        }
+                      }),
                   }),
               notice: (finding): void => {
                 (notices ??= new Set()).add(finding);

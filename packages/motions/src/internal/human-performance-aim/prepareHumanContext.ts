@@ -91,6 +91,12 @@ export function prepareHumanContext(
       )?.[0] ?? otherwise
     );
   }
+  const rawTravelPeers:
+    | ReturnType<typeof prepareTravelPeers>
+    | undefined =
+    "avoid" in params && params.avoid !== undefined
+      ? prepareTravelPeers(self, intent.subject)
+      : undefined;
   const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
     prepareHumanAimPerformer(body, prepareOwnBones, intent.subject);
   const within: ReturnType<typeof humanForcePrepareWithin> =
@@ -366,16 +372,17 @@ export function prepareHumanContext(
       return rawCue(...args);
     },
     obstacles: (): readonly IAutoMovieMotionHumanObstacle[] => self.obstacles,
-    ...("avoid" in params && params.avoid !== undefined
-      ? {
+    ...(rawTravelPeers === undefined
+      ? {}
+      : {
           prepareTravelPeers: (
-            ...args: Parameters<ReturnType<typeof prepareTravelPeers>>
-          ): ReturnType<ReturnType<typeof prepareTravelPeers>> => {
-            needsSettle = true;
-            return prepareTravelPeers(self, intent.subject)(...args);
+            ...args: Parameters<typeof rawTravelPeers>
+          ): ReturnType<typeof rawTravelPeers> => {
+            const peers = rawTravelPeers(...args);
+            if (peers.length !== 0) needsSettle = true;
+            return peers;
           },
-        }
-      : {}),
+        }),
     performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
       needsSettle = true;
       if (subject !== intent.subject) dependency?.readPerformers.add(subject);

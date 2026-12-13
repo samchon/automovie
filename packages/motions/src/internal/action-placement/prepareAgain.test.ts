@@ -16,6 +16,8 @@ import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanSt
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanMat,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanTouch,
 } from "../../index";
@@ -195,4 +197,93 @@ test("partner-agreed meeting actions skip redundant settlement re-preparation an
   const bMeet = performance.segments("b")[0]!.motion.events.find(({ name }) => name === "meet");
   assert.ok(aMeet !== undefined && bMeet !== undefined);
   assert.ok(nclose(aMeet.time, bMeet.time, 1e-12), "both roles must share the exact contact second");
+});
+
+test("floor crawls and exercise poses prepare once during settlement", async (): Promise<void> => {
+  const body = await humanFixtureBody("m-average");
+  let crawlCalls: number = 0;
+  let bearCalls: number = 0;
+  let plankCalls: number = 0;
+
+  const crawlTake = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-again-crawl-skip",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "crawlDown",
+        template: AutoMovieMotionHumanFloor.crawlDown,
+        params: { toPalms: 0.7, settle: 0.3 },
+      })
+      .play({
+        name: "crawl",
+        template: (context) => {
+          crawlCalls += 1;
+          return AutoMovieMotionHumanFloor.crawl(context);
+        },
+        params: { kind: "knees" as const, count: 1 },
+      }).node,
+  });
+  assert.deepEqual(crawlTake.errors, []);
+  assert.equal(crawlCalls, 1, "crawl should prepare once during settlement");
+
+  const bearTake = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-again-bear-skip",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "crawlDown",
+        template: AutoMovieMotionHumanFloor.crawlDown,
+        params: { toPalms: 0.7, settle: 0.3 },
+      })
+      .play({
+        name: "bearCrawl",
+        template: (context) => {
+          bearCalls += 1;
+          return AutoMovieMotionHumanFloor.crawl(context);
+        },
+        params: { kind: "bear" as const, count: 1 },
+      }).node,
+  });
+  assert.deepEqual(bearTake.errors, []);
+  assert.equal(bearCalls, 1, "bearCrawl should prepare once during settlement");
+
+  const plankTake = new AutoMovieMotionHumanPerformance({
+    seed: "prepare-again-side-plank-skip",
+    performers: [
+      {
+        subject: "a",
+        body,
+        at: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      },
+    ],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "plank",
+        template: (context) => {
+          plankCalls += 1;
+          return AutoMovieMotionHumanMat.plank(context);
+        },
+        params: { hold: 1 },
+      }).node,
+  });
+  assert.deepEqual(plankTake.errors, []);
+  assert.equal(plankCalls, 1, "plank should prepare once during settlement");
 });

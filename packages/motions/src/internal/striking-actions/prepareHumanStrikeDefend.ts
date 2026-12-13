@@ -388,11 +388,12 @@ export function prepareHumanStrikeDefend(
       }
     }
   })();
+  const offerStart: Instant = set > contact ? "set" : "read";
   const offers: ReturnType<typeof AutoMovieMotionHumanWeapon.offer>[] = limbs.map((limb: typeof limbs[number]): ReturnType<typeof AutoMovieMotionHumanWeapon.offer> =>
     AutoMovieMotionHumanWeapon.offer(context, {
       phases,
       weapon: { type: "limb", limb },
-      start: "read",
+      start: offerStart,
       end: "release",
     }),
   );

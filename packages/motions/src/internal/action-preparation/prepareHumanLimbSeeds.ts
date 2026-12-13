@@ -62,7 +62,32 @@ export function prepareHumanLimbSeeds(
     if (limbs.rightArm !== undefined) hasRightArm = true;
     if (hasLeftLeg && hasRightLeg && hasLeftArm && hasRightArm) break;
   }
+  if (
+    act.share !== false &&
+    (!hasLeftLeg || !hasRightLeg || !hasLeftArm || !hasRightArm)
+  ) {
+    for (let i: number = 0; i < act.events.length; ++i) {
+      const eventTime: number = act.events[i]!.time;
+      if (eventTime < 0 || eventTime > act.end) continue;
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] =
+        act.posture(eventTime).limbs;
+      if (limbs.leftLeg !== undefined) hasLeftLeg = true;
+      if (limbs.rightLeg !== undefined) hasRightLeg = true;
+      if (limbs.leftArm !== undefined) hasLeftArm = true;
+      if (limbs.rightArm !== undefined) hasRightArm = true;
+      if (hasLeftLeg && hasRightLeg && hasLeftArm && hasRightArm) break;
+    }
+  }
   const { legsStill: still, end }: IHumanFitted = act;
+  if (
+    act.share !== false &&
+    !hasLeftLeg &&
+    !hasRightLeg &&
+    !hasLeftArm &&
+    !hasRightArm &&
+    still === undefined
+  )
+    return { success: true, value: EMPTY_FITS };
   const legsFullyStill: boolean =
     still !== undefined && still.start <= 0 && still.end >= end;
   const legs: (t: number) => IHumanLegSeeds =
@@ -74,14 +99,17 @@ export function prepareHumanLimbSeeds(
   if (hasRightArm) activeArms.push("rightArm");
   let arms: TrajectoryLimbSwivelsReader = emptyArms;
   let solvedWarnings: readonly IAutoMovieMotionError[] | undefined;
-  if (activeArms.length !== 0) {
+  if (activeArms.length !== 0 || act.share === false) {
+    const solvedLimbs: readonly AutoMovieHumanLimb[] =
+      activeArms.length !== 0 ? activeArms : ["leftArm", "rightArm"];
     const solved: ReturnType<typeof trajectoryLimbSwivelsSwivels> =
       trajectoryLimbSwivelsSwivels({
-        entry: entered(act, activeArms),
+        entry: entered(act, solvedLimbs),
         body: act.body,
         posture: act.posture,
         ...(act.share === false ? {} : { grid }),
-        limbs: activeArms,
+        ...(legs === emptyLegs ? {} : { legSeeds: legs }),
+        limbs: solvedLimbs,
         span: { start: 0, end },
         instants: act.events.map(
           (event: IAutoMovieMotionEvent): number => event.time,
@@ -102,8 +130,8 @@ export function prepareHumanLimbSeeds(
     return {
       ...(leftArm === undefined ? {} : { leftArm: prescribed(leftArm) }),
       ...(rightArm === undefined ? {} : { rightArm: prescribed(rightArm) }),
-      ...(leftLeg === undefined ? {} : { leftLeg: prescribed(leftLeg) }),
-      ...(rightLeg === undefined ? {} : { rightLeg: prescribed(rightLeg) }),
+      ...(leftLeg === undefined ? {} : { leftLeg: continued(leftLeg) }),
+      ...(rightLeg === undefined ? {} : { rightLeg: continued(rightLeg) }),
     };
   }
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined =
@@ -117,6 +145,10 @@ export function prepareHumanLimbSeeds(
 
 const EMPTY_LEGS: IHumanLegSeeds = {};
 const EMPTY_ARMS: ReturnType<TrajectoryLimbSwivelsReader> = {};
+const EMPTY_NEAR: IAutoMovieMotionHumanResolveHumanPosture.INear = Object.freeze({});
+const EMPTY_FITS: IAutoMovieMotionHumanPreparedFits = Object.freeze({
+  near: (): IAutoMovieMotionHumanResolveHumanPosture.INear => EMPTY_NEAR,
+});
 
 function emptyLegs(): IHumanLegSeeds {
   return EMPTY_LEGS;
@@ -127,7 +159,7 @@ function emptyArms(): ReturnType<TrajectoryLimbSwivelsReader> {
 }
 
 /**
- * A prepared limb seed placed in closed form first, falling back to bounded
+ * A prepared arm seed placed in closed form first, falling back to bounded
  * continuation in `prepareSolveChainFit` only if clamped, blocked or short.
  */
 function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
@@ -135,6 +167,14 @@ function prescribed(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
     ...seed,
     tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
     prescribed: true,
+  };
+}
+
+/** A prepared leg seed continued from its own fit without prescribing it. */
+function continued(seed: IAutoMovieSwivelSeed): IAutoMovieSwivelNear {
+  return {
+    ...seed,
+    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
   };
 }
 

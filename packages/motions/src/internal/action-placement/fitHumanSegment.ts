@@ -56,55 +56,63 @@ export function fitHumanSegment(
   }
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
-  const value: IAutoMovieMotionHumanPrepared = {
-    ...motion,
-    tracks: motion.tracks.map(
-      (
-        track: IAutoMovieMotionHumanPreparedTrack,
-      ): IAutoMovieMotionHumanPreparedTrack => {
-        if (track.type !== "goals") return track;
-        const posture: IAutoMovieMotionHumanPreparedPosture =
-          postures[track.slot]!;
-        const open: (t: number) => IAutoMovieMotionHumanPosture = prepareOpened(
-          person,
-          segment,
-          posture,
-        );
-        const samples: Map<number, IAutoMovieMotionHumanPosture> | undefined =
-          share ? new Map() : undefined;
-        try {
-          const fits: ReturnType<typeof prepareHumanLimbSeeds> = prepareHumanLimbSeeds({
-            body: person.performer.body,
-            entry: segment.context.entry.pose,
-            end: motion.end,
-            events: motion.events,
-            contacts: motion.contacts,
-            posture: samples === undefined ? open : read,
-            share,
-            ...(posture.legsStill === undefined || moved(motion, posture)
-              ? {}
-              : { legsStill: posture.legsStill }),
-          });
-          warnings.push(...(fits.warnings ?? []));
-          if (fits.success) return { ...track, fits: fits.value };
-          errors.push(...fits.errors);
-          const { fits: _prior, ...openTrack } = track;
-          return openTrack;
-        } finally {
-          // Only this goal slot's seed preparation owns these samples.
-          samples?.clear();
+  let updated: boolean = false;
+  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = motion.tracks.map(
+    (
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): IAutoMovieMotionHumanPreparedTrack => {
+      if (track.type !== "goals") return track;
+      const posture: IAutoMovieMotionHumanPreparedPosture =
+        postures[track.slot]!;
+      const open: (t: number) => IAutoMovieMotionHumanPosture = prepareOpened(
+        person,
+        segment,
+        posture,
+      );
+      const samples: Map<number, IAutoMovieMotionHumanPosture> | undefined =
+        share ? new Map() : undefined;
+      try {
+        const fits: ReturnType<typeof prepareHumanLimbSeeds> = prepareHumanLimbSeeds({
+          body: person.performer.body,
+          entry: segment.context.entry.pose,
+          end: motion.end,
+          events: motion.events,
+          contacts: motion.contacts,
+          posture: samples === undefined ? open : read,
+          share,
+          ...(posture.legsStill === undefined || moved(motion, posture)
+            ? {}
+            : { legsStill: posture.legsStill }),
+        });
+        warnings.push(...(fits.warnings ?? []));
+        if (fits.success) {
+          if (Object.isFrozen(fits.value) && track.fits === undefined)
+            return track;
+          updated = true;
+          return { ...track, fits: fits.value };
         }
+        errors.push(...fits.errors);
+        if (track.fits === undefined) return track;
+        updated = true;
+        const { fits: _prior, ...openTrack } = track;
+        return openTrack;
+      } finally {
+        // Only this goal slot's seed preparation owns these samples.
+        samples?.clear();
+      }
 
-        function read(t: number): IAutoMovieMotionHumanPosture {
-          const prior: IAutoMovieMotionHumanPosture | undefined = samples!.get(t);
-          if (prior !== undefined) return prior;
-          const opened: IAutoMovieMotionHumanPosture = open(t);
-          samples!.set(t, opened);
-          return opened;
-        }
-      },
-    ),
-  };
+      function read(t: number): IAutoMovieMotionHumanPosture {
+        const prior: IAutoMovieMotionHumanPosture | undefined = samples!.get(t);
+        if (prior !== undefined) return prior;
+        const opened: IAutoMovieMotionHumanPosture = open(t);
+        samples!.set(t, opened);
+        return opened;
+      }
+    },
+  );
+  const value: IAutoMovieMotionHumanPrepared = updated
+    ? { ...motion, tracks }
+    : motion;
   const notices: Pick<ReturnType<typeof fitHumanSegment>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   return errors.length === 0

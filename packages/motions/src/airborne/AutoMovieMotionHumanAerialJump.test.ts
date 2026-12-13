@@ -241,4 +241,46 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
     );
     assert.deepEqual([timing.kind, timing.path], ["parameter", "phases[0].length"]);
   });
+
+  test("a tucked back salto with deep push-off lands on its authored backward target", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const targetZ: number = -0.7;
+    const travel: AutoMovieMotionHumanPerformance = perform(
+      body,
+      "backSalto",
+      AutoMovieMotionHumanAerial.salto,
+      {
+        somersaults: -1,
+        apex: 0.7,
+        push: 0.5,
+        depth: 90,
+        shape: "tuck",
+        to: {
+          type: "world",
+          transform: {
+            position: { x: 0, y: 0, z: targetZ },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+      },
+    );
+    assert.deepEqual(travel.errors, []);
+    const [salto, stood] = travel.segments("j");
+    assert.ok(salto !== undefined && stood !== undefined);
+    const across: ReturnType<AutoMovieMotionHumanPerformance["bones"]> = travel.bones("j");
+    const floor = (t: number): IAutoMovieVector3 =>
+      across(t)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const lands: number = salto.offset + salto.motion.end;
+    const landedRootZ: number = travel.posture("j")(lands).root.z;
+    assert.ok(
+      nclose(landedRootZ, targetZ, 0.005),
+      `root landed at ${landedRootZ} m instead of ${targetZ} m`,
+    );
+    const end: number = stood.offset + stood.motion.end;
+    assert.ok(
+      nclose(floor(end).z - floor(0).z, targetZ, 0.05) &&
+        nclose(floor(end).x - floor(0).x, 0, 0.05),
+      `stands at (${floor(end).x - floor(0).x}, ${floor(end).z - floor(0).z}) m`,
+    );
+  });
 });

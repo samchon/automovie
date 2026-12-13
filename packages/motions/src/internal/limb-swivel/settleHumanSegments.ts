@@ -80,11 +80,9 @@ export function settleHumanSegments(
     else own.push(strike);
   }
   const placed: IPlacedAction[] = [];
-  const changedByPerson: Map<IAutoMovieMotionHumanSegment.IPerson, boolean[]> = new Map();
   for (const person of people) {
     const begun: boolean[] = [];
     const changed: boolean[] = [];
-    changedByPerson.set(person, changed);
     const noStops: boolean = person.segments.every(
       ({ stops }: IAutoMovieMotionHumanSegment): boolean => stops.length === 0,
     );
@@ -107,12 +105,7 @@ export function settleHumanSegments(
     solve(self, person, begun, changed, noStops, segment.index, strikes);
   for (const person of people) {
     person.ready = undefined;
-    const personChanged: boolean[] | undefined = changedByPerson.get(person);
-    if (
-      person.holds.length !== 0 ||
-      (person.overlays.length !== 0 &&
-        (personChanged === undefined || personChanged.some(Boolean)))
-    )
+    if (person.holds.length !== 0 || person.overlays.length !== 0)
       composeHumanPerson(person);
   }
   for (const state of self.props) {
@@ -158,11 +151,22 @@ function solve(
   const beforeAttempted: boolean | undefined = segment.attempted;
   segment.motion = prepareWriter(segment);
   let overlayChanged: boolean = false;
+  let hasOverlayDependency: boolean = false;
   for (const overlay of person.overlays)
-    if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
-      const beforeOverlay: IAutoMovieMotionHumanPrepared = overlay.motion;
-      overlay.motion = prepareWriter(overlay);
-      if (overlay.motion !== beforeOverlay) overlayChanged = true;
+    if (overlay.entryTime < end && overlay.end > segment.entryTime) {
+      if (overlay.entryTime >= segment.entryTime) {
+        const beforeOverlay: IAutoMovieMotionHumanPrepared = overlay.motion;
+        overlay.motion = prepareWriter(overlay);
+        if (overlay.motion !== beforeOverlay) overlayChanged = true;
+      }
+      if (
+        overlay.motion.inputs.length !== 0 ||
+        overlay.motion.tracks.some(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            track.type === "posture" && track.preparePlaced !== undefined,
+        )
+      )
+        hasOverlayDependency = true;
     }
   const hasPreparePlaced: boolean = segment.motion.tracks.some(
     (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
@@ -178,6 +182,7 @@ function solve(
     segment.motion === beforeMotion &&
     segment.attempted === beforeAttempted &&
     !overlayChanged &&
+    !hasOverlayDependency &&
     noStops &&
     person.holds.length === 0 &&
     segment.motion.inputs.length === 0 &&

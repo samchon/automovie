@@ -307,11 +307,28 @@ export namespace meetingLinkArmBearing {
       };
     }
 
+    const blockedForearm: IBearingStaging | undefined = effector === "forearm"
+      ? stageBlockedForearm(body, actor.entry.posture, partner.entry.posture)
+      : undefined;
+
     function obstructedAlignment(): IAutoMovieVector3 {
       if (effector === "elbow")
         return AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(
           a.point, place(partnerBones, body.surfaces.regions.elbowLeft).point,
         ));
+      if (blockedForearm !== undefined) {
+        const blockedA = place(
+          body.poseResolution.resolveMap(blockedForearm.actorPose),
+          surface,
+        );
+        const blockedB = place(
+          body.poseResolution.resolveMap(blockedForearm.partnerPose),
+          reception,
+        );
+        return AutoMovieEngineVector3.horizontal(
+          AutoMovieEngineVector3.subtract(blockedA.point, blockedB.point),
+        );
+      }
       const unstagedA = place(
         body.poseResolution.resolveMap(actor.entry.pose),
         surface,
@@ -324,13 +341,14 @@ export namespace meetingLinkArmBearing {
     }
 
     function film(change: MovingBearingChange, bearing: boolean = true): AutoMovieMotionHumanPerformance {
-      const site: AutoMovieHumanoidRegion = change === "blocked" && effector === "elbow"
-        ? "elbowLeft"
-        : change === "wrongSite"
-          ? effector !== "chest"
-            ? "forearmRight"
-            : "sternum"
-          : target;
+      const site: AutoMovieHumanoidRegion =
+        change === "blocked" && effector === "elbow"
+          ? "elbowLeft"
+          : change === "wrongSite"
+            ? effector !== "chest"
+              ? "forearmRight"
+              : "sternum"
+            : target;
       const at: IAutoMovieVector3 = change === "separated"
         ? AutoMovieEngineVector3.addScaled(
             alignment,
@@ -378,7 +396,7 @@ export namespace meetingLinkArmBearing {
               context, phases, change === "bow" ? 0.5 : 0,
               change === "offVelocity" ? velocity + 1 / 8 : change === "roundedRate"
                 ? AutoMovieEngineMath.adjacentFloat64(velocity, true) : velocity,
-              change === "blocked" ? undefined : staged?.partnerPose,
+              change === "blocked" ? blockedForearm?.partnerPose : staged?.partnerPose,
               at.y,
               change === "offAcceleration" ? 1 / 8 : 0,
               change === "shiftedStop" || change === "shiftedOrigin" || change === "turnsAtStop" ? change : "none",
@@ -402,7 +420,7 @@ export namespace meetingLinkArmBearing {
             }));
           const phases = clock(0.25);
           const pose: IAutoMoviePose | undefined = change === "blocked"
-            ? undefined
+            ? blockedForearm?.actorPose
             : staged?.actorPose;
           const base: IAutoMovieMotionHumanPreparedPart = transport(
             context,
@@ -853,13 +871,18 @@ export namespace meetingLinkArmBearing {
     }
 
     if (effector === "forearm") {
-      const relaxed: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+      const blockedStaging: IBearingStaging = stageBlockedForearm(
+        body,
+        front.entry.posture,
+        back.entry.posture,
+      );
+      const obstructed: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
         AutoMovieEngineVector3.subtract(
-          place(body.poseResolution.resolveMap(front.entry.pose), surface).point,
-          place(body.poseResolution.resolveMap(back.entry.pose), partnerSurface).point,
+          place(body.poseResolution.resolveMap(blockedStaging.actorPose), surface).point,
+          place(body.poseResolution.resolveMap(blockedStaging.partnerPose), partnerSurface).point,
         ),
       );
-      const [blocked] = film(relaxed, touch, 2, true, null).errors;
+      const [blocked] = film(obstructed, touch, 2, true, blockedStaging).errors;
       assertObstruction(blocked, effector);
     }
     const take = film(partnerAt, touch);
@@ -1012,6 +1035,29 @@ function stageBearing(
       ...partner,
       joints: { ...partner.joints, ...partnerJoints },
     }),
+  };
+}
+
+/**
+ * Stage both forearms with opposed normals while pulled behind the torsos so
+ * coincident forearm sites overlap the two trunks well past self-clearance.
+ */
+function stageBlockedForearm(
+  body: IAutoMovieMotionHumanBody,
+  actor: IAutoMovieMotionHumanPosture,
+  partner: IAutoMovieMotionHumanPosture,
+): IBearingStaging {
+  const joints: IAutoMovieMotionHumanJoints.Angles = {
+    rightUpperArm: [-25, 0, 0],
+    rightLowerArm: [90, 0, 0],
+  };
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  return {
+    actor: joints,
+    partner: joints,
+    actorPose: display({ ...actor, joints: { ...actor.joints, ...joints } }),
+    partnerPose: display({ ...partner, joints: { ...partner.joints, ...joints } }),
   };
 }
 

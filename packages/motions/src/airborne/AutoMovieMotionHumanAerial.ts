@@ -1,5 +1,12 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
   IAutoMovieResult,
   AutoMovieHumanSide,
@@ -8,14 +15,25 @@ import type {
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlatformDive,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSalto,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFlight } from "../authoring/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
+import { FLIGHT_ROTATION_SIDEWAYS } from "../internal/airborne-motion/FLIGHT_ROTATION_SIDEWAYS";
+import { FLIGHT_ROTATION_SOMERSAULT } from "../internal/airborne-motion/FLIGHT_ROTATION_SOMERSAULT";
+import { FLIGHT_ROTATION_TWIST } from "../internal/airborne-motion/FLIGHT_ROTATION_TWIST";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
+import { prepareAssembleHumanPosture } from "../internal/body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../internal/partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../internal/reference-frames/prepareHumanBeneathObservation";
 import { aerialPlatformDive } from "../internal/aerial/aerialPlatformDive";
@@ -190,54 +208,127 @@ export namespace AutoMovieMotionHumanAerial {
     if (!initial.success) return withContactWarnings(initial, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = initial.value;
     const release: number = phases.time("flight");
-    let propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
+    const propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
       AutoMovieMotionHumanFlight.velocityFromPush(solved.value, release);
     if (!propelled.success) return withContactWarnings(propelled, solved, initial);
-    let launched: ReturnType<typeof push> = push(context, phases, propelled.value);
+    let velocity: IAutoMovieVector3 = propelled.value;
+    let launched: ReturnType<typeof push> = push(context, phases, velocity);
     if (!launched.success) return withContactWarnings(launched, solved, initial, propelled);
-    // A shaped horizontal salto reopens into the standing leg pose, so the flat
-    // soles land lower than the raised-heel takeoff by the push's vertical lift.
-    // Re-scale the horizontal take-off speed in closed form for that true
-    // touchdown duration before running the angular flight solver once.
+    // A shaped horizontal salto reopens into the standing leg pose, changing
+    // both the touchdown drop and the terminal COM-to-root offset relative to
+    // the push-off pose. Re-solve the take-off horizontal velocity in closed
+    // form for that exact touchdown geometry before running the angular flight
+    // solver once.
     if (
       p.to !== undefined &&
       p.shape !== "straight" &&
-      Math.hypot(propelled.value.x, propelled.value.z) > 1e-6
+      Math.hypot(velocity.x, velocity.z) > 1e-6
     ) {
-      const lifted = prepareHumanBeneathObservation(
-        AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
-      )(release);
-      if (lifted.success) {
-        const extraDrop: number = lifted.value.root.y - context.entry.posture.root.y;
-        if (Math.abs(extraDrop) > 1e-4) {
-          const g: number = AutoMovieEngineGravity.STANDARD;
-          const vy: number = solved.value.velocity.y;
-          const baseVerticalSpeed: number = solved.value.duration * g - vy;
-          const discriminant: number = baseVerticalSpeed * baseVerticalSpeed + 2 * g * extraDrop;
-          if (discriminant >= 0) {
-            const landingDuration: number = (vy + Math.sqrt(discriminant)) / g;
-            const ratio: number = solved.value.duration / landingDuration;
-            const adjusted: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
-              AutoMovieMotionHumanFlight.velocityFromPush(
-                {
-                  ...solved.value,
-                  duration: landingDuration,
-                  velocity: {
-                    x: solved.value.velocity.x * ratio,
-                    y: vy,
-                    z: solved.value.velocity.z * ratio,
-                  },
-                },
-                release,
-              );
-            if (adjusted.success) {
-              const relaunched: ReturnType<typeof push> = push(context, phases, adjusted.value);
-              if (relaunched.success) {
-                propelled = adjusted;
-                launched = relaunched;
-              }
-            }
+      const targetAt = AutoMovieMotionHumanFrame.prepareAt(context, { target: p.to })(release);
+      if (targetAt.success) {
+        const target: IAutoMovieVector3 = targetAt.value.position;
+        const body = context.body;
+        const assemble = prepareAssembleHumanPosture(body);
+        const bonesAt = preparePoseBones(body);
+        const comAt = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+          body.massModel,
+        );
+        const legBones: ReadonlySet<string> = new Set([
+          "leftUpperLeg",
+          "leftLowerLeg",
+          "leftFoot",
+          "rightUpperLeg",
+          "rightLowerLeg",
+          "rightFoot",
+        ]);
+        const entryLegs: IAutoMovieMotionHumanPosture["joints"] = {};
+        for (const joint of context.entry.pose.joints) {
+          if (legBones.has(joint.bone)) {
+            entryLegs[joint.bone] = [
+              joint.flexion ?? 0,
+              joint.abduction ?? 0,
+              joint.twist ?? 0,
+            ];
           }
+        }
+        const g: number = AutoMovieEngineGravity.STANDARD;
+        const vy: number = solved.value.velocity.y;
+        const frame: IAutoMovieQuaternion | undefined =
+          p.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
+        const spinTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          FLIGHT_ROTATION_SOMERSAULT(360 * p.somersaults),
+          FLIGHT_ROTATION_TWIST(360 * (p.twists ?? 0)),
+        );
+        const relativeTurn: IAutoMovieQuaternion =
+          frame === undefined
+            ? spinTurn
+            : AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.multiply(frame, spinTurn),
+                AutoMovieEngineQuaternion.inverse(frame),
+              );
+        for (let pass: number = 0; pass < 3; ++pass) {
+          const lifted = prepareHumanBeneathObservation(
+            AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
+          )(release);
+          if (!lifted.success) break;
+          const entry: IAutoMovieMotionHumanPosture = lifted.value;
+          const flat: IAutoMovieMotionHumanPosture = {
+            ...entry,
+            root: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            pitch: 0,
+            roll: 0,
+          };
+          const first: IAutoMovieResolvedBones = bonesAt(assemble(flat).pose);
+          const firstCentre: IAutoMovieVector3 = comAt(first);
+          const last: IAutoMovieResolvedBones = bonesAt(
+            assemble({ ...flat, joints: { ...entry.joints, ...entryLegs } }).pose,
+          );
+          const lastCentre: IAutoMovieVector3 = comAt(last);
+          const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
+          const orientation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(q0, relativeTurn);
+          const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            entry.root,
+            AutoMovieEngineQuaternion.rotateVector(q0, firstCentre),
+          );
+          const lower: number = Math.min(
+            ...(["ballLeft", "heelLeft", "ballRight", "heelRight"] as const).map(
+              (name): number => {
+                const socket: IAutoMovieHumanoidSurfaces.IFrame =
+                  body.surfaces.sockets[name];
+                const point: IAutoMovieVector3 =
+                  AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+                    socket,
+                  )(last[AutoMovieEngineBoneIndex[socket.bone]]!);
+                return AutoMovieEngineQuaternion.rotateVector(
+                  orientation,
+                  AutoMovieEngineVector3.subtract(point, lastCentre),
+                ).y;
+              },
+            ),
+          );
+          const drop: number = origin.y - target.y + lower;
+          const discriminant: number = vy * vy + 2 * g * drop;
+          if (discriminant < 0) break;
+          const landingDuration: number = (vy + Math.sqrt(discriminant)) / g;
+          if (landingDuration <= 0) break;
+          const terminalCentre: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(orientation, lastCentre);
+          const vx: number =
+            (target.x + terminalCentre.x - origin.x) / landingDuration;
+          const vz: number =
+            (target.z + terminalCentre.z - origin.z) / landingDuration;
+          if (Math.hypot(vx - velocity.x, vz - velocity.z) <= 1e-4) break;
+          const nextVelocity: IAutoMovieVector3 = { x: vx, y: vy, z: vz };
+          const relaunched: ReturnType<typeof push> = push(
+            context,
+            phases,
+            nextVelocity,
+          );
+          if (!relaunched.success) break;
+          velocity = nextVelocity;
+          launched = relaunched;
         }
       }
     }
@@ -250,7 +341,7 @@ export namespace AutoMovieMotionHumanAerial {
           ...(p.twists === undefined ? {} : { twists: p.twists }),
           ...(p.axis === undefined ? {} : { axis: p.axis }),
           shape: p.shape,
-          velocity: propelled.value,
+          velocity,
           ...(p.to === undefined ? {} : { land: p.to }),
         },
       );

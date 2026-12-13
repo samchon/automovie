@@ -72,9 +72,10 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     const expected: IAutoMoviePose = reference(0.5).pose;
     reads = 0;
 
-    // Preparation evaluates the certified held opening once.
+    // Preparation evaluates the certified held opening once through the direct
+    // frame path, running zero composed reads during prepare or playback.
     const pose = prepareReadSettledHumanPose(person);
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
 
     // Forward, reverse, shuffled and post-end held reads trigger zero evaluations.
     const heldInstants: readonly number[] = [
@@ -84,7 +85,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
       const sample: IAutoMoviePose = pose(time);
       assert.deepEqual(sample, expected);
     }
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
 
     // Caller mutation on one returned pose never leaks into subsequent reads.
     const first: IAutoMoviePose = pose(0.5);
@@ -92,7 +93,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
     if (first.joints[0] !== undefined) first.joints[0].flexion = 999;
     first.joints.push({ bone: "hips", flexion: 999, abduction: null, twist: null });
     assert.deepEqual(pose(0.5), expected);
-    assert.equal(reads, 1);
+    assert.equal(reads, 0);
   });
 
   test("prepares a moving action's post-end held bones once while keeping moving seconds live", async () => {

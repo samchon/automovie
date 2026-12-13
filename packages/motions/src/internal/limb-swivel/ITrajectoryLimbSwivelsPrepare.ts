@@ -5,6 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import type { IHumanLegSeeds } from "../action-preparation/IHumanLegSeeds";
 import type { IHumanPostureGrid } from "../action-preparation/IHumanPostureGrid";
 import type { ITrajectoryLimbSwivelsSpan } from "./ITrajectoryLimbSwivelsSpan";
 
@@ -51,4 +52,10 @@ export interface ITrajectoryLimbSwivelsPrepare {
    * the grid reads `posture`. Every knot reads `posture` when absent.
    */
   grid?: IHumanPostureGrid;
+
+  /**
+   * Already-solved leg seeds at any second of the span, placed in closed form
+   * so arm-swivel knots do not sweep both legs from scratch.
+   */
+  legSeeds?: (t: number) => IHumanLegSeeds;
 }

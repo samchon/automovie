@@ -91,6 +91,7 @@ export function trajectoryLimbSwivelsSwivels(
     posture: goals,
     limbs,
     span,
+    legSeeds,
   }: ITrajectoryLimbSwivelsPrepare = props;
   // A seed continued across `steps` grid frames refines within one step a
   // frame (`IAutoMovieSwivelNear.steps`): the swivel's speed limit, which a
@@ -210,8 +211,28 @@ export function trajectoryLimbSwivelsSwivels(
       );
     // Every other limb the knot before fitted (a seated leg on its rest, a
     // foot on a rail) continues that fit too, refined from its seed rather
-    // than swept afresh at every knot; the trajectory does not give it to the
-    // display, whose legs keep their own fits.
+    // than swept afresh at every knot; when the caller already solved the leg
+    // seeds across the span, place those legs in closed form directly.
+    if (legSeeds !== undefined) {
+      const preLegs = legSeeds(t);
+      for (let place: number = 0; place < others.length; ++place) {
+        if (!others[place]! || continued[place] !== undefined || goal[place] === undefined)
+          continue;
+        const legLimb: AutoMovieHumanLimb = HUMAN_POSTURE_LIMBS[place]!;
+        const seed: IAutoMovieSwivelSeed | undefined =
+          legLimb === "leftLeg"
+            ? preLegs.leftLeg
+            : legLimb === "rightLeg"
+              ? preLegs.rightLeg
+              : undefined;
+        if (seed !== undefined)
+          continued[place] = {
+            ...seed,
+            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            prescribed: true,
+          };
+      }
+    }
     if (from !== undefined)
       for (let place: number = 0; place < others.length; ++place) {
         const seed: IAutoMovieSwivelSeed | undefined = from.others[place];

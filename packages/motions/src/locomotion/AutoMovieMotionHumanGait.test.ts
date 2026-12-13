@@ -360,8 +360,10 @@ describe("opt-in walking clearance", () => {
       const gap: number = clearance(take, reads[i], reads[j]);
       assert.ok(gap >= 2 * breadth, `pelvis pair ${i}/${j} stays outside torso breadth (${gap} m)`);
     }
-    for (const [i, goal] of [left, right, middle].entries())
-      assert.ok(distance(reads[i]!(take.end), goal) < 0.005);
+    for (const [i, goal] of [left, right, middle].entries()) {
+      const miss: number = distance(reads[i]!(take.end), goal);
+      assert.ok(miss < 0.005, `actor ${i} ends ${miss} m from goal`);
+    }
     clean(take);
   });
 });
@@ -1107,6 +1109,44 @@ describe("actions walk reverse reach", () => {
         const miss: number = AutoMovieEngineVector3.distance(goal, ankle);
         assert.ok(miss <= 0.002, `${event.name} keeps the ankle within 2 mm at ${delay} s (miss ${miss} m)`);
       }
+    }
+  });
+
+  test("default stand-walk-stand keeps medial thigh clearance under the 10 mm self-clearance bound", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const [seed, composition] of [
+      [
+        "sdk-run",
+        AutoMovieMotionHumanChain.subject("a")
+          .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.5 } })
+          .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to: { x: 0, y: 0, z: 2 } } })
+          .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.5 } }).node,
+      ],
+      [
+        "sdk-compose",
+        AutoMovieMotionHumanChain.subject("a")
+          .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 } })
+          .until({ type: "share", ratio: 0.5 })
+          .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to: { x: 0, y: 0, z: 0.5 } } })
+          .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1.5 } }).node,
+      ],
+    ] as const) {
+      const take: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+        seed,
+        performers: [
+          {
+            subject: "a",
+            body,
+            at: { x: 0, y: 0, z: 0 },
+            yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          },
+        ],
+        composition,
+      });
+      assert.deepEqual(take.errors, [], seed);
+      const report: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(take);
+      assert.deepEqual(report.findings, [], `${seed}: ${JSON.stringify(report.findings)}`);
     }
   });
 });

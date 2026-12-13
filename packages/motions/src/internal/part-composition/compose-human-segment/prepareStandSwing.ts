@@ -20,7 +20,9 @@ import type {
 import { prepareSwingAnkleAt } from "../../action-preparation/prepareSwingAnkleAt";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { standSwingLeg } from "../../foot-support/standSwingLeg";
+import { prepareWalkLegAnkleRange } from "../../locomotion/prepareWalkLegAnkleRange";
 import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
@@ -44,8 +46,9 @@ import type { IStandSwing } from "./IStandSwing";
 export function prepareStandSwing(
   body: IAutoMovieMotionHumanBody,
   segment: ISegment,
+  transition: ISegment["transition"] = segment.transition,
 ): IStandSwing | undefined {
-  const { transition, context: { entry } }: ISegment = segment;
+  const { context: { entry } }: ISegment = segment;
   if (transition?.kind !== "inertialize" || transition.offset === undefined)
     return undefined;
   const track: ReturnType<typeof standSwingLeg> = standSwingLeg(segment.name, entry, segment.motion);
@@ -70,6 +73,8 @@ export function prepareStandSwing(
     ...foot,
     toes: entry.pose.joints.find((joint: IAutoMovieJointPose): boolean => joint.bone === toes)?.flexion ?? 0,
   };
+  const clampToes = (flexion: number): number =>
+    body.projection.values(toes, flexion, 0, 0).flexion ?? 0;
   const swing: ReturnType<typeof prepareWalkFootSwing> = prepareWalkFootSwing(body, side, {
     from,
     velocity: foot.velocity,
@@ -85,9 +90,11 @@ export function prepareStandSwing(
     settles: true,
     impact: false,
     clearanceAt: (placement: IAutoMovieMotionHumanFoot.IPlacement, flexion: number): number =>
-      low(placement, flexion) - floor,
+      low(placement, clampToes(flexion)) - floor,
   });
   const range: ReturnType<typeof prepareSwingAnkleAt> = prepareSwingAnkleAt(body, side, foot.rotation);
+  const unloadedAnkle: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
+    prepareWalkLegAnkleRange(body)(humanFootHeading(foot.rotation));
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hip, knee]);
   const reference: ReturnType<typeof prepareHumanLimbReference> = prepareHumanLimbReference(limb);
   return {
@@ -99,13 +106,30 @@ export function prepareStandSwing(
     ): IAutoMovieHumanLimbGoal {
       const u: number = (t - transition.cut) / transition.duration;
       const step: IAutoMovieMotionHumanWalkFoot.IFoot = swing(u);
+      const clampedToes: number = clampToes(step.toes);
       const legBones: IAutoMovieResolvedBones = bones(pose);
-      const placement: IAutoMovieMotionHumanFoot.IPlacement = range(
+      const hipPoint: IAutoMovieVector3 =
+        legBones[AutoMovieEngineBoneIndex[hip]]!.worldPosition;
+      const ranged: IAutoMovieMotionHumanFoot.IPlacement = range(
         step.placement,
         u,
-        legBones[AutoMovieEngineBoneIndex[hip]]!.worldPosition,
+        hipPoint,
       );
-      joints[toes] = [step.toes, 0, 0];
+      const clampedRot = unloadedAnkle(hipPoint, ranged.ankle, ranged.rotation);
+      const below: number = Math.max(
+        floor - low(ranged, clampedToes),
+        clampedRot === ranged.rotation
+          ? 0
+          : floor - low({ ankle: ranged.ankle, rotation: clampedRot }, clampedToes),
+      );
+      const placement: IAutoMovieMotionHumanFoot.IPlacement =
+        below > 0
+          ? {
+              ...ranged,
+              ankle: { ...ranged.ankle, y: ranged.ankle.y + below },
+            }
+          : ranged;
+      joints[toes] = [clampedToes, 0, 0];
       return {
         point: placement.ankle,
         rotation: placement.rotation,

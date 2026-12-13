@@ -9,4 +9,5 @@ import type { IWalkPostureReached } from "./IWalkPostureReached";
 export type PrepareWalkPostureLegGoal = (
   settled: Pick<IWalkReachGround, "root" | "yaw">,
   foot: IWalkPostureReached,
+  outward?: number,
 ) => IAutoMovieHumanLimbGoal;

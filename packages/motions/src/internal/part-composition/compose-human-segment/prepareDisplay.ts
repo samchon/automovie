@@ -16,6 +16,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
@@ -50,6 +51,9 @@ import { prepareStandSwing } from "./prepareStandSwing";
 import { written } from "./written";
 
 const EMPTY_HELD: readonly IAutoMovieMotionHumanSegment.IHeld[] = [];
+const EMPTY_PLANTED: Partial<
+  Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
+> = Object.freeze({});
 
 /**
  * The display of an action on one body, staged as its inputs become known.
@@ -103,7 +107,6 @@ export function prepareDisplay(
   const holding: boolean = person.holds.length !== 0;
   const unoverlaid: boolean = person.overlays.length === 0;
   const { stops }: ISegment = segment;
-  const swing: ReturnType<typeof prepareStandSwing> = prepareStandSwing(body, segment);
   let bearing: ReturnType<typeof prepareBearingFootPlants> | undefined;
   let bearingPrepared: boolean = false;
 
@@ -132,6 +135,17 @@ export function prepareDisplay(
       (count, track): number => count + Number(track.type === "posture"),
       0,
     );
+    const alreadyProjected: boolean =
+      layers.length === 0 &&
+      base.tracks.length !== 0 &&
+      base.tracks.every(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+          track.type === "goals" ||
+          (track.type === "posture" &&
+            track.weight === undefined &&
+            track.mask === undefined &&
+            track.channels.length === HUMAN_CHANNEL_ORDER.length),
+      );
     const write: ReturnType<typeof preparePlaced> = preparePlaced(
       segment,
       tracks,
@@ -147,6 +161,10 @@ export function prepareDisplay(
       }
       const readFootPlant: ReturnType<typeof prepareBearingFootPlants> =
         offset === undefined ? undefined : bearing;
+      const swing: ReturnType<typeof prepareStandSwing> =
+        offset === undefined
+          ? undefined
+          : prepareStandSwing(body, segment, transition);
 
       // The pose under the overlays and the carried holds, its open contacts
       // placed.
@@ -480,6 +498,24 @@ export function prepareDisplay(
                     near: plantedNear,
                   };
             closedArg = list;
+          }
+          if (
+            alreadyProjected &&
+            plain &&
+            closedArg.length === 0 &&
+            !added &&
+            !moved &&
+            none(posture.limbs)
+          ) {
+            return {
+              posture: write === undefined ? posture : write(t, posture),
+              fits: {
+                ...fits,
+                contact: built.contact,
+                stop: stopped,
+                planted: EMPTY_PLANTED,
+              },
+            };
           }
           const last: ReturnType<typeof plant> = plant(
             posture,

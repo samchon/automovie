@@ -99,12 +99,15 @@ export function prepareHumanFlightRotation(
       body.massModel,
     )(first);
   // After a horizontal push-off, the legs trail behind the hips on raised
-  // heels. A shaped foot-landing flight reopens its legs back beneath the hips
-  // (the standing entry leg pose) so the soles land flat under the target
-  // rather than pulling the hips backward during landing recovery.
+  // heels. A shaped foot-landing flight with horizontal travel reopens its
+  // legs back beneath the hips (the standing entry leg pose) so the soles land
+  // flat under the target rather than pulling the hips backward during landing
+  // recovery.
   const shiftedTakeoff: boolean =
     props.shape !== "straight" &&
     props.landing !== "body" &&
+    target !== undefined &&
+    Math.hypot(velocity.x, velocity.z) > 1e-4 &&
     Math.hypot(
       entry.root.x - context.entry.posture.root.x,
       entry.root.z - context.entry.posture.root.z,

@@ -149,11 +149,23 @@ export function prepareWalkPosture(
         for (const side of legs) {
           const left: boolean = side === "left";
           const flight: IWalkStepFootFlight | undefined = (
-          left ? feet.left : feet.right
-        ).swing;
+            left ? feet.left : feet.right
+          ).swing;
+          let outward: number = 0;
+          if (flight !== undefined && flight.on > flight.off) {
+            const u: number = Math.min(
+              1,
+              Math.max(0, (t - flight.off) / (flight.on - flight.off)),
+            );
+            // Gently open the swinging knee plane across mid-swing so the
+            // medial thighs clear each other while keeping authored step
+            // width and foot placements unchanged.
+            outward = (left ? 10 : -10) * Math.sin(Math.PI * u) ** 2;
+          }
           const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)(
             settled,
             left ? reached.left : reached.right,
+            outward,
           );
           const worked: ReturnType<ReturnType<typeof prepareWalkSwingSeams>> =
           flight !== undefined && adjust !== undefined
