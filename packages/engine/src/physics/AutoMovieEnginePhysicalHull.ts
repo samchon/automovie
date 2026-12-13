@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalHullNearest,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -77,6 +78,7 @@ export namespace AutoMovieEnginePhysicalHull {
       material: string,
       position: IAutoMovieVector3,
       points: IAutoMovieVector3[],
+      hull?: IAutoMoviePhysicalHullFaces.IHull,
     ): IAutoMoviePhysicalShape;
   }
 }

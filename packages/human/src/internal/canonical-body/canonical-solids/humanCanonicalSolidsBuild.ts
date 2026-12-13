@@ -55,7 +55,7 @@ export function humanCanonicalSolidsBuild(
     points: IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull | undefined {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
-      AutoMovieEnginePhysicalHullFaces.build(points);
+      AutoMovieEnginePhysicalHullFaces.build(points, false);
     if (hull.buried > hull.tolerance || hull.faces.length === 0)
       return undefined;
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
@@ -128,15 +128,15 @@ export function humanCanonicalSolidsBuild(
       start = end;
     }
     runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
+      const built: IAutoMoviePhysicalHullFaces.IHull =
+        hull ?? AutoMovieEnginePhysicalHullFaces.build(points, false);
       const solid: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
-        AutoMovieEnginePhysics.hullFacesMass(
-          hull ?? AutoMovieEnginePhysicalHullFaces.build(points),
-        );
+        AutoMovieEnginePhysics.hullFacesMass(built);
       solids.push({
         id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
         carrier,
         centre: solid.centerOfMass,
-        // Store the points in the centroid frame of the computed solid.
+        // Store the points and shifted hull in the centroid frame of the computed solid.
         points: AutoMovieEnginePhysicalHullFaces.shift(
           points,
           solid.centerOfMass,
@@ -144,6 +144,10 @@ export function humanCanonicalSolidsBuild(
         volume: solid.volume,
         inertia: solid.inertia,
         inertiaRotation: solid.inertiaRotation,
+        hull: AutoMovieEnginePhysicalHullFaces.shiftHull(
+          built,
+          solid.centerOfMass,
+        ),
       });
     });
   }

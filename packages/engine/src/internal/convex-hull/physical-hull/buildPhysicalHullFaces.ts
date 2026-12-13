@@ -32,6 +32,7 @@ import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
  */
 export function buildPhysicalHullFaces(
   points: readonly IAutoMovieVector3[],
+  includeTables: boolean = true,
 ): IAutoMoviePhysicalHullFaces.IHull {
   const count: number = points.length;
   let maxSquared: number = 0;
@@ -72,5 +73,11 @@ export function buildPhysicalHullFaces(
       };
     },
   );
-  return summarizePhysicalHullFaces(points, faces, used, tolerance);
+  return summarizePhysicalHullFaces(
+    points,
+    faces,
+    used,
+    tolerance,
+    includeTables,
+  );
 }

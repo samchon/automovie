@@ -85,6 +85,7 @@ export function humanCanonicalProfileBuild(
           (): IAutoMovieVector3 => origin(solid.carrier),
         ),
         solid.points,
+        solid.hull,
       ),
       volume: solid.volume,
       inertia: solid.inertia,
@@ -586,34 +587,88 @@ function soleOf(
     (v: ISoleVertex): boolean => !v.heel,
   );
   if (heels.length === 0 || fores.length === 0) return undefined;
-  // The lower common tangent in the sagittal plane: the heel and forefoot
-  // vertices whose line every vertex lies on or above.
+  // The lower common tangent in the sagittal plane: precompute (s, h) once
+  // and filter candidates to the 2D lower convex chain of each group before
+  // verifying against all vertices (O(N log N) instead of O(N^3)).
+  const fx: number = forward.x;
+  const fy: number = forward.y;
+  const fz: number = forward.z;
+  const ux: number = up.x;
+  const uy: number = up.y;
+  const uz: number = up.z;
   function s(p: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(p, forward);
+    return p.x * fx + p.y * fy + p.z * fz;
   }
   function h(p: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(p, up);
+    return p.x * ux + p.y * uy + p.z * uz;
   }
+  const vCount: number = vertices.length;
+  const vs: Float64Array = new Float64Array(vCount);
+  const vh: Float64Array = new Float64Array(vCount);
+  const heelIdx: number[] = [];
+  const foreIdx: number[] = [];
+  for (let i: number = 0; i < vCount; ++i) {
+    const p: IAutoMovieVector3 = vertices[i]!.point;
+    vs[i] = p.x * fx + p.y * fy + p.z * fz;
+    vh[i] = p.x * ux + p.y * uy + p.z * uz;
+    if (vertices[i]!.heel) heelIdx.push(i);
+    else foreIdx.push(i);
+  }
+  function lowerChain(indices: number[]): number[] {
+    indices.sort(
+      (i: number, j: number): number => vs[i]! - vs[j]! || vh[i]! - vh[j]!,
+    );
+    const chain: number[] = [];
+    for (let k: number = 0; k < indices.length; ++k) {
+      const idx: number = indices[k]!;
+      const sx: number = vs[idx]!;
+      const sy: number = vh[idx]!;
+      while (chain.length >= 2) {
+        const i1: number = chain[chain.length - 2]!;
+        const i2: number = chain[chain.length - 1]!;
+        const dx1: number = vs[i2]! - vs[i1]!;
+        const dy1: number = vh[i2]! - vh[i1]!;
+        const dx2: number = sx - vs[i1]!;
+        const dy2: number = sy - vh[i1]!;
+        const cross: number = dx1 * dy2 - dy1 * dx2;
+        const scale: number =
+          (dx1 * dx1 + dy1 * dy1) + (dx2 * dx2 + dy2 * dy2);
+        // Keep collinear / near-collinear boundary points within tolerance.
+        if (cross < -1e-11 * scale) chain.pop();
+        else break;
+      }
+      chain.push(idx);
+    }
+    return chain;
+  }
+  const heelLower: number[] = lowerChain(heelIdx);
+  const foreLower: number[] = lowerChain(foreIdx);
   let best: ISoleTangent | undefined;
   let span: number = 0;
-  for (const a of heels)
-    for (const b of fores) {
-      const ds: number = s(b.point) - s(a.point);
-      const dh: number = h(b.point) - h(a.point);
+  for (let hi: number = 0; hi < heelLower.length; ++hi) {
+    const ai: number = heelLower[hi]!;
+    const as: number = vs[ai]!;
+    const ah: number = vh[ai]!;
+    for (let fi: number = 0; fi < foreLower.length; ++fi) {
+      const bi: number = foreLower[fi]!;
+      const ds: number = vs[bi]! - as;
+      const dh: number = vh[bi]! - ah;
       const length: number = Math.hypot(ds, dh);
       if (length <= span) continue;
-      // Each vertex's height above the line, times the line's length; a
-      // vertex below it by more than rounding rules the pair out.
-      const below: boolean = vertices.some(
-        (v: ISoleVertex): boolean =>
-          (ds * (h(v.point) - h(a.point)) - dh * (s(v.point) - s(a.point))) *
-            Math.sign(ds) <
-          -64 * Number.EPSILON * length * length,
-      );
+      const sign: number = Math.sign(ds);
+      const limit: number = -64 * Number.EPSILON * length * length;
+      let below: boolean = false;
+      for (let vi: number = 0; vi < vCount; ++vi) {
+        if ((ds * (vh[vi]! - ah) - dh * (vs[vi]! - as)) * sign < limit) {
+          below = true;
+          break;
+        }
+      }
       if (below) continue;
-      best = { heel: a.point, fore: b.point };
+      best = { heel: vertices[ai]!.point, fore: vertices[bi]!.point };
       span = length;
     }
+  }
   if (best === undefined) return undefined;
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.add(

@@ -1,4 +1,5 @@
 import type {
+  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -25,6 +26,7 @@ export function createPhysicalHullShapeFactory(): AutoMovieEnginePhysicalHull.IS
       material: string,
       position: IAutoMovieVector3,
       points: IAutoMovieVector3[],
+      hull?: IAutoMoviePhysicalHullFaces.IHull,
     ): IAutoMoviePhysicalShape {
       return {
         id,
@@ -32,7 +34,7 @@ export function createPhysicalHullShapeFactory(): AutoMovieEnginePhysicalHull.IS
         transform: { position, rotation },
         kind: "hull",
         points,
-        hull: buildPhysicalHullFaces(points),
+        hull: hull ?? buildPhysicalHullFaces(points),
       };
     },
   };
