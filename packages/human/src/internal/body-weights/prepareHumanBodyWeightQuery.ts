@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
+  IAutoMovieMesh,
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 
@@ -57,22 +58,31 @@ export function prepareHumanBodyWeightQuery(
     positions[i + 1] = mapped[1]!;
     positions[i + 2] = mapped[2]!;
   }
+  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.meshOf(positions, indices);
   const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery(
-      { positions, indices, uvs: null, normals: null, skin: null },
-      { boundary: "open" },
-    );
+    AutoMovieEngineGeometry.createSignedMeshQuery(mesh, { boundary: "open" });
+  const normals: number[] = mesh.normals!;
+  // Sun et al. (2007), equation 8 at T = 0, with a hemisphere of
+  // support. At a fold, a trusted triangle can have a neighbour across
+  // the gap. Its share must vanish smoothly as it turns away. Applying
+  // this normal filter to weight transfer is an anatomical estimate.
+  // https://langbein.org/wp-content/uploads/2009/06/sun2007.pdf#page=3
+  function affinity(vertex: number, normal: AutoMovieVector3Tuple): number {
+    const i: number = 3 * vertex;
+    const dot: number = normals[i]! * normal[0] +
+      normals[i + 1]! * normal[1] + normals[i + 2]! * normal[2];
+    return dot > 0 ? dot * dot : 0;
+  }
   const limit: number = 0.05 * diagonal;
   const cosine: number = Math.cos(35 * Math.PI / 180);
   function add(row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void {
-    if (share <= 0) return;
     for (let k: number = starts[vertex]!; k < starts[vertex + 1]!; ++k) {
       const bone: AutoMovieHumanoidBone = source.palette[slots[k]!]!;
       row.set(bone, (row.get(bone) ?? 0) + share * weights[k]!);
     }
   }
   const sample: ReturnType<typeof prepareHumanBodyWeightSamples> =
-    prepareHumanBodyWeightSamples(positions, add);
+    prepareHumanBodyWeightSamples(mesh.positions, add, affinity);
   return (
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
@@ -83,7 +93,7 @@ export function prepareHumanBodyWeightQuery(
     if (hit.distance > limit ||
         hit.normal[0]! * normal[0] + hit.normal[1]! * normal[1] + hit.normal[2]! * normal[2] < cosine)
       return false;
-    sample(point, row);
-    return true;
+    sample(point, row, normal);
+    return row.size > 0;
   };
 }

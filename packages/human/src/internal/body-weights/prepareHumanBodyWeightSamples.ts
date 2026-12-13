@@ -13,12 +13,18 @@ import type { AutoMovieSkinJoint, AutoMovieVector3Tuple } from "@automovie/inter
  *
  * @param positions Registered HM08 xyz triples in metres.
  * @param add Accumulate a fraction of one source row into the destination.
- * @returns A synchronous reader for a trusted point and an empty row.
+ * @param affinity Directional support of a donor for the destination normal.
+ * @returns A synchronous reader that leaves the row empty without support.
  */
 export function prepareHumanBodyWeightSamples(
   positions: readonly number[],
   add: (row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number) => void,
-): (point: AutoMovieVector3Tuple, row: Map<AutoMovieSkinJoint, number>) => void {
+  affinity: (vertex: number, normal: AutoMovieVector3Tuple) => number,
+): (
+  point: AutoMovieVector3Tuple,
+  row: Map<AutoMovieSkinJoint, number>,
+  normal: AutoMovieVector3Tuple,
+) => void {
   const count: number = positions.length / 3;
   const axis: Uint8Array = new Uint8Array(count);
   const children: Int32Array = new Int32Array(2 * count);
@@ -74,27 +80,37 @@ export function prepareHumanBodyWeightSamples(
     if (delta * delta < distances[limit]!)
       visit(point, children[2 * vertex + 1 - near]!);
   }
-  return (point: AutoMovieVector3Tuple, row: Map<AutoMovieSkinJoint, number>): void => {
+  return (
+    point: AutoMovieVector3Tuple,
+    row: Map<AutoMovieSkinJoint, number>,
+    normal: AutoMovieVector3Tuple,
+  ): void => {
     distances.fill(Infinity);
     visit(point, root);
     // The face binding uses the same squared one-nanometre coincidence test.
-    if (distances[0]! <= 1e-18) {
-      add(row, ids[0]!, 1);
-      return;
+    const coincident: boolean = distances[0]! <= 1e-18;
+    // A tie across the entire support leaves all donors at the cutoff.
+    // Their spatial factors are equal by symmetry. Keep the directional
+    // factors even then, and never substitute an opposite-facing row.
+    const uniform: boolean = coincident || distances[0] === distances[limit];
+    let used: number = uniform ? ids.length : limit;
+    if (coincident) {
+      used = 1;
+      while (used < ids.length && distances[used]! <= 1e-18) ++used;
     }
-    const radius: number = Math.sqrt(distances[limit]!);
+    const radius: number = uniform ? 0 : Math.sqrt(distances[limit]!);
     let sum: number = 0;
-    for (let i: number = 0; i < limit; ++i) {
-      const distance: number = Math.sqrt(distances[i]!);
-      const weight: number = ((radius - distance) / (radius * distance)) ** 2;
+    for (let i: number = 0; i < used; ++i) {
+      let weight: number = affinity(ids[i]!, normal);
+      if (!uniform && weight > 0) {
+        const distance: number = Math.sqrt(distances[i]!);
+        weight *= ((radius - distance) / (radius * distance)) ** 2;
+      }
       distances[i] = weight;
       sum += weight;
     }
-    // Equal distances give equal weights by symmetry.
-    if (sum === 0) {
-      for (const id of ids) add(row, id, 1 / ids.length);
-      return;
-    }
-    for (let i: number = 0; i < limit; ++i) add(row, ids[i]!, distances[i]! / sum);
+    if (sum === 0) return;
+    for (let i: number = 0; i < used; ++i)
+      if (distances[i]! > 0) add(row, ids[i]!, distances[i]! / sum);
   };
 }
