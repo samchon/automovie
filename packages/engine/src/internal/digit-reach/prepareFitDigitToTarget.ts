@@ -18,7 +18,6 @@ import type { IClamp } from "../joint-rom/IClamp";
 import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareConstraintClamp } from "../joint-rom/prepareConstraintClamp";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
-import type { IDigitTaskDescentReading } from "../kinematics/digit-fit/IDigitTaskDescentReading";
 import type { IDigitTaskDescentResult } from "../kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks } from "../kinematics/digit-fit/prepareDescendDigitTasks";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
@@ -387,7 +386,7 @@ export function prepareFitDigitToTarget(
     function tasks(
       frame: IDigitFrame,
       list: readonly IAutoMovieJointPose[],
-    ): IDigitTaskDescentReading {
+    ): IAutoMovieFitDigitDescent.IReading {
       const off: IAutoMovieVector3 = subtract(frame.point, target);
       const along: number =
         face === undefined ? 0 : dot(off, face);
@@ -406,12 +405,12 @@ export function prepareFitDigitToTarget(
         secondary,
       };
     }
-    function read(x: readonly number[]): IDigitTaskDescentReading {
+    function read(x: readonly number[]): IAutoMovieFitDigitDescent.IReading {
       const list: IAutoMovieJointPose[] =
         axesOf !== undefined ? fillScratchJoints(x) : joints(x);
       const frames: IAutoMovieResolvedBones = resolve(list);
       const frame: IDigitFrame = place(frames);
-      const reading: IDigitTaskDescentReading = tasks(frame, list);
+      const reading: IAutoMovieFitDigitDescent.IReading = tasks(frame, list);
       if (axesOf !== undefined && pointColumns !== undefined)
         reading.jacobian = (): number[][] =>
           jacobian(axesOf, list, frames, frame);
@@ -549,7 +548,7 @@ export function prepareFitDigitToTarget(
       function consider(candidate: number[]): void {
         const list: IAutoMovieJointPose[] = joints(candidate);
         const frame: IDigitFrame = place(resolve(list));
-        const reading: IDigitTaskDescentReading = tasks(frame, list);
+        const reading: IAutoMovieFitDigitDescent.IReading = tasks(frame, list);
         const primary: number = Math.hypot(...reading.primary);
         const other: number = Math.hypot(...reading.secondary);
         const improves: boolean =

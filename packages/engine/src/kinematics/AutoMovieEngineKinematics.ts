@@ -576,7 +576,8 @@ export namespace AutoMovieEngineKinematics {
    * is met, a rejected secondary step is first backtracked by halves under the
    * same projected acceptance, down to that original resolution. This admits a
    * feasible shorter step despite the damped complement's primary leakage.
-   * Finite differences keep two task probes per variable; a separable clipped
+   * A primary-only feasibility task can stop at its requested tolerance.
+   * Finite differences reuse a probe at the accepted point. A separable clipped
    * coordinate uses its actual feasible span instead of dividing by 2*step,
    * which would halve a derivative at a range end. Interior and coupled
    * projections retain their existing central denominator. Residual, projection

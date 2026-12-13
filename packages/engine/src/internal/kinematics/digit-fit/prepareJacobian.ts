@@ -11,11 +11,13 @@ export function prepareJacobian(
   f: (x: readonly number[]) => number[],
   x: readonly number[],
   analytic?: readonly (readonly number[] | undefined)[],
+  current?: readonly number[],
 ) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
     x: readonly number[],
     analytic?: readonly (readonly number[] | undefined)[],
+    current?: readonly number[],
   ): number[][] => {
     function difference(i: number): number[] {
       const up: number[] = [...x];
@@ -43,8 +45,14 @@ export function prepareJacobian(
         ? projectedUp[i]! - projectedDown[i]!
         : 2 * step;
       const divisor: number = span === 0 ? 2 * step : span;
-      const a: number[] = f(clipped ? projectedUp : up);
-      const b: number[] = f(clipped ? projectedDown : down);
+      // The separable check above proves the other coordinates are
+      // unchanged. A pinned axis needs neither probe, a bound only one.
+      const a: readonly number[] =
+        clipped && current !== undefined && Object.is(projectedUp[i], x[i])
+          ? current : f(clipped ? projectedUp : up);
+      const b: readonly number[] =
+        clipped && current !== undefined && Object.is(projectedDown[i], x[i])
+          ? current : f(clipped ? projectedDown : down);
       return a.map((v: number, k: number): number => (v - b[k]!) / divisor);
     }
     const columns: (readonly number[])[] = x.map(

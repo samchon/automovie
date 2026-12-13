@@ -36,6 +36,12 @@ export namespace IAutoMovieFitDigitDescent {
     step: number;
 
     /**
+     * Stop a primary-only feasibility search as soon as its residual norm
+     * meets tolerance. Omit for a closest fit at variable resolution.
+     */
+    stopAtTolerance?: boolean;
+
+    /**
      * The primary residual's length at which the primary counts as met, at `x`
      * with its Jacobian.
      *
@@ -63,6 +69,13 @@ export namespace IAutoMovieFitDigitDescent {
 
   /** Both residuals of one candidate, metres. */
   export interface IReading {
+    /**
+     * The complete primary and secondary Jacobian of this same reading.
+     * Evaluate only at accepted points. Takes precedence over a separate
+     * Jacobian callback and over individual columns.
+     */
+    jacobian?: () => number[][];
+
     /** The primary residual. */
     primary: number[];
 
@@ -75,7 +88,7 @@ export namespace IAutoMovieFitDigitDescent {
      *
      * Return one entry per variable, ordered as the coordinates. Each entry
      * stacks primary then secondary derivatives in residual order. Leave an
-     * entry undefined when that coordinate needs two finite-difference reads.
+     * entry undefined when that coordinate needs finite differences. A projected probe at the accepted point reuses its residual.
      */
     jacobianColumns?: () => readonly (readonly number[] | undefined)[];
   }

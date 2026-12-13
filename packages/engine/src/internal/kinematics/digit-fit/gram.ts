@@ -1,26 +1,36 @@
-/*
- * The normal matrix of some columns of a Jacobian.
+/**
+ * The normal matrix of the selected Jacobian columns.
+ *
+ * Ceres 70d6efc7, DenseNormalCholeskySolver::SolveImpl, forms one triangle
+ * by rank update. Keep the original residual order for every sum. Inactive
+ * clearance rows and unrelated joint axes contribute exact zeros.
  */
 export function gram(
   J: readonly (readonly number[])[],
   at: readonly number[],
 ): number[][] {
   const m: number = at.length;
-  const rows: number = J.length;
-  const out: number[][] = new Array<number[]>(m);
-  for (let a: number = 0; a < m; ++a) {
-    const ci: number = at[a]!;
-    const outRow: number[] = new Array<number>(m);
-    for (let b: number = 0; b < m; ++b) {
-      const cj: number = at[b]!;
-      let s: number = 0;
-      for (let r: number = 0; r < rows; ++r) {
-        const row: readonly number[] = J[r]!;
-        s += row[ci]! * row[cj]!;
+  const out: number[][] = Array.from(
+    { length: m },
+    (): number[] => new Array<number>(m).fill(0),
+  );
+  const active: number[] = new Array<number>(m);
+  const values: number[] = new Array<number>(m);
+  for (const row of J) {
+    let count: number = 0;
+    for (let a: number = 0; a < m; ++a) {
+      const value: number = row[at[a]!]!;
+      if (value === 0) continue;
+      const product: number[] = out[a]!;
+      active[count] = a;
+      values[count++] = value;
+      for (let k: number = 0; k < count; ++k) {
+        const b: number = active[k]!;
+        product[b] = product[b]! + value * values[k]!;
       }
-      outRow[b] = s;
     }
-    out[a] = outRow;
   }
+  for (let a: number = 0; a < m; ++a)
+    for (let b: number = 0; b < a; ++b) out[b]![a] = out[a]![b]!;
   return out;
 }

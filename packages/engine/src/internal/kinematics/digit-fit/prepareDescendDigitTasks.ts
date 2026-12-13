@@ -3,7 +3,6 @@ import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
 import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
-import type { IDigitTaskDescentReading } from "./IDigitTaskDescentReading";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { ILinearization } from "./ILinearization";
 import { TAU } from "./TAU";
@@ -43,7 +42,7 @@ export function prepareDescendDigitTasks(
   );
   return (props: IDigitTaskDescentProps): IDigitTaskDescentResult => {
     let x: number[] = [...project(props.start)];
-    const opening: IDigitTaskDescentReading = props.read(x);
+    const opening: IAutoMovieFitDigitDescent.IReading = props.read(x);
     let r1: number[] = [...opening.primary];
     let r2: number[] = [...opening.secondary];
     if (n === 0)
@@ -58,12 +57,14 @@ export function prepareDescendDigitTasks(
     }
     function jacobian(
       at: readonly number[],
-      reading: IDigitTaskDescentReading,
+      reading: IAutoMovieFitDigitDescent.IReading,
     ): number[][] {
       return (
         reading.jacobian?.() ??
         props.jacobian?.(at) ??
-        completeJacobian(together, at, reading.jacobianColumns?.())
+        completeJacobian(together, at, reading.jacobianColumns?.(), [
+          ...reading.primary, ...reading.secondary,
+        ])
       );
     }
     let J: number[][] = jacobian(x, opening);
@@ -97,12 +98,14 @@ export function prepareDescendDigitTasks(
 
       // The tolerance is where the primary yields to the secondary. With no
       // secondary task there is nothing to yield to, so the primary is
-      // descended to the variables' resolution: stopping at the first
+      // normally descended to the variables' resolution: stopping at the first
       // iterate inside the tolerance left a lone point task up to that
       // tolerance short (1.05 mm on three unit links, where the same target
       // with a normal beside it was met within 0.5 mm).
       const primarySquared: number = squared(r1);
       const secondarySquared: number = squared(r2);
+      if (J2.length === 0 && props.stopAtTolerance === true && Math.sqrt(primarySquared) <= met)
+        return null;
       const served: boolean =
         J2.length !== 0 && Math.sqrt(primarySquared) <= met;
       // A strict task hierarchy solves the higher priority level first
@@ -258,7 +261,7 @@ export function prepareDescendDigitTasks(
       let trial: number[] = x;
       let t1: number[] = r1;
       let t2: number[] = r2;
-      let tried: IDigitTaskDescentReading = opening;
+      let tried: IAutoMovieFitDigitDescent.IReading = opening;
       let accepted: boolean = false;
       const stepInput: number[] = new Array<number>(n);
       for (;;) {
