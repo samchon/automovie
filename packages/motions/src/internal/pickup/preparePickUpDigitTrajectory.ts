@@ -348,9 +348,12 @@ export function preparePickUpDigitTrajectory(
   ): FingerReader | undefined {
     const entry = coordinates(input.reference(0)),
       end = coordinates(input.closed);
-    const start = aperture(input.reference(0)),
-      closed = aperture(input.closed);
-    if (input.apex <= Math.max(start, closed)) return undefined;
+    const start: number = input.opening;
+    const closed: number = aperture(input.closed);
+    // An open hand can arrive wider than the width-based target. Carry
+    // that opening to the planned peak before closing on the handle.
+    const apex: number = Math.max(input.apex, start);
+    if (apex <= closed) return undefined;
     // Seed the projection on the open side of the object before opposition.
     // These are starts for the bounded fit. The displayed sweep admits the output.
     function prepareGuide(
@@ -395,9 +398,8 @@ export function preparePickUpDigitTrajectory(
         const reference = input.reference(u);
         const wanted =
           u <= peak
-            ? start + (input.apex - start) * smooth(u / peak)
-            : input.apex +
-              (closed - input.apex) * smooth((u - peak) / (1 - peak));
+            ? start + (apex - start) * smooth(u / peak)
+            : apex + (closed - apex) * smooth((u - peak) / (1 - peak));
         const readAt = read(input.wrist(u), reference);
         const ref = guideAt(u, coordinates(reference));
         const predict = values
@@ -437,6 +439,7 @@ export function preparePickUpDigitTrajectory(
   }
   return {
     close,
+    aperture,
     trajectory,
     verifies: (display, peak) => accepted(assess(display, peak)),
   };
@@ -444,6 +447,7 @@ export function preparePickUpDigitTrajectory(
 
 /** Bind thumb and index to one admitted pickup. */
 interface IPickUpDigitModel {
+  aperture(joints: IShape): number;
   close(
     wrist: IAutoMovieMotionHumanHand.IWrist,
     closed: IShape,
@@ -458,6 +462,7 @@ interface IPickUpDigitTrajectory {
   wrist(ratio: number): IAutoMovieMotionHumanHand.IWrist;
   display(ratio: number, digits: FingerReader): Layer;
   reference: FingerReader;
+  opening: number;
   closed: IShape;
   apex: number;
   peak: number;
