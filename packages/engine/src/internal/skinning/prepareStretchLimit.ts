@@ -5,7 +5,9 @@ import { projectSkinInclination } from "./projectSkinInclination";
 /**
  * Minimize the area-weighted squared distance of every triangle's
  * differential to the orientation cone and the spectral norm ball,
- * once per pose. A vertex can affect only its incident triangles. Keep
+ * once per pose. When the two constraints conflict and the combined
+ * solve ends infeasible, run an extension-only phase to restore the
+ * length bound. A vertex can affect only its incident triangles. Keep
  * that support through extrapolation within the pose. See Human's
  * docs/sources/posed-surface-strain.md.
  */
@@ -22,7 +24,7 @@ export function prepareStretchLimit(
   positions: Float64Array,
   shift: Float64Array,
   rhs: Float64Array,
-  frames: Float64Array,
+  frames?: Float64Array,
 ) => void {
   const anchors: Map<number, ISkinFreeCorner> = new Map();
   const first: Int32Array = new Int32Array(step.length).fill(-1);
@@ -75,275 +77,287 @@ export function prepareStretchLimit(
       positions: Float64Array,
       shift: Float64Array,
       rhs: Float64Array,
-      frames: Float64Array,
+      frames?: Float64Array,
     ): void => {
-      // Each call starts a pose.
+      // Each call starts a pose; fixed edges are invariant across both phases.
       fixed.clear();
-      // Equal simultaneous projections of the same differential: three
-      // possible blocks per triangle, two terms each. See
-      // https://github.com/DKFZ-OpenMedPhys/SupPy/blob/8926ae59ee04caeedd8eb1631fdf6fbf5b01fdbd/suppy/projections/_projection_methods.py#L285-L351
-      const divisor: number = 6;
-      let rows: number = 0;
-      let count: number = 0;
-      let violated: boolean = false;
-      let target: number = 0;
-      let energy: number = 0;
-      let iteration: number = 0;
-      for (let pass: number = 0; ; ++pass) {
-        violated = false;
-        energy = 0;
-        const end: number = count;
-        if (pass === 0) {
-          for (let f: number = 0; f < area.length; ++f)
-            if (area[f]) project(f);
-        } else for (let k: number = 0; k < end; ++k) project(triangles[k]!);
-        if (!violated) {
-          if (rows) clip();
-          break;
-        }
-        if (pass === 0 || iteration === budget) {
-          if (pass > 0) {
-            if (energy >= target) break;
-            restart();
-          }
-          target = energy / Math.E;
-          iteration = 0;
-        }
-        if (inertia.length === iteration)
-          inertia.push(iteration / (iteration + 3));
-        const momentum: number = inertia[iteration++]!;
-        let changed: boolean = false;
-        for (let row: number = 0; row < rows; ++row) {
-          const i: number = vertices[row]!;
-          live[i] = 1;
-          for (let d: number = 0; d < 3; ++d) {
-            const index: number = 3 * i + d;
-            const last: number = 3 * row + d;
-            const correction: number =
-              step[i]! * rhs[index]! + coupling[i]! * rhs[3 * mate[i]! + d]!;
-            const value: number = shift[index]! - correction / divisor;
-            const result: number = value + momentum * (value - previous[last]!);
-            if (result !== shift[index]) changed = true;
-            shift[index] = result;
-            previous[last] = value;
-          }
-        }
-        if (!changed) break;
-        for (let row: number = 0; row < rows; ++row) {
-          const a: number = 3 * vertices[row]!;
-          rhs[a] = 0;
-          rhs[a + 1] = 0;
-          rhs[a + 2] = 0;
-        }
-      }
-      for (let i: number = 0; i < rows; ++i) live[vertices[i]!] = 0;
-      for (let i: number = 0; i < count; ++i) queued[triangles[i]!] = 0;
+      if (frames) {
+        if (!solve(frames)) solve();
+      } else solve();
 
-      // The bound is convex along the segment from this restart to
-      // a feasible correction. Keep the first feasible point on this ray.
-      function clip(): void {
-        for (let row: number = 0; row < rows; ++row)
-          for (let d: number = 0; d < 3; ++d)
-            previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
-        let low: number = 0;
-        let high: number = 1;
-        while (high - low > Math.sqrt(Number.EPSILON)) {
-          const mid: number = (low + high) / 2;
-          interpolate(mid);
+      function solve(activeFrames?: Float64Array): boolean {
+        // Equal simultaneous projections of the same differential: three
+        // possible blocks per triangle, two terms each. An extension-only
+        // phase uses divisor 3. See
+        // https://github.com/DKFZ-OpenMedPhys/SupPy/blob/8926ae59ee04caeedd8eb1631fdf6fbf5b01fdbd/suppy/projections/_projection_methods.py#L282-L355
+        const divisor: number = activeFrames ? 6 : 3;
+        let rows: number = 0;
+        let count: number = 0;
+        let violated: boolean = false;
+        let feasible: boolean = false;
+        let target: number = 0;
+        let energy: number = 0;
+        let iteration: number = 0;
+        for (let pass: number = 0; ; ++pass) {
           violated = false;
-          for (let i: number = 0; i < count && !violated; ++i)
-            project(triangles[i]!, true);
-          if (violated) low = mid;
-          else high = mid;
-        }
-        interpolate(high);
-      }
-
-      function interpolate(t: number): void {
-        for (let row: number = 0; row < rows; ++row)
-          for (let d: number = 0; d < 3; ++d) {
-            const k: number = 3 * row + d;
-            shift[3 * vertices[row]! + d] =
-              (1 - t) * origin[k]! + t * previous[k]!;
+          energy = 0;
+          const end: number = count;
+          if (pass === 0) {
+            for (let f: number = 0; f < area.length; ++f)
+              if (area[f]) project(f);
+          } else for (let k: number = 0; k < end; ++k) project(triangles[k]!);
+          if (!violated) {
+            feasible = true;
+            if (rows) clip();
+            break;
           }
-      }
-
-      // Restarting drops all momentum. Only the blocks supporting the
-      // current gradient can change before a new constraint activates.
-      function restart(): void {
-        for (let k: number = 0; k < count; ++k) queued[triangles[k]!] = 0;
-        count = 0;
-        const end: number = rows;
-        rows = 0;
-        for (let k: number = 0; k < end; ++k) {
-          const i: number = vertices[k]!;
-          if (live[i] === 2) include(i);
-          else live[i] = 0;
+          if (pass === 0 || iteration === budget) {
+            if (pass > 0) {
+              if (energy >= target) break;
+              restart();
+            }
+            target = energy / Math.E;
+            iteration = 0;
+          }
+          if (inertia.length === iteration)
+            inertia.push(iteration / (iteration + 3));
+          const momentum: number = inertia[iteration++]!;
+          let changed: boolean = false;
+          for (let row: number = 0; row < rows; ++row) {
+            const i: number = vertices[row]!;
+            live[i] = 1;
+            for (let d: number = 0; d < 3; ++d) {
+              const index: number = 3 * i + d;
+              const last: number = 3 * row + d;
+              const correction: number =
+                step[i]! * rhs[index]! + coupling[i]! * rhs[3 * mate[i]! + d]!;
+              const value: number = shift[index]! - correction / divisor;
+              const result: number = value + momentum * (value - previous[last]!);
+              if (result !== shift[index]) changed = true;
+              shift[index] = result;
+              previous[last] = value;
+            }
+          }
+          if (!changed) break;
+          for (let row: number = 0; row < rows; ++row) {
+            const a: number = 3 * vertices[row]!;
+            rhs[a] = 0;
+            rhs[a + 1] = 0;
+            rhs[a + 2] = 0;
+          }
         }
-      }
+        for (let i: number = 0; i < rows; ++i) live[vertices[i]!] = 0;
+        for (let i: number = 0; i < count; ++i) queued[triangles[i]!] = 0;
+        return feasible;
 
-      function activate(index: number): void {
-        if (live[index] === 2) return;
-        touch(index);
-        if (mate[index] !== index) touch(mate[index]!);
-      }
+        // The bound is convex along the segment from this restart to
+        // a feasible correction. Keep the first feasible point on this ray.
+        function clip(): void {
+          for (let row: number = 0; row < rows; ++row)
+            for (let d: number = 0; d < 3; ++d)
+              previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
+          let low: number = 0;
+          let high: number = 1;
+          while (high - low > Math.sqrt(Number.EPSILON)) {
+            const mid: number = (low + high) / 2;
+            interpolate(mid);
+            violated = false;
+            for (let i: number = 0; i < count && !violated; ++i)
+              project(triangles[i]!, true);
+            if (violated) low = mid;
+            else high = mid;
+          }
+          interpolate(high);
+        }
 
-      function touch(index: number): void {
-        if (!live[index]) {
-          const i: number = 3 * index;
-          rhs[i] = 0;
-          rhs[i + 1] = 0;
-          rhs[i + 2] = 0;
-          include(index);
+        function interpolate(t: number): void {
+          for (let row: number = 0; row < rows; ++row)
+            for (let d: number = 0; d < 3; ++d) {
+              const k: number = 3 * row + d;
+              shift[3 * vertices[row]! + d] =
+                (1 - t) * origin[k]! + t * previous[k]!;
+            }
         }
-        live[index] = 2;
-      }
 
-      function include(index: number): void {
-        for (let k: number = first[index]!; k !== -1; k = next[k]!) {
-          const face: number = Math.floor(k / 3);
-          if (queued[face]) continue;
-          queued[face] = 1;
-          triangles[count++] = face;
+        // Restarting drops all momentum. Only the blocks supporting the
+        // current gradient can change before a new constraint activates.
+        function restart(): void {
+          for (let k: number = 0; k < count; ++k) queued[triangles[k]!] = 0;
+          count = 0;
+          const end: number = rows;
+          rows = 0;
+          for (let k: number = 0; k < end; ++k) {
+            const i: number = vertices[k]!;
+            if (live[i] === 2) include(i);
+            else live[i] = 0;
+          }
         }
-        for (let d: number = 0; d < 3; ++d) {
-          const value: number = shift[3 * index + d]!;
-          origin[3 * rows + d] = value;
-          previous[3 * rows + d] = value;
-        }
-        vertices[rows++] = index;
-      }
 
-      function project(f: number, probe: boolean = false): void {
-        const t: number = 3 * f;
-        const a: number = faces[t]!;
-        const b: number = faces[t + 1]!;
-        const c: number = faces[t + 2]!;
-        const x: number = edge(a, b, 0);
-        const y: number = edge(a, b, 1);
-        const z: number = edge(a, b, 2);
-        const u: number = edge(a, c, 0);
-        const v: number = edge(a, c, 1);
-        const w: number = edge(a, c, 2);
-        const h: number = inverse[t]!;
-        const q: number = inverse[t + 1]!;
-        const r: number = inverse[t + 2]!;
-        const l: number = q * x + r * u;
-        const m: number = q * y + r * v;
-        const n: number = q * z + r * w;
-        const hx: number = h * x;
-        const hy: number = h * y;
-        const hz: number = h * z;
-        const distance: number = projectSkinInclination(
-          residual,
-          frames,
-          9 * f,
-          minimum,
-          slope,
-          roundoff,
-          hx, hy, hz,
-          l, m, n,
-        );
-        if (distance) {
-          violated = true;
-          if (probe) return;
-          energy += area[f]! * distance;
-          apply(a, -h, -q - r);
-          apply(b, h, q);
-          apply(c, 0, r);
+        function activate(index: number): void {
+          if (live[index] === 2) return;
+          touch(index);
+          if (mate[index] !== index) touch(mate[index]!);
         }
-        const xx: number = hx * hx + hy * hy + hz * hz;
-        const yy: number = l * l + m * m + n * n;
-        const trace: number = xx + yy;
-        if (trace <= threshold) return;
-        const xy: number = hx * l + hy * m + hz * n;
-        const gap: number = Math.sqrt((xx - yy) ** 2 + 4 * xy * xy);
-        const largest: number = 0.5 * (trace + gap);
-        if (largest <= threshold) return;
-        const anchor: ISkinFreeCorner | undefined = anchors.get(f);
-        if (anchor) {
-          const s: number = anchor.x;
-          const yAxis: number = anchor.y;
-          let read: ReturnType<typeof prepareSkinFixedEdge> | undefined = fixed.get(f);
-          if (!read) {
-            read = prepareSkinFixedEdge(
-              maximum,
-              yAxis * hx - s * l,
-              yAxis * hy - s * m,
-              yAxis * hz - s * n,
+
+        function touch(index: number): void {
+          if (!live[index]) {
+            const i: number = 3 * index;
+            rhs[i] = 0;
+            rhs[i + 1] = 0;
+            rhs[i + 2] = 0;
+            include(index);
+          }
+          live[index] = 2;
+        }
+
+        function include(index: number): void {
+          for (let k: number = first[index]!; k !== -1; k = next[k]!) {
+            const face: number = Math.floor(k / 3);
+            if (queued[face]) continue;
+            queued[face] = 1;
+            triangles[count++] = face;
+          }
+          for (let d: number = 0; d < 3; ++d) {
+            const value: number = shift[3 * index + d]!;
+            origin[3 * rows + d] = value;
+            previous[3 * rows + d] = value;
+          }
+          vertices[rows++] = index;
+        }
+
+        function project(f: number, probe: boolean = false): void {
+          const t: number = 3 * f;
+          const a: number = faces[t]!;
+          const b: number = faces[t + 1]!;
+          const c: number = faces[t + 2]!;
+          const x: number = edge(a, b, 0);
+          const y: number = edge(a, b, 1);
+          const z: number = edge(a, b, 2);
+          const u: number = edge(a, c, 0);
+          const v: number = edge(a, c, 1);
+          const w: number = edge(a, c, 2);
+          const h: number = inverse[t]!;
+          const q: number = inverse[t + 1]!;
+          const r: number = inverse[t + 2]!;
+          const l: number = q * x + r * u;
+          const m: number = q * y + r * v;
+          const n: number = q * z + r * w;
+          const hx: number = h * x;
+          const hy: number = h * y;
+          const hz: number = h * z;
+          if (activeFrames) {
+            const distance: number = projectSkinInclination(
+              residual,
+              activeFrames,
+              9 * f,
+              minimum,
+              slope,
+              roundoff,
+              hx, hy, hz,
+              l, m, n,
             );
-            fixed.set(f, read);
+            if (distance) {
+              violated = true;
+              if (probe) return;
+              energy += area[f]! * distance;
+              apply(a, -h, -q - r);
+              apply(b, h, q);
+              apply(c, 0, r);
+            }
           }
-          const distance: number = read(
-            residual,
-            s * hx + yAxis * l,
-            s * hy + yAxis * m,
-            s * hz + yAxis * n,
-          );
-          if (distance <= roundoff * roundoff) return;
+          const xx: number = hx * hx + hy * hy + hz * hz;
+          const yy: number = l * l + m * m + n * n;
+          const trace: number = xx + yy;
+          if (trace <= threshold) return;
+          const xy: number = hx * l + hy * m + hz * n;
+          const gap: number = Math.sqrt((xx - yy) ** 2 + 4 * xy * xy);
+          const largest: number = 0.5 * (trace + gap);
+          if (largest <= threshold) return;
+          const anchor: ISkinFreeCorner | undefined = anchors.get(f);
+          if (anchor) {
+            const s: number = anchor.x;
+            const yAxis: number = anchor.y;
+            let read: ReturnType<typeof prepareSkinFixedEdge> | undefined = fixed.get(f);
+            if (!read) {
+              read = prepareSkinFixedEdge(
+                maximum,
+                yAxis * hx - s * l,
+                yAxis * hy - s * m,
+                yAxis * hz - s * n,
+              );
+              fixed.set(f, read);
+            }
+            const distance: number = read(
+              residual,
+              s * hx + yAxis * l,
+              s * hy + yAxis * m,
+              s * hz + yAxis * n,
+            );
+            if (distance <= roundoff * roundoff) return;
+            violated = true;
+            if (probe) return;
+            energy += area[f]! * distance;
+            const force: number = area[f]! * anchor.length;
+            activate(anchor.vertex);
+            for (let d: number = 0; d < 3; ++d) {
+              const index: number = 3 * anchor.vertex + d;
+              rhs[index] = rhs[index]! + force * residual[d]!;
+            }
+            return;
+          }
           violated = true;
           if (probe) return;
-          energy += area[f]! * distance;
-          const force: number = area[f]! * anchor.length;
-          activate(anchor.vertex);
-          for (let d: number = 0; d < 3; ++d) {
-            const index: number = 3 * anchor.vertex + d;
-            rhs[index] = rhs[index]! + force * residual[d]!;
-          }
-          return;
-        }
-        violated = true;
-        if (probe) return;
-        let i: number = xx > yy ? largest - yy : xy;
-        let j: number = xx > yy ? xy : largest - xx;
-        const length: number = Math.sqrt(i * i + j * j);
-        if (length > 0) {
-          i /= length;
-          j /= length;
-        } else i = 1;
-        accumulate(i, j, largest);
-        const smallest: number = 0.5 * (trace - gap);
-        if (smallest > threshold) accumulate(-j, i, smallest);
+          let i: number = xx > yy ? largest - yy : xy;
+          let j: number = xx > yy ? xy : largest - xx;
+          const length: number = Math.sqrt(i * i + j * j);
+          if (length > 0) {
+            i /= length;
+            j /= length;
+          } else i = 1;
+          accumulate(i, j, largest);
+          const smallest: number = 0.5 * (trace - gap);
+          if (smallest > threshold) accumulate(-j, i, smallest);
 
-        function apply(index: number, first: number, second: number): void {
-          if (!step[index]) return;
-          activate(index);
-          for (let d: number = 0; d < 3; ++d) {
-            const i: number = 3 * index + d;
-            rhs[i] = rhs[i]! + area[f]! *
-              (first * residual[d]! + second * residual[3 + d]!);
-          }
-        }
-
-        function accumulate(s: number, t: number, square: number): void {
-          const ob: number = h * s + q * t;
-          const oc: number = r * t;
-          const sigma: number = Math.sqrt(square);
-          const excess: number = sigma - maximum;
-          const force: number = area[f]! * excess;
-          energy += force * excess;
-          const scale: number = force / sigma;
-          const dx: number = scale * (ob * x + oc * u);
-          const dy: number = scale * (ob * y + oc * v);
-          const dz: number = scale * (ob * z + oc * w);
-          add(a, -ob - oc);
-          add(b, ob);
-          add(c, oc);
-          function add(index: number, share: number): void {
-            if (!step[index] || !share) return;
-            const base: number = 3 * index;
+          function apply(index: number, first: number, second: number): void {
+            if (!step[index]) return;
             activate(index);
-            rhs[base] = rhs[base]! + share * dx;
-            rhs[base + 1] = rhs[base + 1]! + share * dy;
-            rhs[base + 2] = rhs[base + 2]! + share * dz;
+            for (let d: number = 0; d < 3; ++d) {
+              const i: number = 3 * index + d;
+              rhs[i] = rhs[i]! + area[f]! *
+                (first * residual[d]! + second * residual[3 + d]!);
+            }
+          }
+
+          function accumulate(s: number, t: number, square: number): void {
+            const ob: number = h * s + q * t;
+            const oc: number = r * t;
+            const sigma: number = Math.sqrt(square);
+            const excess: number = sigma - maximum;
+            const force: number = area[f]! * excess;
+            energy += force * excess;
+            const scale: number = force / sigma;
+            const dx: number = scale * (ob * x + oc * u);
+            const dy: number = scale * (ob * y + oc * v);
+            const dz: number = scale * (ob * z + oc * w);
+            add(a, -ob - oc);
+            add(b, ob);
+            add(c, oc);
+            function add(index: number, share: number): void {
+              if (!step[index] || !share) return;
+              const base: number = 3 * index;
+              activate(index);
+              rhs[base] = rhs[base]! + share * dx;
+              rhs[base + 1] = rhs[base + 1]! + share * dy;
+              rhs[base + 2] = rhs[base + 2]! + share * dz;
+            }
           }
         }
-      }
 
-      function edge(i: number, j: number, d: number): number {
-        const a: number = 3 * i + d;
-        const b: number = 3 * j + d;
-        return positions[b]! - positions[a]! + (shift[b]! - shift[a]!);
+        function edge(i: number, j: number, d: number): number {
+          const a: number = 3 * i + d;
+          const b: number = 3 * j + d;
+          return positions[b]! - positions[a]! + (shift[b]! - shift[a]!);
+        }
       }
     };
   };

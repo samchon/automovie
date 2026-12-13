@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareSkinStrain } from "./prepareSkinStrain";
+import { prepareStretchLimit } from "./prepareStretchLimit";
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation An in-plane turn and a reflection have identical principal stretches. Only one reverses the face in a fixed tangent frame.
@@ -104,6 +105,50 @@ test("keeps the inclination bound under the extension limit", (): void => {
   const b: number = p[6]!;
   const c: number = p[4]!;
   const d: number = p[7]!;
+  const gap: number = Math.hypot(a - d, b + c);
+  const low: number = (a + d - gap) / 2;
+  const norm: number = (Math.hypot(a + d, b - c) + gap) / 2;
+  assert.ok(low >= 0.5 - 1e-10, `symmetric minimum ${low}`);
+  assert.ok(norm <= 2 + 1e-10, `maximum stretch ${norm}`);
+});
+
+test("idles the extension-only phase on the feasible 2/sqrt(17) fixture", (): void => {
+  // Unit right triangle (0,0,0), (1,0,0), (0,1,0): area 1/2, inverse [1, 0, 1].
+  // Vertex 0 is fixed; vertices 1 and 2 are free with block-Jacobi step 1
+  // (diagonal of K + A/r^2 is 1/2 + 1/2 = 1 for radius 1/sqrt(3)).
+  const faces: Int32Array = new Int32Array([0, 1, 2]);
+  const inverse: Float64Array = new Float64Array([1, 0, 1]);
+  const area: Float64Array = new Float64Array([0.5]);
+  const active: Int32Array = new Int32Array([1, 2]);
+  const step: Float64Array = new Float64Array([0, 1, 1]);
+  const mate: Int32Array = new Int32Array([0, 1, 2]);
+  const coupling: Float64Array = new Float64Array([0, 0, 0]);
+  const frames: Float64Array = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  // Screened state of the 2/sqrt(17) counterexample: columns (1/2, 2, 0) and (-2, 1/2, 0).
+  const positions: Float64Array = new Float64Array([0, 0, 0, 0.5, 2, 0, -2, 0.5, 0]);
+
+  const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> =
+    prepareStretchLimit(faces, inverse, area, active, step, mate, coupling, 2)();
+  const combined: Float64Array = new Float64Array(9);
+  const rhs: Float64Array = new Float64Array(9);
+  limit(positions, combined, rhs, frames);
+
+  // Applying the extension-only phase afterward leaves every bit unchanged
+  // because the combined solve exited feasible for both constraints.
+  const afterExtension: Float64Array = Float64Array.from(combined);
+  rhs.fill(0);
+  limit(positions, afterExtension, rhs);
+  for (let i: number = 0; i < combined.length; ++i)
+    assert.ok(
+      Object.is(combined[i], afterExtension[i]),
+      `coordinate ${i} changed after extension-only pass: ${combined[i]} vs ${afterExtension[i]}`,
+    );
+
+  // Confirm both inclination (>= 1/2) and extension (<= 2) hold on the combined result.
+  const a: number = positions[3]! + combined[3]!;
+  const c: number = positions[4]! + combined[4]!;
+  const b: number = positions[6]! + combined[6]!;
+  const d: number = positions[7]! + combined[7]!;
   const gap: number = Math.hypot(a - d, b + c);
   const low: number = (a + d - gap) / 2;
   const norm: number = (Math.hypot(a + d, b - c) + gap) / 2;
