@@ -76,7 +76,10 @@ function inventory(): IJob[] {
       jobs.push({
         id: "scene:" + scene.id,
         motions: [],
-        missing: "No published take",
+        gap: scene.planned ? "planned-scene" : "fixture",
+        missing: scene.planned
+          ? "Planned scene without a composition. Dependencies " + scene.needs.join(", ")
+          : "No published take",
         composition: null,
       });
       continue;
@@ -99,7 +102,9 @@ function inventory(): IJob[] {
       jobs.push({
         id: "missing:" + name,
         motions: [name],
-        missing: UNSTAGED_ENTITY_LAWS[name] ?? "No standalone trial or scene take",
+        gap: UNSTAGED_ENTITY_LAWS[name] ? "unstaged-law" : "fixture",
+        missing: UNSTAGED_ENTITY_LAWS[name] ??
+          "Needs an executable fixture for " + (MotionInventory.templates.get(name)?.source.expression ?? name),
         composition: null,
       });
   return jobs;

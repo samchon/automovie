@@ -1,5 +1,6 @@
+import { AutoMovieEngineSpace } from "@automovie/engine";
 import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionTarget } from "@automovie/interface";
 
 const { act, person, mutual, object, seat }: typeof SceneBuild = SceneBuild;
 
@@ -49,6 +50,50 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     recovery: 0.75,
   }));
   solo(act("crawlDown", { toPalms: 1, settle: 1 }));
+  solo(act("jumpingJump", { to: SceneBuild.to(0, 1) }));
+  solo(act("stagger", { speed: 0.8 }));
+  solo(act("reactToCue", {
+    target: { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 3 } },
+    reaction: "cheer",
+  }));
+  solo(act("mimeWall", {
+    side: "right",
+    wall: {
+      type: "world",
+      transform: {
+        position: { x: -0.2, y: 1.15, z: 0.45 },
+        rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    },
+    approach: 0.75, hold: 0.5, recover: 0.75,
+  }));
+  // Pass the authored mesh to the motion so preparation includes routing.
+  const { to }: typeof SceneBuild = SceneBuild;
+  solo(act("navigate", {
+    mesh: {
+      area: {
+        outer: AutoMovieEngineSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
+        holes: [],
+      },
+      obstacles: [{ footprint: [to(-1, 2), to(1, 2), to(1, 4), to(-1, 4)] }],
+      radius: 0.5,
+      height: 2,
+    },
+    from: to(0, 0), to: to(0, 6), wait: 0.4, seconds: 10, hold: 0.2,
+  }));
+  function floor(x: number, z: number): IAutoMovieMotionFrameTargetWorld {
+    return { type: "world", transform: { position: to(x, z), rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  }
+  solo(act("routeWithStop", {
+    stop: floor(0, 2), target: floor(2, 2), arrivalFacing: "path", firstSeconds: 8, secondSeconds: 5,
+  }));
+  // Follow the swimming scene's opening action to establish immersion.
+  function enterPool(water: number): SceneBuild.Action {
+    return act("swim", { kind: "treadWater", count: 2, water });
+  }
+  solo(act("surfaceInPlace", { kind: "float", water: 1.1, cycles: 2 }), enterPool(1.1));
+  solo(act("butterfly", { cycles: 2, water: 0.8 }), enterPool(0.8));
+  solo(act("immersed", { duration: 0.83, water: { surface: 1.2, density: 1500 } }), enterPool(1.2));
   solo(act("turnOver", { to: "supine" }), act("lieDown", { kind: "prone", hold: 0.25 }));
   solo(act("logRoll", { type: "halfTurns", halfTurns: 2, toward: "left" }),
     act("lieDown", { kind: "prone", hold: 0.25 }));
@@ -66,6 +111,22 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     });
 
   // Match the two-person capture and the social template tests.
+  fixtures.set("follow", {
+    version: 3, seed: "follow",
+    performers: [
+      person("b", "m1", 0, 2, 0, [act("walk", { to: to(0, 4) })]),
+      person("a", "m1", 0, 0, 0, [act("follow", { target: SceneBuild.at("b", "upperBack") })]),
+    ],
+    mutuals: [],
+  });
+  fixtures.set("whisper", {
+    version: 3, seed: "whisper",
+    performers: [
+      person("a", "m1", 0, 0, 0, [act("whisper", { partner: "b" })]),
+      person("b", "m1", 0, 0.45, 180, [act("stand", { hold: 6 })]),
+    ],
+    mutuals: [],
+  });
   fixtures.set("kiss", {
     version: 3, seed: "kiss",
     performers: [

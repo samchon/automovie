@@ -202,7 +202,6 @@ export namespace TakeCompute {
     // A law may refuse while a frame is posed as well as while the chain is
     // planned; both are the composition's refusal.
     const started: number = observe === undefined ? 0 : performance.now();
-    let prepared: number = 0;
     let sampling: boolean = false;
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
@@ -235,7 +234,6 @@ export namespace TakeCompute {
         if (!preview) return refuse();
       }
       const built = result.value;
-      if (observe !== undefined) prepared = performance.now();
       const duration: number = built.performance.end;
       const objects: IPlaygroundComposition.IObject[] = (composition.objects ?? []).filter(
         (object: IPlaygroundComposition.IObject): boolean => built.models.has(object.subject),
@@ -272,6 +270,9 @@ export namespace TakeCompute {
       const props = objects.map(({ subject }) => subject);
       const subjects = [...built.figures.map(({ subject }) => subject), ...props];
       const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
+      const figureOrders: string[][] = built.figures.map((figure) => rest(figure).order);
+      // Bind every display, textile and reader before timing the first frame.
+      let prepared: number = observe === undefined ? 0 : performance.now();
       sampling = true;
       const { orders, packed, packedMs, end } = SceneTrack.record(
         lastFrame + 1,
@@ -284,7 +285,7 @@ export namespace TakeCompute {
           ];
         },
         { subjects, time },
-        built.figures.map((figure) => rest(figure).order),
+        figureOrders,
         observe !== undefined,
       );
       if (!packed.success) errors.push(...packed.errors);
@@ -295,7 +296,9 @@ export namespace TakeCompute {
       for (const { law, object, surface } of oceans.values()) {
         const model = built.models.get(object.subject);
         if (model === undefined) continue;
+        const waterStart: number = observe === undefined ? 0 : performance.now();
         const preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model);
+        if (observe !== undefined) prepared += performance.now() - waterStart;
         warnings.push(...(preparedWater.warnings ?? []));
         if (!preparedWater.success) {
           errors.push(...preparedWater.errors);
@@ -326,12 +329,6 @@ export namespace TakeCompute {
             : {}),
         }),
       );
-      observe?.(
-        built.performance,
-        prepared - started,
-        sampled - prepared - packedMs,
-        performance.now() - sampled + packedMs,
-      );
       const take: ITake = {
         duration: end,
         track: { fps, frames: count, duration: end, orders, values, figures },
@@ -345,6 +342,12 @@ export namespace TakeCompute {
         ...(warnings.length === 0 && sampleWarnings.length === 0
           ? {} : { warnings: [...warnings, ...sampleWarnings] }),
       };
+      observe?.(
+        built.performance,
+        prepared - started,
+        sampled - prepared - packedMs,
+        performance.now() - sampled + packedMs,
+      );
       if (errors.length !== 0 || sampleErrors.length !== 0) return { ...refuse(), value: take };
       retain?.(built.performance, warnings.slice(0, preparationWarnings));
       return take;

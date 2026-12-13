@@ -64,6 +64,8 @@ function profiles(directory: string): string[] {
   const counts: Map<string, number> = new Map();
   let missingScenes: number = 0;
   let missingMotions: number = 0;
+  let planned: number = 0;
+  let unstaged: number = 0;
   const files: (string | number)[] = directory === "-" ? [0] :
     readdirSync(directory).filter((name: string): boolean => name.endsWith(".jsonl"))
       .map((name: string): string => join(directory, name));
@@ -85,6 +87,8 @@ function profiles(directory: string): string[] {
       if (row.status === "missing") {
         if (row.id.startsWith("scene:")) ++missingScenes;
         else ++missingMotions;
+        if (row.gap === "planned-scene") ++planned;
+        if (row.gap === "unstaged-law") ++unstaged;
       }
       rows.push(row);
     }
@@ -113,10 +117,12 @@ function profiles(directory: string): string[] {
     `${rows.length}/${total} results. ${measured.size}/${motions.size} motion names have a completed take.`,
     [...counts].map(([status, count]): string => `${status} ${count}`).join(", "),
     `Scenes without takes ${missingScenes}. Motion names without fixtures ${missingMotions}.`,
+    `Planned scenes ${planned}. Entity laws without standalone takes ${unstaged}. Other motion fixtures needed ${missingMotions - unstaged}.`,
     "",
     "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
     "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
     ...rank("Slowest preparation", (row: IProfileRow): number => row.timing!.preparationMs),
+    ...rank("Preparation relative to film duration", (row: IProfileRow): number => row.timing!.preparationToFilm ?? -1),
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
     "",
     "### Incomplete measurements",

@@ -3,6 +3,7 @@ export interface IProfileCase {
   id: string;
   motions: string[];
   missing?: string;
+  gap?: "planned-scene" | "unstaged-law" | "fixture";
 }
 
 /** Milliseconds from the take observer. A refusal may precede the observer. */

@@ -256,7 +256,6 @@ export function takeEntityMotion(
     };
   });
   const count: number = AutoMovieRenderFrameGrid.last(motion.end, fps) + 1;
-  const prepared: number = observe === undefined ? 0 : performance.now();
   // Wakes follow the unquantized hull path. Several wakes can share a hull.
   const paths: Map<number, IAutoMovieVector3[]> = new Map();
   for (const { hull } of waterReaders)
@@ -264,6 +263,7 @@ export function takeEntityMotion(
   const times: number[] = [];
   const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
   const props = objects.map(({ subject }) => subject);
+  const prepared: number = observe === undefined ? 0 : performance.now();
   const { orders, packed, packedMs, end } = SceneTrack.record(
     count,
     (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
