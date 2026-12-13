@@ -59,9 +59,9 @@ export const SCENE_SIEGE: IScene = scene(
     object("stone", "createStageStoneProp", undefined, 1.4, 13.5, 0),
     // Crossbow and bolt for stirrup spanning and bolt loading.
     { ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48), fixed: true },
-    { ...object("cb-load", "createStageStockBowProp", undefined, -1.78, -0.42, 0, 0.98), fixed: true },
+    { ...object("cb-load", "createStageStockBowProp", undefined, -1.76, -0.48, 0, 0.90), fixed: true },
     {
-      ...object("bolt-cor", "createStageShaftToken", "bolt", -1.82, 0.28, 0, 0.98),
+      ...object("bolt-cor", "createStageShaftToken", "bolt", -1.80, 0.25, 0, 0.90),
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     },
     // Crossbow for cranequin winding.

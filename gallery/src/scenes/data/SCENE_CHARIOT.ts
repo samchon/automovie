@@ -16,7 +16,7 @@ const RUN: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   cruise: TROT,
   acceleration: 1.0,
   deceleration: 1.0,
-  legs: [{ kind: "straight", length: 10 }],
+  legs: [{ kind: "straight", length: 13 }],
 };
 
 /** Carter 161 chariot deck carrying both the driver and archer side by side. */
@@ -73,7 +73,7 @@ export const SCENE_CHARIOT: IScene = scene(
         act("stand", { on: { prop: CHARIOT.subject }, hold: 0.5 }),
         act(
           "ride",
-          { carrier: CHARIOT.subject, duration: 5.5 },
+          { carrier: CHARIOT.subject, duration: 7.2 },
           {
             over: [
               act("quiverDraw", {
@@ -120,7 +120,7 @@ export const SCENE_CHARIOT: IScene = scene(
     {
       ...person("driver", "f1", -0.24, CHARIOT.z + DECK.z - 0.1, 0, [
         act("stand", { on: { prop: CHARIOT.subject }, hold: 0.5 }),
-        act("ride", { carrier: CHARIOT.subject, duration: 5.5 }),
+        act("ride", { carrier: CHARIOT.subject, duration: 7.2 }),
       ]),
       y: DECK.y,
     },

@@ -7,17 +7,17 @@ const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
 /** Target point at the archery butt broadside of the rider's canter track, world metres. */
 const TARGET_POINT: SceneBuild.PointTarget = {
   kind: "point",
-  at: { x: 6, y: 1.5, z: 10 },
+  at: { x: 24, y: 1.5, z: 12 },
   frame: "world",
 };
 
 /** Horse canter route starting once the rider is seated in the saddle. */
 const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   at: [{ of: "ma-mount", event: "end" }],
-  cruise: 4.5,
-  acceleration: 2.0,
-  deceleration: 2.0,
-  legs: [{ kind: "straight", length: 22 }],
+  cruise: 1.8,
+  acceleration: 1.2,
+  deceleration: 1.2,
+  legs: [{ kind: "straight", length: 24 }],
 };
 
 /**
@@ -35,6 +35,8 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
     roles: { archer: "mounted archer" },
     needs: [],
     view: "three-quarter",
+    // The saddle's 0.675 m stirrup leathers are fitted to the 1.70 m f1 rider.
+    bodySwap: false,
   },
   "mounted-archery",
   [
@@ -43,7 +45,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
       act("sitCarried", { seat: seat("horse") }, { anchor: "ma-mount" }),
       act(
         "rideSeated",
-        { on: "horse", duration: 5.5 },
+        { on: "horse", duration: 10.5 },
         {
           over: [
             act("quiverDraw", {
@@ -114,6 +116,6 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         },
       },
     },
-    { ...object("target", "createPell", undefined, 6, 10, -90), fixed: true },
+    { ...object("target", "createPell", undefined, 24, 12, -90), fixed: true },
   ],
 );
