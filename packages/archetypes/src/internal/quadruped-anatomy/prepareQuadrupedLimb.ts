@@ -337,19 +337,27 @@ export function prepareQuadrupedLimb(
         if (!supportPlane) admit(goal);
         return goal;
       }
+      // Stance uses one neutral triangle for this fixed foot orientation.
+      let stance: IQuadrupedLimbFold | undefined;
       /** Prepare the fixed geometry for repeated fits at this fold. */
       function prepare(fold: number): IQuadrupedLimbFold {
+        if (fold === 0 && stance !== undefined) return stance;
         const lower: IQuadrupedLimbPiece = piece(fold, true);
-        const solve: (distance: number) => IAutoMovieTwoBoneIK =
-          AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower);
-        return {
+        // A seat-frame reader needs the hind reach but no hind pose.
+        let solve: ((distance: number) => IAutoMovieTwoBoneIK) | undefined;
+        const prepared: IQuadrupedLimbFold = {
+          reach: { minimum: lower.minimum, maximum: lower.maximum },
           lowerLength: lower.lower,
-          solve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] =>
-            checked([
+          solve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] => {
+            solve ??= AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower);
+            return checked([
               ...fit(root, target(endpoint), fold, lower, solve, true, supportPlane),
               { ...endpoint },
-            ]),
+            ]);
+          },
         };
+        if (fold === 0) stance = prepared;
+        return prepared;
       }
       return {
         range: (fold: number): IQuadrupedLimbRange => {

@@ -41,6 +41,12 @@ describe("rideQuadruped", (): void => {
       ])),
       "trot",
     ));
+    for (let frame: number = 0; frame <= 6 * 24; frame++) {
+      const { articulation } = ride.at(frame / 24);
+      assert.ok(articulation);
+      if (!articulation.success)
+        assert.fail(`frame ${frame}: ${JSON.stringify(articulation.errors)}`);
+    }
     const contacts = ["seat", "leftStirrup", "rightStirrup"] as const;
     const seconds: number[] = Array.from({ length: 19 }, (_: unknown, i: number): number => i / 3);
     function reading(at: number, modelFirst: boolean): IAutoMovieTransform[] {

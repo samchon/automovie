@@ -1,7 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
+
 /** An oriented foot's limb fit once its carpus or hock fold is known. */
 export interface IQuadrupedLimbFold {
+  /** The reach used to choose a root for this same triangle. */
+  readonly reach: IQuadrupedLimbRange;
+
   /** Length from the elbow or stifle to the constrained ankle target. */
   lowerLength: number;
 

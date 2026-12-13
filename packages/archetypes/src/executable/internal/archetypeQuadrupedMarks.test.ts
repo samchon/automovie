@@ -18,7 +18,10 @@ describe("archetypeQuadrupedMarks", (): void => {
       const anchor: string = `set/${member.name}`;
       const marks: ReturnType<typeof archetypeQuadrupedMarks> =
         archetypeQuadrupedMarks(member.reference);
-      for (const seconds of [0, 1, 2.5, 4, 5]) {
+      // The endpoint poses can close even when a moving elbow crosses
+      // its range between keys. Include every frame of both transfers.
+      for (let frame: number = 0; frame <= 5 * 24; frame++) {
+        const seconds: number = frame / 24;
         const sample: ReturnType<typeof member.at> = member.at(seconds);
         const observed: ReturnType<typeof marks> = marks(sample.archetype, anchor, sample.goals);
         assert.equal(observed.filter((mark): boolean => mark.kind === "rig/sole").length, 4, `${seconds} s`);

@@ -29,16 +29,42 @@ export function prepareProjectedQuadrupedRestLimb(
   };
   const reach: number = links.first.length + links.second.length + links.third.length + links.fourth.length;
   const bend: -1 | 1 = limb.endsWith("Fore") ? -1 : 1;
+  const neutralBend: number = principal(third.heading - second.heading);
   const relative = {
     second: bounds(second, principal(second.heading - first.heading)),
-    third: bounds(third, principal(third.heading - second.heading)),
+    third: bounds(third, neutralBend),
     fourth: bounds(fourth, principal(fourth.heading - third.heading)),
   };
   const standing: AutoMovieEnginePlanarSupport.IPreferredDistal = {
     third: third.heading,
     fourth: fourth.heading,
   };
-  return { reach, radius: fourth.link.radius, standing, project, close };
+  return { reach, radius: fourth.link.radius, standing, project, close, longitude };
+
+  /**
+   * Intersect the second link's circle with the height fixed by the lift,
+   * the terminal solid and the other three headings. With both endpoints
+   * on the same side the remaining longitudinal component has a known sign.
+   */
+  function longitude(
+    root: IAutoMovieVector3,
+    lift: number,
+    proximal: number,
+    side: number,
+    distal: AutoMovieEnginePlanarSupport.IPreferredDistal,
+  ): number {
+    const toe: number = Math.sin(distal.fourth);
+    const clearance: number = links.fourth.radius *
+      (links.fourth.type === "capsule" ? 1 : Math.abs(toe));
+    const heel: number = floor + lift + clearance +
+      Math.max(0, links.fourth.length * Math.cos(distal.fourth));
+    const height: number = root.y - links.first.length * Math.cos(proximal)
+      - heel - links.third.length * Math.cos(distal.third);
+    const length: number = links.second.length;
+    const along: number = Math.sqrt(Math.max(0, (length - height) * (length + height)));
+    return root.z + links.first.length * Math.sin(proximal) + side * along
+      + links.third.length * Math.sin(distal.third) + links.fourth.length * toe;
+  }
 
   function segment(index: number) {
     const bone = bones[index]!;
@@ -87,8 +113,9 @@ export function prepareProjectedQuadrupedRestLimb(
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
     preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    folded: boolean = false,
   ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
-    return solve(AutoMovieEnginePlanarSupport.project, root, pitch, terminal, preferred);
+    return solve(AutoMovieEnginePlanarSupport.project, root, pitch, terminal, preferred, folded);
   }
 
   function close(
@@ -106,11 +133,33 @@ export function prepareProjectedQuadrupedRestLimb(
     pitch: number,
     terminal: AutoMovieEnginePlanarSupport.ITerminal,
     preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    folded: boolean = false,
   ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
+    const proximal: AutoMovieEnginePlanarSupport.IBounds = bounds(first, first.heading - (pitch * Math.PI) / 180);
+    // In the low support the knee or elbow folds down on its standing
+    // side. A distal preference alone also admits an inverted thigh.
+    const heading: AutoMovieEnginePlanarSupport.IBounds = folded
+      ? {
+          minimum: Math.max(proximal.minimum, first.heading > 0 ? 0 : -Math.PI / 2),
+          maximum: Math.min(proximal.maximum, first.heading < 0 ? 0 : Math.PI / 2),
+        }
+      : proximal;
+    // Fold the carpus back from standing. A reflected carpus or a digit
+    // turned past the opposing bar can close one support but cannot rise
+    // on the same joint branch.
+    const carriage: AutoMovieEnginePlanarSupport.IBounds = folded && bend < 0
+      ? { ...relative.third, maximum: Math.min(relative.third.maximum, neutralBend) }
+      : relative.third;
+    const digit: AutoMovieEnginePlanarSupport.IBounds = folded
+      ? {
+          minimum: Math.max(relative.fourth.minimum, -Math.PI),
+          maximum: Math.min(relative.fourth.maximum, Math.PI),
+        }
+      : relative.fourth;
     const result = solveKey({
       root,
       links,
-      joints: { first: bounds(first, first.heading - (pitch * Math.PI) / 180), ...relative },
+      joints: { first: heading, second: relative.second, third: carriage, fourth: digit },
       floor,
       terminal,
       preferred,

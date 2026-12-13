@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IQuadrupedLimbFold } from "../quadruped-anatomy/IQuadrupedLimbFold";
 import type { IQuadrupedLimbOriented } from "../quadruped-anatomy/IQuadrupedLimbOriented";
 import type { IQuadrupedRootRangeConstraint } from "../quadruped-anatomy/IQuadrupedRootRangeConstraint";
 import type { QuadrupedScapulaBone } from "../quadruped-anatomy/QuadrupedScapulaBone";
@@ -12,6 +13,8 @@ export interface QuadrupedRidePoseTypesTarget {
    * Chain and terminal-axis binding used for this sample.
    */
   solver: IQuadrupedLimbOriented;
+  /** The triangle used for the selected reach and its subsequent fits. */
+  prepared: IQuadrupedLimbFold;
   /**
    * Terminal endpoint, already including its sole clearance.
    */

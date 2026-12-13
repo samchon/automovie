@@ -267,6 +267,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
           return {
             root: shoulderAt(limb, blade, preparedStation.frames, turn),
             pitch: pitch * (1 - preparedStation.body) + turn,
+            body: preparedStation.body,
             progress: limbProgress[end](ratio),
           };
         };
@@ -277,7 +278,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
             minimum: resting.root.z - model.reach,
             maximum: resting.root.z + model.reach,
             preferred,
-          }, folded[end]);
+          }, folded[end], true);
         };
         let low: ReturnType<Support["project"]> = projectLow();
         // A projected fore support can raise its shoulder by rotating its
@@ -459,7 +460,7 @@ export function planQuadrupedRestArchetype<Id extends string, Dimension extends 
       const shift = shifts[end];
       const transfer: number = 4 * current * (1 - current);
       if (fitted !== undefined)
-        return fitted(u, { root: limbRoot, pitch: pitch * (1 - body) + turn, progress: current });
+        return fitted(u, { root: limbRoot, pitch: pitch * (1 - body) + turn, body, progress: current });
       const points: readonly IAutoMovieVector3[] = source.limbs[limb];
       const [, , third, fourth, fifth] = points;
       if (third === undefined || fourth === undefined || fifth === undefined)

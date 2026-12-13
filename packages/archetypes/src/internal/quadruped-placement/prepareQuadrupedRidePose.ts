@@ -36,6 +36,7 @@ import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoo
 import { glenoidQuadrupedScapula } from "../quadruped-anatomy/glenoidQuadrupedScapula";
 import { leastQuadrupedScapula } from "../quadruped-anatomy/leastQuadrupedScapula";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { quadrupedPelvisHip } from "../quadruped-anatomy/quadrupedPelvisHip";
 import { relaxQuadrupedRootRange } from "../quadruped-anatomy/relaxQuadrupedRootRange";
 import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupedForeAttachment";
 import { turnQuadrupedPelvis } from "../quadruped-anatomy/turnQuadrupedPelvis";
@@ -369,7 +370,10 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
       const target: QuadrupedRidePoseTypesTarget = targets[limb];
       target.constraint = settled.constraints[limb];
-      target.fold = target.constraint.fold ?? target.fold;
+      if (target.constraint.fold !== undefined && target.fold !== target.constraint.fold) {
+        target.fold = target.constraint.fold;
+        target.prepared = target.solver.prepare(target.fold);
+      }
     }
     return {
       axial,
@@ -413,15 +417,9 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         QUADRUPED_RIDE_POSE_TYPES_HINDS.map(
           (
             limb: AutoMovieArchetypeQuadrupedBody.Limb,
-          ): IQuadrupedPelvisHip => {
-            const constraint: IQuadrupedRootRangeConstraint =
-              targets[limb].constraint;
-            return {
-              joint: constraint.pelvis!,
-              goal: constraint.goal,
-              reach: constraint.reach,
-            };
-          },
+          ): IQuadrupedPelvisHip => quadrupedPelvisHip(
+            targets[limb].constraint, height > settled.range.maximum,
+          ),
         ),
         height,
         256 * Number.EPSILON * coordinateScale,
@@ -472,10 +470,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         limb === "leftFore" || limb === "rightFore"
           ? QUADRUPED_SCAPULA_BONES[limb]
           : undefined;
+      const prepared: IQuadrupedLimbFold = support.solver.prepare(goal.fold);
       const result: IQuadrupedRootRangeConstraint = {
         attachment,
         goal: support.solver.target(endpoint),
-        reach: support.solver.range(goal.fold),
+        reach: prepared.reach,
         fold: goal.fold,
         ...(goal.load === undefined ? {} : { load: goal.load }),
         ...(blade === undefined
@@ -503,10 +502,11 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       return {
         endpoint,
         fold: goal.fold,
-        adjustSwing: blade !== undefined && goal.x === undefined && surface === undefined &&
+        adjustSwing: goal.x === undefined && surface === undefined &&
           goal.orientation === undefined && goal.lift > 0 && (goal.load ?? 1) < 1,
         attachment,
         solver: support.solver,
+        prepared,
         ...(blade === undefined ? {} : { blade }),
         constraint: result,
       };
@@ -521,7 +521,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const joint: IQuadrupedScapulaJoint | undefined = target.constraint.scapula;
         const limit: IAutoMovieAngleRange | undefined = blade === undefined ? undefined : humerus.get(blade);
         if (blade === undefined || joint === undefined || limit === undefined) return [];
-        const prepared: IQuadrupedLimbFold = target.solver.prepare(target.fold);
+        const prepared: IQuadrupedLimbFold = target.prepared;
         const input: Omit<IQuadrupedForeAttachment, "height"> = {
           joint,
           target: target.constraint.goal,
@@ -538,6 +538,18 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
             solveQuadrupedForeAttachment(
               { ...input, height: y, target: z === undefined ? input.target : { ...input.target, z } },
               (shoulder: IAutoMovieVector3): readonly IAutoMovieVector3[] | undefined => {
+                // An exact pin outside the folded reach cannot yield an
+                // admissible triangle. Leave boundary roundoff to the IK,
+                // and let unloaded legs shorten before testing their reach.
+                if (z !== undefined || (target.constraint.load ?? 1) >= 1) {
+                  const distance: number = Math.hypot(
+                    input.target.x - shoulder.x,
+                    input.target.y - shoulder.y,
+                    (z ?? input.target.z) - shoulder.z,
+                  );
+                  if (distance > input.reach.maximum + input.margin ||
+                      distance < input.reach.minimum - input.margin) return undefined;
+                }
                 try {
                   return prepared.solve(shoulder, z === undefined ? short(target, shoulder, coordinateScale) : {
                     ...target.endpoint, z: target.endpoint.z + (z - input.target.z),
@@ -572,9 +584,21 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       Math.abs(input.target.x - input.joint.glenoid.x) > input.margin / 4,
     )) return { height, fit: nominal };
     const roundoff: number = 256 * Number.EPSILON * coordinateScale;
+    // First keep both fore targets. An unloaded hind can move closer
+    // to the hip before an airborne fore hoof has to change longitude.
+    const constraints: Record<AutoMovieArchetypeQuadrupedBody.Limb, IQuadrupedRootRangeConstraint> = {
+      leftFore: targets.leftFore.constraint,
+      rightFore: targets.rightFore.constraint,
+      leftHind: targets.leftHind.constraint,
+      rightHind: targets.rightHind.constraint,
+    };
+    const jointRange: IQuadrupedRootRangeRange =
+      (constraints.leftHind.load ?? 1) < 1 || (constraints.rightHind.load ?? 1) < 1
+        ? boundsQuadrupedRootRange(constraints, floor, undefined, true)
+        : range;
     const exact: IQuadrupedForeRootFit<Fits> | undefined = nearestQuadrupedForeRoot(
       height,
-      range,
+      jointRange,
       fore.flatMap(({ input }): number[] => cutsQuadrupedForeRoot(input)),
       roundoff,
       (y: number): Fits | undefined => complete(y, false),
@@ -591,12 +615,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         fore.some(({ target }): boolean => target === targets[limb] && target.adjustSwing),
       ),
     );
-    const movable: IQuadrupedRootRangeRange = boundsQuadrupedRootRange({
-      leftFore: targets.leftFore.constraint,
-      rightFore: targets.rightFore.constraint,
-      leftHind: targets.leftHind.constraint,
-      rightHind: targets.rightHind.constraint,
-    }, floor, free);
+    const movable: IQuadrupedRootRangeRange = boundsQuadrupedRootRange(constraints, floor, free, true);
     return nearestQuadrupedForeRoot(
       height,
       movable,
@@ -653,6 +672,18 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
     const dz: number = goal.z - joint.z;
     const distance: number = Math.hypot(dx, dy, dz);
     if (distance <= reach) return target.endpoint;
+    // Preserve the lift of an unconstrained sagittal swing. Intersect
+    // the reach circle with the requested horizontal line before falling
+    // back to the straight radial projection for a spatial goal.
+    if (target.constraint.pelvis !== undefined && target.adjustSwing && dx === 0) {
+      const drop: number = Math.min(reach, Math.abs(dy));
+      const along: number = Math.sqrt((reach - drop) * (reach + drop));
+      return {
+        ...target.endpoint,
+        y: target.endpoint.y + (Math.sign(dy) * drop - dy),
+        z: target.endpoint.z + (Math.sign(dz) * along - dz),
+      };
+    }
     const shortfall: number = reach / distance - 1;
     return {
       x: target.endpoint.x + dx * shortfall,
@@ -700,7 +731,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
           if (fitted.turn !== 0) turned[blade] = bar(blade, fitted.turn);
           return fitted.points;
         }
-        const prepared: IQuadrupedLimbFold = target.solver.prepare(target.fold);
+        const prepared: IQuadrupedLimbFold = target.prepared;
         const hip: IQuadrupedScapulaJoint | undefined = target.constraint.pelvis;
         const attachment: IAutoMovieVector3 =
           hip === undefined
