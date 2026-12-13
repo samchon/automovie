@@ -20,6 +20,9 @@ export interface IHumanFaceUnitsBinding {
   /** Per entry, the subdivided vertex (`IHumanFaceUnitsSubdivision`). */
   sources: Int32Array;
 
-  /** Per entry, its weight; a bound vertex's weights sum to one. */
+  /**
+   * Per entry, its signed weight; a bound vertex's weights sum to one and
+   * reproduce every affine field on the region's local plane.
+   */
   weights: Float64Array;
 }

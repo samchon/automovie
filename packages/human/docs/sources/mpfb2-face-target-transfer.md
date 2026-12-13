@@ -16,7 +16,7 @@ GPL-3. Read as an algorithm only; no code was copied.
 
 `src/internal/face-units/carryHumanFaceUnits.ts` carries each target as `interpolate_targets` does, a bound vertex taking the weighted sum of its sources' shifts, turned by the face's thin-plate spline's affine part ([Bookstein 1989](bookstein-1989-thin-plate-splines.md)), and drops shifts under 1e-5 m, the same minimum in metres.
 
-`EXTENDED_FACE` was tried for the binding and replaced. A person's face lies millimetres off HM08's after the landmarks, where its closest polygon switches between facing surfaces and its corners switch inside a quad, and the carried shifts tore F1's skin. `src/internal/face-units/bindHumanFaceUnits.ts` binds by Renka's modified Shepard weights instead ([Renka 1988](renka-1988-qshep3d.md)).
+`EXTENDED_FACE` was tried for the binding and replaced. A person's face lies millimetres off HM08's after the landmarks, where its closest polygon switches between facing surfaces and its corners switch inside a quad, and the carried shifts tore F1's skin. `src/internal/face-units/bindHumanFaceUnits.ts` binds by a degree-one moving least-squares fit with Renka's modified Shepard weights instead ([Renka 1988](renka-1988-qshep3d.md), [Levin 1998](levin-1998-moving-least-squares.md)).
 
 ## Opening landmarks and support
 
