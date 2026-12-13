@@ -43,7 +43,8 @@ describe("solveKneelKeys", () => {
     const front = solved.keys[1]!.feet.right;
     assert.equal(front.at.x, solved.keys[0]!.feet.right.at.x);
     assert.equal(front.at.z, solved.keys[0]!.feet.right.at.z);
-    assert.ok(solved.extension > 0 && solved.extension <= 1);
+    for (const reach of Object.values(solved.reach))
+      assert.ok(reach > 0 && reach <= body.measure.thigh + body.measure.shank);
   });
 
   test("adds the second knee's key, then the seated-back key a thigh from the knee", async () => {

@@ -1,9 +1,15 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanKneel,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -11,6 +17,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -18,6 +25,52 @@ import { placeHumanActionResult } from "../../action-preparation/placeHumanActio
 import { planKneel } from "./planKneel";
 
 describe("planKneel", () => {
+  for (const name of ["m-average", "f-small"] as const)
+    for (const knee of ["left", "right"] as const)
+      test(`returns to a staggered stance without a terminal joint step, ${name} ${knee}`, async (): Promise<void> => {
+        const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+        const standing: IAutoMovieMotionHumanPosture =
+          prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+        // A bent stance leaves room for one foot to stand 15 cm ahead.
+        const leg: IAutoMovieHumanLimbGoal = standing.limbs[`${knee}Leg`]!;
+        const posture: IAutoMovieMotionHumanPosture = {
+          ...standing,
+          root: { ...standing.root, y: standing.root.y - 0.02 },
+          limbs: {
+            ...standing.limbs,
+            [`${knee}Leg`]: {
+              ...leg,
+              point: { ...leg.point, z: leg.point.z + 0.15 },
+            },
+          },
+        };
+        const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
+          motionActionContext<IAutoMovieMotionHumanKneel.IParams>(
+            body, { kind: "one", knee, hold: 1.2, rise: true }, { posture },
+          );
+        const plan: IAutoMovieMotionHumanActionPlan =
+          requireMotionValue(planKneel(context, "free"));
+        const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+          AutoMovieMotionHumanPosture.prepareDisplay(body);
+        function shown(t: number): IAutoMovieResolvedBones {
+          return body.poseResolution.resolveMap(display(plan.posture(t)));
+        }
+        const end: IAutoMovieResolvedBones = shown(plan.end);
+        // Both one-sided velocity samples used for a cut must already be
+        // at rest to film resolution. Also inspect the last phase boundary.
+        for (const dt of [0.002, 0.001, 1e-8, 5e-9]) {
+          const before: IAutoMovieResolvedBones = shown(plan.end - dt);
+          for (const bone of ["hips", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
+            const index: number = AutoMovieEngineBoneIndex[bone];
+            const shift: number = AutoMovieEngineVector3.distance(
+              before[index]!.worldPosition, end[index]!.worldPosition,
+            );
+            assert.ok(shift <= AutoMovieEngineFilmTolerance.REFINEMENT,
+              `${bone} moved ${shift} m in the final ${dt} s`);
+          }
+        }
+      });
+
   for (const name of ["m-average", "m-tall"] as const)
     test(`the opening hand clears the raised thigh during a half kneel, ${name}`, async () => {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);

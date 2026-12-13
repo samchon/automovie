@@ -180,10 +180,10 @@ export function planKneel(
   const release: number =
     next === undefined ? display.end : display.time(next.name);
   const stationary: number = release - settled;
-  const duration: number = display.end - stationary;
   function movingSecond(t: number): number {
     return Math.min(settled, t) + Math.max(0, t - release);
   }
+  const duration: number = movingSecond(display.end);
   // Lay the changing body and arms only on the travel clock. The settled
   // interval has one geometry regardless of its duration after mannering.
   const clock: IAutoMovieMotionClock =

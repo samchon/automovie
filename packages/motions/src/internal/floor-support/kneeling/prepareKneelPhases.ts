@@ -9,6 +9,7 @@ import type { IPair } from "./prepare-kneel-phases/IPair";
 import type { IPhase } from "./prepare-kneel-phases/IPhase";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
+import { prepareKneelTravel } from "./prepareKneelTravel";
 
 /**
  * Prepare the two foot trajectories and fixed root line or seated-back arc for each
@@ -29,6 +30,7 @@ export function prepareKneelPhases(
   pivot: IAutoMovieVector3,
   sitBack: boolean,
 ): IPhase[] {
+  const travel: (time: number) => number = prepareKneelTravel(clearance);
   return phases.map((phase: IPair): IPhase => {
     const from: IKneelKey = keys[phase.from]!;
     const to: IKneelKey = keys[phase.to]!;
@@ -40,6 +42,7 @@ export function prepareKneelPhases(
           from.feet.left,
           to.feet.left,
           clearance,
+          travel,
         ),
         right: prepareKneelFoot(
           body,
@@ -47,6 +50,7 @@ export function prepareKneelPhases(
           from.feet.right,
           to.feet.right,
           clearance,
+          travel,
         ),
       },
       root:

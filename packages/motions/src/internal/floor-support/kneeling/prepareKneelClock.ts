@@ -10,11 +10,10 @@ import type {
 import type {
   IPrepareKneelClockResult,
 } from "./prepare-kneel-clock/IPrepareKneelClockResult";
-import { prepareMotionClock } from "./prepareMotionClock";
 
 /**
- * Prepare the kneel's phase-start lookup while retaining the same eased
- * progress and its existing 1 ns phase-selection allowance.
+ * Read a phase up to, but excluding, the next phase's start. Coincident
+ * marks select the last phase beginning at their exact time.
  * Parameter clock: The unchanged phase clock.
  * Parameter phases: Ordered records whose names exist on that clock.
  * Returns: The active original phase, its index, its minimum-jerk progress `u`
@@ -26,23 +25,12 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   phases: readonly T[],
 ): (t: number) => IPrepareKneelClockResult<T> {
   const starts: number[] = phases.map(
-    (phase: T): number => clock.time(phase.name) - 1e-9,
+    (phase: T): number => clock.time(phase.name),
   );
-  // Each phase with its own interval, so one index reads both.
-  const entries: { phase: T; interval: ReturnType<typeof prepareMotionClock> }[] =
-    phases.map(
-      (
-        phase: T,
-        index: number,
-      ): { phase: T; interval: ReturnType<typeof prepareMotionClock> } => ({
-        phase,
-        interval: prepareMotionClock(
-          clock,
-          phase.name,
-          index + 1 < phases.length ? phases[index + 1]!.name : "end",
-        ),
-      }),
-    );
+  const intervals: ((t: number) => number)[] = phases.map(
+    (phase: T, index: number): ((t: number) => number) =>
+      clock.linear(phase.name, phases[index + 1]?.name ?? "end"),
+  );
   const after: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       starts.length,
@@ -51,12 +39,11 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number): { phase: T; index: number; u: number; linear: number } => {
+  return (t: number): IPrepareKneelClockResult<T> => {
     const index: number = Math.max(0, after(t) - 1);
-    const entry: (typeof entries)[number] = entries[index]!;
-    const linear: number = entry.interval.linear(t);
+    const linear: number = intervals[index]!(t);
     return {
-      phase: entry.phase,
+      phase: phases[index]!,
       index,
       u: share(linear),
       linear,

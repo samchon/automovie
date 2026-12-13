@@ -32,8 +32,8 @@ export interface IKneelKeys {
   pivot: IAutoMovieVector3;
 
   /**
-   * The standing leg's length from hip joint to ankle as a share of the thigh
-   * and the shank.
+   * Each leg's standing hip-to-ankle distance in metres, limited by
+   * the minimum flexion of a planted knee.
    */
-  extension: number;
+  reach: Record<AutoMovieHumanSide, number>;
 }

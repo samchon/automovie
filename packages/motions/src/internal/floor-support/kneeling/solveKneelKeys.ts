@@ -10,6 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareSolveHumanPostureReach } from "../../body-kinematics/prepareSolveHumanPostureReach";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
@@ -184,18 +186,23 @@ export function solveKneelKeys(
       });
     }
   }
+  // A staggered stance puts the ankles at different distances from the
+  // hips. Use each flat key's ankle and the same knee limit as the planted
+  // posture, so the swinging leg arrives at its own standing height.
+  const limit: number = prepareSolveHumanPostureReach(body)(HUMAN_POSTURE_KNEE).limit;
+  function reach(side: AutoMovieHumanSide): number {
+    const ankle: IAutoMovieVector3 = ankleOf(side, foot0[side]);
+    return Math.min(
+      limit,
+      AutoMovieEngineVector3.distance(ankle, standingHips[side]),
+    );
+  }
   const value: IKneelKeys = {
     keys,
     forward,
     rest,
     pivot: AutoMovieEngineVector3.subtract(kneeK, rest[k]),
-    extension: Math.min(
-      1,
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(frontAnkle, standingHips[f]),
-      ) /
-        (m.thigh + m.shank),
-    ),
+    reach: { left: reach("left"), right: reach("right") },
   };
   return { success: true, value };
 }
