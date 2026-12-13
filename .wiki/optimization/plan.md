@@ -8,6 +8,45 @@ Resolve the contact goal first. Prepare the few event poses and curve coefficien
 
 [Run 49112399601](https://github.com/samchon/automovie/actions/runs/49112399601) used head `b8e97626e7` and merge `de441078d0`. Of 396 completed takes, 387 spent more time preparing than sampling all frames. The [engine breakdown](../performance/engine-cost-plan.md) totals 1,664.16 s preparing and 73.26 s sampling. The [support probes](rebaseline.md) found repeated whole-body solves during preparation. They found no such solves in the sampled playback of two mat actions. These measurements justify attacking preparation first. They cannot establish a single cause for all slow takes or an unbounded recursion.
 
+## Which of the 14 candidates still need work?
+
+Of the [ten motion candidates](../performance/motion-cost-plan.md#decisions-for-the-ten-candidates) and [four related paths](../performance/engine-cost-candidates.md#where-a-table-can-still-cost-too-much), 12 need measurement or a change. A prepared target and event curve could replace the specified work in four and reduce part of the work in five. That gives nine opportunities among the 12. Three need another method. Two already implement the proposed change for the named case. No new speedup has been verified on matched builds.
+
+Count each candidate once by the operation under consideration. Several can run inside the same fit or take. The counts describe engineering decisions. They give no fraction of execution time, issue coverage or expected pass rate.
+
+| ID | Candidate | Decision | Boundary of the decision |
+| --- | --- | --- | --- |
+| 4 | Limb refits | Direct | Read the closed track when parent motion, target and bend branch are fixed and the displayed socket stays on target. Refit for independent overrides. |
+| 9 | Tracked corrections | Direct | With absent perception throughout and zero carried correction, return the planned curve. Keep feedback when either input can change it. |
+| 11 | Airborne rotation | Direct | Use a prescribed orientation arc for a held shape when timing and endpoint rates determine the turn. Retain required angular dynamics for changing inertia. |
+| 12 | Relational pose | Direct | Follow a fixed local pose on a known rigid parent through a validated interval. A frozen point alone leaves the articulation free. The [API survey](../performance/engine-cost-plan.md#prepare-the-destination-before-the-path) found no stock production caller. |
+| 1 | Support keys | Partial | Construct the base and planted limb at load changes. Simultaneous hand, foot and balance constraints can still require a fit. |
+| 5 | Settlement | Partial | Give both subjects one event frame and time. Placement order, unresolved dependencies and changed anchors still require tracking. |
+| 8 | Lowered reach | Partial | Use triangle bounds to reject impossible branches. A movable shoulder and floor clearance still affect the choice. |
+| 13 | Retargeted contact correction | Partial | Solve an isolated two-link pin geometrically. A second pin can move the first chain's base. Recheck all pins after each affected key. |
+| 14 | Quadruped pose | Partial | Prepare lift, plant and transfer by stride phase. Check terrain and shared body height across supporting limbs. |
+| 2 | Recovery | Separate | After direct placement fails, reduce redundant derivatives and symmetric matrix work in the remaining coupled solve. |
+| 7 | Collider scoring | Separate | Cull distant pairs with conservative bounds and retain the exact decision near contact. |
+| 10 | Soft props | Separate | Order stateful load requests and compare snapshots with replay for rewinds. Interpolating the display cannot recover the missing state. |
+| 3 | Obstacle geometry | Applied | Fixed shapes already bind readers in `95e101113a`. Count fallback misses and verify replacements before proposing more work. |
+| 6 | Partner repair | Applied | The prescribed high five consumes one supplied meeting. Check the other participant and dynamic encounters separately. |
+
+Start with support keys and count settlement requests around them. Profile recovery after removing redundant fits. The [checkpoint probes](../performance/motion-cost-candidates.md#partner-target-and-time-probes) also found 1,800 perception reads for 60 seconds with no corrections and zero new meeting requests on four high-five reads. Check how often those branches occur before pricing them.
+
+## How much time could this save?
+
+At `6e5eef9ea8`, [one local profile per action](../performance/motion-cost-candidates.md#preparation-of-successful-supports) measured 14.962 s preparing a side plank and 8.428 s preparing two wide push-ups. Body fitting accounted for 7,692 of 8,233 and 3,521 of 3,782 CPU samples. If that work alone runs twice as fast, [the preparation model](../performance/motion-cost-plan.md#limits-on-possible-savings) gives 1.88× and 1.87× respectively. It assumes proportional samples and unchanged validation cost. Recovery is inside that work. Adding its savings again would overstate the gain.
+
+For a separate estimate on the earlier CI revision, the [four mat-work takes](../performance/motion-cost-plan.md#evidence-and-priorities) took 187.78447 s preparing and 6.90011 s sampling. The [396 timed takes](../performance/engine-cost-plan.md#evidence-and-limits) include those four and total 1,737.42 s across both stages. Reduce only the four preparation times by the assumed share. Subtract the same saving once from each baseline and divide the original time by the remaining time.
+
+| Assumed mat-work preparation reduction | Seconds saved | Four takes after change | All 396 after change | Overall time saved |
+| --- | ---: | ---: | ---: | ---: |
+| 25% | 46.95 | 147.74 s (1.32×) | 1,690.47 s (1.028×) | 2.70% |
+| 50% | 93.89 | 100.79 s (1.93×) | 1,643.53 s (1.057×) | 5.40% |
+| 75% | 140.84 | 53.85 s (3.62×) | 1,596.58 s (1.088×) | 8.11% |
+
+These scenarios hold sampling and the other 392 takes fixed. The local profiles do not establish how much of mat-work can be removed. The totals sum work across shards and exclude packing, refusals, timeouts and missing rows. Predicting CI wall time or a gain on the full 1,037 entries requires a matched rerun.
+
 ## Prepare the action
 
 1. Name the owner, time and frame of each required event. For a high kick, read the other actor's prepared head frame at impact, apply the intended contact offset and solve for the striking foot using its local contact point. Preserve any free rotation. When both participants determine the event, choose one shared frame and time, then place both against it. If either cannot reach it, solve those coupled constraints together or report the conflicting reach. Never make two live pose readers request one another to discover the event.

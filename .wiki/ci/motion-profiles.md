@@ -10,6 +10,27 @@ Of 396 completed takes, 357 met the budget and 39 exceeded it. Preparation alone
 
 The [original worker](https://github.com/samchon/automovie/blob/b8e97626e7/website/build/profileWorker.ts) reported elapsed time alone for 396 refusals and 21 timeouts. Eight refusals carried an error message from an exception. A timeout censored the observation at about 120 seconds. Neither the failing stage nor the remaining work can be recovered from these rows. The 224 missing rows never ran.
 
+## How much faster must preparation become?
+
+Use the [candidate decisions](../optimization/plan.md) to select changes. The table below asks how much improvement would matter if it applied uniformly. It makes no assumption that a particular change will deliver that improvement.
+
+For each of the 396 completed rows in [artifact 16676281200](https://github.com/samchon/automovie/actions/runs/49112399601/artifacts/16676281200), divide preparation time by the factor below and leave sampling unchanged. Apply the [original check](https://github.com/samchon/automovie/blob/b8e97626e7/website/build/profileWorker.ts) at [24 fps](../../gallery/src/takes/FILM_FPS.ts). A row stays slow if its mean frame cost exceeds 41⅔ ms or if its positive film duration is shorter than the two stages combined. Exclude packing, setup, parallel execution and all 641 incomplete rows.
+
+| Preparation factor | Sum of preparation and sampling | Combined speedup | Still slow | Newly within budget |
+| --- | ---: | ---: | ---: | ---: |
+| Observed | 1,737.42 s | 1.00× | 39 | 0 |
+| 1.25× | 1,404.59 s | 1.24× | 31 | 8 |
+| 2× | 905.34 s | 1.92× | 14 | 25 |
+| 4× | 489.30 s | 3.55× | 2 | 37 |
+
+At 4×, `scene:wine-toast:2` and `scene:driving-a-screw:2` still exceed the budget. The totals sum work across individual runs. They cannot predict the wall time of CI or the number of refusals a change will fix.
+
+### Partial comparison at 22:40 KST on December 13
+
+The first five available shards of [run 49115520550](https://github.com/samchon/automovie/actions/runs/49115520550) used merge `2c6d358386` for head `6e5eef9ea8`. Shards 4, 5, 6, 9 and 14 contained 324 rows. Match completed rows to the baseline by ID, frame count and duration. Across the 89 matches, preparation rose from 212.67 to 248.59 s and sampling rose from 11.31 to 11.96 s. Preparation fell from 23.94 to 12.48 s for `scene:driving-a-screw:2` but rose from 19.13 to 23.48 s for `trial:sidePlank` and from 10.64 to 21.44 s for `trial:pushUp`.
+
+Early shards favor work that finished first. The builds also differ in fixtures, instrumentation and runner load. These observations warrant a paired rerun on one host. They establish neither a gain nor a regression caused by the proposed algorithm.
+
 ## Comparing the next run
 
 [Run 49115520550](https://github.com/samchon/automovie/actions/runs/49115520550) started on `6e5eef9ea8`. At 22:32 KST no shard artifact was available. The local inventory inspection at 22:25 KST before the push listed 1,038 rows. Its 884 executable cases included staged alternatives alongside the original trials. It left 111 names needing fixtures, 37 [entity laws without standalone takes](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts) and six [planned scenes](../../gallery/src/scenes/data/SCENES_PLANNED.ts). A name appearing in a composition does not prove execution reached it.
