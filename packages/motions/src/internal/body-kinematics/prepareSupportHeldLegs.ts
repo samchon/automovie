@@ -32,14 +32,14 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  */
 export function prepareSupportHeldLegs(
   body: IAutoMovieMotionHumanBody,
-  frames: readonly IPrepareSupportHeldFramesHeldFrames[],
+  frames: readonly Pick<IPrepareSupportHeldFramesHeldFrames, "limb">[],
 ): IPrepareSupportHeldLegsReader | null {
   const left: boolean = frames.some(
-    ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
+    ({ limb }: Pick<IPrepareSupportHeldFramesHeldFrames, "limb">): boolean =>
       limb.limb === "leftLeg",
   );
   const right: boolean = frames.some(
-    ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
+    ({ limb }: Pick<IPrepareSupportHeldFramesHeldFrames, "limb">): boolean =>
       limb.limb === "rightLeg",
   );
   const requested: readonly AutoMovieHumanoidBone[] = [

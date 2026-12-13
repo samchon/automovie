@@ -90,6 +90,7 @@ export function supportPlan(
             offset: context.offset,
             fixed: trajectory.fixedStation,
           }),
+      requested,
     );
   // Publish windows only for intervals that can hold their material points.
   const spans: ISpan[] = [];

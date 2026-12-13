@@ -329,6 +329,10 @@ export function planSupport(
   }
   // The floor places so far, which every key's place reads.
   let laid: SupportFloorLaid = floor.laid;
+  // Repetitions may return to the same authored shape between unlike
+  // keys. A new placement or turn starts a new run. The key solver checks
+  // the held heel directions and all actual clearance and contact rows.
+  const returned: Map<NonNullable<ISupportContactStance["prefer"]>, ISupportStepKey> = new Map();
   let time: number = 0;
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
@@ -455,8 +459,14 @@ export function planSupport(
     const bearing: ReturnType<typeof supportContactsByIdentity> =
       supportContactsByIdentity(prior.contacts);
     const lastStance: ISupportContactStance | undefined = stances[i - 1];
+    // A stepping foot has already landed in this stance's preference.
+    // A stationary floor and an unchanged contact set carry that solution
+    // through the remaining hold. The key still checks the full merit.
+    const landed: boolean = moved.length > 0 && prior !== before &&
+      trajectory === undefined && paired === undefined &&
+      stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined);
     const held: boolean =
-      (stance.prefer === undefined ||
+      (landed || stance.prefer === undefined ||
         (lastStance !== undefined && lastStance.prefer === stance.prefer &&
           lastStance.turn === stance.turn)) &&
       prior.located === located &&
@@ -465,6 +475,11 @@ export function planSupport(
         (c: ISupportContactPlaced): boolean =>
           bearing[c.identity] !== undefined,
       );
+    const repeated: ISupportStepKey | undefined =
+      trajectory === undefined && paired === undefined && stance.prefer !== undefined &&
+      stance.contacts.every((c: ISupportContactPlaced): boolean => c.target === undefined)
+        ? returned.get(stance.prefer)
+        : undefined;
     const fitted: ReturnType<SupportKeySolve> = solve(
       intended,
       i === 0 && stance.prefer !== undefined ? intended : prior.posture,
@@ -476,6 +491,11 @@ export function planSupport(
       stance.prefer !== undefined,
       bore(stance.contacts),
       time,
+      repeated !== undefined && repeated.posture.yaw === intended.yaw &&
+      repeated.contacts.length === stance.contacts.length &&
+      repeated.contacts.every((c: ISupportContactPlaced, k: number): boolean =>
+        c.identity === stance.contacts[k]!.identity,
+      ) ? repeated.posture : undefined,
     );
     sampledWarnings.push(...(fitted.warnings ?? []));
     if (!fitted.success) return fitted;
@@ -493,6 +513,8 @@ export function planSupport(
       located,
       legs: [],
     });
+    if (trajectory === undefined && paired === undefined && stance.prefer !== undefined)
+      returned.set(stance.prefer, keys.at(-1)!);
     events?.push({ stance: keys.length - 2, bear });
     laid = floor.record(laid, posture, stance.contacts);
     return { success: true, value: undefined };

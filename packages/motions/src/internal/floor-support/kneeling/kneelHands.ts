@@ -40,10 +40,13 @@ export function kneelHands(scope: IKneelHandScope): IKneelHands {
   const segmentShare: number | undefined = half
     ? undefined
     : Math.min(1, body.measure.hand / (2 * body.measure.thigh));
+  // The arm travels to knee contact. Its planned fingers must already
+  // be open when the raised thigh first passes them at the end of the
+  // step back (Jeannerod 1984, hand shaping during transport).
   const handDown: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
     clock,
     reach,
-    contact,
+    half ? phases[1]!.name : contact,
   );
   const handUp: ReturnType<typeof prepareMotionClock> | undefined =
     firstUp === undefined

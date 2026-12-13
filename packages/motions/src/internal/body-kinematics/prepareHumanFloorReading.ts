@@ -15,6 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { HumanFloorBearing } from "../body-fit/HumanFloorBearing";
 import {
   prepareHumanColliderPlacementPlace,
 } from "../collider-placement/prepareHumanColliderPlacementPlace";
@@ -50,14 +51,14 @@ import { readHumanBone } from "./readHumanBone";
  */
 export function prepareHumanFloorReading(
   body: IAutoMovieMotionHumanBody,
-  bearing: readonly RegExp[],
+  bearing: readonly HumanFloorBearing[],
   targets: readonly IOfTargetsItem[],
 ): IHumanFloorReader {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const matches: readonly RegExp[] = bearing.map(
-    (pattern: RegExp): RegExp => new RegExp(pattern),
+  const matches: readonly HumanFloorBearing[] = bearing.map(
+    (part: HumanFloorBearing): HumanFloorBearing => part instanceof RegExp ? new RegExp(part) : part,
   );
   const members: number[][] = matches.map((): number[] => []);
   const owners: AutoMovieHumanoidBone[] = [];
@@ -70,7 +71,8 @@ export function prepareHumanFloorReading(
     present,
     ({ bone, shapes }): ISegment => {
       const bears: number[] = matches.flatMap(
-        (match: RegExp, k: number): number[] => {
+        (match: HumanFloorBearing, k: number): number[] => {
+          if (!(match instanceof RegExp)) return match.includes(bone as AutoMovieHumanoidBone) ? [k] : [];
           match.lastIndex = 0;
           return match.test(bone) ? [k] : [];
         },

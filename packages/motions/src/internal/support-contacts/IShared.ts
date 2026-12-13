@@ -1,6 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
+import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
+import type { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { Floor } from "./Floor";
 
@@ -26,4 +28,5 @@ export interface IShared {
   ) => IAutoMovieMotionHumanPosture;
   bind: PrepareSupportIntervalMaterial | undefined;
   framesOf: ReturnType<typeof prepareSupportHeldFrames>;
+  legsOf: (frames: readonly IPrepareSupportHeldFramesHeldFrames[]) => IPrepareSupportHeldLegsReader | null;
 }

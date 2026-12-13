@@ -34,6 +34,7 @@ import type { SupportFloorLaid } from "./SupportFloorLaid";
 import type { SupportKeySolve } from "./SupportKeySolve";
 import { footOf } from "./footOf";
 import { heelTarget } from "./heelTarget";
+import { prepareLiftedFeet } from "./prepareLiftedFeet";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
 import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
@@ -72,6 +73,7 @@ export function prepareSupportStep(
     prepareSupportTrajectoryFootHeading(body, "left");
   const headingRight: ReturnType<typeof prepareSupportTrajectoryFootHeading> =
     prepareSupportTrajectoryFootHeading(body, "right");
+  const liftFeet: ReturnType<typeof prepareLiftedFeet> = prepareLiftedFeet(body);
   const leftFoot: IFoot = footOf(body, "left");
   const rightFoot: IFoot = footOf(body, "right");
   const tilt: ReturnType<typeof prepareShankTilt> = prepareShankTilt(body);
@@ -225,7 +227,7 @@ export function prepareSupportStep(
         bearingTime,
       );
     }
-    // The set-down key, solved once the first lift is known, places each
+    // The set-down key places each
     // cleared foot's new end that no place names.
     const unnamed: number = crossings.findIndex(
       (crossing: ICrossing): boolean =>
@@ -247,9 +249,8 @@ export function prepareSupportStep(
     function heelLeaving(
       foot: IFoot,
       toe: IAutoMovieVector3,
-      start: IAutoMovieMotionHumanPosture,
+      bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
-      const bones: IAutoMovieResolvedBones = bonesOf(resolve(start).pose);
       const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
       const joint: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -286,14 +287,29 @@ export function prepareSupportStep(
     // the foot lowers onto its place without turning there.
     function heelArriving(
       foot: IFoot,
-      landed: IAutoMovieMotionHumanPosture,
+      bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
-      const bones: IAutoMovieResolvedBones = bonesOf(resolve(landed).pose);
       return heelTarget(foot, foot.heel(bones[foot.heelIndex]!), CRAWL_LIFT);
     }
     const keys: ISupportStepKey[] = [];
     let landed: IAutoMovieMotionHumanPosture | undefined;
     let above: readonly IAutoMovieVector3[] = [];
+    // A stationary floor transfer with authored endpoint shapes has no
+    // dependency on an intermediate lift. Solve the landing now and lift
+    // from each actual endpoint. IHMC 4d2cfccb, SwingTrajectoryCalculator
+    // initializes a specified waypoint trajectory without optimizing it.
+    const fixedFloor: boolean =
+      trajectory === undefined && stance.prefer !== undefined &&
+      shoulders.length === 0 && cleared.length === crossings.length &&
+      cleared.length > 0 && kept.some((c: ISupportContactPlaced): boolean => c.part.endsWith("Hand")) &&
+      union.every((c: ISupportContactPlaced): boolean => c.target === undefined && c.socket === undefined) &&
+      kept.every((c: ISupportContactPlaced): boolean => oldPlace(c) !== null);
+    if (fixedFloor) {
+      const set: ReturnType<SupportKeySolve> = setDown(first);
+      warnings.push(...(set.warnings ?? []));
+      if (!set.success) return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
+      landed = set.value;
+    }
     let start: IAutoMovieMotionHumanPosture = first;
     for (let l: number = 0; l < steps; l++) {
       const lift: string =
@@ -307,17 +323,23 @@ export function prepareSupportStep(
       // Posture 3:193). Preferring a stance's own posture mid-swing swung
       // the trunk back toward the middle in the air (f-small's wall step,
       // 0.11 m of eye out and back within 0.1 s).
-      const preferred: IAutoMovieMotionHumanPosture = turned(
+      const boundary: IAutoMovieMotionHumanPosture | undefined =
+        fixedFloor ? (l === 0 ? first : landed) : undefined;
+      const preferred: IAutoMovieMotionHumanPosture = boundary ?? turned(
         l === 0 && !raisedFromTripod ? props.leaving(start, oldPlace) : start,
         l,
       );
-      if (l === 1 && unnamed !== -1) {
+      if (l === 1 && unnamed !== -1 && landed === undefined) {
         const set: ReturnType<SupportKeySolve> = setDown(start);
         warnings.push(...(set.warnings ?? []));
         if (!set.success) return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
         landed = set.value;
         above = ends(set.value).map(up);
       }
+      const edge: IAutoMovieResolvedBones | undefined =
+        cleared.length === 0 || (l !== 0 && landed === undefined)
+          ? undefined
+          : bonesOf(resolve(l === 0 ? start : landed!).pose);
       let n: number = 0;
       const swings: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
       for (let p: number = 0; p < crossings.length; ++p) {
@@ -327,7 +349,9 @@ export function prepareSupportStep(
         // place is its own new end; the set-down is then solved from the lift
         // over it, which already stands nearest to it.
         const over: IAutoMovieVector3 | undefined =
-          waypoints.length > 0
+          fixedFloor
+            ? up(edge![foot!.toesIndex]!.worldPosition)
+            : waypoints.length > 0
             ? waypoints[Math.min(l, waypoints.length - 1)]
             : !crossing.cleared
               ? undefined
@@ -351,14 +375,14 @@ export function prepareSupportStep(
         // toe.
         swings.push(
           crossing.cleared && l === 0
-            ? heelLeaving(foot, top.goal, start)
+            ? heelLeaving(foot, top.goal, edge!)
             : crossing.cleared && set
-              ? heelArriving(foot, landed!)
+              ? heelArriving(foot, edge!)
               : foot.level(top.goal),
         );
       }
       const fitted: ReturnType<SupportKeySolve> = solve(
-        preferred,
+        boundary === undefined ? preferred : liftFeet(boundary, edge!, cleared, swings),
         start,
         kept,
         oldPlace,

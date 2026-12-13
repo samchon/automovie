@@ -42,6 +42,7 @@ export function sprintStartSetFit(
       variables: SPRINT_SET_VARIABLES,
     },
   );
+  const { sockets, regions } = props.body.surfaces;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
     posture: {
       ...props.posture,
@@ -84,12 +85,15 @@ export function sprintStartSetFit(
     bearing: [
       // Body-scaled blocks leave the toes bearing on the track. The
       // placed plates supply both feet's full world targets themselves.
-      ...(props.placed ? [] : [/^left(Foot|Toes)$/, /^right(Foot|Toes)$/]),
-      // Each digit of the bridge bears on its own.
-      /^leftThumbDistal$/,
-      /^leftIndexDistal$/,
-      /^rightThumbDistal$/,
-      /^rightIndexDistal$/,
+      ...(props.placed ? [] : [
+        [sockets.heelLeft.bone, sockets.toeLeft.bone],
+        [sockets.heelRight.bone, sockets.toeRight.bone],
+      ]),
+      // Each pad in the authored bridge owns its own patch of the track.
+      [regions.thumbPadLeft.bone],
+      [regions.indexPadLeft.bone],
+      [regions.thumbPadRight.bone],
+      [regions.indexPadRight.bone],
     ],
   });
 

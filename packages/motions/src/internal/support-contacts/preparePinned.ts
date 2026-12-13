@@ -7,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
@@ -41,7 +40,7 @@ import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
  */
 export function preparePinned(
   body: IAutoMovieMotionHumanBody,
-  { blend, floor, lower, bind, framesOf }: IShared,
+  { blend, floor, lower, bind, framesOf, legsOf }: IShared,
   a: IKey,
   b: IKey,
   pin: ISupportContactPlaced,
@@ -145,25 +144,21 @@ export function preparePinned(
   // chains are read, at the bounded root and again after each lift, until
   // their lowest collider is clear (raising the hip with the foot planted
   // raises the knee, so the reading only rises with the root).
-  const chains: IPrepareSupportHeldLegsReader | null = prepareSupportHeldLegs(
-    body,
-    frames,
-  );
+  const chains: IPrepareSupportHeldLegsReader | null = legsOf(frames);
   if (chains === null) return { placed, material, lift: undefined };
   // The keys' own held legs may rest within the fit's tolerance under the
   // floor; the bound is theirs carried between them, so the trajectory meets
   // each key as it is instead of lifting it at its instant.
   const reachFrom: number = Math.min(0, chains.lowest(a.posture));
-  const reachTo: number = Math.min(0, chains.lowest(b.posture));
+  const reachTo: number = a.posture === b.posture ? reachFrom : Math.min(0, chains.lowest(b.posture));
   // The held legs' fits at the interval's two ends, swept once each; every
   // fit between them continues the fit from their swivels carried by the
   // share (IAutoMovieSwivelNear), a refinement in place of a sweep.
-  const between: (
-    w: number,
-  ) => IAutoMovieMotionHumanResolveHumanPosture.INear = chains.prepareBetween(
-    chains.seeds(placed(0, a.time, project)),
-    chains.seeds(placed(1, b.time, project)),
-  );
+  const from: IAutoMovieMotionHumanResolveHumanPosture.INear = chains.seeds(placed(0, a.time, project));
+  const between: (w: number) => IAutoMovieMotionHumanResolveHumanPosture.INear =
+    a.posture === b.posture && !material
+      ? (): IAutoMovieMotionHumanResolveHumanPosture.INear => from
+      : chains.prepareBetween(from, chains.seeds(placed(1, b.time, project)));
   const span: number = b.time - a.time;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

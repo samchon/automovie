@@ -22,6 +22,7 @@ import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_BODY_FIT_SEQUENTIAL_CONVEX } from "./HUMAN_BODY_FIT_SEQUENTIAL_CONVEX";
+import type { HumanFloorBearing } from "./HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
@@ -51,6 +52,7 @@ import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 import { prepareSupportDescent } from "./prepareSupportDescent";
+import { prepareSupportJacobian } from "./prepareSupportJacobian";
 import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
 import { humanFitVariablesUnit } from "./variables/humanFitVariablesUnit";
 import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
@@ -72,7 +74,7 @@ export function prepareHumanBodyFitFit(
   exterior?: IHumanBodyFitExterior,
   mode: "nearest" | "support" = "nearest",
 ): (
-  props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior">,
+  props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
   balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
 ) => IAutoMovieMotionHumanBodyFitTypes.IResult {
   const { body }: typeof fixed = fixed;
@@ -89,8 +91,6 @@ export function prepareHumanBodyFitFit(
     (v: IAutoMovieMotionHumanJacobian.IVariable): number =>
       humanFitVariablesUnit(v),
   );
-  const recover: ReturnType<typeof prepareSupportDescent> | undefined =
-    mode === "support" && exterior === undefined ? prepareSupportDescent(units, bounds) : undefined;
   const index: readonly number[] = Array.from(
     { length: n },
     (_: unknown, i: number): number => i,
@@ -116,6 +116,11 @@ export function prepareHumanBodyFitFit(
       ),
     );
 
+  const support: ReturnType<typeof prepareSupportDescent> | undefined =
+    mode === "support" && exterior === undefined && n !== 0
+      ? prepareSupportDescent(units, bounds, prepareSupportJacobian(n, jacobian, low, pairRows))
+      : undefined;
+
   // The objective's curvature in solved units, the same at every iterate:
   // diagonal, each variable's weight times its unit squared.
   const weights: readonly number[] = variables.map((v): number =>
@@ -136,7 +141,7 @@ export function prepareHumanBodyFitFit(
     );
   }
   return (
-    props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior">,
+    props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
     balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
   ): IAutoMovieMotionHumanBodyFitTypes.IResult => {
     const { posture }: typeof props = props;
@@ -144,7 +149,7 @@ export function prepareHumanBodyFitFit(
     props.targets ?? [];
     const angles: readonly IAutoMovieMotionHumanFitGoals.IAngle[] =
     props.angles ?? [];
-    const bearing: readonly RegExp[] = props.bearing ?? [];
+    const bearing: readonly HumanFloorBearing[] = props.bearing ?? [];
     const key: Float64Array = vector(posture);
 
     const balance: IAutoMovieMotionHumanBodyFitTypesBalance | undefined =
@@ -370,21 +375,27 @@ export function prepareHumanBodyFitFit(
     };
 
     const seed: Float64Array = props.start === undefined ? key : vector(props.start);
-    const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
-    Float64Array,
-    IEvaluation
-  > = prepareHumanSequentialConvexMinimise(
-    problem,
-    HUMAN_BODY_FIT_SEQUENTIAL_CONVEX,
-  )(seed);
-    const recovered: IHumanBodyFitMeritEvaluation | undefined =
-      recover !== undefined && !merit.holds(solved.evaluation.misses) &&
+    // A support key asks for feasibility at its authored shape. Descend
+    // from that shape, never from another repetition that already bears
+    // but could erase this key's movement. Preserve the closest-fit solver
+    // for explicit costs, coupled goals and unsuccessful projections.
+    const simultaneous: boolean =
       targets.length > 1 && angles.length === 0 && balance === undefined &&
-      balancePoints === undefined && props.centre === undefined &&
-      targets.some((t): boolean => t.bone === "leftHand" || t.bone === "rightHand") &&
+      props.centre === undefined &&
+      targets.some((t): boolean => t.on !== undefined || t.bone === "hips" ||
+        t.bone === "leftHand" || t.bone === "rightHand") &&
       targets.every((t): boolean =>
-        t.on === undefined && t.bound === undefined && t.required === undefined && t.price === undefined,
-      ) ? recover(merit, seed) : undefined;
+        t.bound === undefined && t.required === undefined && t.price === undefined,
+      );
+    const rotation: boolean = simultaneous && targets.some((t): boolean => t.rotation !== undefined);
+    const admitted: IHumanBodyFitMeritEvaluation | undefined =
+      simultaneous && !rotation ? support?.(merit, key, stepRows) : undefined;
+    const solved: Pick<IAutoMovieMotionHumanSequentialConvex.IResult<Float64Array, IEvaluation>, "evaluation" | "status"> =
+      admitted === undefined
+        ? prepareHumanSequentialConvexMinimise(problem, HUMAN_BODY_FIT_SEQUENTIAL_CONVEX)(seed)
+        : { evaluation: admitted, status: "converged" };
+    const recovered: IHumanBodyFitMeritEvaluation | undefined =
+      rotation && !merit.holds(solved.evaluation.misses) ? support?.(merit, seed, undefined) : undefined;
     const r: IHumanBodyFitRowsReading = (recovered ?? solved.evaluation).r;
     let exteriorClear: boolean = true;
     let closest: IHumanFitExteriorPair | undefined;

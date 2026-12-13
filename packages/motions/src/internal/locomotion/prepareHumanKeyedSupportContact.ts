@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanBearingPlane } from "../collider-placement/humanBearingPlane";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -24,6 +26,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   phases: IAutoMovieMotionHumanBase.ISupport<Instant>["phases"],
   contact: IAutoMovieMotionHumanBase.ISupportContact<Instant>,
   index: number,
+  planes: Map<IAutoMovieHumanoidSurfaces.IFrame, IAutoMovieHumanoidSurfaces.IFrame> = new Map(),
 ): IAutoMovieResult<IHumanKeyedSupportContact, IAutoMovieMotionError, null> {
   const start: number = contact.start === undefined
     ? 0
@@ -78,6 +81,17 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
     ? read.at(start)
     : undefined;
   if (still?.success === false) return withContactWarnings(still, shape, bound);
+  let frame: IAutoMovieHumanoidSurfaces.IFrame = shaped.frame;
+  // Only a bearing surface holds the rigid exterior against a plane.
+  // A grip or a named point retains its exact anatomical datum. Share the
+  // frame across windows so swing planning recognises the same effector.
+  if (contact.target.type === "surface" && contact.kind !== "grip" &&
+      shaped.region !== undefined && support.kind === "ground") {
+    const bearing: IAutoMovieHumanoidSurfaces.IFrame =
+      planes.get(frame) ?? humanBearingPlane(context.body, frame);
+    planes.set(frame, bearing);
+    frame = bearing;
+  }
   return withContactWarnings({
     success: true,
     value: {
@@ -89,7 +103,7 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
       fixed: still?.value,
       wholeFoot,
       ...(effector.type === "hand" && effector.surface === "grip" ? { gripSocket: true } : {}),
-      frame: shaped.frame,
+      frame,
       at: (t: number): ReturnType<typeof read.at> =>
         still === undefined ? read.at(t) : { success: true, value: still.value },
       window: {

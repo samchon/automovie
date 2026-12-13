@@ -27,6 +27,7 @@ import { type SupportContactPlace } from "./SupportContactPlace";
  * returned to (the feet set back beside the hands after a handstand) starts
  * from the key that bore on those places, where the merit finds it the least
  * violated; none when absent.
+ * Parameter repeated: Earlier solution of this same authored shape, subject to all current constraints.
  * Returns: The posture.
  * A `reach` refusal on `stances` when a placed contact
  * misses by more than `miss`.
@@ -42,4 +43,5 @@ export type SupportKeySolve = (
   stancePrefer?: boolean,
   earlier?: readonly IAutoMovieMotionHumanPosture[],
   second?: number,
+  repeated?: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;

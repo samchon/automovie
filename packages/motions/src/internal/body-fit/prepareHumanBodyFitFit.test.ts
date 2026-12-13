@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieResolvedBones,
@@ -53,6 +54,39 @@ describe("prepareHumanBodyFitFit", async () => {
   const wrist: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   const fit = (goal?: IAutoMovieVector3): IAutoMovieMotionHumanBodyFitTypes.IResult =>
     readFit({ posture: standing, targets: goal === undefined ? [] : [{ bone: "leftHand", goal }] });
+
+  test("a common support translation only reads the start and its correction", (): void => {
+    let reads: number = 0;
+    const counted: IAutoMovieMotionHumanBody = {
+      ...body,
+      poseResolution: {
+        ...body.poseResolution,
+        resolveMap: (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
+          ++reads;
+          return body.poseResolution.resolveMap(pose);
+        },
+      },
+    };
+    const translate: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
+      { body: counted, variables: [{ kind: "place", axis: "x" }] },
+      undefined,
+      "support",
+    );
+    for (const offset of [1 / 8, -1 / 8]) {
+      const before: number = reads;
+      const result: IAutoMovieMotionHumanBodyFitTypes.IResult = translate({
+        posture: standing,
+        targets: (["leftHand", "rightHand"] as const).map((bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return { bone, goal: { ...at, x: at.x + offset } };
+        }),
+      });
+      assert.ok(result.feasible);
+      assert.ok(nclose(result.posture.root.x, offset, HUMAN_BODY_FIT_TOLERANCE));
+      // A common horizontal displacement is one rigid degree of freedom.
+      assert.ok(reads - before <= 2, `read the full body ${reads - before} times`);
+    }
+  });
 
   test("keeps the preferred posture, feasible, with no target", () => {
     const still: IAutoMovieMotionHumanBodyFitTypes.IResult = fit();

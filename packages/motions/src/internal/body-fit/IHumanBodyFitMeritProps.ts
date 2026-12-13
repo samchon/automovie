@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { HumanFloorBearing } from "./HumanFloorBearing";
 import type { Props } from "./i-human-body-fit-merit-props/Props";
 import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 
@@ -42,7 +43,7 @@ export interface IHumanBodyFitMeritProps extends Pick<
   /**
    * Each part that bears on the floor.
    */
-  bearing: readonly RegExp[];
+  bearing: readonly HumanFloorBearing[];
 
   /**
    * The fold pairs kept apart.

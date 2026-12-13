@@ -9,8 +9,9 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieRigidTransform,
   AutoMovieHumanSide,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieRigidTransform,
   IAutoMovieMotionEvent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -50,6 +51,7 @@ import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKe
 import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
 import { orderHumanKeyedSelfSupports } from "./orderHumanKeyedSelfSupports";
 import { prepareHumanKeyedSelfSupport } from "./prepareHumanKeyedSelfSupport";
+import { prepareHumanKeyedSelfSupportSeed } from "./prepareHumanKeyedSelfSupportSeed";
 import { prepareHumanKeyedSelfSupportTrack } from "./prepareHumanKeyedSelfSupportTrack";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
@@ -109,9 +111,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     keys.push({ ...key, time, name: key.time });
   }
   const contacts: IHumanKeyedSupportContact[] = [];
+  const planes: Map<IAutoMovieHumanoidSurfaces.IFrame, IAutoMovieHumanoidSurfaces.IFrame> = new Map();
   for (const [index, contact] of props.contacts.entries()) {
     const prepared: IAutoMovieResult<ReturnType<typeof prepareHumanKeyedSupportContact>, IAutoMovieMotionError, null> = readHumanValidation(context, () =>
-      prepareHumanKeyedSupportContact(context, props.phases, contact, index));
+      prepareHumanKeyedSupportContact(context, props.phases, contact, index, planes));
     if (prepared.success) warnings.push(...(prepared.value.warnings ?? []));
     if (!prepared.success) errors.push(...prepared.errors);
     else if (!prepared.value.success) errors.push(...prepared.value.errors);
@@ -248,13 +251,17 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     left: prepareHumanLegGoalAt(body, "left"),
     right: prepareHumanLegGoalAt(body, "right"),
   };
+  const placeRelative: ReturnType<typeof prepareHumanKeyedSelfSupportSeed> =
+    prepareHumanKeyedSelfSupportSeed(body, resolve, frames);
   const register: ReturnType<typeof prepareHumanKeyedSupportRegistration> =
     prepareHumanKeyedSupportRegistration(resolve, frames);
   const prepareBearing: ReturnType<typeof prepareHumanKeyedSupportBearing> =
     prepareHumanKeyedSupportBearing(body);
   let key: number = 0;
   let stated: IPreferred | undefined;
-  let lastFixed: IHumanFixedSupportKey | undefined;
+  // A return to a fixed support may have an intervening posture, as
+  // when a press returns to the plank after its chest touches the floor.
+  const fixedByShape: Map<IHumanFixedSupportKey["shape"], IHumanFixedSupportKey> = new Map();
   const posed: IKey[] = [];
   for (const time of times) {
     const fitted: IAutoMovieResult<ReturnType<typeof fitKey>, IAutoMovieMotionError, null> = readHumanValidation(context, () => fitKey(time), time);
@@ -308,8 +315,8 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       angles === undefined && active.every((c: IHumanKeyedSupportContact): boolean =>
         c.fixed !== undefined,
       );
-    const previous: typeof lastFixed = lastFixed;
-    if (fixed && previous !== undefined && previous.shape === stated?.posture &&
+    const previous: IHumanFixedSupportKey | undefined = fixed ? fixedByShape.get(stated?.posture) : undefined;
+    if (previous !== undefined &&
         active.length === previous.contacts.length &&
         active.every((c: IHumanKeyedSupportContact, i: number): boolean => c === previous.contacts[i]))
       return { success: true, value: { time, type, posture: previous.posture, root: previous.root } };
@@ -330,10 +337,10 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       index < goals.length
         ? `contacts[${goals[index]!.contact.index}].target`
         : `selfContacts[${relative[index - goals.length]!.index}].on`;
-    const seed: IAutoMovieMotionHumanPosture = register(
+    const seed: IAutoMovieMotionHumanPosture = placeRelative(register(
       stated === undefined ? preferred : postureAt(preferred, stated.posture, body.measure.stature),
       settled,
-    );
+    ), relative);
     const balancePoints: ReturnType<typeof prepareBalancePoints> | undefined =
       props.balance === "free" || aloft ? undefined : prepareBalancePoints(settled);
     // A wall fixes the trunk's height and normal. First place it and the
@@ -391,7 +398,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       }], time);
     const root: IKey["root"] = turnHumanPosture(result.posture);
     if (fixed)
-      lastFixed = { shape: stated?.posture, contacts: active, posture: result.posture, root };
+      fixedByShape.set(stated?.posture, { shape: stated?.posture, contacts: active, posture: result.posture, root });
     return {
       success: true,
       value: {

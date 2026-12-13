@@ -86,6 +86,7 @@ export function prepareSupportKeySolved(
     stancePrefer: boolean = false,
     earlier: readonly IAutoMovieMotionHumanPosture[] = [],
     second?: number,
+    repeated?: IAutoMovieMotionHumanPosture,
   ): ReturnType<SupportKeySolve> => {
     const points: ContactPoint[] = contacts.map(at);
     const forms: ISupportContactForm[] = contacts.map(
@@ -152,6 +153,11 @@ export function prepareSupportKeySolved(
       key: vector(preferred),
       price: HUMAN_BODY_FIT_PRICE,
     });
+    if (repeated !== undefined) {
+      const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(repeated));
+      if (merit.holds(previousShape.misses))
+        return { success: true, value: admittedSupportPosture(repeated, previousShape.r.written) };
+    }
     const stated: IHumanBodyFitMeritEvaluation = merit.evaluate(
       vector(preferred),
     );

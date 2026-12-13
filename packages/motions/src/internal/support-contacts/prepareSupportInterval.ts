@@ -8,6 +8,9 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
+import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
+import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
+import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportLiftTrajectoryTrajectory } from "../locomotion/IPrepareSupportLiftTrajectoryTrajectory";
@@ -60,6 +63,7 @@ import { supportContactsByIdentity } from "./supportContactsByIdentity";
  * given.
  * Parameter floor: The unchanged body's prepared floor bound, shared by the plan.
  * Parameter station: The prepared projection onto retained fixed stations.
+ * Parameter keys: The whole plan's keys, when preparing multiple intervals.
  * Returns: The interior writer between a key and the key after it, by the
  * entry-time contact lookup, which may observe an unsettled schedule.
  */
@@ -69,9 +73,43 @@ export function prepareSupportInterval(
   bind?: PrepareSupportIntervalMaterial,
   floor: Floor = prepareHumanFloorRestHeight(body),
   station?: ReturnType<typeof prepareSupportStationInterval>,
+  keys?: readonly IKey[],
 ): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
   const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
     prepareSupportHeldFrames(body, socket);
+  // The plan fixes the chain sets up front. A standalone interval can
+  // instead select its single reader directly from the actual held frames.
+  const readers: (IPrepareSupportHeldLegsReader | null)[] = [];
+  if (keys !== undefined) {
+    const sets: Set<number> = new Set<number>();
+    for (let i: number = 0; i < Math.max(1, keys.length - 1); ++i) {
+      const next: ReturnType<typeof supportContactsByIdentity> =
+        supportContactsByIdentity(keys[Math.min(i + 1, keys.length - 1)]!.contacts);
+      let mask: number = 0;
+      for (const { part, identity, limb } of keys[i]!.contacts)
+        if (next[identity] !== undefined && (part.endsWith("Foot") || part.endsWith("Hand"))) {
+          const chain: string = PREPARE_SUPPORT_HELD_FRAMES_LIMBS[limb]!.limb;
+          if (chain === "leftLeg") mask |= 1;
+          if (chain === "rightLeg") mask |= 2;
+        }
+      if (mask !== 0) sets.add(mask);
+    }
+    for (const mask of sets)
+      readers[mask] = prepareSupportHeldLegs(body,
+        PREPARE_SUPPORT_HELD_FRAMES_LIMBS.filter(({ limb }): boolean =>
+          (limb === "leftLeg" && (mask & 1) !== 0) ||
+          (limb === "rightLeg" && (mask & 2) !== 0),
+        ).map((limb) => ({ limb })),
+      );
+  }
+  function legsOf(frames: readonly IPrepareSupportHeldFramesHeldFrames[]): IPrepareSupportHeldLegsReader | null {
+    let mask: number = 0;
+    for (const { limb } of frames)
+      if (limb.limb === "leftLeg") mask |= 1;
+      else if (limb.limb === "rightLeg") mask |= 2;
+    if (mask === 0) return null;
+    return keys === undefined ? prepareSupportHeldLegs(body, frames) : readers[mask]!;
+  }
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
@@ -115,7 +153,7 @@ export function prepareSupportInterval(
     const aimed: Point = observedPoint(place, pin);
     const pinned: IPinned = preparePinned(
       body,
-      { blend, floor, lower, bind, framesOf },
+      { blend, floor, lower, bind, framesOf, legsOf },
       a,
       b,
       pin,
@@ -130,6 +168,14 @@ export function prepareSupportInterval(
     );
     // The finest spacing of the lift trajectory's knots: the frame grid's share
     // of the interval's seconds.
+    if (a.posture === b.posture && !pinned.material) {
+      const still: IAutoMovieMotionHumanPosture = pinned.placed(0, a.time, body.projection);
+      const rise: number = pinned.lift?.(0) ?? 0;
+      const held: IAutoMovieMotionHumanPosture = rise === 0 ? still : {
+        ...still, root: { ...still.root, y: still.root.y + rise },
+      };
+      return { success: true, value: { write: (): IAutoMovieMotionHumanPosture => held } };
+    }
     const lifts: IPrepareSupportLiftTrajectoryTrajectory | undefined =
       pinned.lift === undefined
         ? undefined

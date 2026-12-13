@@ -1,13 +1,12 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanBearingPlane } from "../../collider-placement/humanBearingPlane";
 import { prepareHumanHandTip } from "../../collider-placement/prepareHumanHandTip";
 
 /**
@@ -54,7 +53,7 @@ export function prepareOffset(
               ? sockets.fistLeft
               : sockets.fistRight;
       const point: IAutoMovieVector3 = surface === "palm" && form === "flat"
-        ? flatPalm(body, palm)
+        ? humanBearingPlane(body, palm).point
         : frame.point;
       return (): IAutoMovieMotionHumanHand.IFrame => ({
         point,
@@ -93,32 +92,3 @@ export function prepareOffset(
     }
   }
 }
-
-/** Project only a flat palm onto its support plane, keeping the grip socket anatomical. */
-function flatPalm(
-  body: IAutoMovieMotionHumanBody,
-  palm: IAutoMovieHumanoidSurfaces.IFrame,
-): IAutoMovieVector3 {
-  let depth: number = 0;
-  for (const segment of body.colliders.segments) {
-    if (segment.bone !== palm.bone) continue;
-    for (const shape of segment.shapes) {
-      const support: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(LOCAL, palm.normal);
-      depth = Math.max(depth, AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(support, palm.point),
-        palm.normal,
-      ));
-    }
-  }
-  return AutoMovieEngineVector3.add(
-    palm.point,
-    AutoMovieEngineVector3.scale(palm.normal, depth),
-  );
-}
-
-/** The hand's own frame. */
-const LOCAL: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
