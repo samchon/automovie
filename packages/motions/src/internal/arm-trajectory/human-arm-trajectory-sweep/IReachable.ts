@@ -17,7 +17,7 @@ export interface IReachable {
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   fixedSolid: ReturnType<IContext["fixedSolid"]>;
   carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[];
-  bound: ReturnType<typeof prepareHumanArmSweepBound>;
-  steps: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
+  bound?: ReturnType<typeof prepareHumanArmSweepBound>;
+  steps?: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
   related: readonly boolean[];
 }

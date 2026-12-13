@@ -75,25 +75,26 @@ function framed(
   rest: boolean,
   readers?: ReturnType<typeof prepareHumanArmObstacleShapes>,
 ): IHumanArmOvershootRoomShape[] {
-  return segments.flatMap(
-    (
-      segment: IAutoMovieMotionHumanColliders.IFramed,
-    ): IHumanArmOvershootRoomShape[] =>
-      segment.shapes.map(
-        (
-          shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-        ): IHumanArmOvershootRoomShape => {
-          const model: ReturnType<typeof prepareObstacleShape> =
-            readers?.get(shape) ?? prepareObstacleShape(shape);
-          return {
-            pose: segment.pose,
-            shape,
-            free,
-            rest,
-            framed: model.frame(segment.pose),
-            distance: model.distance(segment.pose),
-          };
-        },
-      ),
-  );
+  const out: IHumanArmOvershootRoomShape[] = [];
+  for (let i: number = 0; i < segments.length; ++i) {
+    const segment: IAutoMovieMotionHumanColliders.IFramed = segments[i]!;
+    const pose: IAutoMovieMotionHumanColliders.IFramed["pose"] = segment.pose;
+    const shapes: IAutoMovieMotionHumanColliders.IFramed["shapes"] = segment.shapes;
+    for (let j: number = 0; j < shapes.length; ++j) {
+      const shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number] = shapes[j]!;
+      const model: ReturnType<typeof prepareObstacleShape> =
+        readers?.get(shape) ?? prepareObstacleShape(shape);
+      let bound: ReturnType<typeof model.distance> | undefined;
+      out.push({
+        pose,
+        shape,
+        free,
+        rest,
+        framed: model.frame(pose),
+        distance: (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
+          (bound ??= model.distance(pose))(a, b),
+      });
+    }
+  }
+  return out;
 }

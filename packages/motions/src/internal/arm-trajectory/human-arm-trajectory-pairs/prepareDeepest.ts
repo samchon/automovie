@@ -126,7 +126,6 @@ export function prepareDeepest(
           {
             index: shape,
             shape: s,
-            box: prepareHumanArmShapeBoxDistance(s),
             bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
             solid: certifies ? c.fixedSolid(s) : undefined,
             query: c.gap(s),
@@ -231,7 +230,7 @@ export function prepareDeepest(
             }
           }
           // The pair's deepest probe so far, the last of `out` once there is one.
-          const box: (p: IAutoMovieVector3) => number = item.box;
+          let box: ((p: IAutoMovieVector3) => number) | undefined = item.box;
           const query: INear["query"] = item.query;
           let known: IHumanArmTrajectoryPairsPair | undefined;
           for (let pIdx: number = 0; pIdx < linkProbeCount; ++pIdx) {
@@ -243,18 +242,27 @@ export function prepareDeepest(
             const allowance: number = c.allowed(a, k, probe, shape);
 
             // Two closed-form lower bounds on the probe's distance to the
-            // shape, the tighter kept: the shape's bounding sphere and the
-            // hull's box. A probe they show no deeper than the pair's deepest
-            // so far is not read exactly: it could not replace it (branch and
-            // bound).
+            // shape, the tighter kept: the shape's bounding sphere first, then
+            // the hull's box only if the sphere alone did not prune the probe.
+            const sphereDist: number =
+              distance3(p.x - scx, p.y - scy, p.z - scz) - sr;
+            const sphereBound: number = 1000 * (allowance - (sphereDist - r));
+            if (known !== undefined && sphereBound <= known.short) continue;
+            if (sphereBound < negCut && !rested) {
+              note(excess, bucket, sphereBound);
+              if (known === undefined) {
+                known = { probe, shape, short: sphereBound, rested: false };
+                out.push(known);
+                if (stop?.(sphereBound)) return out;
+              }
+              continue;
+            }
+            if (box === undefined) {
+              box = prepareHumanArmShapeBoxDistance(s);
+              item.box = box;
+            }
             const bound: number =
-              1000 *
-              (allowance -
-                (Math.max(
-                  distance3(p.x - scx, p.y - scy, p.z - scz) - sr,
-                  box(p),
-                ) -
-                  r));
+              1000 * (allowance - (Math.max(sphereDist, box(p)) - r));
             if (known !== undefined && bound <= known.short) continue;
             if (bound < negCut && !rested) {
               note(excess, bucket, bound);

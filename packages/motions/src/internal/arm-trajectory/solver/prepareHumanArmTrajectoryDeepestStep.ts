@@ -188,27 +188,69 @@ function preparePlanes(
       s.shape.transform.position,
     ),
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const cx: number = centre.x;
+  const cy: number = centre.y;
+  const cz: number = centre.z;
+  const inv: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     AutoMovieEngineQuaternion.multiply(
       s.pose.rotation,
       s.shape.transform.rotation,
     ),
   );
+  const qx: number = inv.x;
+  const qy: number = inv.y;
+  const qz: number = inv.z;
+  const qw: number = inv.w;
+  const xx: number = 2 * qx * qx;
+  const yy: number = 2 * qy * qy;
+  const zz: number = 2 * qz * qz;
+  const xy: number = 2 * qx * qy;
+  const xz: number = 2 * qx * qz;
+  const yz: number = 2 * qy * qz;
+  const wx: number = 2 * qw * qx;
+  const wy: number = 2 * qw * qy;
+  const wz: number = 2 * qw * qz;
+  const r00: number = 1 - yy - zz;
+  const r01: number = xy - wz;
+  const r02: number = xz + wy;
+  const r10: number = xy + wz;
+  const r11: number = 1 - xx - zz;
+  const r12: number = yz - wx;
+  const r20: number = xz - wy;
+  const r21: number = yz + wx;
+  const r22: number = 1 - xx - yy;
+  const faceCount: number = hull.faces.length;
+  const packed: Float64Array = new Float64Array(faceCount * 4);
+  for (let i: number = 0; i < faceCount; ++i) {
+    const face = hull.faces[i]!;
+    const o: number = i * 4;
+    packed[o] = face.normal.x;
+    packed[o + 1] = face.normal.y;
+    packed[o + 2] = face.normal.z;
+    packed[o + 3] = face.offset;
+  }
   return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
-    const p: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(a, centre),
-    );
-    const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(b, centre),
-    );
+    const dax: number = a.x - cx;
+    const day: number = a.y - cy;
+    const daz: number = a.z - cz;
+    const px: number = r00 * dax + r01 * day + r02 * daz;
+    const py: number = r10 * dax + r11 * day + r12 * daz;
+    const pz: number = r20 * dax + r21 * day + r22 * daz;
+    const dbx: number = b.x - cx;
+    const dby: number = b.y - cy;
+    const dbz: number = b.z - cz;
+    const qpx: number = r00 * dbx + r01 * dby + r02 * dbz;
+    const qpy: number = r10 * dbx + r11 * dby + r12 * dbz;
+    const qpz: number = r20 * dbx + r21 * dby + r22 * dbz;
     let most: number = -Infinity;
-    for (const { normal: n, offset } of hull.faces) {
-      const nearer: number = Math.min(
-        n.x * p.x + n.y * p.y + n.z * p.z - offset,
-        n.x * q.x + n.y * q.y + n.z * q.z - offset,
-      );
+    for (let o: number = 0; o < packed.length; o += 4) {
+      const nx: number = packed[o]!;
+      const ny: number = packed[o + 1]!;
+      const nz: number = packed[o + 2]!;
+      const off: number = packed[o + 3]!;
+      const hp: number = nx * px + ny * py + nz * pz - off;
+      const hq: number = nx * qpx + ny * qpy + nz * qpz - off;
+      const nearer: number = hp < hq ? hp : hq;
       if (nearer > most) most = nearer;
     }
     return most - ROUNDING;

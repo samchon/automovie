@@ -12,7 +12,7 @@ import type { IContext } from "../human-arm-trajectory-model/IContext";
 export interface INear {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
-  box: (p: IAutoMovieVector3) => number;
+  box?: (p: IAutoMovieVector3) => number;
   bounds: HumanArmTrajectoryBox | undefined;
   solid: ReturnType<IContext["fixedSolid"]> | undefined;
   query: ReturnType<IContext["gap"]>;
