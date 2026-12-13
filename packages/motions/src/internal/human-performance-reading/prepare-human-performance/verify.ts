@@ -28,7 +28,7 @@ import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionA
 export function verify(
   self: IHumanPerformanceState,
 ): ReadonlyMap<number, IAutoMovieMotionHumanSegment.IPerson> {
-  const attempts = new Map<number, IAutoMovieMotionHumanSegment.IPerson>();
+  const attempts: Map<number, IAutoMovieMotionHumanSegment.IPerson> = new Map();
   const rejected = new Map<IAutoMovieMotionHumanSegment.IPerson, IAutoMovieMotionHumanSegment[]>();
   for (const person of self.people) {
     const { subject } = person.performer;

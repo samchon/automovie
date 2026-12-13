@@ -10,6 +10,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanBody,
@@ -430,9 +431,9 @@ describe("perform hold", () => {
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
       },
     };
-    const recovered = prepareProps(mounted, fixedRack);
+    const recovered: AutoMovieMotionHumanPerformance = prepareProps(mounted, fixedRack);
     assert.equal(recovered.errors.length, 1);
-    const cycle = recovered.errors[0];
+    const cycle: IAutoMovieMotionError | undefined = recovered.errors[0];
     assert.equal(cycle?.kind, "parameter");
     assert.deepStrictEqual(cycle?.axis, "props.cup.mounted", "initial mount cycle axis");
     assert.deepStrictEqual(cycle?.value, [
@@ -460,9 +461,9 @@ describe("perform hold", () => {
     assert.deepEqual(prepared.value.prop("cup")(t), readCup(t));
     assert.deepEqual(prepared.value.prop("rack")(t), readRack(t));
 
-    const withoutRack = prepareProps(mounted);
+    const withoutRack: AutoMovieMotionHumanPerformance = prepareProps(mounted);
     assert.equal(withoutRack.errors.length, 1);
-    const missing = withoutRack.errors[0];
+    const missing: IAutoMovieMotionError | undefined = withoutRack.errors[0];
     assert.equal(missing?.kind, "participant");
     assert.equal(missing?.axis, "props.cup.mounted.prop");
     assert.equal(missing?.value, "rack");
@@ -903,7 +904,7 @@ describe("perform read missing", () => {
       params: { "target.subject": "cup" },
       template: bindTarget,
     });
-    const result = AutoMovieMotionHumanPerformance.prepare({
+    const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare({
       seed: "read-missing",
       performers,
       composition: chain.node,
@@ -1129,7 +1130,7 @@ describe("perform hold ownership", () => {
       yaw: 0,
       proficiency: { type: "level", level: "trained" },
     };
-    const result = AutoMovieMotionHumanPerformance.prepare({
+    const result: ReturnType<typeof AutoMovieMotionHumanPerformance.prepare> = AutoMovieMotionHumanPerformance.prepare({
       seed: "refused takeover",
       performers: [actor],
       props: ["cup", "spoon"].map((subject, index) =>

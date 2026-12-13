@@ -38,11 +38,13 @@ describe("planKneel", () => {
           rightUpperArm: [70, 0, 0],
         },
       };
-      const context = motionActionContext<IAutoMovieMotionHumanKneel.IParams>(
-        body, { kind: "one", knee, hold: 0.5, rise: true }, { posture },
-      );
+      const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams> =
+        motionActionContext<IAutoMovieMotionHumanKneel.IParams>(
+          body, { kind: "one", knee, hold: 0.5, rise: true }, { posture },
+        );
       const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(planKneel(context));
-      const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+      const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+        AutoMovieMotionHumanPosture.prepareDisplay(body);
       const hand: number = AutoMovieEngineBoneIndex[knee === "right" ? "leftHand" : "rightHand"];
       function height(time: number): number {
         const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(plan.posture(time)));

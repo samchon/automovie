@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
 import { cutHolds } from "../../human-contact-windows/human-performance-contacts/cutHolds";
@@ -41,7 +44,7 @@ export function validate(
     for (const overlay of active) {
       const start: number = Math.max(carrier.entryTime, overlay.entryTime);
       const end: number = Math.min(next, overlay.end);
-      const errors = humanPerformanceOverlaysRequireYielded(
+      const errors: readonly IAutoMovieMotionError[] = humanPerformanceOverlaysRequireYielded(
         carrier, overlay.name, overlay.channels, { start, end },
       );
       if (errors.length === 0) continue;

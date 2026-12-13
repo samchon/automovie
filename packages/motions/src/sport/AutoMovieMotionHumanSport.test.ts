@@ -79,9 +79,10 @@ describe("AutoMovieMotionHumanSport", () => {
         kind,
       );
       assert.equal(plan.events.find((event) => event.name === "strokeStart")?.time, beats[0]);
-      const refused = AutoMovieMotionHumanSport.ballSport(
-        motionActionContext(performer, { kind, hold: -1 }),
-      );
+      const refused: ReturnType<typeof AutoMovieMotionHumanSport.ballSport> =
+        AutoMovieMotionHumanSport.ballSport(
+          motionActionContext(performer, { kind, hold: -1 }),
+        );
       assert.equal(readMotionFinding(refused).axis, "hold");
       for (const foot of ["leftFoot", "rightFoot"] as const)
         assert.ok(

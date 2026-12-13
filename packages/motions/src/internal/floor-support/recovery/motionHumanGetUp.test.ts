@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
@@ -80,7 +81,7 @@ describe("motionHumanGetUp", async () => {
     );
     const head: number = bones[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
     for (const side of ["left", "right"] as const) {
-      const sole = prepareHumanFootSockets(body, side)(bones);
+      const sole: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(body, side)(bones);
       for (const { socket, point } of sole)
         assert.ok(Math.abs(point.y) <= HUMAN_FOOT_BEARING,
           `${side} ${socket} is ${point.y} m above the floor`);

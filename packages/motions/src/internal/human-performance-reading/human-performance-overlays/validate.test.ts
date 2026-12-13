@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -31,7 +34,9 @@ test("a later carrier takes the supporting arm only from its first loaded instan
     name: "gesture", id: "greeting", channels: ["leftIndex"],
   };
   person.overlays.push(overlay);
-  const adjacent = { ...overlay, index: 1, channels: ["leftHand"] as const, entryTime: 2, end: 3 };
+  const adjacent: IAutoMovieMotionHumanSegment.IOverlay = {
+    ...overlay, index: 1, channels: ["leftHand"], entryTime: 2, end: 3,
+  };
   assert.deepEqual(requireUnclaimed(person, adjacent), []);
   assert.equal(requireUnclaimed(person, { ...adjacent, entryTime: 2 - Number.EPSILON }).length, 1);
   validate(person, state);
@@ -39,7 +44,7 @@ test("a later carrier takes the supporting arm only from its first loaded instan
   assert.equal(state.clipped[overlay.entry], overlay.end);
   validate(person, state);
   assert.equal(state.diagnostics?.length, 1);
-  const issue = state.diagnostics![0]!;
+  const issue: IAutoMovieMotionError = state.diagnostics![0]!;
   assert.equal(issue.kind, "channel");
   assert.equal(issue.performer, "actor");
   assert.equal(issue.act, "gesture");

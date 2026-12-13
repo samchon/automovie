@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
 import { cutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
@@ -246,7 +247,8 @@ function retractRefusedCustody(
   for (const [subject, people] of sources)
     for (const person of people)
       for (const source of person.sources) {
-        const segment = source.type === "hold" ? source.hold.source : source.segment;
+        const segment: IAutoMovieMotionHumanSegment | undefined =
+          source.type === "hold" ? source.hold.source : source.segment;
         if (segment !== undefined && rejected.has(segment.entry)) changed.add(subject);
       }
   for (const [index, flights] of flown.entries())
