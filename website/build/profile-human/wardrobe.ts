@@ -1,0 +1,83 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+import { SceneBuild } from "@automovie/gallery";
+import type {
+  IAutoMovieAffordance, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanProp, IAutoMoviePhysicalShapeBox,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
+
+import { held, inHand, pose, site, stage, stock, type HumanCases } from "./stage";
+
+/** A fixed two-slider demonstration rig. Both pad pairs travel with their own body. */
+function zipper(): IAutoMovieMotionHumanProp {
+  const x = { x: 1, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  function model(drives: Readonly<Record<string, number>>) {
+    const affordances: IAutoMovieAffordance[] = [];
+    const shapes: IAutoMoviePhysicalShapeBox[] = [];
+    function slider(id: string, center: number, travel: number, sign: number, halfLength: number): void {
+      const part: string = id + "Body";
+      const drive: IAutoMovieAffordance = site(id, "slider");
+      drive.frame.rotation = AutoMovieEngineMath.rotationBetween(x, { x: sign, y: 0, z: 0 });
+      affordances.push({ ...drive, travel, parts: [part] });
+      const at: number = center + sign * (drives[id] ?? 0);
+      shapes.push({
+        id: part, kind: "box", material: "metal", transform: pose(at, 0, 0),
+        halfExtents: { x: halfLength, y: 0.004, z: 0.004 },
+      });
+      const thumb = site(id + "Thumb", "surface", { x: at, y: 0.004, z: 0 });
+      const index = site(id + "Index", "surface", { x: at, y: -0.004, z: 0 });
+      index.frame.rotation = { x: 1, y: 0, z: 0, w: 0 };
+      affordances.push({ ...thumb, rides: id }, { ...index, rides: id });
+    }
+    slider("pin", 0.18, 0.012, -1, 0.006);
+    slider("pull", -0.18, 0.026, 1, 0.004);
+    const mouth = site("mouth", "circular-aperture", { x: 0.171, y: 0, z: 0 });
+    const seat = site("seat", "socket", { x: 0.162, y: 0, z: 0 });
+    const dock = site("dock", "socket", { x: 0.171 + (drives.pull ?? 0), y: 0, z: 0 });
+    for (const point of [mouth, seat, dock])
+      point.frame.rotation = AutoMovieEngineMath.rotationBetween(up, x);
+    affordances.push({ ...mouth, radius: 0.007 }, seat, { ...dock, rides: "pull" });
+    return { affordances, shapes: () => shapes };
+  }
+  return AutoMovieMotionHumanObject.prop("zip", {
+    ...model({}), articulate: model,
+  }, { ...pose(0, 1.12, 0.34), fixed: true });
+}
+
+/** Use a live receiving performer for the hand-off and wear cases. */
+export function wardrobe(cases: HumanCases): void {
+  const { act, person }: typeof SceneBuild = SceneBuild;
+  function contact(site: string): IAutoMovieMotionFrameTargetSite {
+    return { type: "site", entity: "zip", site };
+  }
+  stage(cases, act("separatingZip", {
+    direction: "close", side: "right",
+    pin: { pull: [contact("pinThumb"), contact("pinIndex")], articulation: "pin" },
+    pull: { pull: [contact("pullThumb"), contact("pullIndex")], articulation: "pull" },
+    mouth: "mouth", seat: "seat", dock: "dock",
+    approach: 1, firstStroke: 1, secondStroke: 1, settle: 1,
+  }), () => [zipper()]);
+  stage(cases, act("dressGlasses", { prop: "glasses", hand: "right" }),
+    () => [inHand("glasses", "createSpectacles", "hold")]);
+  function recipient(distance: number, yaw: number = 180): SceneBuild.Performer[] {
+    return [person("b", "f1", 0, distance, yaw, [act("stand", { hold: 6 })])];
+  }
+  stage(cases, act("slipRing", {
+    prop: "ring", partner: "b", hand: "left", finger: "ring", side: "right",
+  }), () => [inHand("ring", "createFingerRing", "hold")], [],
+    [person("b", "f1", 0, 0.76, 180, [act("presentHand", { side: "left", hold: 4 })])]);
+  stage(cases, act("dressPartner", { prop: "medal", partner: "b", region: "sternum", point: "wear" }),
+    () => [inHand("medal", "createMedal", "hold")], [], recipient(0.56));
+  stage(cases, act("coatPartner", { prop: "coat", partner: "b", hold: 1 }),
+    () => [inHand("coat", "createStageJacket", "backCollar")], [], recipient(0.44, 0));
+  stage(cases, act("bindPartner", {
+    prop: "ribbon", partner: "b", region: "wristLeft", point: "wear",
+    link: { type: "region", region: "wristRight", slack: 0.66 },
+  }), () => [held("ribbon", "right", [site("wear", "socket")])], [], recipient(0.5));
+  stage(cases, act("placeOverHead", {
+    prop: "loop", partner: "b", lift: 1, lower: 1, seat: 0.25, recover: 0.5,
+  }), () => [stock("loop", "createNecklace", pose(0, 1.18, 0.32), { kind: "ribbon" })], [
+    act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0 }),
+    act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0 }),
+  ], recipient(0.57));
+}
