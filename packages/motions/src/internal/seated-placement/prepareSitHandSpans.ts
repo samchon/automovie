@@ -1,11 +1,14 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSitHandMeet } from "../body-kinematics/prepareSitHandMeet";
 import { trajectoryHumanLegs } from "../limb-swivel/trajectoryHumanLegs";
 import { SIDES } from "../reference-frames/SIDES";
@@ -22,7 +25,8 @@ import { prepareProgress } from "./sit-hand-spans/prepareProgress";
  * thighs the hands are laid on are the thighs shown), and when each hand leaves
  * its hanging rest and when it rests, and how far it is on the way at a second.
  * A hand with an armrest is brought onto it from `reaching` of the descent to
- * seat contact. A hand with none hangs while the thighs come up under it and is
+ * seat contact. A pair leaving a raised gesture travels from the displayed
+ * entry to the lap throughout the descent. Otherwise a free hand hangs and is
  * laid on its thigh from contact to seated; a hanging hand its rising thigh
  * meets before the seat takes the body (`sitHandMeet`, the body's own geometry)
  * lands on the thigh as the thigh comes up instead: its rest opens at that
@@ -51,6 +55,31 @@ export function prepareSitHandSpans(
   });
   if (!seeded.success) return seeded;
   const legs: TrajectoryHumanLegsSeeded = seeded.value;
+  // A wrist above its elbow cannot be treated as hanging. The pair shares
+  // one trajectory, so plan both hands from the cut, while the trunk turns.
+  // The first meeting of a stationary hand with a thigh does not apply.
+  if (hands.every(({ braced }: IBraced): boolean => !braced)) {
+    function raised(): boolean {
+      const entry: IAutoMovieResolvedBones = preparePoseBones(props.body, [
+        "leftHand", "leftLowerArm", "rightHand", "rightLowerArm",
+      ])(props.entry);
+      return SIDES.some((side: AutoMovieHumanSide): boolean =>
+        entry[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y >
+        entry[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition.y,
+      );
+    }
+    if (props.releasing || raised()) {
+      // Land while the trunk still leans over the thighs. During settling
+      // the hand follows the thigh as a moving hold, so the arm planner
+      // samples the target's own motion as the shoulders rise.
+      const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
+        start: 0, ready: contact, relax: duration, end: duration,
+        knots: [descent],
+      };
+      const hand: ISitHandSpansHand = { span, progress: prepareProgress(span) };
+      return { ...seeded, value: { legs, left: hand, right: hand } };
+    }
+  }
   const meets: Partial<Record<AutoMovieHumanSide, number>> =
     prepareSitHandMeet({
       body: props.body,

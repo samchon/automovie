@@ -237,14 +237,17 @@ export function rest(
         ? {
             ...goal,
             // Both marks set the wrists back toward their own sides.
-            // The right wrist also clears the left forearm in depth.
+            // The right wrist passes in front of the other hand at 45°.
+            // Its depth component must clear the open hand's breadth
+            // plus its own forearm radius, so scale by the diagonal.
             approach:
               side === "right"
                 ? { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 }
                 : { x: 0, y: 0, z: 1 },
             setback:
-              context.body.measure.forearmRadius +
-              context.body.measure.handBreadth / (side === "right" ? 1 : 2),
+              side === "right"
+                ? Math.SQRT2 * (context.body.measure.forearmRadius + context.body.measure.handBreadth)
+                : context.body.measure.forearmRadius + context.body.measure.handBreadth / 2,
           }
         : place === "claspedBehind"
           ? {
@@ -297,7 +300,7 @@ export function rest(
                   position: {
                     x: 0,
                     y: 0,
-                    z: context.body.measure.forearmRadius / 3,
+                    z: context.body.measure.forearmRadius,
                   },
                   rotation: { x: 0, y: 0, z: 0, w: 1 },
                 },

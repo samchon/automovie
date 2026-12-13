@@ -90,10 +90,11 @@ export function prepareMachineRide(
       const absolute: AutoMovieEngineMotionKeyCurve.IKey[] = keys.map(
         (key: AutoMovieEngineMotionKeyCurve.IKey): AutoMovieEngineMotionKeyCurve.IKey => ({ ...key, value: origin + key.value }),
       );
+      // Catch and full extension are the two mechanical end stops.
       if (kind === "slider")
         for (const key of absolute) {
           const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(id, key.value, {
-            kind: "range", minimum: 0, maximum: joint.travel ?? 0, unit: "m", open: "both",
+            kind: "range", minimum: 0, maximum: joint.travel ?? 0, unit: "m",
           });
           if (!admitted.success) return humanValidationFailure(context, admitted.errors, key.time);
         }

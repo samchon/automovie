@@ -47,6 +47,7 @@ import { crossRideReinGrip } from "./crossRideReinGrip";
 import { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";
 import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
+import { slidingSeatCatch } from "./slidingSeatCatch";
 
 /**
  * Read the hands of a ride.
@@ -83,11 +84,21 @@ export function HumanRideHands(
   const warnings: IAutoMovieMotionError[] = [...(read.warnings ?? [])];
 
   const base = context.entry.base;
+  const seatDrive: string | undefined = support.prop.affordances?.find(
+    (site: IAutoMovieAffordance): boolean => site.id === context.params.seat,
+  )?.rides;
+  const sliding: boolean = base.kind === "seated" && base.seat?.workingSeat === true &&
+    seatDrive !== undefined && support.prop.affordances?.some(
+      (site: IAutoMovieAffordance): boolean => site.id === seatDrive && site.kind === "slider",
+    ) === true;
   const fixedSeat: boolean =
-    base.kind === "seated" && base.seat?.workingSeat === true;
+    base.kind === "seated" && base.seat?.workingSeat === true && !sliding;
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
   const bearing: IAutoMovieVector3 = seatedPrepareSocket(context.body)(riding);
+  const station: ReturnType<typeof slidingSeatCatch> = sliding
+    ? slidingSeatCatch(context, support, riding, bearing)
+    : undefined;
   const rooted: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(
     context.body,
   );
@@ -314,9 +325,18 @@ export function HumanRideHands(
     frame: IAutoMovieRigidTransform,
     taken: number,
   ): IAutoMovieMotionHumanPosture {
-    if (holding.length === 0) return riding;
+    if (holding.length === 0 || taken === 0) return riding;
+    if (station !== undefined) {
+      const degrees: number = station.tilt * taken;
+      const tilted: IAutoMovieMotionHumanPosture = pitchAboutSeat(
+        addHumanSpineFlexion(riding, degrees), -degrees,
+      );
+      return {
+        ...tilted,
+        root: AutoMovieEngineVector3.addScaled(tilted.root, station.shift, taken),
+      };
+    }
     const points: WristPoints = wristPoints(grips, frame);
-    if (taken === 0) return riding;
     const primary: number = reach(points);
     if (fixedSeat || primary < HUMAN_MOUNT_RIDER_LEAN)
       return bow(primary * taken);

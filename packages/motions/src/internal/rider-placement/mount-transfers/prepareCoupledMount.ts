@@ -465,12 +465,10 @@ export function prepareCoupledMount(
         errors.push(mountFootrestError(support, "the right foot has no bearing point on its tread", "right"));
       return { success: false, value: null, errors };
     }
-    if (
-      !supports(body, shown, support, placedBody, pelvisFrame, pelvic, [
-        near.bearing,
-        far.bearing,
-      ])
-    )
+    const supported: IAutoMovieMotionHumanPosture | undefined = supports(
+      body, shown, posture, support, placedBody, pelvisFrame, pelvic, [near.bearing, far.bearing],
+    );
+    if (supported === undefined)
       return {
         success: false,
         value: null,
@@ -478,7 +476,7 @@ export function prepareCoupledMount(
       };
     return {
       success: true,
-      value: { posture, feet: { left: near.goal, right: far.goal } },
+      value: { posture: supported, feet: { left: near.goal, right: far.goal } },
     };
   }
 }

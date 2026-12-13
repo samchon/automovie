@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineEnvelope,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -38,6 +39,7 @@ export function prepareGripTransfer(
   register: ReturnType<typeof prepareHumanKeyedSupportRegistration>,
   fit: ReturnType<typeof prepareHumanBodyFitFit>,
 ): (a: IKey, b: IKey) => IKey[] {
+  const ease: (ratio: number) => number = AutoMovieEngineEnvelope.prepareSmooth();
   return (a: IKey, b: IKey): IKey[] => {
     const held: IHumanKeyedSupportContact[] = contacts.filter(
       (c: IHumanKeyedSupportContact): boolean => c.start <= a.time && b.time <= c.end,
@@ -47,19 +49,24 @@ export function prepareGripTransfer(
     )) return [];
     const from: IAutoMovieResolvedBones = frames(resolve(a.posture).pose);
     const to: IAutoMovieResolvedBones = frames(resolve(b.posture).pose);
-    function squaredTurn(bone: AutoMovieHumanoidBone): number {
+    function curvatureOf(bone: AutoMovieHumanoidBone): number {
       const index: number = AutoMovieEngineBoneIndex[bone];
-      return AutoMovieEngineQuaternion.angle(from[index]!.worldRotation, to[index]!.worldRotation) ** 2;
+      const angle: number = AutoMovieEngineQuaternion.angle(from[index]!.worldRotation, to[index]!.worldRotation);
+      return (1.5 * angle) ** 2 + 6 * angle;
     }
     // PBRT 20e41fd8, AnimatedTransform, and DLMF 3.3.E5. A link of length
     // r rotating uniformly by theta departs from its chord by at most
     // r theta^2 / 8. Use the sum to size the guide mesh, not as a proof
     // of the interpolated body's error under changing rotation axes.
+    // Ease both sides of each pull key so the incoming trunk turn
+    // does not carry through a slower reach. For cubic smoothstep,
+    // |s'| <= 3/2 and |s''| <= 6, so the bound includes tangential
+    // acceleration r theta |s''| and radial acceleration r (theta s')^2.
     const curvature: number = Math.max(...held.map((c: IHumanKeyedSupportContact): number => {
       const side: AutoMovieHumanSide = c.window.part === "leftHand" ? "left" : "right";
-      return body.measure.upperArm * squaredTurn(`${side}UpperArm`) +
-        body.measure.forearm * squaredTurn(`${side}LowerArm`) +
-        AutoMovieEngineVector3.length(c.frame.point) * squaredTurn(`${side}Hand`);
+      return body.measure.upperArm * curvatureOf(`${side}UpperArm`) +
+        body.measure.forearm * curvatureOf(`${side}LowerArm`) +
+        AutoMovieEngineVector3.length(c.frame.point) * curvatureOf(`${side}Hand`);
     }));
     const count: number = Math.ceil(Math.sqrt(curvature / (8 * AutoMovieEngineFilmTolerance.SITE)));
     if (count <= 1) return [];
@@ -75,7 +82,7 @@ export function prepareGripTransfer(
     for (let j: number = 1; j < count; ++j) {
       const share: number = j / count;
       const time: number = a.time + (b.time - a.time) * share;
-      const seed: IAutoMovieMotionHumanPosture = register(mix(share), goals);
+      const seed: IAutoMovieMotionHumanPosture = register(mix(ease(share)), goals);
       const result: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({ posture: seed, targets });
       if (!result.feasible) continue;
       const posture: IAutoMovieMotionHumanPosture = result.posture;

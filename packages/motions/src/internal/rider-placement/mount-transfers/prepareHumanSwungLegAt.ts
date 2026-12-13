@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type { IAutoMovieAngleRange, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
@@ -39,42 +39,36 @@ export function prepareHumanSwungLegAt(
       keys.apex[bone];
     if (first === undefined || last === undefined || peak === undefined)
       continue;
-    const limits = (axis: AtAngleAxis): readonly [number, number] => {
-      const [low, bound]: readonly [number, number] = humanSwungLegBounds(
-        body,
-        bone,
-        axis,
-      );
-      const high: number =
-        axis === 0 && foot
-          ? Math.min(
-              bound,
-              Math.max(HUMAN_MOUNT_PUSH_DORSAL, first[0], last[0]),
-            )
-          : bound;
-      return [low, high];
-    };
+    const travel: IHumanSwungLegBoneKeys["travel"] = [
+      last[0] - first[0], last[1] - first[1], last[2] - first[2],
+    ];
+    const offset: IHumanSwungLegBoneKeys["offset"] = [
+      peak[0] - (first[0] + last[0]) / 2,
+      peak[1] - (first[1] + last[1]) / 2,
+      peak[2] - (first[2] + last[2]) / 2,
+    ];
     bones.push({
       bone,
       first,
-      last,
-      peak,
-      limits: [limits(0), limits(1), limits(2)],
+      travel,
+      offset,
+      limits: humanSwungLegBounds(body, bone),
+      dorsal: foot ? Math.max(HUMAN_MOUNT_PUSH_DORSAL, first[0], last[0]) : Infinity,
     });
   }
   return (ratio: number): IHumanSwungLegJoints => {
     const s: number = Math.min(1, Math.max(0, ratio));
     const out: IHumanSwungLegJoints = {};
-    for (const { bone, first, last, peak, limits } of bones) {
-      const angle = (axis: AtAngleAxis): number => {
+    const lift: number = 4 * s * (1 - s);
+    for (const { bone, first, travel, offset, limits, dorsal } of bones) {
+      function angle(axis: AtAngleAxis, flexion: number): number {
         const value: number =
-          first[axis] +
-          (last[axis] - first[axis]) * s +
-          4 * s * (1 - s) * (peak[axis] - (first[axis] + last[axis]) / 2);
-        const [low, high]: readonly [number, number] = limits[axis]!;
-        return Math.min(high, Math.max(low, value));
-      };
-      out[bone] = [angle(0), angle(1), angle(2)];
+          first[axis] + travel[axis] * s + lift * offset[axis];
+        const { min, max }: IAutoMovieAngleRange = limits(axis, flexion);
+        return Math.min(max, Math.max(min, value));
+      }
+      const flexion: number = Math.min(dorsal, angle(0, 0));
+      out[bone] = [flexion, angle(1, flexion), angle(2, flexion)];
     }
     return out;
   };

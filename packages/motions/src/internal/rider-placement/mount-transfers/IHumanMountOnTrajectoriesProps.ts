@@ -41,6 +41,9 @@ export interface IHumanMountOnTrajectoriesProps {
    */
   climb: number;
 
+  /** Elapsed climb time divided by the original reach duration. */
+  tempo: number;
+
   /**
    * The plan's length, seconds.
    */

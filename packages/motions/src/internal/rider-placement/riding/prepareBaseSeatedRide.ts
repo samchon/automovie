@@ -1,8 +1,11 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRide,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,6 +22,27 @@ export function prepareBaseSeatedRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRide.IParams,
 ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedSeatedRide, IAutoMovieMotionError, IAutoMovieMotionHumanBase.IPreparedSeatedRide | null> {
+  // A displayed seated entry can already be baked to joint angles. Start
+  // an acquisition at its displayed ankle and knee, without claiming a
+  // pre-existing plant on a pedal.
+  if (props.placeFeet === true && (
+    (props.feet?.left !== undefined && context.entry.posture.limbs.leftLeg === undefined) ||
+    (props.feet?.right !== undefined && context.entry.posture.limbs.rightLeg === undefined)
+  )) {
+    const { entry } = context;
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...entry.posture.limbs };
+    const poses: IAutoMovieResolvedBones = context.body.poseResolution.resolveMap(entry.pose);
+    for (const side of ["left", "right"] as const) {
+      if (props.feet?.[side] === undefined) continue;
+      const foot: typeof entry.feet[typeof side] = entry.feet[side];
+      limbs[`${side}Leg`] ??= {
+        point: foot.ankle,
+        rotation: foot.rotation,
+        bend: poses[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+      };
+    }
+    context = { ...context, entry: { ...entry, posture: { ...entry.posture, limbs } } };
+  }
   const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({ ...context, params: props });
   let ride: NonNullable<typeof planned.value>;
   if (planned.success) ride = planned.value;

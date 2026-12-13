@@ -13,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
@@ -32,6 +33,10 @@ export function prepareHumanKeyedSupportHand(
   // As with a heel pivot, subtract the rotated local offset at playback,
   // not just at the keys where the arm is fitted.
   const grip: boolean = contact.gripSocket === true;
+  // A second independent arm fit can choose the opposite elbow swivel
+  // on adjacent keys. Keep the arm that the body fit put on this grip.
+  const seed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined =
+    grip ? prepareReadHumanLimbSeed(context.body, `${side}Arm`) : undefined;
   const anchor: IAutoMovieVector3 = contact.fixed!.position;
   const local: IAutoMovieVector3 = contact.frame.point;
   let first: IAutoMovieResolvedBone | undefined;
@@ -51,13 +56,14 @@ export function prepareHumanKeyedSupportHand(
       const posed: IAutoMoviePose = pose(key);
       const resolved: IAutoMovieResolvedBones = bones(posed);
       const hand: IAutoMovieResolvedBone = resolved[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      const fitted: ReturnType<NonNullable<typeof seed>> | undefined = seed?.(posed);
       first ??= hand;
       const { worldRotation: rotation }: IAutoMovieResolvedBone = grip ? hand : first;
       return {
         time: key.time,
         type: key.type,
         pose: posed,
-        ...(grip ? { retainFittedWrist: true } : { fixedWrist: true }),
+        ...(fitted !== undefined && fitted !== null ? { fitted } : grip ? { retainFittedWrist: true } : { fixedWrist: true }),
         goal: {
           point: AutoMovieEngineVector3.subtract(anchor, AutoMovieEngineQuaternion.rotateVector(rotation, local)),
           bend: resolved[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,

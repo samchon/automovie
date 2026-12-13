@@ -535,7 +535,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       flown: { ...flown, velocity: { x: rate("x"), y: flown.velocity.y, z: rate("z") } },
     };
   });
-  const keyedTracks: IAutoMovieResult<ReturnType<typeof tracks>, IAutoMovieMotionError, null> = readHumanValidation(context, () => tracks(keyed, end));
+  const keyedTracks: ReturnType<typeof tracks> = tracks(keyed, end);
   if (!keyedTracks.success) {
     // Only the arc's vertical rate is held against a stance: inside a flight
     // the parabola's keyed spans are monotone, and the horizontal junctions
@@ -561,6 +561,7 @@ export function prepareHumanKeyedSupport<Instant extends string>(
         : "key the root lower before the take-off, by at least a third of the launch rate over that span, or shorten the flight",
     }], second), { warnings });
   }
+  warnings.push(...(keyedTracks.warnings ?? []));
   const events: IAutoMovieMotionEvent[] = [
     ...keys.map(({ name, time }: IPreferred): IAutoMovieMotionEvent => ({ name, time })),
     ...contacts.flatMap(({ index, start, end }: IHumanKeyedSupportContact): IAutoMovieMotionEvent[] => [

@@ -1,10 +1,13 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
 
@@ -14,25 +17,30 @@ import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedS
  * apex) keys the root's place alone, and a key aloft keys all but the root's
  * place.
  */
-export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: number): IAutoMovieMotionHumanPreparedTrack[] {
+export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: number): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
+  // A flight prescribes the root velocity on the adjoining support.
+  // Admit it before encoding so the caller can locate a refused rate.
+  const position: AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.filter((key: IKey): boolean => key.aloft !== true).map(
+    ({ time, type, root, flown }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+      flown !== undefined
+        ? { time, type: "velocity", value: flown.position, velocity: flown.velocity }
+        : { time, type, value: root.position },
+  );
+  const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader({ type: "vector", keys: position });
+  if (!read.success) return read;
   const posed: readonly IKey[] = keys.filter((key: IKey): boolean => key.rootOnly !== true);
   const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
   for (const { posture } of posed)
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) bones.add(bone);
-  return [
+  const value: IAutoMovieMotionHumanPreparedTrack[] = [
     prepareHumanRootTrack({
       start: 0, end,
-      position: keys.filter((key: IKey): boolean => key.aloft !== true).map(
-        ({ time, type, root, flown }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
-          flown !== undefined
-            ? { time, type: "velocity", value: flown.position, velocity: flown.velocity }
-            : { time, type, value: root.position },
-      ),
+      position,
       rotation: posed.map(
         ({ time, type, root }: IKey): AutoMovieEngineMotionKeyCurve.IRotationKey =>
           ({ time, type, value: root.rotation }),
       ),
-    }),
+    }, read.value),
     ...[...bones].map((bone: AutoMovieHumanoidBone) =>
       prepareHumanJointTrack({
         bone, start: 0, end, blend: "replace",
@@ -43,4 +51,5 @@ export function prepareHumanKeyedSupportTracks(keys: readonly IKey[], end: numbe
       }),
     ),
   ];
+  return { ...read, value };
 }

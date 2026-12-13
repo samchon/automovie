@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -33,6 +34,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
 import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
+import { humanJointTriple } from "../../body-kinematics/humanJointTriple";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareArmrest as seatedHandsPrepareArmrest } from "../../body-kinematics/seated-hands/prepareArmrest";
@@ -45,6 +47,7 @@ import { prepareSitWorkingFeet } from "../../foot-support/prepareSitWorkingFeet"
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareWriteStandFeet } from "../../foot-support/prepareWriteStandFeet";
+import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "../../material-contact/geometry/prepare-seated-material/ISeat";
 import { refusal as prepareSeatedMaterialRefusal } from "../../material-contact/geometry/prepare-seated-material/refusal";
@@ -285,16 +288,42 @@ export function prepare(
   // Roll the entered soles flat about their displayed bearings before the
   // pelvis lowers. A working step already replaced those bearings.
   const down: number = HUMAN_SEATING_DOWN * descent;
+  const flexed: number = HUMAN_SEATING_FLEXED * descent;
   const write: ReturnType<ReturnType<typeof prepareWriteStandFeet>> | undefined =
     adjusted === undefined ? prepareWriteStandFeet(body)(stance) : undefined;
   const standing: ReturnType<typeof prepareStandingLegs> | undefined =
     adjusted === undefined ? undefined : prepareStandingLegs(body);
+  const aligned: ReturnType<ReturnType<typeof prepareStandingLegs>> | undefined =
+    turn === 0 ? standing?.(yaw0) : undefined;
+  // A shrug changes the shoulder joint above the arm chain. Preserve that
+  // frame at the cut and let it settle with the trunk's forward flexion.
+  type Shoulder = ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
+  function shoulder(bone: "leftShoulder" | "rightShoulder"): Shoulder | undefined {
+    const from: readonly [number, number, number] = humanJointTriple(
+      context.entry.pose.joints.find((joint: IAutoMovieJointPose): boolean =>
+        joint.bone === bone,
+      ),
+    );
+    const to: readonly [number, number, number] = relaxed[bone] ?? [0, 0, 0];
+    return from.every((angle: number, index: number): boolean => angle === to[index])
+      ? undefined
+      : prepareBlendHumanJointBetween(body, bone)(from, to);
+  }
+  const leftShoulder: Shoulder | undefined = shoulder("leftShoulder");
+  const rightShoulder: Shoulder | undefined = shoulder("rightShoulder");
+  const releasing: boolean = leftShoulder !== undefined || rightShoulder !== undefined;
   function legsAt(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture {
+    if (releasing && t < flexed) {
+      posture = { ...posture, joints: { ...posture.joints } };
+      const weight: number = share(t / flexed);
+      if (leftShoulder !== undefined) posture.joints.leftShoulder = leftShoulder(weight);
+      if (rightShoulder !== undefined) posture.joints.rightShoulder = rightShoulder(weight);
+    }
     const supported: IAutoMovieMotionHumanPosture = write === undefined
-      ? { ...posture, limbs: standing!(posture.yaw)(posture.root, feet) }
+      ? { ...posture, limbs: (aligned ?? standing!(posture.yaw))(posture.root, feet) }
       : write(posture, share(t / down));
     const u: number = crossed ? share((t - descent) / HUMAN_SEATING_CROSS) : 0;
     if (u === 0) return supported;
@@ -317,7 +346,7 @@ export function prepare(
     contact,
     across,
     down,
-    flexed: HUMAN_SEATING_FLEXED * descent,
+    flexed,
     peak,
     start,
     joints: relaxed,
@@ -364,9 +393,15 @@ export function prepare(
           goal: nominal,
           material: original.bearing,
         } };
-      const radius: number = body.measure.thighRadius;
-      const lo: number = gap > 0 ? nominal.y - radius : nominal.y;
-      const hi: number = gap > 0 ? nominal.y : nominal.y + radius;
+      // Translate the measured separation along the world vertical. A
+      // vertical displacement projects onto the seat normal by its vertical
+      // component. Allow the thigh radius beyond that estimate because the
+      // planted feet rotate the thighs as the pelvis moves. The signed
+      // crossing and final foot reach still decide admission.
+      const travel: number =
+        Math.abs(gap) / bearingSeat.vertical + body.measure.thighRadius;
+      const lo: number = gap > 0 ? nominal.y - travel : nominal.y;
+      const hi: number = gap > 0 ? nominal.y : nominal.y + travel;
       let failure: ReturnType<typeof refuseHumanMotion> | undefined;
       function clearance(y: number): number {
         if (failure !== undefined) return 1;
@@ -586,9 +621,13 @@ export function prepare(
       base,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
-        return hands(supportAt(clamped), (side: AutoMovieHumanSide): number =>
-          hanging && unbraced(side) ? 0 : spans[side].progress(clamped),
-        );
+        return hands(supportAt(clamped), (side: AutoMovieHumanSide): number => {
+          if (hanging && unbraced(side)) return 0;
+          // A carry starting at entry already blends the displayed fingers
+          // toward this shape. Apply its transport weight only once.
+          const hand: ISitHandSpansHand = spans[side];
+          return hand.span.start === 0 ? 1 : hand.progress(clamped);
+        });
       },
     };
   }
@@ -596,8 +635,8 @@ export function prepare(
   // Each hand is brought to its rest and the arm's path is the trajectory
   // planner's (`humanArmCarryCarried` over a span): a hand with
   // an armrest is brought onto it as the seat takes the body, where the
-  // lowered shoulder is nearest it; a hand with none hangs while the thighs come up under it and
-  // is laid on its thigh from contact to seated.
+  // lowered shoulder is nearest it. A raised pair starts moving at the cut,
+  // while a hanging hand waits until its thigh comes up under it.
   const { root: palmRoot, limbs: _limbs, ...palm }: IAutoMovieMotionHumanPosture =
     context.entry.posture;
   const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
@@ -630,7 +669,13 @@ export function prepare(
     const free: boolean = readHangingBase !== undefined && rest === undefined;
     const braced: ISitHandSpansHand = spans[side];
     const span: IAutoMovieMotionHumanArmPlanned.ISpan = free
-      ? { start: 0, ready: contact, relax: duration, end: duration }
+      ? {
+          start: 0,
+          ready: contact,
+          relax: duration,
+          end: duration,
+          knots: [down, flexed, across, descent],
+        }
       : braced.span;
     const progress: (t: number) => number = free
       ? prepareProgress(span)
@@ -639,7 +684,8 @@ export function prepare(
     let goal: HumanSeatingArmGoal;
     if (rest !== undefined) goal = rest;
     else if (readHangingBase === undefined) {
-      let laid: ReturnType<typeof seatedHandsPrepareHands> | undefined;
+      const laid: ReturnType<typeof seatedHandsPrepareHands> =
+        bothThighs ?? seatedHandsPrepareHands(body, side, palms);
       goal = (
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieHumanLimbGoal => {
@@ -649,7 +695,6 @@ export function prepare(
             thighSample = { posture, goals: bothThighs(posture) };
           arms = thighSample.goals;
         } else {
-          laid ??= seatedHandsPrepareHands(body, side, palms);
           arms = laid(posture);
         }
         return (side === "left" ? arms.leftArm : arms.rightArm)!;
@@ -689,7 +734,11 @@ export function prepare(
         side,
         start: 0,
         end: duration,
-        rest: enteredArms[side],
+        // A hanging hand has already relaxed before its delayed reach.
+        // The lowering shapes those digits through the whole transition.
+        rest: span.start === 0
+          ? enteredArms[side]
+          : { ...enteredArms[side], fingers: undefined },
         weight: progress,
         goal,
         span,
@@ -725,6 +774,7 @@ export function prepare(
     body,
     lowered: (t: number): IAutoMovieMotionHumanPosture => lowered(t, travel(t)),
     entry: entryPose,
+    releasing,
     armrest: (side: AutoMovieHumanSide): boolean => !unbraced(side),
     contact,
     descent,
