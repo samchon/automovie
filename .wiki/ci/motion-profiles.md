@@ -1,6 +1,32 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified Conquest Batch CI run on `e23c112407` below alongside `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `48ffa6eac2` below alongside `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified CI run on `48ffa6eac2` (`motion-profile` 49175608165 — `missing = 0`, `error = 0`)
+
+[Motion profile 49175608165](https://github.com/samchon/automovie/actions/runs/49175608165) ran on pushed head `48ffa6eac2` and produced [combined artifact 16702542101](https://github.com/samchon/automovie/actions/runs/49175608165/artifacts/16702542101). Companion checks on `48ffa6eac2`: [build 49175608123](https://github.com/samchon/automovie/actions/runs/49175608123), [test-build 49175608158](https://github.com/samchon/automovie/actions/runs/49175608158) and [e2e 49175608139](https://github.com/samchon/automovie/actions/runs/49175608139) all passed; `test-run` `49175608110` and `website` `49175608122` are running.
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Conquest `e23c112407` (49165603395) | Head `48ffa6eac2` (49175608165) | Delta vs prod / Pass 1 / `e23c112407` |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Total rows | 1,038 | 1,030 | 1,033 | 1,076 | All 6 planned scenes + new fixtures |
+| Measured (within budget) | 439 | 571 | 644 | 672 | +233 vs prod, +101 vs Pass 1, +28 vs `e23c112407` |
+| Slow | 32 | 23 | 21 | 46 | +25 includes 18 newly completing historical-warfare takes |
+| Refused | 385 | 394 | 350 | 352 | -33 vs prod, -42 vs Pass 1 |
+| Timeout | 26 | 25 | 9 | 6 | -20 vs prod, -19 vs Pass 1, -3 vs `e23c112407` |
+| Error | 2 | 0 | 3 | 0 | Zero uncaught errors (`e3b9c386d3` confirmed) |
+| Missing | 154 | 17 | 6 | 0 | Zero missing scenes or fixtures (`0 / 1,076`) |
+| Prep < 10 ms / < 100 ms / ≥ 5 s | 33 / 104 / 110 | 67 / 174 / 92 | 74 / 215 / 60 | 78 / 236 / 79 | Whole-take counts across 718 timed rows |
+| Aggregate prep / samp / pack (all timed) | 1,631.67 / 72.10 / 2.70 s | 1,427.31 / 77.61 / 3.01 s | 1,157.80 / 83.64 / 3.08 s | 1,514.74 / 109.78 / 3.06 s | 718 timed rows vs 471 at prod |
+
+Matched CI aggregates on `48ffa6eac2`:
+- vs `6e5eef9ea8` (n = 464): prep `1,571.47 → 679.43 s` (2.31×, 427 faster / 37 slower), samp `71.26 → 56.11 s` (1.27×).
+- vs `22f5fc378e` (n = 593): prep `1,399.20 → 857.91 s` (1.63×, 486 faster / 107 slower), samp `77.25 → 62.20 s` (1.24×).
+- vs `e23c112407` (n = 662): prep `1,148.40 → 1,050.14 s` (1.09×, 399 faster / 263 slower), samp `82.84 → 72.25 s` (1.15×).
+
+Key outcomes on `48ffa6eac2`:
+- All 6 formerly-planned historical-warfare scenes completed 22/23 takes with zero refusals: `scene:line-volley:0..3` (4/4, 19.75–47.71 s `slow`), `scene:mounted-archery:0..2` (3/3, `:0/:1` `measured` 9.55 s / 5.22 s, `:2` 23.34 s `slow`), `scene:chariot:0..3` (4/4, `:1/:2` `measured` 4.31 s / 4.51 s, `:0/:3` 7.92–8.32 s `slow`), `scene:cannon-crew:0,1,3` (3/4 `slow`, `:2` `Other bodies` refused on `cannon-prime` anchor routed to `website`), `scene:siege:0..3` (4/4, 7.16–18.07 s `slow`), `scene:throwing-weapons:0..3` (4/4, 6.51–13.20 s `slow`).
+- Improvements vs `e23c112407`: all 3 `arrestHumanStrikes` errors cleared (`sparring:1`, `boxing-counters:1,3`), 3 more timeouts cleared (`longsword-duel:0`, `kitchen-and-yard:0,1`; only 6 timeouts remain across all 1,076 rows: `sword-drill:0..3`, `kitchen-and-yard:3`, `knights:1`), `fixture:headbutt` (9 ms) and `fixture:stageHeadbutt` (6 ms) `measured`, `fixture/trial:goalkeeperDiveLeft/Right` 4/4 `refused → measured` (32–85 ms), `scene:lifts-and-carries:0,1` `refused → measured`.
+- Regressions routed immediately: `scene:warm-up:0,1,3` (`measured → refused`: `lou.exercise#2 contacts[2].target` misses by 13.3 mm at 0 s, routed to `brace`; `trial:burpee` and `scene:push-up-ladder:0` still refuse at `contacts[0].target` 51.3–53.4 mm at 0.45 s), `scene:cannon-crew:2` (`cannon-prime` anchor, routed to `website`), and 2 `measured → slow` (`farmers-carry:2`, `cardio-corner:1`).
 
 ## Verified Conquest Batch CI run on `e23c112407` (`motion-profile` 49165603395)
 
