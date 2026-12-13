@@ -120,12 +120,13 @@ test("the guard follows a driving opponent along the defended line", async () =>
   const verdict = AutoMovieMotionHumanVerdicts.read(take);
   assert.deepEqual(verdict.findings.filter(({ check }) => ["skate", "floor", "balance", "partner"].includes(check)), []);
 
+  const crowdedProtect: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(start, line, gap / 2);
   const crowded = AutoMovieMotionHumanChain.subject("guard").play({
     name: "guard",
     template: Court.guard,
     params: {
       opponent: "drive",
-      protect: AutoMovieEngineVector3.addScaled(start, line, gap / 2),
+      protect: crowdedProtect,
       gap,
       seconds: 3.5,
       reactionLag: lag,
@@ -140,7 +141,17 @@ test("the guard follows a driving opponent along the defended line", async () =>
   assert.equal(failure?.kind, "reach");
   const feasible = failure?.feasible;
   assert.ok(feasible?.kind === "range" && feasible.maximum !== null);
-  assert.ok(nclose(feasible.maximum, gap / 2), JSON.stringify(failure));
+  // The entered standing pelvis includes the body's forward standing lean along yaw 30°.
+  const enteredDrive: IAutoMovieVector3 = {
+    x: start.x + Math.sin(Math.PI / 6) * body.upright.lean,
+    y: 0,
+    z: start.z + Math.cos(Math.PI / 6) * body.upright.lean,
+  };
+  const expectedMaxGap: number = Math.hypot(
+    crowdedProtect.x - enteredDrive.x,
+    crowdedProtect.z - enteredDrive.z,
+  );
+  assert.ok(nclose(feasible.maximum, expectedMaxGap), JSON.stringify(failure));
   assert.deepEqual(blocked.value.segments("guard"), []);
 });
 

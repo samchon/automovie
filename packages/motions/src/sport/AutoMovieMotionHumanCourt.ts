@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCourtGuard,
   IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,6 +16,10 @@ import { prepareCourtDribble } from "../internal/court-ball/prepareCourtDribble"
 import { prepareCourtStageCatch } from "../internal/court-ball/prepareCourtStageCatch";
 import { prepareHighHandContest } from "../internal/court-ball/prepareHighHandContest";
 import { prepareHumanCourtGuard } from "../internal/court-ball/prepareHumanCourtGuard";
+import { prepareCourtBoxOut } from "../internal/court-basketball/prepareCourtBoxOut";
+import { prepareCourtJumpShot } from "../internal/court-basketball/prepareCourtJumpShot";
+import { prepareCourtLayup } from "../internal/court-basketball/prepareCourtLayup";
+import { prepareCourtRebound } from "../internal/court-basketball/prepareCourtRebound";
 
 /** Court action templates and basketball possession and rim targets. */
 export namespace AutoMovieMotionHumanCourt {
@@ -275,5 +281,313 @@ export namespace AutoMovieMotionHumanCourt {
     >,
   ): ReturnType<typeof prepareHighHandContest> {
     return prepareHighHandContest(context);
+  }
+
+  /** A two-foot basketball jump shot with apex release and follow-through. */
+  export interface IJumpShot {
+    /** The held, portable, drag-free sphere with a `grip` site at its centre. */
+    prop: string;
+
+    /** Where the ball's centre is aimed (for example rim centre), world metres. */
+    at: IAutoMovieVector3;
+
+    /** Shooting hand; defaults to the lone holding hand or dominant hand. */
+    hand?: AutoMovieHumanSide;
+
+    /**
+     * Vertical rise of the root above takeoff height, metres; 0.32 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    apex?: number;
+
+    /** Optional landing spot target for a drift or fadeaway; straight up when absent. */
+    to?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Seconds of the two-foot crouch and push before takeoff; 0.36 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    push?: number;
+
+    /**
+     * Knee flexion at the deepest of the crouch, degrees in [0, 130]; 55 when absent.
+     *
+     * @minimum 0
+     * @maximum 130
+     */
+    depth?: number;
+
+    /**
+     * Positive flight seconds from release to `at`. When absent, launches at `elevation` degrees.
+     *
+     * @exclusiveMinimum 0
+     */
+    flightDuration?: number;
+
+    /**
+     * Release angle above horizontal in degrees when `flightDuration` is absent; 52 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    elevation?: number;
+
+    /**
+     * Seconds to absorb the two-foot landing after touchdown; 0.32 when absent.
+     * Pass 0 to end airborne at `touchdown`.
+     *
+     * @minimum 0
+     */
+    recover?: number;
+
+    /** Pace and hold scaling for non-ballistic spans. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * Jump off two feet, set the ball overhead, release near apex and land.
+   *
+   * Composes a two-foot countermovement takeoff, ballistic flight, optional
+   * cushioned landing, two-hand gather and shooting-hand flick follow-through,
+   * target gaze and zero-scatter spherical launch at `release` (FIBA WABC Level 1
+   * pp. 166–170; Tran and Silverberg 2008).
+   *
+   * Events: `gather`, `takeoff`, `release` (decisive), `follow`, `touchdown`,
+   * and `stood` when `recover` is positive.
+   *
+   * @param context The standing shooter holding the basketball and shot parameters.
+   * @returns The prepared jump shot with one ball launch at `release`, or findings
+   *   on entry footing, custody, numeric bounds, reach or flight feasibility.
+   * @mechanics delegated
+   */
+  export function jumpShot(
+    context: IAutoMovieMotionHumanActionContext<IJumpShot>,
+  ): ReturnType<typeof prepareCourtJumpShot> {
+    return prepareCourtJumpShot(context);
+  }
+
+  /** A running one-foot or jump-stop two-foot basketball layup. */
+  export interface ILayup {
+    /** The held, portable, drag-free sphere with a `grip` site at its centre. */
+    prop: string;
+
+    /** Where the ball's centre is aimed (rim or backboard square), world metres. */
+    at: IAutoMovieVector3;
+
+    /** Finishing hand; defaults to the lone holding hand or dominant hand. */
+    hand?: AutoMovieHumanSide;
+
+    /**
+     * Takeoff footing: `"left"` or `"right"` for a running one-foot layup, or
+     * `"both"` for a two-foot jump-stop layup. Defaults to the sole planted foot
+     * at entry, or `"both"` when both feet enter planted.
+     */
+    feet?: "both" | AutoMovieHumanSide;
+
+    /**
+     * Vertical rise of the root above takeoff height, metres; 0.30 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    apex?: number;
+
+    /** Optional landing spot; preserves running velocity (one-foot) or rises in place when absent. */
+    to?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Seconds of the gather and push before takeoff; 0.24 (one-foot) or 0.34 (two-foot) when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    push?: number;
+
+    /**
+     * Knee flexion at the deepest of the push, degrees in [0, 130]; 48 (one-foot)
+     * or 55 (two-foot) when absent.
+     *
+     * @minimum 0
+     * @maximum 130
+     */
+    depth?: number;
+
+    /**
+     * Positive flight seconds from release to `at`; 0.35 when absent unless `elevation` is given.
+     *
+     * @exclusiveMinimum 0
+     */
+    flightDuration?: number;
+
+    /**
+     * Release angle above horizontal in degrees when `flightDuration` is absent.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
+    elevation?: number;
+
+    /**
+     * Seconds to absorb a landing after touchdown; 0.32 on two-foot takeoffs and
+     * 0 (ends airborne at `touchdown`) on one-foot takeoffs when absent.
+     *
+     * @minimum 0
+     */
+    recover?: number;
+
+    /** Pace and hold scaling for non-ballistic spans. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * Gather and leap off one running foot or a two-foot jump-stop for a high-hand layup.
+   *
+   * Directly continues a running approach's linear velocity on a single planted
+   * takeoff foot without forcing a stationary stop, raises the finishing arm high
+   * toward the rim/backboard while the off-hand protects, and launches the held
+   * basketball at `release` (FIBA WABC Level 1 pp. 201–202).
+   *
+   * Events: `gather`, `takeoff`, `release` (decisive), `follow`, `touchdown`,
+   * and `stood` when `recover` is positive.
+   *
+   * @param context The entering driver holding the basketball and layup parameters.
+   * @returns The prepared layup with one ball launch at `release`, or findings
+   *   on entry footing, custody, numeric bounds, reach or flight feasibility.
+   * @mechanics delegated
+   */
+  export function layup(
+    context: IAutoMovieMotionHumanActionContext<ILayup>,
+  ): ReturnType<typeof prepareCourtLayup> {
+    return prepareCourtLayup(context);
+  }
+
+  /** A two-foot basketball rebound jump with overhead grab and chin secure. */
+  export interface IRebound {
+    /** World-space point the rebounder tracks and jumps toward, metres. */
+    at: IAutoMovieVector3;
+
+    /**
+     * Vertical rise of the root above takeoff height, metres; 0.34 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    apex?: number;
+
+    /** Optional landing spot target; straight up when absent. */
+    to?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Seconds of the two-foot crouch and push before takeoff; 0.34 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    push?: number;
+
+    /**
+     * Knee flexion at the deepest of the crouch, degrees in [0, 130]; 58 when absent.
+     *
+     * @minimum 0
+     * @maximum 130
+     */
+    depth?: number;
+
+    /**
+     * Seconds to absorb the two-foot landing while chinning the ball; 0.34 when absent.
+     * Pass 0 to end airborne at `touchdown`.
+     *
+     * @minimum 0
+     */
+    recover?: number;
+
+    /**
+     * Ball radius used to space both palms during grab and secure, metres; 0.12 when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius?: number;
+
+    /**
+     * `"reach"` (default) drives the high two-hand grab and chin secure; `"yield"`
+     * yields both arms and hands for an overlaid `stageCatch` to capture a live ball in air.
+     */
+    arms?: "reach" | "yield";
+
+    /** Pace and hold scaling for non-ballistic spans. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * Jump off two feet to grab a rebound high overhead and chin-secure it on landing.
+   *
+   * Composes a two-foot takeoff, ballistic arc, cushioned landing, target gaze,
+   * and bilateral overhead grab into a chest-level chin-the-ball secure (FIBA WABC
+   * Level 1 pp. 235–238). Use `arms: "yield"` with `AutoMovieMotionHumanChain.over`
+   * and `stageCatch` to capture a live launched basketball at the apex.
+   *
+   * Events: `gather`, `takeoff`, `grab` (decisive), `touchdown`, `secure`, and `stood`.
+   *
+   * @param context The standing rebounder and rebound parameters.
+   * @returns The prepared rebound jump, or findings on footing, numeric bounds or reach.
+   * @mechanics delegated
+   */
+  export function rebound(
+    context: IAutoMovieMotionHumanActionContext<IRebound>,
+  ): ReturnType<typeof prepareCourtRebound> {
+    return prepareCourtRebound(context);
+  }
+
+  /** A planted low-post box-out seal stance with wide bar arms. */
+  export interface IBoxOut {
+    /**
+     * Seconds to hold the low box-out seal before rising; positive.
+     *
+     * @exclusiveMinimum 0
+     */
+    hold: number;
+
+    /** Optional world-space point (for example rim or ball) watched while sealing. */
+    at?: IAutoMovieVector3;
+
+    /** Optional opponent subject id validated as a distinct placed performer. */
+    opponent?: string;
+
+    /**
+     * Crouch depth as a share of stature in (0, 0.2]; 0.095 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 0.2
+     */
+    depth?: number;
+
+    /**
+     * Forward trunk pitch in degrees in [0, 35]; 14 when absent.
+     *
+     * @minimum 0
+     * @maximum 35
+     */
+    pitch?: number;
+
+    /** Pace and hold scaling for moving and held spans. */
+    manner?: IAutoMovieMotionManner;
+  }
+
+  /**
+   * Sink into a wide, low planted box-out seal with raised bar arms and rim gaze.
+   *
+   * Keeps both feet planted while lowering the hips, pitching the trunk forward,
+   * and raising both forearms wide outside the torso to hold rebounding position
+   * legally before rising or cutting into `rebound` (FIBA WABC Level 1 pp. 235–237).
+   *
+   * Events: `ready` (decisive) and `relax`.
+   *
+   * @param context The standing player and box-out parameters.
+   * @returns The prepared box-out seal, or findings on footing, opponent binding,
+   *   numeric bounds or arm reach.
+   * @mechanics delegated
+   */
+  export function boxOut(
+    context: IAutoMovieMotionHumanActionContext<IBoxOut>,
+  ): ReturnType<typeof prepareCourtBoxOut> {
+    return prepareCourtBoxOut(context);
   }
 }
