@@ -1,3 +1,4 @@
+import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as motions from "@automovie/motions";
@@ -7,6 +8,7 @@ import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import type { IComputeTakeRequest } from "../../takes/structures/ITakeRequest";
+import type { ITake } from "../../takes/structures/ITake";
 import { SCENES } from "../SCENES";
 import { SceneTrack } from "../SceneTrack";
 import { SCENES_ENTITY } from "./SCENES_ENTITY";
@@ -274,7 +276,63 @@ test("a recorded wake follows the same path in either prop order", (): void => {
   assert.equal(JSON.stringify(reversed.water), JSON.stringify(forward.water));
 });
 
-/** Each prepared composition can be sampled through the actual take entry point. */
+/** Parts the viewer must see move relative to the prop, even when its root moves too. */
+const ARTICULATIONS: Readonly<Record<string, readonly string[]>> = {
+  "entity-aircraft-climb": ["upper-blade", "lower-blade"],
+  "entity-aircraft-bank": ["upper-blade", "lower-blade"],
+  "entity-helicopter-autorotation": ["left-rotor-blade", "right-rotor-blade"],
+  "entity-bird-flight": ["left-arm-wing", "right-arm-wing", "left-hand-wing", "right-hand-wing"],
+  "entity-bird-wing-binding": ["left-arm-wing", "right-arm-wing", "left-hand-wing", "right-hand-wing"],
+  "entity-bird-walk": ["left-toes", "right-toes"],
+  "entity-fish-tail": ["caudal-fin"],
+  "entity-snake-serpentine": ["segment-1", "segment-2"],
+  "entity-insect-wings": ["left-forewing", "left-hindwing", "right-forewing", "right-hindwing"],
+  "entity-flower-wind": ["stem"],
+  "entity-shrub-wind": ["stem-0", "stem-1", "stem-2"],
+  "entity-quadruped-pose": ["head"],
+  "entity-quadruped-sit": ["leftHindFemur", "rightHindFemur"],
+  "entity-quadruped-stand": ["leftHindFemur", "rightHindFemur"],
+  "entity-quadruped-attend": ["head"],
+  "entity-quadruped-shake": ["head"],
+};
+
+/** Read local transforms so that translating the whole model cannot fake a stride. */
+function checkArticulation(take: ITake, subject: string, parts: readonly string[]): void {
+  const group: number = take.props.indexOf(subject);
+  assert.ok(group >= 0, subject);
+  const track: SceneTrack.ITrack = take.track;
+  const reader: SceneTrack.IReader = SceneTrack.prepare(track);
+  // Two rounded positions can differ by one unit per coordinate. Normalizing
+  // four rounded quaternion components gives at most two units of error per
+  // rotation, hence a dot deficit of half the squared four-unit distance.
+  const positionError: number = 1 / SceneTrack.POSITION_SCALE;
+  const dotError: number = 8 / SceneTrack.ROTATION_SCALE ** 2;
+  const rest: SceneTrack.ITransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const current: SceneTrack.ITransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  for (const part of parts) {
+    const entry: number = track.orders[group]!.indexOf(SceneTrack.PROP_PART + part);
+    assert.ok(entry > 0, `${subject} lost its ${part} placement`);
+    const offset: number = reader.offsets[group]! + entry * SceneTrack.STRIDE;
+    reader.seek(0);
+    reader.read(offset, rest);
+    let moves: boolean = false;
+    for (let frame: number = 1; frame < track.frames && !moves; ++frame) {
+      reader.seek(Math.min(frame / track.fps, take.duration));
+      reader.read(offset, current);
+      moves = !qclose(current.rotation, rest.rotation, dotError) ||
+        !vclose(current.position, rest.position, positionError);
+    }
+    assert.ok(moves, `${subject} keeps ${part} fixed relative to its root`);
+  }
+}
+
+/** Sample the baked studies, including both the walking leader and the rolling cart. */
 test("the stock entity studies produce moving prop tracks", (): void => {
   const failures: string[] = [];
   for (const scene of SCENES_ENTITY) {
@@ -291,6 +349,14 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       const baked = BakedTake.decode(BakedTake.encode(take));
       assert.deepEqual(baked.figures, [], "an entity take has no human figure group");
       checkEntityTake(motion, take, baked);
+      const parts: readonly string[] | undefined = ARTICULATIONS[scene.id];
+      if (parts !== undefined) checkArticulation(baked, "model", parts);
+      if (scene.id === "entity-horse-cart") {
+        checkArticulation(baked, "horse", [
+          "leftForeCannon", "rightForeCannon", "leftHindCannon", "rightHindCannon",
+        ]);
+        checkArticulation(baked, "cart", ["wheel-left", "wheel-right"]);
+      }
     } catch (error: unknown) {
       failures.push(`${scene.id}: ${String(error)}`);
     }
