@@ -3,20 +3,49 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { SceneBuild } from "@automovie/gallery";
+import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTargetWorld,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanSupportTransfer,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieRandom,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCarrier,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFloor,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanLadderTreeClimb,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanTerrain,
+  AutoMovieMotionHumanWorkout,
+} from "@automovie/motions";
 
-import { admitted } from "./profile-entities/plan";
+import { admitted, origin } from "./profile-entities/plan";
 import { type HumanCases, held, humanPlan, pose, site, stage } from "./profile-human/stage";
 import { profileVehiclePlans } from "./profileVehiclePlans";
 
@@ -100,6 +129,69 @@ function climbing(cases: HumanCases): void {
   });
 }
 
+function directContext<P extends object>(options: {
+  seed: string;
+  body: IAutoMovieMotionHumanBody;
+  params: P;
+  pose: IAutoMoviePose;
+  posture: IAutoMovieMotionHumanPosture;
+  base: IAutoMovieMotionHumanBase;
+  feet: IAutoMovieMotionHumanEntryState["feet"];
+  supports: IAutoMovieMotionHumanEntryState["supports"];
+  props?: readonly IAutoMovieMotionHumanProp[];
+  prepareAim?: IAutoMovieMotionHumanActionContext<P>["prepareAim"];
+}): IAutoMovieMotionHumanActionContext<P> {
+  const { seed, body, params, pose: entryPose, posture, base, feet, supports } = options;
+  const zero: IAutoMovieVector3 = origin.position;
+  const p = 2 / 3;
+  const props = new Map((options.props ?? []).map((item) => [item.subject, item]));
+  return {
+    subject: "a",
+    body,
+    params,
+    skill: {
+      seed,
+      level: "trained",
+      overall: p,
+      axes: {
+        timing: p, reach: p, stability: p, fluidity: p, dexterity: p,
+        balance: p, guard: p, power: p, speed: p, recovery: p,
+        reaction: p, anticipation: p, sequencing: p,
+      },
+    },
+    entry: {
+      time: 0,
+      pose: entryPose,
+      velocity: { joints: [], spins: [], linear: zero, angular: zero },
+      acceleration: zero,
+      posture,
+      feet,
+      supports,
+      base,
+      holds: {},
+      uses: {},
+    },
+    offset: 0,
+    prepareAim: options.prepareAim ?? (() => () => ({ success: false, value: null, errors: [] })),
+    action: () => ({ success: false, value: null, errors: [] }),
+    performer: () => { throw new Error(`No partner in ${seed} fixture`); },
+    prop: (subject: string) => {
+      const prop = props.get(subject);
+      if (prop === undefined) throw new Error(`Missing prop ${subject} in ${seed} fixture`);
+      return { prop, frame: () => prop.frame, state: () => ({}) };
+    },
+    meeting: () => { throw new Error(`No meeting in ${seed} fixture`); },
+    cue: () => ({ success: true, value: [] }),
+    obstacles: () => [],
+    random: (channel?: string): IAutoMovieRandom =>
+      AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(seed, "a", "unit", "1", channel ?? "")),
+    series: (channel?: string) => ({
+      random: AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(seed, "a", "unit", "series", channel ?? "")),
+      index: 1,
+    }),
+  };
+}
+
 /** The stations sit on a fixed course, so each target is known before motion. */
 function footwork(cases: HumanCases): void {
   stage(cases, act("lineWalk", {
@@ -122,11 +214,186 @@ function footwork(cases: HumanCases): void {
     ],
     settle: 0.5, lift: 0.05,
   }), () => []);
-  stage(cases, act("carrierSupportTransfer", {
-    from: { prop: "dock", surface: "top" }, to: { prop: "deck", surface: "top" },
-    duration: 2.2, lead: "left", docking: "stationary",
-  }), () => [support("dock", [{ ...site("top", "surface"), width: 1, depth: 0.5 }]),
-    support("deck", [{ ...site("top", "surface", { x: 0, y: 0, z: 0.52 }), width: 1, depth: 0.5 }])]);
+  cases.set("carrierSupportTransfer", {
+    motions: ["carrierSupportTransfer"],
+    actionCount: 1,
+    prepare: () => {
+      const body = PlaygroundBodies.get("m1").body;
+      const film = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "dock",
+        performers: [{
+          subject: "a", body, at: SceneBuild.to(0, 0), yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const entryBones = film.bones("a")(0);
+      const foot = (side: AutoMovieHumanSide) => {
+        const b = entryBones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
+      };
+      const socketAt = (socket: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+          entryBones[AutoMovieEngineBoneIndex[socket.bone]]!,
+        );
+      const sourceEdge: number = Math.max(
+        socketAt(body.surfaces.sockets.toeLeft).z,
+        socketAt(body.surfaces.sockets.toeRight).z,
+      ) + 0.008;
+      const heelInset: number = Math.max(
+        socketAt(body.surfaces.sockets.soleLeft).z - socketAt(body.surfaces.sockets.heelLeft).z,
+        socketAt(body.surfaces.sockets.soleRight).z - socketAt(body.surfaces.sockets.heelRight).z,
+      ) + 0.018;
+      const deckEdge: number = sourceEdge + 0.015;
+      const deckCenter: number = deckEdge + 0.4;
+      const landing: number = deckEdge + heelInset;
+      const dock = support("dock", [{ ...site("top", "surface", { x: 0, y: 0, z: sourceEdge - 0.4 }), width: 0.8, depth: 0.8 }]);
+      const deck = support("deck", [{ ...site("top", "surface", { x: 0, y: 0, z: deckCenter }), width: 0.8, depth: 0.8 }]);
+      const params: IAutoMovieMotionHumanSupportTransfer = {
+        from: { prop: "dock", surface: "top" },
+        to: { prop: "deck", surface: "top" },
+        landing: { x: 0, z: landing - deckCenter },
+        duration: 2.2,
+        lead: "left",
+        docking: "stationary",
+      };
+      const entryPosture = film.posture("a")(0);
+      const context = directContext({
+        seed: "carrierSupportTransfer",
+        body,
+        params,
+        pose: film.pose("a")(0),
+        posture: entryPosture,
+        base: { kind: "standing" },
+        feet: { left: foot("left"), right: foot("right") },
+        supports: [
+          { part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "dock" } },
+          { part: "rightFoot", kind: "plant", support: { kind: "prop", subject: "dock" } },
+        ],
+        props: [dock, deck],
+      });
+      const plan = admitted(AutoMovieMotionHumanCarrier.supportTransfer(context));
+      const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      const inputs = plan.inputs.map(() => ({
+        transform: origin,
+        velocity: origin.position,
+        angularVelocity: origin.position,
+        acceleration: origin.position,
+      }));
+      return {
+        duration: plan.end,
+        read: (time: number) => evaluate(time, inputs, undefined, entryPosture),
+      };
+    },
+  });
+  cases.set("dropFromBranch", {
+    motions: ["dropFromBranch"],
+    actionCount: 1,
+    prepare: () => {
+      const body = PlaygroundBodies.get("m1").body;
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "dropFromBranch",
+        performers: [{
+          subject: "a", body, at: SceneBuild.to(0, 0), yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const basePosture = standing.posture("a")(0);
+      const landingY = basePosture.root.y;
+      const hangingPosture: IAutoMovieMotionHumanPosture = {
+        ...basePosture,
+        root: { ...basePosture.root, y: landingY + 0.6 },
+        limbs: {},
+      };
+      const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(hangingPosture);
+      const bones = body.poseResolution.resolveMap(entryPose);
+      const foot = (side: AutoMovieHumanSide) => {
+        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: false };
+      };
+      const context = directContext({
+        seed: "dropFromBranch",
+        body,
+        params: { holdSeconds: 0.3, dropSeconds: 1.0, landingRootHeight: landingY },
+        pose: entryPose,
+        posture: hangingPosture,
+        base: { kind: "hanging" },
+        feet: { left: foot("left"), right: foot("right") },
+        supports: [
+          { part: "leftHand", kind: "grip", support: { kind: "prop", subject: "tree", point: "bough" } },
+          { part: "rightHand", kind: "grip", support: { kind: "prop", subject: "tree", point: "bough" } },
+        ],
+      });
+      const plan = admitted(AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(context));
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return { duration: plan.end, read };
+    },
+  });
+  cases.set("lieOnSurface", {
+    motions: ["lieOnSurface"],
+    actionCount: 1,
+    prepare: () => {
+      const body = PlaygroundBodies.get("f1").body;
+      const bedModel = ArchetypeRegistry.build("createBed", { kind: "single", height: 0.39 });
+      const bed = AutoMovieMotionHumanObject.prop("bed", bedModel, {
+        at: { x: 0, y: -0.06, z: 0 }, yaw: 0, fixed: true,
+      });
+      const seatTarget = admitted(AutoMovieMotionHumanObject.prepareSeat(bedModel, "rightSide", "bed"))(bed.frame);
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "lieOnSurface",
+        performers: [{
+          subject: "a", body, at: { x: -0.72, y: 0, z: 0 }, yaw: 270,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const standPosture = standing.posture("a")(0);
+      const standBones = standing.bones("a")(0);
+      const foot = (bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide) => {
+        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
+      };
+      const standContext = directContext({
+        seed: "lieOnSurface",
+        body,
+        params: {},
+        pose: standing.pose("a")(0),
+        posture: standPosture,
+        base: { kind: "standing" },
+        feet: { left: foot(standBones, "left"), right: foot(standBones, "right") },
+        supports: [
+          { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
+          { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+        ],
+        props: [bed],
+      });
+      const seating = admitted(AutoMovieMotionHumanBase.prepareSeating(
+        standContext, { seat: seatTarget }, { contact: 1, seated: 2, end: 2.5 },
+      ));
+      const seatedPosture = seating.read(seating.times.seated);
+      const seatedPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(seatedPosture);
+      const seatedBones = body.poseResolution.resolveMap(seatedPose);
+      const lieContext = directContext({
+        seed: "lieOnSurface",
+        body,
+        params: { prop: "bed", edge: "rightSide", hold: 1 },
+        pose: seatedPose,
+        posture: seatedPosture,
+        base: { kind: "seated" },
+        feet: { left: foot(seatedBones, "left"), right: foot(seatedBones, "right") },
+        supports: [
+          { part: "seat", kind: "seat", support: { kind: "prop", subject: "bed", point: "rightSide" } },
+          { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
+          { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+        ],
+        props: [bed],
+      });
+      const plan = admitted(AutoMovieMotionHumanFloor.lieOnSurface(lieContext));
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return { duration: plan.end, read };
+    },
+  });
   stage(cases, act("trampolineBounce", {
     bed: { type: "root", entity: "bed" }, stiffness: { linear: 5000, cubic: 40000 },
     keep: 0.5, push: 0.25, apex: 0.3, count: 2, seconds: 3,
@@ -135,11 +402,180 @@ function footwork(cases: HumanCases): void {
     ...person("a", "m1", 0, 0, 0, [
       act("aerialJump", { apex: 0.3, push: 0.672 }),
       act("canopyDescent", {
-        drag: 0.01, canopy: { height: 30, drag: 0.25, inflation: 1 }, land: world(0, 0, 0),
+        drag: 0.01, canopy: { height: 30, drag: 0.25, inflation: 1 },
       }),
     ]),
     y: 60,
   }], []));
+  cases.set("slideOff", {
+    motions: ["slideOff"],
+    actionCount: 1,
+    prepare: () => {
+      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get("m1").body;
+      const table = AutoMovieMotionHumanObject.prop(
+        "table",
+        ArchetypeRegistry.build("createTable", { kind: "coffee" }),
+        { at: { x: 0, y: 0, z: -0.4 }, yaw: 0, fixed: true },
+      );
+      const frontPoint = table.points.front!.point;
+      const front: IAutoMovieVector3 = AutoMovieEngineVector3.add(table.frame.position, frontPoint);
+      const seatPoint: IAutoMovieVector3 = {
+        ...front,
+        z: front.z - (body.measure.forearm + body.measure.hand) / 2,
+      };
+      const seatFrame = body.surfaces.regions.seat;
+      function plantedPalm(side: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
+        const pt: IAutoMovieVector3 = {
+          ...seatPoint,
+          x: front.x + (side === "left" ? 1 : -1) * body.measure.shoulderHalfWidth,
+        };
+        const contact = body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"].point;
+        const rotation: IAutoMovieQuaternion = AutoMovieMotionHumanHand.pressFacing({
+          side, point: pt, normal: { x: 0, y: 1, z: 0 }, from: { ...pt, z: pt.z - 1 },
+        });
+        return {
+          point: AutoMovieEngineVector3.subtract(pt, AutoMovieEngineQuaternion.rotateVector(rotation, contact)),
+          bend: { ...pt, y: pt.y + body.measure.forearm, z: pt.z - body.measure.hand },
+          rotation,
+          contact,
+          planted: true,
+        };
+      }
+      const seated: IAutoMovieMotionHumanPosture = {
+        root: AutoMovieEngineVector3.subtract(
+          seatPoint,
+          AutoMovieEngineVector3.add(body.rest[AutoMovieEngineBoneIndex.hips]!, seatFrame.point),
+        ),
+        yaw: 0, pitch: 0, roll: 0,
+        joints: {
+          ...body.relaxed,
+          leftUpperLeg: [90, 0, 0], rightUpperLeg: [90, 0, 0],
+          leftLowerLeg: [90, 0, 0], rightLowerLeg: [90, 0, 0],
+        },
+        limbs: { leftArm: plantedPalm("left"), rightArm: plantedPalm("right") },
+      };
+      const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(seated);
+      const bones = body.poseResolution.resolveMap(entryPose);
+      const foot = (side: AutoMovieHumanSide) => {
+        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: false };
+      };
+      const on: NonNullable<IAutoMovieMotionHumanSupport.IRow["on"]> = {
+        kind: "prop", subject: "table", point: "front",
+      };
+      const context = directContext<IAutoMovieMotionHumanSupport.IRow>({
+        seed: "slideOff",
+        body,
+        params: { on },
+        pose: entryPose,
+        posture: seated,
+        base: { kind: "seated" },
+        feet: { left: foot("left"), right: foot("right") },
+        supports: [
+          { part: "seat", kind: "seat", support: on },
+          { part: "leftHand", kind: "plant", support: on },
+          { part: "rightHand", kind: "plant", support: on },
+        ],
+        props: [table],
+        prepareAim: () => () => ({
+          success: true, value: { point: front, normal: { x: 0, y: 1, z: 0 } },
+        }),
+      });
+      const plan = admitted(AutoMovieMotionHumanTerrain.slideOff(context));
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return { duration: plan.end, read };
+    },
+  });
+  cases.set("floorHold", {
+    motions: ["floorHold"],
+    actionCount: 1,
+    prepare: () => {
+      const body: IAutoMovieMotionHumanBody = PlaygroundBodies.get("m1").body;
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "floorHold",
+        performers: [{
+          subject: "a", body, at: SceneBuild.to(0, 0), yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const basePosture = standing.posture("a")(0);
+      const plankPosture: IAutoMovieMotionHumanPosture = {
+        ...basePosture,
+        pitch: 68,
+        limbs: {},
+        joints: {
+          leftUpperArm: [68, 5, 0], rightUpperArm: [68, 5, 0],
+          leftLowerArm: [5, 0, 0], rightLowerArm: [5, 0, 0],
+          leftHand: [-90, 0, 0], rightHand: [-90, 0, 0],
+          leftToes: [70, 0, 0], rightToes: [70, 0, 0],
+          leftUpperLeg: [0, 0, 0], rightUpperLeg: [0, 0, 0],
+          leftFoot: [0, 0, 0], rightFoot: [0, 0, 0],
+        },
+      };
+      const baseContext = directContext({
+        seed: "floorHold",
+        body,
+        params: {},
+        pose: standing.pose("a")(0),
+        posture: basePosture,
+        base: { kind: "standing" },
+        feet: {
+          left: { ankle: origin.position, rotation: origin.rotation, planted: true },
+          right: { ankle: origin.position, rotation: origin.rotation, planted: true },
+        },
+        supports: [],
+      });
+      const rest = admitted(AutoMovieMotionHumanPose.prepareRest(baseContext, {
+        support: { type: "world", transform: origin },
+      }));
+      const grounded: IAutoMovieMotionHumanPosture = {
+        ...plankPosture,
+        root: { ...plankPosture.root, y: rest(plankPosture) },
+      };
+      const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(grounded);
+      const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(entryPose);
+      function station(frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieMotionFrameTargetWorld {
+        const placed = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame)(
+          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+        );
+        return {
+          type: "world",
+          transform: {
+            position: placed.point,
+            rotation: AutoMovieEngineMath.rotationBetween(
+              { x: 0, y: 1, z: 0 },
+              AutoMovieEngineVector3.scale(placed.normal, -1),
+            ),
+          },
+        };
+      }
+      const { regions, sockets } = body.surfaces;
+      const foot = (side: AutoMovieHumanSide) => {
+        const b = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+        return { ankle: b.worldPosition, rotation: b.worldRotation, planted: true };
+      };
+      const params: AutoMovieMotionHumanWorkout.IFloorHold = {
+        kind: "plank",
+        approach: 0.25,
+        hold: 2,
+        palms: { left: station(regions.palmLeft), right: station(regions.palmRight) },
+        feet: { left: station(sockets.toeLeft), right: station(sockets.toeRight) },
+      };
+      const plan = admitted(AutoMovieMotionHumanWorkout.floorHold(directContext({
+        seed: "floorHold",
+        body,
+        params,
+        pose: entryPose,
+        posture: grounded,
+        base: { kind: "leaning" },
+        feet: { left: foot("left"), right: foot("right") },
+        supports: [],
+      })));
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      return { duration: plan.end, read };
+    },
+  });
 }
 
 /**

@@ -180,22 +180,26 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       mutuals: [pair],
     });
 
-  // The strike row tests distinguish upper, trunk and floor contacts.
+  // The strike row tests distinguish upper, chest, knee, trunk and floor contacts.
   function goal(y: number, z: number): IAutoMovieMotionTarget {
     return { kind: "point", frame: "world", at: { x: 0, y, z } };
   }
   const upper: IAutoMovieMotionTarget = goal(1.6, 0.5);
+  const chest: IAutoMovieMotionTarget = goal(1.25, 0.5);
+  const close: IAutoMovieMotionTarget = goal(0.9, 0.5);
   const trunk: IAutoMovieMotionTarget = goal(1, 0.8);
   const low: IAutoMovieMotionTarget = goal(0.05, 0.4);
   for (const name of [
-    "chainPunch", "rearChainPunch", "backfist", "hammerfist", "palmHeel",
+    "chainPunch", "rearChainPunch", "backfist", "hammerfist",
     "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow",
     "spinningBackfist", "headbutt",
   ] as const) solo(act(name, { at: upper }));
+  solo(act("palmHeel", { at: chest }));
   for (const name of [
     "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente", "armada",
-    "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick", "leadKnee", "rearKnee",
+    "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick",
   ] as const) solo(act(name, { at: trunk }));
+  for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, { at: close }));
   solo(act("stagePalmStrike", { at: upper }));
   solo(act("stageHeadbutt", { at: upper }));
   for (const name of ["stomp", "legSweep"] as const) solo(act(name, { at: low }));

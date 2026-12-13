@@ -1,6 +1,7 @@
 import { SceneBuild, type IPlaygroundComposition } from "@automovie/gallery";
 import type { IAutoMovieMotionHumanFasten } from "@automovie/interface";
 
+import { combat } from "./combat";
 import { music } from "./music";
 import { tasks } from "./tasks";
 import { tools } from "./tools";
@@ -32,12 +33,12 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     prop: "phone", screen: "screen", from: -0.25, to: 0.25, approach: 0.8, withdraw: 0.6,
   }), [{ ...object("phone", "createPhone", undefined, -0.24, 0.35, 180, 1.02), fixed: true }]);
   add(act("pour", {
-    source: "jug", target: "cup", hand: "right", tilt: 50, gap: 0.08,
+    source: "jug", target: "cup", hand: "right", tilt: 42, gap: 0.08,
     timing: { approach: 1.5, tip: 0.75, flow: 1, right: 0.75, retreat: 1.5 },
     sourceMl: 250, targetMl: 0, capacityMl: 200, transferMl: 100,
   }), [
     object("jug", "createPourVessel", "pitcher", -0.26, 0.39, 0, 0.92),
-    { ...object("cup", "createPourVessel", "cup", -0.16, 0.55, 0, 0.92), fixed: true },
+    { ...object("cup", "createPourVessel", "cup", -0.14, 0.48, 0, 0.92), fixed: true },
   ], [act("pickUp", { prop: "jug", handle: "handle", hand: "right", lift: 0 })]);
   add(act("leanOn", {
     effector: { type: "back" }, angle: 8, approach: 0.75, hold: 1.25, recovery: 1,
@@ -56,7 +57,10 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
       ],
     },
   };
-  const pouch: IPlaygroundComposition.IObject = object("pouch", "createZipperPouch", undefined, -0.16, 0.34, 0, SceneBuild.COUNTER_TOP);
+  const pouch: IPlaygroundComposition.IObject = {
+    ...object("pouch", "createZipperPouch", undefined, -0.16, 0.34, 0, SceneBuild.COUNTER_TOP),
+    fixed: true,
+  };
   add(act("fasten", zipper), [pouch]);
   add(act("workUnderCar", {
     side: "right", target: {
@@ -70,17 +74,13 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     rightPalm: { type: "world", transform: pose(-0.16, 0.53, 0.32) },
     reachSeconds: 0.65, holdSeconds: 0.3,
   }), [], [act("kneel", { kind: "both", hold: 0.3, rise: false })]);
-  add(act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
-    [object("helmet", "createCyclingHelmet", undefined, 0, 0.34, 0, 1.06)], [
-      act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0 }),
-      act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0 }),
-    ]);
   return cases;
 }
 
 /** Profile actual SDK plans that start with a grip or a custom prop rig. */
 export function profileHumanPlans(): ReadonlyMap<string, IProfileHumanPlan> {
   const cases: HumanCases = new Map();
+  combat(cases);
   music(cases);
   tasks(cases);
   tools(cases);

@@ -8,6 +8,28 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { origin } from "../profile-entities/plan";
 import { held, inHand, pose, site, stage, stock, type HumanCases } from "./stage";
 
+/** A hand tool placed at working height so pickUp enters with a working wrist. */
+function stagedTrigger(name: string, at: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
+  const grip: IAutoMovieAffordance = {
+    ...site("grip", "bar"), aperture: 0.03, symmetry: "round",
+  };
+  return AutoMovieMotionHumanObject.prop(name, {
+    affordances: [
+      grip,
+      { ...site("slide", "slider", { x: 0, y: 0.03, z: 0.018 }), travel: 0.002 },
+      { ...site("pad", "button", { x: 0, y: 0.03, z: 0.018 }), rides: "slide" },
+      site("tip", "socket", { x: 0, y: 0.055, z: 0.14 }),
+    ],
+    shapes: () => [{
+      id: "shaft", kind: "capsule", material: "wood", radius: 0.015, halfLength: 0.055,
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    }],
+  }, at);
+}
+
 /** A hand tool whose moving control owns one contact pad. */
 function trigger(name: string): IAutoMovieMotionHumanProp {
   return held(name, "right", [
@@ -44,10 +66,13 @@ export function tools(cases: HumanCases): void {
     squeeze: 0.3, dwell: 0.2, release: 0.3,
   }), () => [trigger("clamp")]);
   stage(cases, act("utensilTasksDrill", {
-    drill: "drill", side: "right", trigger: "pad", bit: "tip", work: frame,
+    drill: "drill", side: "right", trigger: "pad", bit: "tip",
+    work: { type: "world", transform: pose(-0.18, 1.105, 0.46) },
     ready: origin.position, depth: { x: 0, y: 0, z: 0.012 },
     squeezeSeconds: 0.25, feedSeconds: 0.375, withdrawSeconds: 0.25, releaseSeconds: 0.125,
-  }), () => [trigger("drill")]);
+  }), () => [stagedTrigger("drill", frame.transform)], [
+    act("pickUp", { prop: "drill", handle: "grip", hand: "right", lift: 0 }),
+  ]);
   stage(cases, act("snip", {
     scissors: "scissors", side: "right", thumbRing: "thumbRing",
     openSeconds: 0.25, dwellSeconds: 0.125, closeSeconds: 0.375,
@@ -64,11 +89,28 @@ export function tools(cases: HumanCases): void {
       affordances: [...contacts, { ...site("indexPad", "surface", grip.frame.translation), rides: "pinch" }],
     }];
   });
+  const knifeAt = pose(-0.18, 1.05, 0.24);
+  const knifeProp = stock("knife", "createTableKnife", knifeAt);
+  const bladeFace = knifeProp.affordances!.find(({ id }) => id === "face")!.frame.translation;
   stage(cases, act("cutWithKnifeAndFork", {
     knife: "knife", knifeSide: "right", blade: "face", fork: "fork", forkSide: "left",
-    course: frame, path: { type: "polyline", points: [origin.position, { x: 0, y: -0.008, z: 0.035 }] },
+    course: {
+      type: "world",
+      transform: pose(
+        knifeAt.position.x + bladeFace.x,
+        knifeAt.position.y + bladeFace.y,
+        knifeAt.position.z + bladeFace.z,
+      ),
+    },
+    path: { type: "polyline", points: [origin.position, { x: 0, y: -0.008, z: 0.035 }] },
     seconds: 0.625,
-  }), () => [inHand("knife", "createTableKnife", "grip"), inHand("fork", "createFork", "grip", "left")]);
+  }), () => [
+    stock("knife", "createTableKnife", knifeAt),
+    stock("fork", "createFork", pose(0.18, 1.05, 0.24)),
+  ], [
+    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0 }),
+    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
+  ]);
   stage(cases, act("chopOnBoard", {
     knife: "knife", side: "right", board: frame,
     raised: pose(0, 0.025, 0), cut: pose(0, 0, 0.02), clear: pose(0, 0.025, 0.02),
@@ -100,14 +142,28 @@ export function tools(cases: HumanCases): void {
   }), () => [inHand("wrench", "createLugWrench", "grip")]);
   const floor = {
     frame: { type: "world", transform: pose(-0.12, 1.02, 0.36) }, ready: origin,
-    far: pose(0, 0, 0.12), recovered: origin, strokeSeconds: 0.65, recoverSeconds: 0.65,
+    far: pose(0, 0, 0.05), recovered: origin, strokeSeconds: 0.65, recoverSeconds: 0.65,
   } as const;
-  stage(cases, act("vacuum", { ...floor, tool: "vacuum", side: "right", grip: "grip" }),
-    () => [held("vacuum", "right", [site("head", "surface", { x: 0, y: -1.02, z: 0.39 })])]);
-  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.36) };
-  stage(cases, act("sweep", { ...floor, frame: sweep, tool: "broom", leftGrip: "upper", rightGrip: "lower" }),
-    () => [broom(sweep.transform)], [
-      act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0 }),
-      act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0 }),
-    ]);
+  stage(cases, act("vacuum", { ...floor, tool: "vacuum", side: "right", grip: "grip" }), () => [
+    AutoMovieMotionHumanObject.prop("vacuum", {
+      affordances: [
+        { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
+        site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
+      ],
+      shapes: () => [{
+        id: "shaft", kind: "capsule", material: "wood", radius: 0.015, halfLength: 0.055,
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+        },
+      }],
+    }, floor.frame.transform),
+  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0 })]);
+  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
+  stage(cases, act("sweep", {
+    ...floor, frame: sweep, far: pose(0, 0, 0.03), tool: "broom", leftGrip: "upper", rightGrip: "lower",
+  }), () => [broom(sweep.transform)], [
+    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0 }),
+    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0 }),
+  ]);
 }

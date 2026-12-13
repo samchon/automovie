@@ -106,6 +106,42 @@ export function profileVehiclePlans(cases: HumanCases): void {
   })];
   function cabin(): IAutoMovieMotionHumanProp[] {
     const normal = { x: 0, y: 1, z: 0 };
+    const leftGrip = { ...site("leftGrip", "bar", { x: 0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
+    const control = { ...site("control", "bar", { x: -0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 };
+    const leverPos = { x: 0.2, y: 0.77, z: 0 };
+    const barShape = (grip: typeof control) => ({
+      id: grip.id, kind: "capsule" as const, material: "steel",
+      radius: grip.aperture / 2,
+      halfLength: (grip.length - grip.aperture) / 2,
+      transform: {
+        position: grip.frame.translation,
+        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    });
+    const leftGripShape = barShape(leftGrip);
+    const controlShape = barShape(control);
+    function model(drives: Readonly<Record<string, number>>) {
+      const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(drives.lever ?? 0);
+      const leverSite = {
+        ...site("lever", "hinge", leverPos),
+        travel: 15,
+        parts: ["leverBody"],
+        frame: { translation: leverPos, rotation: turn, scale: { x: 1, y: 1, z: 1 } },
+      };
+      return {
+        affordances: [leftGrip, control, leverSite],
+        shapes: [
+          leftGripShape,
+          controlShape,
+          {
+            id: "leverBody", kind: "box" as const, material: "steel",
+            transform: { position: leverPos, rotation: turn },
+            halfExtents: { x: 0.012, y: 0.04, z: 0.012 },
+          },
+        ],
+      };
+    }
+    const rest = model({});
     return [{
       subject: "carrier", frame: pose(0, 0, 0),
       motion: (seconds: number): IAutoMovieRigidTransform => pose(0, 0, 0.08 * seconds),
@@ -115,13 +151,16 @@ export function profileVehiclePlans(cases: HumanCases): void {
         right: { point: to(-0.1, 0.1), normal },
         mirror: { point: { x: 0, y: 1.34, z: 0.21 }, normal },
       },
-      affordances: [
-        { ...site("control", "bar", { x: -0.17, y: 0.92, z: 0.02 }), length: 0.16, aperture: 0.03 },
-        { ...site("lever", "hinge", { x: 0.2, y: 0.77, z: 0 }), travel: 15 },
-      ],
+      affordances: rest.affordances,
+      shapes: rest.shapes,
+      articulate: model,
     }];
   }
   stage(cases, act("rideElephant", seat), cabin, entry);
+  stage(cases, act("rideScooter", {
+    ...seat, approach: 0.75, duration: 1.25, feet,
+    grips: { left: target("leftGrip"), right: target("control") },
+  }), cabin, entry);
   stage(cases, act("rideMechanicalBull", {
     ...seat, approach: 0.75, duration: 1.25, handle: target("control"), hand: "right",
   }), cabin, entry);
