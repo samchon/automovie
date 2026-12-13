@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -35,6 +34,7 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { ZERO } from "../reference-frames/ZERO";
 import type { IBoardFrame } from "./prepare-step-board/IBoardFrame";
+import type { IBoardStep } from "./prepare-step-board/IBoardStep";
 import type { Support } from "./prepare-step-board/Support";
 import { assertReach } from "./prepare-step-board/assertReach";
 import { boardCurve } from "./prepare-step-board/boardCurve";
@@ -194,6 +194,7 @@ export function prepareStepBoard<Instant extends string>(
   const receivingEnd: IAutoMovieMotionFrameSample | null = onto[lead] === onto[trail] ? landAtTrail : read(onto[lead], end);
   if (trailingLaunch === null || landAtTrail === null || receivingStart === null || trailReception === null || receivingEnd === null)
     return { success: false, value: null, errors, warnings };
+  const receivingFrame: IAutoMovieRigidTransform = receivingEnd.transform;
   const maxStep: number = 0.45 * context.body.measure.hipHeight;
   const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
   function step(
@@ -203,7 +204,7 @@ export function prepareStepBoard<Instant extends string>(
     launch: IAutoMovieMotionFrameSample,
     receive: IAutoMovieMotionFrameSample,
     reception: IAutoMovieMotionFrameSample,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedTrack[], IAutoMovieMotionError, null> {
+  ): IAutoMovieResult<IBoardStep, IAutoMovieMotionError, null> {
     const pre: IBoardFrame = from[side];
     const post: IBoardFrame = onto[side];
     const sourcePose: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(launch.transform)(
@@ -268,7 +269,7 @@ export function prepareStepBoard<Instant extends string>(
         : post.support,
     });
     const toes = context.entry.posture.joints[`${side}Toes`];
-    return { success: true, value: [
+    const tracks: IBoardStep["tracks"] = [
       ...(lift === 0 ? [] : [legTrack(context, side, pre, 0, lift, anchored[side])]),
       {
         ...motion,
@@ -292,7 +293,13 @@ export function prepareStepBoard<Instant extends string>(
           { type: "stop", time: land, value: ZERO },
         ],
       }),
-    ] };
+    ];
+    // The lead ankle is already fixed in the receiving frame. Only the
+    // trailing landing may need conversion at the second touchdown.
+    const ankle: IAutoMovieVector3 = post === onto[lead]
+      ? finish.position
+      : AutoMovieEngineRigidTransform.prepareLocalPoint(receivingFrame)(landing);
+    return { success: true, value: { tracks, ankle } };
   }
   const leadTrack: ReturnType<typeof step> = step(
     lead,
@@ -340,18 +347,15 @@ export function prepareStepBoard<Instant extends string>(
   const feetMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(leftLaunch.position, rightLaunch.position)(
     0.5,
   );
-  const destinationMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(receivingEnd.transform.position, landAtTrail.transform.position)(
+  // Carry the pelvis-to-ankles offset in the same frame as the root turn.
+  // A sole target lies forward of its ankle by a body-dependent distance.
+  const balance: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(receivingStart.transform)(
+    AutoMovieEngineVector3.subtract(openingRoot.position, feetMiddle),
+  );
+  const destinationMiddle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(leadTrack.value.ankle, trailTrack.value.ankle)(
     0.5,
   );
-  const vertical: number = (context.entry.feet.left.ankle.y + context.entry.feet.right.ankle.y) / 2 - context.body.measure.ankleHeight;
-  const worldEnd: IAutoMovieVector3 = {
-    x: destinationMiddle.x + openingRoot.position.x - feetMiddle.x,
-    y: destinationMiddle.y + root.position.y - vertical,
-    z: destinationMiddle.z + openingRoot.position.z - feetMiddle.z,
-  };
-  const toRoot: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(receivingEnd.transform)(
-    worldEnd,
-  );
+  const toRoot: IAutoMovieVector3 = AutoMovieEngineVector3.add(destinationMiddle, balance);
   const openingRate: IAutoMovieVector3 = start === 0
     ? context.entry.velocity.linear
     : pointRate(supportAtStart, openingRoot.position);
@@ -380,8 +384,8 @@ export function prepareStepBoard<Instant extends string>(
           { time: end, point: toRoot, rate: ZERO },
         ]),
       },
-      ...leadTrack.value,
-      ...trailTrack.value,
+      ...leadTrack.value.tracks,
+      ...trailTrack.value.tracks,
     ],
     inputs,
     contacts: [

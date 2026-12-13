@@ -768,8 +768,8 @@ describe("step", () => {
  * @evidence contracts/development/testing.md#independent-expectations The deck's constant translation gives the expected touchdown velocity and subsequent displacement directly.
  */
 describe("step board", () => {
-  /** Read the two ankles from the joints written by the evaluator. */
-  function prepareAnkles(
+  /** Read the pelvis and ankles from the joints written by the evaluator. */
+  function prepareStance(
     context: IAutoMovieMotionHumanActionContext,
     motion: IAutoMovieMotionHumanPrepared,
   ): (t: number) => IAutoMovieResolvedBones {
@@ -779,8 +779,9 @@ describe("step board", () => {
       AutoMovieMotionHumanFrame.prepareSample(context, { target }),
     );
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
-    const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
-    return (t: number): IAutoMovieResolvedBones => feet.map(
+    const stance: ReturnType<typeof body.poseResolution.prepareBones> =
+      body.poseResolution.prepareBones(["hips", "leftFoot", "rightFoot"]);
+    return (t: number): IAutoMovieResolvedBones => stance.map(
       display(
         sample(
           t,
@@ -863,7 +864,7 @@ describe("step board", () => {
       base,
       parts: [],
     }));
-    const read = prepareAnkles(context, motion);
+    const read: ReturnType<typeof prepareStance> = prepareStance(context, motion);
     const left: number = AutoMovieEngineBoneIndex.leftFoot;
     const lead: number = phases.time("lead");
     const landed = read(lead)[left]!.worldPosition;
@@ -871,6 +872,14 @@ describe("step board", () => {
     assert.deepEqual(nclose((landed.z - read(lead - h)[left]!.worldPosition.z) / h, SPEED, 1e-3), true, "sole touchdown inherits deck velocity");
     const from = read(1.05);
     const to = read(1.45);
+    // The same stance translated onto a level deck keeps its pelvis over
+    // the ankles even when the sole sockets are ahead of those ankles.
+    function balance(bones: IAutoMovieResolvedBones): number {
+      return bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.z -
+        (bones[left]!.worldPosition.z + bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.z) / 2;
+    }
+    assert.ok(nclose(balance(to), balance(read(0)), AutoMovieEngineFilmTolerance.SITE),
+      "the pelvis retains its fore-aft position over the planted ankles");
     for (const foot of ["leftFoot", "rightFoot"] as const) {
       const index: number = AutoMovieEngineBoneIndex[foot];
       assert.deepEqual(nclose(
@@ -924,7 +933,7 @@ describe("step board", () => {
       parts: [],
     }));
     const atEntry: IAutoMovieResolvedBones =
-      prepareAnkles(entered, departure)(entered.entry.time);
+      prepareStance(entered, departure)(entered.entry.time);
     for (const side of ["left", "right"] as const)
       assert.ok(nclose(
           atEntry[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition.z,
