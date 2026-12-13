@@ -749,6 +749,7 @@ export namespace ArchetypeRegistry {
   /** Displayed trajectory expressions for producers with native rides. */
   const TRAJECTORY_EXPRESSIONS: Readonly<Record<string, string>> = {
     createCar: "AutoMovieMotionVehicle.drive",
+    createChariot: "AutoMovieMotionVehicle.drive",
     createTransitBus: "AutoMovieArchetypeRide.along",
     createBicycle: "AutoMovieMotionVehicle.drive",
     createMotorcycle: "AutoMovieMotionVehicle.drive",

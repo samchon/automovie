@@ -18,6 +18,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
+import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_COLUMN_TO_SQUARE } from "./SCENE_COLUMN_TO_SQUARE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
@@ -633,6 +634,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "the arm's own track, spanning and shooting as rows, a wall breaking",
     },
   ),
+  SCENE_CHARIOT_DRIVE,
   planned(
     {
       id: "chariot",

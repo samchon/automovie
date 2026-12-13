@@ -4,6 +4,7 @@ import { TakeCompute } from "../takes/package/TakeCompute";
 import { checkAnimalDraft } from "./checkAnimalDraft";
 import { checkBalanceScene } from "./checkBalanceScene";
 import { checkBracedAidWalk } from "./checkBracedAidWalk";
+import { checkChariotDrive } from "./checkChariotDrive";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
@@ -92,6 +93,7 @@ export namespace sceneChecks {
     { name: "Planted sled pressure and trailing sled custody", readers: checkSledEffort, probe: null },
     { name: "Braced floor aids", readers: checkBracedAidWalk, probe: null },
     { name: "Animal lead and draft", readers: [checkAnimalDraft], probe: null },
+    { name: "Chariot team and standing driver", readers: [checkChariotDrive], probe: null },
     { name: "Cloth and rope material tracks", readers: [checkTextileScenes], probe: null },
     { name: "Rehearsed tug of war", readers: [checkTugOfWar], probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },

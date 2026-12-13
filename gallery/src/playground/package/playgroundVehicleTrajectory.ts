@@ -410,6 +410,24 @@ const RIDE_BUILDERS: Readonly<
     ) => IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null>
   >
 > = {
+  createChariot: (model, trajectory, subject) => {
+    // The route locates the axle, so each wheel rolls on its own path.
+    // The chariot and the towed cart use the same stock wheel joints.
+    const chariot: Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0] =
+      model as Parameters<typeof archetypes.AutoMovieArchetypeCart.towed>[0];
+    const sheet: ReturnType<typeof archetypes.AutoMovieArchetypeCart.towed> = PlaygroundConstraintRefusal.located(
+      archetypes.AutoMovieArchetypeCart.towed(chariot),
+      subject,
+    );
+    if (!sheet.success) return sheet;
+    const planned: ReturnType<typeof playgroundVehicleDrive> = playgroundVehicleDrive(
+      chariot,
+      { type: "differential", rear: -sheet.value.axle.z, wheels: sheet.value.wheels },
+      trajectory,
+      subject,
+    );
+    return { ...planned, warnings: [...(sheet.warnings ?? []), ...(planned.warnings ?? [])] };
+  },
   createCar: (model, trajectory, subject) => {
     const car = model as Parameters<
       typeof archetypes.AutoMovieArchetypeCar.vehicle
