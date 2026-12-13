@@ -101,7 +101,7 @@ export const SCENE_CANNON_CREW: IScene = scene(
       ...object("rammer-staff", "createStageSpongeRammer", undefined, -0.26, MUZZLE.z + RAMMER_SHAFT_Y + 0.30, 0, 1.04 + RAMMER_SHAFT_Y),
       rotation: { x: 1, y: 0, z: 0, w: 0 },
     },
-    object("charge", "createStageCartridgeProp", undefined, -0.12, MUZZLE.z - 0.32, 0, 1.02),
+    object("charge", "createStageCartridgeProp", undefined, -0.10, MUZZLE.z - 0.38, 0, 0.96),
     object("wire", "createStagePrimingWire", undefined, 0.18, VENT.z + 0.34, 0, 0.95),
     object("shot", "createStageRoundProp", undefined, -1.3, MUZZLE.z - 0.8, 0, 0, { model: "sixPounder" }),
     { ...object("limber", "createLimber", undefined, 0, -5.2, 0), fixed: true },
