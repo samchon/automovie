@@ -120,7 +120,7 @@ export function prepareSparseQuadratic(
             m,
             equalities,
           ));
-      const b: Float64Array = (conic.bScratch ??= new Float64Array(m));
+      const b: Float64Array = conic.data.b;
       let equality: number = 0;
       let inequality: number = equalities;
       for (let row: number = 0; row < count; row++) {
@@ -133,12 +133,11 @@ export function prepareSparseQuadratic(
         }
       }
       let numeric: ISparseQuadraticNumeric;
-      let scaled: IQuadraticData;
       const previous: ISparseQuadraticNumeric | undefined = conic.numeric;
       if (
         previous !== undefined &&
         sameSparseQuadraticValues(previous.p, problem.hessian.value) &&
-        sameSparseQuadraticValues(previous.a, problem.constraints.value)
+        sameSparseQuadraticValues(previous.a, problem.constraints.value, conic.retained)
       ) {
         numeric = previous;
         // Clarabel.rs 25540f5, default/data_updating.rs::update_b:
@@ -149,29 +148,31 @@ export function prepareSparseQuadratic(
           const pass: Float64Array = rowScales[p]!;
           for (let row: number = 0; row < m; row++) b[row] *= pass[row]!;
         }
-        const scratch: IQuadraticData = (numeric.scaledScratch ??= {
-          ...numeric.scaled,
-        });
+        const scaled: IQuadraticData = numeric.scaled;
         // Clarabel.rs b6aa042, default/data_updating.rs::update_q: scale a
         // new q by the kept variable and cost scales and recompute its
         // unscaled norm. The KKT matrix holds no q, so its factor stands.
-        if (!sameSparseQuadraticValues(numeric.q, problem.linear)) {
-          const linear: readonly number[] = problem.linear;
-          const { d, c }: IQuadraticData = numeric.scaled;
-          const q: Float64Array = new Float64Array(n);
+        const linear: readonly number[] = problem.linear;
+        let changed: boolean = false;
+        for (let i: number = 0; i < n; i++) {
+          const value: number = linear[i]!;
+          if (!Object.is(numeric.q[i], value)) {
+            numeric.q[i] = value;
+            changed = true;
+          }
+        }
+        if (changed) {
+          const { d, c, q }: IQuadraticData = scaled;
           let normq: number = 0;
           for (let i: number = 0; i < n; i++) {
-            const value: number = linear[i]!;
-            numeric.q[i] = value;
+            const value: number = numeric.q[i]!;
             q[i] = c * d[i]! * value;
             normq = Math.max(normq, Math.abs(value));
           }
-          scratch.q = q;
-          scratch.normq = normq;
+          scaled.normq = normq;
         }
-        scratch.b = b;
-        scratch.normb = normb;
-        scaled = scratch;
+        scaled.b = b;
+        scaled.normb = normb;
       } else {
         numeric = prepareSparseQuadraticNumeric(
           problem,
@@ -182,13 +183,12 @@ export function prepareSparseQuadratic(
           diagonal,
         );
         conic.numeric = numeric;
-        scaled = numeric.scaled;
       }
       const stateBuffer: Float64Array = (conic.stateBuffer ??=
         new Float64Array(n + 2 * m));
       stateBuffer.fill(0);
-      const result = solveQuadraticInterior(
-        scaled,
+      const result: ReturnType<typeof solveQuadraticInterior> = solveQuadraticInterior(
+        numeric.scaled,
         stateBuffer,
         count,
         numeric.factor,

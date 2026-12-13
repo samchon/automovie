@@ -5,10 +5,92 @@ import type { AutoMovieEngineSparseQuadratic } from "../../index";
 import { prepareSparseQuadratic } from "./prepareSparseQuadratic";
 
 describe("sparse quadratic program", () => {
+  test("ignores free coefficients until a new equality selects their row", () => {
+    // Clarabel.rs b6aa042, tests/data_updating.rs compares a changed
+    // matrix with a fresh solve. Here the row swap preserves both counts.
+    const coefficients: number[] = [1, 2, 1, 1];
+    let reads: number = 0;
+    let slope: number = 2;
+    Object.defineProperty(coefficients, 1, {
+      get(): number {
+        reads++;
+        return slope;
+      },
+    });
+    const p: number[] = [4, 1, 2];
+    const bound: number[] = [3, -Infinity];
+    const upper: number[] = [3, Infinity];
+    const problem: AutoMovieEngineSparseQuadratic.IProblem = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: p },
+      constraints: { rows: 2, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 1], value: coefficients },
+      linear: [-6, -1],
+      lower: bound,
+      upper,
+    };
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared =
+      prepareSparseQuadratic(problem);
+    // Eliminate y = 3 - x. The cost is 2x² - 8x + 6.
+    solved(solve(problem), [2, 1], -2);
+    slope = 3;
+    solved(solve(problem), [2, 1], -2);
+    assert.equal(reads, 0);
+
+    bound[0] = -Infinity;
+    upper[0] = Infinity;
+    bound[1] = upper[1] = 4;
+    // Eliminate y = 4 - slope*x. With slope 3 the cost is 8x² - 23x + 12.
+    // Removing the cross term gives 11x² - 27x + 12. With slope 2 and
+    // the cross term restored the cost is 4x² - 16x + 12.
+    for (const [a, cross, x, y, cost] of [
+      [3, 1, 23 / 16, -5 / 16, -145 / 32],
+      [3, 0, 27 / 22, 7 / 22, -201 / 44],
+      [3, 1, 23 / 16, -5 / 16, -145 / 32],
+      [2, 1, 2, 0, -4],
+    ] as const) {
+      slope = a;
+      p[1] = cross;
+      solved(solve(problem), [x, y], cost);
+      solved(prepareSparseQuadratic(problem).solve(problem), [x, y], cost);
+    }
+  });
+
+  test("reads each cost coefficient once per update, including a changed suffix", () => {
+    let reads: number = 0;
+    let price: number = -4;
+    const linear: number[] = [-6, price];
+    Object.defineProperty(linear, 1, {
+      get(): number {
+        reads++;
+        return price;
+      },
+    });
+    const problem: AutoMovieEngineSparseQuadratic.IProblem = {
+      hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
+      constraints: { rows: 1, columns: 2, start: [0, 1, 2], index: [0, 0], value: [1, 1] },
+      linear,
+      lower: [3],
+      upper: [3],
+    };
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared =
+      prepareSparseQuadratic(problem);
+    // With y = 3 - x, the two costs are 2x² - 5x - 3 and 2x² - 8x + 6.
+    for (const [q, x, y, cost] of [
+      [-4, 1.25, 1.75, -6.125],
+      [-1, 2, 1, -2],
+      [-1, 2, 1, -2],
+      [-4, 1.25, 1.75, -6.125],
+    ] as const) {
+      price = q;
+      reads = 0;
+      solved(solve(problem), [x, y], cost);
+      assert.equal(reads, 1);
+    }
+  });
+
   test("reuses one pattern when fixed rows open, flip sides, clear and return", () => {
-    const column = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [1] };
-    const data = { hessian: { ...column, value: [2] }, constraints: column, linear: [-6] };
-    const solve = prepareSparseQuadratic(data).solve;
+    const column: AutoMovieEngineSparseQuadratic.IMatrix = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [1] };
+    const data: Omit<AutoMovieEngineSparseQuadratic.IProblem, "lower" | "upper"> = { hessian: { ...column, value: [2] }, constraints: column, linear: [-6] };
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic(data);
     // The objective is (x - 3)² - 9. Each answer is the nearest permitted point.
     for (const [lower, upper, x, cost] of [
       [1, 1, 1, -5],
@@ -24,40 +106,43 @@ describe("sparse quadratic program", () => {
   });
 
   test("adopts in-place Hessian, constraint and objective updates on an existing binding", () => {
-    const hessian = { rows: 1, columns: 1, start: [0, 1], index: [0], value: [2] };
-    const constraints = { ...hessian, value: [1] };
-    const data = { hessian, constraints, linear: [-6], lower: [0], upper: [2] };
-    const solve = prepareSparseQuadratic(data).solve;
+    const p: number[] = [2];
+    const a: number[] = [1];
+    const linear: number[] = [-6];
+    const hessian: AutoMovieEngineSparseQuadratic.IMatrix = { rows: 1, columns: 1, start: [0, 1], index: [0], value: p };
+    const constraints: AutoMovieEngineSparseQuadratic.IMatrix = { ...hessian, value: a };
+    const data: AutoMovieEngineSparseQuadratic.IProblem = { hessian, constraints, linear, lower: [0], upper: [2] };
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic(data);
     solved(solve(data), [2], -8);
-    hessian.value[0] = 4;
+    p[0] = 4;
     solved(solve(data), [1.5], -4.5);
-    hessian.value[0] = 2;
-    constraints.value[0] = 2;
+    p[0] = 2;
+    a[0] = 2;
     solved(solve(data), [1], -5);
-    constraints.value[0] = 1;
-    data.linear[0] = -2;
+    a[0] = 1;
+    linear[0] = -2;
     solved(solve(data), [1], -1);
-    data.linear[0] = -6;
+    linear[0] = -6;
     solved(solve(data), [2], -8);
   });
 
   test("scales a changed linear term by the kept equilibration and solves as a fresh preparation does", () => {
-    const pattern = {
+    const pattern: AutoMovieEngineSparseQuadratic.IPattern = {
       hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
       constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
     };
-    const reused = prepareSparseQuadratic(pattern).solve;
+    const { solve: reused }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic(pattern);
     // A penalty raise rewrites only q, as an epigraph cost does, on one
     // linearisation's bounds; each answer is the fresh preparation's.
     for (const linear of [[1, 1], [10, -3], [3, 4], [-0.5, 2], [1, 1]]) {
-      const problem = {
+      const problem: AutoMovieEngineSparseQuadratic.IProblem = {
         ...pattern,
         linear,
         lower: [-Infinity, -2, -1],
         upper: [1, 0.9, 0.65],
       };
-      const got = reused(problem);
-      const fresh = prepareSparseQuadratic(pattern).solve(problem);
+      const got: AutoMovieEngineSparseQuadratic.IResult = reused(problem);
+      const fresh: AutoMovieEngineSparseQuadratic.IResult = prepareSparseQuadratic(pattern).solve(problem);
       assert.ok(got.success && fresh.success, JSON.stringify([got, fresh]));
       assert.ok(fresh.value.type === "solved");
       solved(got, fresh.value.x, fresh.value.cost);
@@ -65,28 +150,29 @@ describe("sparse quadratic program", () => {
   });
 
   test("updates a coupled Hessian and recovers after both refusal statuses", () => {
-    const data = {
+    const upper: number[] = [1, 0.9, 0.65];
+    const data: AutoMovieEngineSparseQuadratic.IProblem = {
       hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
       constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
       linear: [1, 1],
       lower: [1, 0, 0],
-      upper: [1, 0.9, 0.65],
+      upper,
     };
-    const solve = prepareSparseQuadratic(data).solve;
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic(data);
     // Substitute y=1-x: before clipping, the objective is 2*x² - x + 2.
     // y<=0.65 forces x>=0.35.
     solved(solve(data), [0.35, 0.65], 1.895);
-    data.upper[2] = 0.9;
+    upper[2] = 0.9;
     solved(solve(data), [0.25, 0.75], 1.875);
-    data.upper[2] = 0.65;
-    const infeasible = solve({ ...data, upper: [1, 0.4, 0.4] });
+    upper[2] = 0.65;
+    const infeasible: AutoMovieEngineSparseQuadratic.IResult = solve({ ...data, upper: [1, 0.4, 0.4] });
     assert.ok(!infeasible.success);
     assert.equal(infeasible.value, null);
     assert.equal(infeasible.errors[0]?.quadraticStatus, "infeasible");
     assert.equal(infeasible.errors[0]?.kind, "range");
 
     // Along (-t,t) the rank-one Hessian vanishes and the objective is -2*t.
-    const unbounded = solve({
+    const unbounded: AutoMovieEngineSparseQuadratic.IResult = solve({
       ...data,
       hessian: { ...data.hessian, value: [1, 1, 1] },
       linear: [1, -1],
@@ -108,30 +194,31 @@ describe("sparse quadratic program", () => {
   });
 
   test("owns the sparsity structure and rejects a different slot order", () => {
-    const hessian = { rows: 2, columns: 2, start: [0, 1, 2], index: [0, 1], value: [2, 2] };
-    const constraints = { rows: 1, columns: 2, start: [0, 1, 2], index: [0, 0], value: [1, 1] };
-    const solve = prepareSparseQuadratic({ hessian, constraints }).solve;
-    const data = { hessian: { ...hessian, index: [0, 1] }, constraints, linear: [-2, -4], lower: [1], upper: [1] };
-    hessian.index[1] = 0;
+    const index: number[] = [0, 1];
+    const hessian: AutoMovieEngineSparseQuadratic.IMatrix = { rows: 2, columns: 2, start: [0, 1, 2], index, value: [2, 2] };
+    const constraints: AutoMovieEngineSparseQuadratic.IMatrix = { rows: 1, columns: 2, start: [0, 1, 2], index: [0, 0], value: [1, 1] };
+    const { solve }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic({ hessian, constraints });
+    const data: AutoMovieEngineSparseQuadratic.IProblem = { hessian: { ...hessian, index: [0, 1] }, constraints, linear: [-2, -4], lower: [1], upper: [1] };
+    index[1] = 0;
     // On x+y=1 the derivatives agree at x=0, y=1.
     solved(solve(data), [0, 1], -3);
     assert.throws(() => solve({ ...data, hessian }), /differs from its prepared pattern/);
   });
 
-  test("reuses numeric equilibration on RHS-only updates bit-identically and isolates bScratch/stateBuffer across refusals and active-set changes", () => {
-    const pattern = {
+  test("replays bounds bit-identically across refusals and active-set changes", () => {
+    const pattern: AutoMovieEngineSparseQuadratic.IPattern = {
       hessian: { rows: 2, columns: 2, start: [0, 1, 3], index: [0, 0, 1], value: [4, 1, 2] },
       constraints: { rows: 3, columns: 2, start: [0, 2, 4], index: [0, 1, 0, 2], value: [1, 1, 1, 1] },
     };
-    const reused = prepareSparseQuadratic(pattern).solve;
+    const { solve: reused }: AutoMovieEngineSparseQuadratic.IPrepared = prepareSparseQuadratic(pattern);
 
-    const cases: readonly { lower: number[]; upper: number[] }[] = [
+    const cases: readonly Pick<AutoMovieEngineSparseQuadratic.IProblem, "lower" | "upper">[] = [
       { lower: [1, 0, 0], upper: [1, 0.9, 0.65] },
-      // RHS-only update (same active pattern -> reuses numeric equilibration + bScratch).
+      // A change to bounds alone keeps the row scaling.
       { lower: [1, 0, 0], upper: [1, 0.9, 0.85] },
       // Active-set pattern change (fewer active bounds).
       { lower: [-Infinity, 0, -Infinity], upper: [2, 0.7, Infinity] },
-      // Infeasible refusal must not taint bScratch/stateBuffer.
+      // A refusal must leave later solves independent.
       { lower: [1, 0.8, 0.8], upper: [1, 0.9, 0.9] },
       // Return to original active pattern + RHS.
       { lower: [1, 0, 0], upper: [1, 0.9, 0.65] },
@@ -140,15 +227,15 @@ describe("sparse quadratic program", () => {
     ];
 
     for (const bounds of cases) {
-      const problem = {
+      const problem: AutoMovieEngineSparseQuadratic.IProblem = {
         hessian: { ...pattern.hessian, value: [...pattern.hessian.value] },
         constraints: { ...pattern.constraints, value: [...pattern.constraints.value] },
         linear: [1, 1],
         lower: bounds.lower,
         upper: bounds.upper,
       };
-      const got = reused(problem);
-      const fresh = prepareSparseQuadratic(pattern).solve(problem);
+      const got: AutoMovieEngineSparseQuadratic.IResult = reused(problem);
+      const fresh: AutoMovieEngineSparseQuadratic.IResult = prepareSparseQuadratic(pattern).solve(problem);
       assert.equal(got.success, fresh.success);
       if (got.success && fresh.success) {
         assert.ok(got.value.type === "solved" && fresh.value.type === "solved");
@@ -165,15 +252,16 @@ describe("sparse quadratic program", () => {
   });
 });
 
+/** Use the 1e-7 update tolerance from Clarabel.rs b6aa042, tests/data_updating.rs. */
 function solved(
   result: AutoMovieEngineSparseQuadratic.IResult,
   expected: readonly number[],
   cost: number,
 ): void {
   assert.ok(result.success, JSON.stringify(result));
-  const value = result.value;
+  const value: AutoMovieEngineSparseQuadratic.ISolved = result.value;
   assert.ok(value.type === "solved");
   assert.equal(value.x.length, expected.length);
-  expected.forEach((entry, i) => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
+  expected.forEach((entry: number, i: number): void => assert.ok(Math.abs(value.x[i]! - entry) < 1e-7));
   assert.ok(Math.abs(value.cost - cost) < 1e-7);
 }
