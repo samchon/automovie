@@ -21,6 +21,7 @@ import type { IJointProjectionClamp } from "../joint-projection/IJointProjection
 import type { IJointProjectionEvaluation } from "../joint-projection/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "../joint-projection/IJointProjectionScorer";
 import type { IJointRotationCoefficientReader } from "../joint-projection/IJointRotationCoefficientReader";
+import { axisSlot } from "../joint-projection/axisSlot";
 import { prepareClampKeepsJointReading } from "../joint-projection/prepareClampKeepsJointReading";
 import { prepareJointProjectionClamp } from "../joint-projection/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "../joint-projection/prepareJointProjectionScores";
@@ -43,10 +44,6 @@ import {
 } from "../rotation/bilinearAngleBoxCandidates/index";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import type { ICoordinate } from "./ICoordinate";
-
-function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
-  return axis === "flexion" ? 0 : axis === "abduction" ? 1 : 2;
-}
 
 const MODULE_COMPOSE_SCRATCH: Float64Array = new Float64Array(4);
 const MODULE_LOCAL_SCRATCH: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

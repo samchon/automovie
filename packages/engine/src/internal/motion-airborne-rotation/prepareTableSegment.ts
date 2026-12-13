@@ -1,5 +1,6 @@
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
+import { smoothstep } from "../keyframes/envelopes/smoothstep";
 import { TABLE_WIDTH } from "./TABLE_WIDTH";
 import { symmetricTensor } from "./symmetricTensor";
 
@@ -23,7 +24,7 @@ export function prepareTableSegment(
     // The cubic Hermite basis on the unit interval.
     const h00: number = (1 + 2 * u) * (1 - u) * (1 - u);
     const h10: number = u * (1 - u) * (1 - u) * duration;
-    const h01: number = u * u * (3 - 2 * u);
+    const h01: number = smoothstep(u);
     const h11: number = u * u * (u - 1) * duration;
     function y(i: number): number {
       return (

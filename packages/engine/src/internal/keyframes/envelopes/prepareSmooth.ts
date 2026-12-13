@@ -1,4 +1,5 @@
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
+import { smoothstep } from "./smoothstep";
 
 /**
  * Prepare cubic smoothstep with its input clamped to [0, 1].
@@ -7,7 +8,6 @@ import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clam
  */
 export function prepareSmooth(): (ratio: number) => number {
   return (ratio: number): number => {
-    const u: number = clampUnitInterval(ratio);
-    return u * u * (3 - 2 * u);
+    return smoothstep(clampUnitInterval(ratio));
   };
 }

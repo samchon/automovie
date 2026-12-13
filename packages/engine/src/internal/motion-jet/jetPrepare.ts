@@ -14,6 +14,7 @@ import {
 import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { AutoMovieEngineMotionJet } from "../../motion/AutoMovieEngineMotionJet";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IAxialMotion } from "./IAxialMotion";
 import type { IAxialState } from "./IAxialState";
 import type { IReversePulse } from "./IReversePulse";
@@ -28,29 +29,26 @@ export function jetPrepare(
   | IAutoMovieResult.ISuccess<AutoMovieEngineMotionJet.IPlan, never>
   | IKernelRefusal<AutoMovieEngineMotionJet.RefusalKind> {
   const { start, count, period, drag, closing, density = 1000 } = props;
-  function refuse(type: AutoMovieEngineMotionJet.RefusalKind, axis: string, value: number, fix: string): IKernelRefusal<AutoMovieEngineMotionJet.RefusalKind> {
-    return { success: false, type, axis, value, feasible: null, fix };
-  }
   for (const axis of ["radius", "depth", "opening", "period", "mass"] as const)
     if (props[axis] <= 0)
-      return refuse("size", axis, props[axis], "Supply a positive value.");
-  if (drag <= 0) return refuse("drag", "drag", drag, "Supply positive drag per metre.");
-  if (density <= 0) return refuse("size", "density", density, "Supply positive water density.");
+      return refuseKernel("size", axis, props[axis], "Supply a positive value.");
+  if (drag <= 0) return refuseKernel("drag", "drag", drag, "Supply positive drag per metre.");
+  if (density <= 0) return refuseKernel("size", "density", density, "Supply positive water density.");
   if (!Number.isSafeInteger(count) || count < 1)
-    return refuse("size", "count", count, "Use a positive whole number of pulses.");
+    return refuseKernel("size", "count", count, "Use a positive whole number of pulses.");
   if (
     reverseAt !== undefined &&
     (!Number.isSafeInteger(reverseAt) || reverseAt < 1 || reverseAt >= count)
   )
-    return refuse("turn", "reverseAt", reverseAt, "Choose a pulse after the first and within the run.");
+    return refuseKernel("turn", "reverseAt", reverseAt, "Choose a pulse after the first and within the run.");
   if (closing < 0 || closing > 1)
-    return refuse("shares", "closing", closing, "Use a radial closing share from zero to one.");
+    return refuseKernel("shares", "closing", closing, "Use a radial closing share from zero to one.");
   if (props.contraction <= 0 || props.contraction >= 1)
-    return refuse("shares", "contraction", props.contraction, "Leave time for contraction and refill.");
+    return refuseKernel("shares", "contraction", props.contraction, "Leave time for contraction and refill.");
   if (props.refill <= 0 || props.refill + props.contraction > 1)
-    return refuse("shares", "refill", props.refill, "Fit a positive refill into the remaining period.");
+    return refuseKernel("shares", "refill", props.refill, "Fit a positive refill into the remaining period.");
   if (AutoMovieEngineVector3.length(props.direction) === 0)
-    return refuse("size", "direction", 0, "Give the swim a nonzero direction.");
+    return refuseKernel("size", "direction", 0, "Give the swim a nonzero direction.");
 
   const origin: IAutoMovieVector3 = { ...props.origin };
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(

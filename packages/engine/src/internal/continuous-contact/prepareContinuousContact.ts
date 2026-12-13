@@ -15,7 +15,7 @@ import type { IContinuousContactFixedPair } from "./IContinuousContactFixedPair"
 import type { IContinuousContactPair } from "./IContinuousContactPair";
 import { invalidContinuousContactTime } from "./invalidContinuousContactTime";
 import { readContinuousContactPairs } from "./readContinuousContactPairs";
-import { refuseContinuousContact } from "./refuseContinuousContact";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /** Prepare pair orientation, activity and geometry before binding paths. */
 export function prepareContinuousContact(
@@ -28,16 +28,16 @@ export function prepareContinuousContact(
   const activity: IContinuousContactActiveWindow[] = [];
   for (const [slot, { a, b, windows }] of props.pairs.entries()) {
     if (!Number.isInteger(a) || a < 0 || a >= count)
-      return refuseContinuousContact("pair", `pairs[${slot}].a`, a, "Supply a collider slot.");
+      return refuseKernel("pair", `pairs[${slot}].a`, a, "Supply a collider slot.");
     if (!Number.isInteger(b) || b < 0 || b >= count || b === a)
-      return refuseContinuousContact(
+      return refuseKernel(
         "pair",
         `pairs[${slot}].b`,
         b,
         "Supply a distinct collider slot.",
       );
     if (windows.length === 0)
-      return refuseContinuousContact(
+      return refuseKernel(
         "times",
         `pairs[${slot}].windows.length`,
         0,
@@ -47,14 +47,14 @@ export function prepareContinuousContact(
     let previousEnd: number = -Infinity;
     for (const [index, { start, end }] of windows.entries()) {
       if (start < previousEnd)
-        return refuseContinuousContact(
+        return refuseKernel(
           "times",
           `pairs[${slot}].windows[${index}].start`,
           start,
           "Supply a start at or after the preceding end.",
         );
       if (end <= start)
-        return refuseContinuousContact(
+        return refuseKernel(
           "times",
           `pairs[${slot}].windows[${index}].end`,
           end,
@@ -73,7 +73,7 @@ export function prepareContinuousContact(
     const previous: IContinuousContactPair = identities[i - 1]!;
     const pair: IContinuousContactPair = identities[i]!;
     if (previous.low === pair.low && previous.high === pair.high)
-      return refuseContinuousContact(
+      return refuseKernel(
         "pair",
         `pairs[${pair.slot}]`,
         pair.slot,

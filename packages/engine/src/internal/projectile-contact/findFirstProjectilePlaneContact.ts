@@ -27,7 +27,7 @@ import { enteringPlaneRoot } from "./enteringPlaneRoot";
 import { planeFirstProjectilePlaneContactGap } from "./planeFirstProjectilePlaneContactGap";
 import { planeFirstProjectilePlaneContactVector } from "./planeFirstProjectilePlaneContactVector";
 import { rationalPlaneRoot } from "./rationalPlaneRoot";
-import { refusePlaneContact } from "./refusePlaneContact";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { samePlaneGap } from "./samePlaneGap";
 import { valueFirstProjectilePlaneContactAt } from "./valueFirstProjectilePlaneContactAt";
 
@@ -51,7 +51,7 @@ export function findFirstProjectilePlaneContact(
   const { start, end: requested }: IAutoMovieMotionInterval = options.window;
   const end: number = Math.min(requested, flight.interval.end);
   if (start < flight.interval.start || requested < start || start > end)
-    return refusePlaneContact(
+    return refuseKernel(
       "span",
       "window.start",
       start,
@@ -68,7 +68,7 @@ export function findFirstProjectilePlaneContact(
       departing < colliders.length
     )
   )
-    return refusePlaneContact(
+    return refuseKernel(
       "departure",
       "departing",
       departing,
@@ -93,7 +93,7 @@ export function findFirstProjectilePlaneContact(
       plane === undefined ||
       length(plane.normal) === 0
     )
-      return refusePlaneContact(
+      return refuseKernel(
         "shape",
         `colliders[${slot}]`,
         slot,
@@ -122,7 +122,7 @@ export function findFirstProjectilePlaneContact(
         slope.numerator < 0n ||
         (slope.numerator === 0n && gap.quadratic.numerator <= 0n)
       )
-        return refusePlaneContact(
+        return refuseKernel(
           "departure",
           `colliders[${slot}]`,
           start,
@@ -184,7 +184,7 @@ export function findFirstProjectilePlaneContact(
       if (candidate.slot < first.slot) first = candidate;
       continue;
     }
-    return refusePlaneContact(
+    return refuseKernel(
       "resolution",
       `colliders[${candidate.slot}]`,
       candidate.bracket.end,
@@ -197,7 +197,7 @@ export function findFirstProjectilePlaneContact(
     toMotionKeyFraction(time),
   );
   if (gap.numerator > 0n || (time === end && !includeEnd))
-    return refusePlaneContact(
+    return refuseKernel(
       "resolution",
       `colliders[${first.slot}]`,
       time,
@@ -207,7 +207,7 @@ export function findFirstProjectilePlaneContact(
     flight.at(time);
   const height: IMotionKeyFraction = first.gap.height(before.position);
   if (compareMotionKeyFractions(height, radius) > 0)
-    return refusePlaneContact(
+    return refuseKernel(
       "resolution",
       `colliders[${first.slot}]`,
       time,

@@ -1,6 +1,6 @@
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
-import { blossCurvatureShare } from "./blossCurvatureShare";
+import { smoothstep } from "../../keyframes/envelopes/smoothstep";
 import { blossShareIntegral } from "./blossShareIntegral";
 
 /**
@@ -22,7 +22,7 @@ export function prepareMotionTrajectoryCurveAngle(
   const { offset, full, change }: IMotionTrajectoryPathBloss = bloss;
   const from: number = offset / full;
   const before: number = blossShareIntegral(from);
-  const curvature: number = blossCurvatureShare(from);
+  const curvature: number = smoothstep(from);
   return (ground: number): number =>
     h +
     (start * ground +

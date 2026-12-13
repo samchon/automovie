@@ -22,6 +22,7 @@ import { ORDINARY_QUATERNION_SQUARED_MIN } from "../rotation/ORDINARY_QUATERNION
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import { GAMMA } from "./GAMMA";
+import { axisSlot } from "./axisSlot";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
@@ -1274,10 +1275,6 @@ export function prepareJointProjectionScores(
     );
 
   return scorer;
-}
-
-function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
-  return axis === "flexion" ? 0 : axis === "abduction" ? 1 : 2;
 }
 
 function sameDouble(a: number, b: number): boolean {

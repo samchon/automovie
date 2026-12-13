@@ -1,6 +1,6 @@
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
-import { blossCurvatureShare } from "./blossCurvatureShare";
+import { smoothstep } from "../../keyframes/envelopes/smoothstep";
 
 /**
  * A reader of a clothoid or Bloss row's curvature at a ground distance into
@@ -14,7 +14,7 @@ export function prepareMotionTrajectoryCurvature({
   if (bloss === undefined)
     return (ground: number): number => start + rate * ground;
   const { offset, full, change }: IMotionTrajectoryPathBloss = bloss;
-  const before: number = blossCurvatureShare(offset / full);
+  const before: number = smoothstep(offset / full);
   return (ground: number): number =>
-    start + change * (blossCurvatureShare((offset + ground) / full) - before);
+    start + change * (smoothstep((offset + ground) / full) - before);
 }

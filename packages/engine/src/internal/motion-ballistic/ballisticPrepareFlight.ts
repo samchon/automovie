@@ -12,7 +12,7 @@ import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { copyFlightBoundary } from "./copyFlightBoundary";
 import { prepareFlightAttitude } from "./prepareFlightAttitude";
 import { prepareFree } from "./prepareFree";
-import { refuseFlight } from "./refuseFlight";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepare one bounded point or sphere leg under constant gravity.
@@ -33,14 +33,14 @@ export function ballisticPrepareFlight(
     scope.end === Infinity ||
     scope.start > scope.end
   )
-    return refuseFlight(
+    return refuseKernel(
       "span",
       "scope.end",
       scope.end,
       "Supply a finite, ordered scope.",
     );
   if (time < scope.start || time > scope.end)
-    return refuseFlight(
+    return refuseKernel(
       "span",
       "time",
       time,
@@ -48,20 +48,20 @@ export function ballisticPrepareFlight(
     );
   if (scale <= 0 || requested < 0)
     return scale > 0
-      ? refuseFlight(
+      ? refuseKernel(
           "span",
           "end",
           requested,
           "Supply a nonnegative leg end.",
         )
-      : refuseFlight(
+      : refuseKernel(
           "span",
           "placement.scale",
           scale,
           "Use a positive action scale.",
         );
   if (radius < 0)
-    return refuseFlight(
+    return refuseKernel(
       "extent",
       "radius",
       radius,
@@ -73,7 +73,7 @@ export function ballisticPrepareFlight(
     projectile.drag.area !== 0 &&
     projectile.drag.density !== 0
   )
-    return refuseFlight(
+    return refuseKernel(
       "drag",
       "drag.coefficient",
       projectile.drag.coefficient,
@@ -84,7 +84,7 @@ export function ballisticPrepareFlight(
   const closing: number = offset + scale * scope.end;
   // The placed release and closing can overflow.
   if (release === -Infinity || closing === Infinity || closing < release)
-    return refuseFlight(
+    return refuseKernel(
       "resolution",
       "placement.offset",
       release,
@@ -97,7 +97,7 @@ export function ballisticPrepareFlight(
     end === Infinity ||
     (available === 0 && time < scope.end && requested > 0)
   )
-    return refuseFlight(
+    return refuseKernel(
       "resolution",
       "scope.end",
       closing,
@@ -107,7 +107,7 @@ export function ballisticPrepareFlight(
   const attitude: IAutoMovieProjectile.IAttitude | undefined =
     projectile.attitude;
   if (attitude?.kind === "velocity")
-    return refuseFlight(
+    return refuseKernel(
       "attitude",
       "attitude",
       0,
@@ -125,7 +125,7 @@ export function ballisticPrepareFlight(
       : { x: 0, y: 0, z: 0 };
   const rate: number = attitude?.kind === "spin" ? attitude.rate : 0;
   if (rate !== 0 && AutoMovieEngineVector3.length(axis) === 0)
-    return refuseFlight(
+    return refuseKernel(
       "attitude",
       "attitude.axis",
       0,
@@ -133,7 +133,7 @@ export function ballisticPrepareFlight(
     );
   // The spun angle can overflow.
   if (rate !== 0 && Math.abs(rate) * end === Infinity)
-    return refuseFlight(
+    return refuseKernel(
       "resolution",
       "attitude.rate",
       rate,
@@ -169,7 +169,7 @@ export function ballisticPrepareFlight(
     AutoMovieEngineVector3.length(terminal.velocity) === Infinity ||
     AutoMovieEngineVector3.length(terminal.position) === Infinity
   )
-    return refuseFlight(
+    return refuseKernel(
       "resolution",
       "end",
       end,

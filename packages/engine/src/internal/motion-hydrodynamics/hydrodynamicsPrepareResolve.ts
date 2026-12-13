@@ -1,6 +1,7 @@
 import type { IAutoMovieResolveHydrodynamicForce } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { smoothstep } from "../keyframes/envelopes/smoothstep";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { EQUIVALENT_SPHERE_RADIUS } from "./EQUIVALENT_SPHERE_RADIUS";
 import { SPHERE_DRAG } from "./SPHERE_DRAG";
@@ -47,7 +48,7 @@ export function hydrodynamicsPrepareResolve(
         drag: { x: 0, y: 0, z: 0 },
       };
     // Spherical-cap volume fraction with depth measured in diameters.
-    const immersed: number = depth >= 1 ? 1 : depth * depth * (3 - 2 * depth);
+    const immersed: number = depth >= 1 ? 1 : smoothstep(depth);
     return {
       submerged: volume * immersed,
       buoyancy: {

@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
-import { deadFade } from "./deadFade";
+import { smoothstep } from "../envelopes/smoothstep";
 import { deadPosition } from "./deadPosition";
 import { prepareDeadRotation } from "./prepareDeadRotation";
 import { prepareDeadSeconds } from "./prepareDeadSeconds";
@@ -35,7 +35,7 @@ export function prepareDeadTransform(
     if (t <= 0) return source.transform;
     if (t >= duration) return frame;
     const seconds = extrapolate(t);
-    const fade = deadFade(t / duration);
+    const fade: number = smoothstep(t / duration);
     return {
       position: deadPosition(
         source.transform.position,
