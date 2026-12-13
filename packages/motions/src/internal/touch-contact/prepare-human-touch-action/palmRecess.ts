@@ -29,7 +29,7 @@ export function palmRecess(
   for (const segment of body.colliders.segments) {
     if (segment.bone !== `${side}Hand`) continue;
     for (const shape of segment.shapes) {
-      const distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)({
+      const distance: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>> = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)({
         position: segment.offset,
         rotation: segment.rotation,
       });
