@@ -28,6 +28,7 @@ export * from "./play";
 export * from "./posture";
 export * from "./reaction/AutoMovieMotionHumanReaction";
 export * from "./scene/AutoMovieMotionHumanScene";
+export * from "./siege";
 export * from "./sport";
 export * from "./striking";
 export * from "./tasks";

@@ -1,0 +1,73 @@
+import type { IScene } from "../structures/IScene";
+import { SceneBuild } from "./SceneBuild";
+
+const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+
+/** Target point downrange toward the besieging trebuchet, world metres. */
+const BESIEGERS: SceneBuild.PointTarget = {
+  kind: "point",
+  at: { x: 0, y: 2.2, z: 14 },
+  frame: "world",
+};
+
+/**
+ * Siege scene: an articulated counterweight trebuchet looses its arm toward a
+ * masonry parapet wall while defenders on the wall span crossbows with stirrup
+ * and cranequin, load bolts, aim and shoot downrange.
+ */
+export const SCENE_SIEGE: IScene = scene(
+  {
+    id: "siege",
+    title: "Siege",
+    summary:
+      "A trebuchet looses a stone against a wall that breaks; on the wall, crossbowmen span with stirrup and cranequin and shoot.",
+    setting: "troops",
+    roles: {
+      cor: "stirrup crossbowman",
+      dev: "cranequin crossbowman",
+      hal: "wall shooter",
+    },
+    needs: [],
+    view: "three-quarter",
+  },
+  "siege",
+  [
+    // Stirrup spanner: braces foot in stirrup, draws string, then loads a bolt onto the nock.
+    person("cor", "m1", -1.6, 0, 0, [
+      act("spanStirrup", { crossbow: "cb-stirrup", hand: "right", foot: "left", lean: 12 }),
+      act("pickUp", { prop: "bolt-cor", handle: "nockGrip", hand: "right", lift: 0 }),
+      act("loadBolt", { crossbow: "cb-load", bolt: "bolt-cor", hand: "right" }),
+      act("stand", { hold: 0.8 }),
+    ]),
+    // Cranequin spanner: winds cranequin crank to draw the heavy steel prod.
+    person("dev", "m2", 0, 0, 0, [
+      act("spanCranequin", { crossbow: "cb-cranequin", hand: "right", angle: 720, wind: 1.4 }),
+      act("stand", { hold: 1.0 }),
+    ]),
+    // Wall shooter: takes up a spanned crossbow, aims over the parapet and looses a bolt.
+    person("hal", "f1", 1.6, 0, 0, [
+      act("pickUp", { prop: "cb-shoot", handle: "grip", hand: "right", lift: 0 }),
+      act("aim", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, hold: 0.8 }),
+      act("shoot", { crossbow: "cb-shoot", hand: "right", target: BESIEGERS, bolt: "bolt-hal", speed: 50 }),
+    ]),
+  ],
+  [
+    // Parapet wall standing between the defenders and the besieging trebuchet.
+    { ...object("wall", "createWall", "low", 0, 1.8, 0), fixed: true },
+    // Articulated counterweight trebuchet downrange, throwing arm pointing toward the wall.
+    { ...object("trebuchet", "createSiegeEngine", "trebuchet", 0, 14, 0), fixed: true },
+    object("stone", "createStageStoneProp", undefined, 1.4, 13.5, 0),
+    // Crossbow and bolt for stirrup spanning and bolt loading.
+    { ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48), fixed: true },
+    { ...object("cb-load", "createStageStockBowProp", undefined, -1.78, -0.42, 0, 0.98), fixed: true },
+    {
+      ...object("bolt-cor", "createStageShaftToken", "bolt", -1.82, 0.28, 0, 0.98),
+      rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    },
+    // Crossbow for cranequin winding.
+    { ...object("cb-cranequin", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9), fixed: true },
+    // Crossbow and bolt for parapet aiming and shooting.
+    object("cb-shoot", "createStageStockBowProp", undefined, 1.42, 0.72, 180, 0.95),
+    object("bolt-hal", "createStageShaftToken", "bolt", 1.4, 0.5, 0, 1.4),
+  ],
+);

@@ -374,6 +374,13 @@ export namespace MotionInventory {
       rebound: "rebound",
       boxOut: "boxOut",
     },
+    AutoMovieMotionHumanCrossbow: {
+      spanStirrup: "spanStirrup",
+      spanCranequin: "spanCranequin",
+      loadBolt: "loadBolt",
+      aim: "aim",
+      shoot: "shoot",
+    },
     AutoMovieMotionHumanDarts: {
       throwDart: "throwDart",
     },

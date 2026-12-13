@@ -1,10 +1,12 @@
-import { AutoMovieEngineMotionPath } from "@automovie/engine";
-import type { IAutoMovieArticulatedRig, IAutoMovieJoint, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeStageStoneProp, AutoMovieArchetypeTrebuchet } from "@automovie/archetypes";
+import { AutoMovieEngineEntity, AutoMovieEngineMotionPath } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieMotionFixture,
   AutoMovieMotionMachine,
   AutoMovieMotionRail,
   AutoMovieMotionRotorcraft,
+  AutoMovieMotionSiege,
 } from "@automovie/motions";
 import { admitted, origin, posed, rest, rig, type IProfileEntityPlan, type ProfileEntityFactory } from "./plan";
 
@@ -98,6 +100,105 @@ function conveyor(): IProfileEntityPlan {
 
 const stroke = { start: 0, from: 0, to: 60, rate: 30, acceleration: 20, jerk: 40 };
 
+/** Build a counterweight trebuchet and stone entity with Saimre's mechanics. */
+function siegeRig(): {
+  trebuchet: ReturnType<typeof AutoMovieEngineEntity.fromModel>;
+  stone: ReturnType<typeof AutoMovieEngineEntity.fromModel>;
+  mechanics: AutoMovieMotionSiege.ITrebuchetMechanics;
+} {
+  const model = admitted(AutoMovieArchetypeTrebuchet.create({ id: "siege-trebuchet" }, 5));
+  const stoneModel = admitted(AutoMovieArchetypeStageStoneProp.create({ id: "siege-stone" }, 5));
+  const d = model.dimensions;
+  return {
+    trebuchet: AutoMovieEngineEntity.fromModel(model),
+    stone: AutoMovieEngineEntity.fromModel(stoneModel),
+    mechanics: {
+      armLength: d.armLength!,
+      shortArm: d.shortArm!,
+      armMass: d.armMass!,
+      counterweight: d.counterweight!,
+      projectile: d.projectile!,
+      cocked: d.cocked!,
+      release: d.release!,
+    },
+  };
+}
+
+/** Counterweight trebuchet cock, release, pendulum throw and ballistic stone flight. */
+function trebuchetLaunch(): IProfileEntityPlan {
+  const { trebuchet, stone, mechanics } = siegeRig();
+  const plan = admitted(AutoMovieMotionSiege.trebuchet({
+    trebuchet,
+    placement: origin,
+    stone,
+    mechanics,
+    cock: { start: 0, end: 1.0 },
+    pin: { link: "pin", start: 0.9, end: 1.2, travel: 0.3 },
+    releaseTime: 1.2,
+    end: 6.0,
+    floor: 0,
+  }));
+  const engine = posed(plan.trebuchet, 6.0);
+  return {
+    duration: 6.0,
+    read: (t: number) => ({ trebuchet: engine.read(t), stone: plan.stone.pose(t).root }),
+  };
+}
+
+/** Targeted trebuchet stone impact breaking a convex wall into falling shards. */
+function wallBreakStudy(): IProfileEntityPlan {
+  const { trebuchet, stone, mechanics } = siegeRig();
+  const wallZ: number = -24;
+  const wallDepth: number = 0.75;
+  const impactTarget: IAutoMovieVector3 = { x: 0, y: 2.25, z: wallZ + wallDepth / 2 };
+  const shot = admitted(AutoMovieMotionSiege.trebuchet({
+    trebuchet,
+    placement: origin,
+    stone,
+    mechanics,
+    releaseTime: 1.0,
+    end: 6.0,
+    aim: { type: "target", point: impactTarget, elevation: 28 },
+    impactPlane: { point: impactTarget, normal: { x: 0, y: 0, z: 1 } },
+    floor: 0,
+  }));
+  if (shot.impact === null) throw new Error("Expected trebuchet stone to strike target wall");
+  const wallPlacement: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: wallZ },
+    rotation: origin.rotation,
+  };
+  const wall: IAutoMovieMotionEntityPlan = {
+    entity: rig("siege-wall"),
+    start: 0,
+    end: 6.0,
+    cycles: [],
+    instants: [],
+    root: () => wallPlacement,
+    pose: () => ({ root: wallPlacement, links: {}, travels: {} }),
+    rate: () => null,
+  };
+  const width: number = 4.0;
+  const height: number = 3.5;
+  const corners: IAutoMovieVector3[] = [-width / 2, width / 2].flatMap((x) =>
+    [0, height].flatMap((y) => [-wallDepth / 2, wallDepth / 2].map((z) => ({ x, y, z }))),
+  );
+  const sites: IAutoMovieVector3[] = [
+    { x: -width / 4, y: height * 0.25, z: 0 },
+    { x: width / 4, y: height * 0.25, z: 0 },
+    { x: -width / 4, y: height * 0.75, z: 0 },
+    { x: width / 4, y: height * 0.75, z: 0 },
+  ];
+  const broken = admitted(AutoMovieMotionSiege.wallBreak({
+    wall,
+    geometry: { corners, sites },
+    impact: shot.impact,
+    floor: 0,
+    end: 6.0,
+    friction: 0.55,
+  }));
+  return { duration: broken.end, read: (t: number) => broken.at(t) };
+}
+
 /** Independent drives on authored fixture, machine and vehicle rigs. */
 export const machineFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionFixture.conveyor": conveyor,
@@ -181,4 +282,6 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     mount: { ...origin, position: { x: 0, y: -1, z: 0 } },
   }))),
   "AutoMovieMotionRotorcraft.flight": flight,
+  "AutoMovieMotionSiege.trebuchet": trebuchetLaunch,
+  "AutoMovieMotionSiege.wallBreak": wallBreakStudy,
 };

@@ -21,6 +21,8 @@ export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
   "AutoMovieMotionProp.vegetation": "Prepares the unbound beam response played by vegetationPose and vegetationSiblingPose.",
   "AutoMovieMotionRail.cableCar": "There is no stock suspended cable car rig.",
   "AutoMovieMotionRotorcraft.flight": "The stock helicopter does not have the four distinct rotor links of a quadrotor.",
+  "AutoMovieMotionSiege.trebuchet": "Couples the articulated counterweight trebuchet with a separate ballistic stone and wall impact cue.",
+  "AutoMovieMotionSiege.wallBreak": "Fractures a rigid wall from the projectile impact cue produced by AutoMovieMotionSiege.trebuchet.",
   "AutoMovieMotionSnake.serpentine": "Prepares the unbound wave played on the stock snake by serpentinePose.",
   "AutoMovieMotionSquid.jet": "There is no stock squid rig to bind the jet and mantle expansion to.",
   "AutoMovieMotionVehicle.imprint": "The stock road has no surface that displays its loaded tyre sections as they persist through the film.",

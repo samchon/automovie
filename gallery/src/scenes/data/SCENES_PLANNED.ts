@@ -23,6 +23,7 @@ import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_COLUMN_TO_SQUARE } from "./SCENE_COLUMN_TO_SQUARE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
+import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
 
@@ -619,21 +620,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       object("bar", "createTable", "counter", -1.1, 5, 90),
     ],
   ),
-  planned(
-    {
-      id: "siege",
-      title: "Siege",
-      summary:
-        "A trebuchet looses a stone against a wall that breaks; on the wall, crossbowmen span with stirrup and cranequin and shoot.",
-      setting: "troops",
-      needs: [4951, 4956],
-    },
-    {
-      cast: "a trebuchet crew and crossbowmen; a trebuchet, crossbows, a wall",
-      pieces:
-        "the arm's own track, spanning and shooting as rows, a wall breaking",
-    },
-  ),
+  SCENE_SIEGE,
   SCENE_CHARIOT_DRIVE,
   planned(
     {

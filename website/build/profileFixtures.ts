@@ -221,5 +221,60 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     });
   solo(act("rebound", { at: { x: 0, y: 2.8, z: 0.3 } }));
   solo(act("boxOut", { hold: 1, at: { x: 0, y: 3.05, z: 3 } }));
+
+  const downrange: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 12 } };
+  fixtures.set("spanStirrup", {
+    version: 3,
+    seed: "spanStirrup",
+    performers: [person("a", "m1", 0, 0, 0, [
+      act("spanStirrup", { crossbow: "crossbow", hand: "right", foot: "left", lean: 12 }),
+    ])],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48), fixed: true }],
+    mutuals: [],
+  });
+  fixtures.set("spanCranequin", {
+    version: 3,
+    seed: "spanCranequin",
+    performers: [person("a", "m1", 0, 0, 0, [
+      act("spanCranequin", { crossbow: "crossbow", hand: "right", angle: 720, wind: 1.4 }),
+    ])],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9), fixed: true }],
+    mutuals: [],
+  });
+  fixtures.set("loadBolt", {
+    version: 3,
+    seed: "loadBolt",
+    performers: [person("a", "m1", 0, 0, 0, [
+      act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0 }),
+      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+    ])],
+    objects: [
+      { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98), fixed: true },
+      {
+        ...object("bolt", "createStageShaftToken", "bolt", -0.22, 0.28, 0, 0.98),
+        rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+      },
+    ],
+    mutuals: [],
+  });
+  for (const action of [
+    act("aim", { crossbow: "crossbow", hand: "right", target: downrange }),
+    act("shoot", { crossbow: "crossbow", hand: "right", target: downrange, bolt: "bolt", speed: 50 }),
+  ])
+    fixtures.set(action.name, {
+      version: 3,
+      seed: action.name,
+      performers: [person("a", "m1", 0, 0, 0, [
+        act("pickUp", { prop: "crossbow", handle: "grip", hand: "right", lift: 0 }),
+        action,
+      ])],
+      objects: [
+        object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95),
+        ...(action.name === "shoot"
+          ? [object("bolt", "createStageShaftToken", "bolt", -0.2, 0.5, 0, 1.4)]
+          : []),
+      ],
+      mutuals: [],
+    });
   return fixtures;
 }
