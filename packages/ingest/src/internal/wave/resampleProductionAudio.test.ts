@@ -95,6 +95,54 @@ test("rounds a very short decimated source down to zero output frames", (): void
   );
 });
 
+test("rounds duration on the correct side of a half frame at safe-integer rates", (): void => {
+  const input: Float32Array = new Float32Array(5);
+  // The lower rate is (from - 1) / 2. Five frames therefore end just
+  // below 2.5, even when the floating-point product rounds up to the tie.
+  const from: number = Number.MAX_SAFE_INTEGER;
+  const lower: number = (from - 1) / 2;
+  assert.equal(resampleProductionAudio(input, from, lower).length, 2);
+  assert.equal(resampleProductionAudio(input, 48_000, 24_000).length, 3);
+  assert.equal(resampleProductionAudio(input, from, lower + 1).length, 3);
+});
+
+test("aligns opposite impulses across a full cycle of coprime rates", (): void => {
+  // One second separates the impulses. The first and last phases have
+  // different edge clipping, but both impulses have the same right wing.
+  const source: Float32Array = new Float32Array(2 * 47_999);
+  source[0] = 1;
+  source[47_999] = -1;
+  const output: Float32Array = resampleProductionAudio(source, 47_999, 48_000);
+  assert.equal(output.length, 96_000);
+  // Half a Float32 step near the peak gain of 0.9.
+  const tolerance: number = 2 ** -25;
+  assert.ok(nclose(output[0]!, 0.9, tolerance));
+  for (let i: number = 0; i < 48_000; ++i) {
+    const distance: number = Math.min(i, 48_000 - i);
+    const expected: number = i < 24_000 ? -output[48_000 + i]! : output[48_000 + distance]!;
+    assert.ok(nclose(output[i]!, expected, tolerance), `impulse at ${i}`);
+  }
+});
+
+test("preserves passband timing and rejects aliases on fractional decimation", (): void => {
+  // 20 kHz folds to 12 kHz at 32 kHz. The existing 60 dB rejection
+  // requirement bounds the residual by 0.001 of the input amplitude.
+  for (const frequency of [2_000, 20_000]) {
+    const source: Float32Array = Float32Array.from(
+      { length: 1_536 },
+      (_: unknown, i: number): number => Math.sin((2 * Math.PI * frequency * i) / 48_000),
+    );
+    const output: Float32Array = resampleProductionAudio(source, 48_000, 32_000);
+    assert.equal(output.length, 1_024);
+    // The middle half is beyond the filter support at both ends.
+    for (let i: number = 256; i < 768; ++i) {
+      const expected: number =
+        frequency === 2_000 ? Math.sin((2 * Math.PI * i) / 16) : 0;
+      assert.ok(nclose(output[i]!, expected, 1e-3), `${frequency} Hz at ${i}`);
+    }
+  }
+});
+
 test("keeps the shared output bit-exact when one input is extended by zero", (): void => {
   // The filter treats positions outside the source as zero, so adding a zero
   // changes the output duration without changing the sum at a shared time.

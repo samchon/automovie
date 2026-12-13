@@ -1,17 +1,17 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
+import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
 /**
  * Resamples mono audio by band-limited interpolation.
  *
  * Supply positive safe-integer rates in Hz. The rounded output length can be
- * zero. Samples outside the source are zero. Uses Smith and Gossett, ICASSP
- * 1984, "A flexible sampling-rate conversion method", in its rational
- * polyphase form (Crochiere and Rabiner, Multirate Digital Signal Processing,
- * 1983, §3.3; SciPy `resample_poly`): with `to / from` reduced to `L / M`,
- * output `i` sits at input `⌊iM / L⌋` plus the fraction `(iM mod L) / L`, so
- * outputs with one remainder share one row of weights. Prepare each row on
- * its first use and bound it to offsets that can read the source at one of
- * that phase's occurrences.
+ * zero. Samples outside the source are zero. With `to / from` reduced to
+ * `L / M`, outputs `i` and `i + L` use the same fractional delay on inputs
+ * `M` frames apart (Crochiere and Rabiner, Multirate Digital Signal Processing,
+ * 1983, §3.3). Convolve one phase at a time and write its strided outputs
+ * directly into their time slots.
+ *
+ * @see https://github.com/pytorch/audio/blob/v2.5.1/src/torchaudio/functional/functional.py#L1288-L1304
  */
 export function resampleProductionAudio(
   source: Float32Array,
@@ -19,54 +19,87 @@ export function resampleProductionAudio(
   to: number,
 ): Float32Array {
   const sourceLength: number = source.length;
-  const length: number = Math.round((sourceLength * to) / from);
+  // A floating-point product can round up to a half frame before division.
+  // For positive rates, adding half the denominator rounds exact ties up.
+  const rate: bigint = BigInt(from);
+  const length: number = Number(
+    (BigInt(sourceLength) * BigInt(to) + rate / 2n) / rate,
+  );
   const output: Float32Array = new Float32Array(length);
+  if (length === 0) return output;
 
-  // The kernel's argument is in units of the low-pass's zero-crossing spacing.
-  // Downsampling stretches that spacing over more input samples and scales the
-  // kernel down by the same factor, so its DC gain stays one at either rate.
-  const scale: number = Math.min(1, to / from) * ROLLOFF;
-  const reach: number = Math.ceil(ZERO_CROSSINGS / scale);
-  const divisor: number = greatestCommonDivisor(from, to);
+  // Set the cutoff to 90% of the lower Nyquist frequency. Downsampling
+  // stretches the kernel and reduces its gain by the same factor.
+  const scale: number = Math.min(1, to / from) * 0.9;
+  const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
+  const density: number = (RESAMPLE_KERNEL.length - 1) / RESAMPLE_ZERO_CROSSINGS;
+
+  /** Linearly interpolate within the windowed sinc's open support. */
+  function kernelWeight(distance: number): number {
+    const at: number = distance * density;
+    const entry: number = Math.floor(at);
+    const left: number = RESAMPLE_KERNEL[entry]!;
+    return left + (at - entry) * (RESAMPLE_KERNEL[entry + 1]! - left);
+  }
+
+  // Reduce the rate pair by Euclid's algorithm.
+  let divisor: number = from;
+  let rest: number = to;
+  while (rest !== 0) {
+    const next: number = divisor % rest;
+    divisor = rest;
+    rest = next;
+  }
   const phases: number = to / divisor;
   const advance: number = from / divisor;
-
-  // Step the position by whole and remainder parts, so every value stays an
-  // integer below `2^53` however long the source or large the rates.
   const stride: number = Math.floor(advance / phases);
   const carry: number = advance % phases;
-  // After `phases` outputs, the same remainder recurs `advance` samples later.
-  // Only that next occurrence needs the row kept alive.
-  const rows: (IResamplePhase | undefined)[] | null =
-    phases < length ? new Array<IResamplePhase | undefined>(phases) : null;
+  const distinct: number = Math.min(phases, length);
+
+  // A tap connects two input indices, so its absolute offset is bounded
+  // both by the filter radius and by the span of the source.
+  const weights: Float64Array = new Float64Array(
+    length > phases ? 2 * Math.min(reach, sourceLength - 1) + 1 : 0,
+  );
   let centre: number = 0;
   let remainder: number = 0;
-  for (let index: number = 0; index < length; ++index) {
-    let phase: IResamplePhase | undefined = rows?.[remainder];
-    const reuses: boolean = index + phases < length;
-    if (phase === undefined) {
-      // Every later use of this phase shifts its input centre by `advance`.
-      // The first centre sets the rightmost eligible tap and the last centre
-      // sets the leftmost. Clip both to the interpolation kernel's support.
-      const lastCentre: number = reuses
-        ? centre + Math.floor((length - 1 - index) / phases) * advance
-        : centre;
-      phase = preparePhase(
-        remainder / phases,
-        Math.max(-reach, -lastCentre),
-        Math.min(reach, sourceLength - 1 - centre),
-        scale,
-      );
-      if (reuses) rows![remainder] = phase;
-    } else if (!reuses) rows![remainder] = undefined;
-    const weights: number[] = phase.weights;
-    const first: number = centre + phase.first;
-    const end: number = Math.min(sourceLength, first + weights.length);
-    let sum: number = 0;
-    for (let input: number = Math.max(0, first); input < end; ++input)
-      sum += source[input]! * weights[input - first]!;
-    output[index] = sum * scale;
+  for (let index: number = 0; index < distinct; ++index) {
+    const fraction: number = remainder / phases;
+    const maximum: number = Math.min(reach, sourceLength - 1 - centre);
+    if (index + phases >= length) {
+      // A single use needs no row, even for a very wide decimation filter.
+      let sum: number = 0;
+      for (let offset: number = Math.max(-reach, -centre); offset <= maximum; ++offset) {
+        const distance: number = Math.abs(fraction - offset) * scale;
+        if (distance < RESAMPLE_ZERO_CROSSINGS)
+          sum += source[centre + offset]! * kernelWeight(distance);
+      }
+      output[index] = sum * scale;
+    } else {
+      // The first centre bounds the rightmost tap, the last the leftmost.
+      const last: number =
+        centre + Math.floor((length - 1 - index) / phases) * advance;
+      let first: number = Math.max(-reach, -last);
+      let count: number = 0;
+      for (let offset: number = first; offset <= maximum; ++offset) {
+        const distance: number = Math.abs(fraction - offset) * scale;
+        if (distance >= RESAMPLE_ZERO_CROSSINGS) continue;
+        if (count === 0) first = offset;
+        weights[count++] = kernelWeight(distance);
+      }
+      let head: number = centre + first;
+      for (let frame: number = index; frame < length; frame += phases) {
+        const end: number = Math.min(sourceLength, head + count);
+        let sum: number = 0;
+        for (let input: number = Math.max(0, head); input < end; ++input)
+          sum += source[input]! * weights[input - head]!;
+        output[frame] = sum * scale;
+        head += advance;
+      }
+    }
 
+    // Advance the first centre of the next phase without forming index * M
+    // or an overflowing remainder + carry.
     centre += stride;
     if (remainder >= phases - carry) {
       remainder -= phases - carry;
@@ -75,97 +108,3 @@ export function resampleProductionAudio(
   }
   return output;
 }
-
-/** Contiguous taps inside the filter support, in input sample order. */
-interface IResamplePhase {
-  first: number;
-  weights: number[];
-}
-
-/** Euclid's algorithm on two positive safe integers. */
-function greatestCommonDivisor(left: number, right: number): number {
-  while (right !== 0) {
-    const rest: number = left % right;
-    left = right;
-    right = rest;
-  }
-  return left;
-}
-
-/** Sample the same kernel at one exact fractional input position. */
-function preparePhase(
-  phase: number,
-  minimum: number,
-  maximum: number,
-  scale: number,
-): IResamplePhase {
-  const weights: number[] = [];
-  let first: number = minimum;
-  for (let offset: number = minimum; offset <= maximum; ++offset) {
-    const distance: number = Math.abs(phase - offset) * scale;
-    if (distance >= ZERO_CROSSINGS) continue;
-    if (weights.length === 0) first = offset;
-    weights.push(kernelWeight(distance));
-  }
-  return { first, weights };
-}
-
-/** Linearly interpolate the fixed sinc table inside its support. */
-function kernelWeight(distance: number): number {
-  const at: number = distance * TABLE_DENSITY;
-  const entry: number = Math.floor(at);
-  return KERNEL[entry]! + (at - entry) * (KERNEL[entry + 1]! - KERNEL[entry]!);
-}
-
-/**
- * Zero crossings of the sinc on each side of the centre. With `ROLLOFF` and the
- * Kaiser window below, the filter spans `2 × 32 / 0.9 ≈ 71` input samples when
- * upsampling, which gives a transition band of about 0.44 rad per input sample
- * by Kaiser's design formula `Δω = (A − 8) / (2.285 M)` (Oppenheim and Schafer,
- * Discrete-Time Signal Processing, 3rd ed., §7.6): 1.7 kHz at a 24 kHz source.
- */
-const ZERO_CROSSINGS: number = 32;
-
-/**
- * Cutoff as a fraction of the lower Nyquist frequency. At 0.9 the transition
- * band of a 24 kHz source runs from about 9.95 to 11.65 kHz, so speech up to 10
- * kHz passes and the first image of any passband tone lies in the stopband.
- */
-const ROLLOFF: number = 0.9;
-
-/**
- * Kaiser window stopband attenuation in dB, the design target `A`.
- */
-const STOPBAND_DB: number = 80;
-
-/**
- * Kernel table entries per zero crossing; Smith and Gossett interpolate
- * linearly between them.
- */
-const TABLE_DENSITY: number = 512;
-
-/**
- * The windowed sinc `sinc(u) × I0(β √(1 − (u/Z)²)) / I0(β)` at `u = i /
- * TABLE_DENSITY`, for `u` from 0 to `ZERO_CROSSINGS`, followed by one zero so
- * the last interpolation step ends at the window's edge. `β = 0.1102 (A − 8.7)`
- * is Kaiser's shape for an attenuation `A` above 50 dB (Oppenheim and Schafer,
- * §7.6.1).
- */
-const KERNEL: Float64Array = ((): Float64Array => {
-  const beta: number = 0.1102 * (STOPBAND_DB - 8.7);
-  const entries: number = ZERO_CROSSINGS * TABLE_DENSITY;
-  const table: Float64Array = new Float64Array(entries + 2);
-  const norm: number = AutoMovieEngineMath.kaiserBesselI0(beta);
-  for (let index: number = 0; index <= entries; ++index) {
-    const u: number = index / TABLE_DENSITY;
-    const sinc: number = u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u);
-    const ratio: number = u / ZERO_CROSSINGS;
-    table[index] =
-      (sinc *
-        AutoMovieEngineMath.kaiserBesselI0(
-          beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)),
-        )) /
-      norm;
-  }
-  return table;
-})();

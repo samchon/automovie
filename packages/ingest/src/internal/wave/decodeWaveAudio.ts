@@ -67,8 +67,8 @@ const SUBFORMAT_TAIL: Uint8Array = Uint8Array.from([
  * rate is converted by band-limited windowed-sinc interpolation with fixed
  * coefficients (`resampleProductionAudio`, after Smith and Gossett, ICASSP
  * 1984) to `round(frames * rate / sourceRate)` samples, which may round to
- * zero for a short source and a low target rate; its low-pass leaves no images
- * when upsampling and folds no alias when downsampling.
+ * zero for a short source and a low target rate. The low-pass attenuates
+ * images when upsampling and aliasing when downsampling.
  *
  * Buffer size follows source frames and the requested rate ratio; this
  * function imposes no product memory budget, so platform allocation errors may
