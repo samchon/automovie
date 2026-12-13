@@ -45,15 +45,15 @@ export const RIFLE_DRILL_POSES: Readonly<
     ),
   },
   aim: {
-    position: { x: -0.07, y: -0.08, z: 0.0 },
+    position: { x: -0.07, y: -0.04, z: 0.0 },
     rotation: PITCH_X(-90),
   },
   recoil: {
-    position: { x: -0.07, y: -0.105, z: 0.01 },
+    position: { x: -0.07, y: -0.065, z: 0.01 },
     rotation: PITCH_X(-84),
   },
   misfire: {
-    position: { x: -0.07, y: -0.08, z: 0.0 },
+    position: { x: -0.07, y: -0.04, z: 0.0 },
     rotation: PITCH_X(-89.5),
   },
 };

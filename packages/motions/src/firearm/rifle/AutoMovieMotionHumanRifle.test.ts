@@ -759,4 +759,48 @@ describe("AutoMovieMotionHumanRifle two-handed percussion-rifle drill", () => {
       ["parameter", "misfireCount"],
     );
   });
+
+  test("presentRifle and fireRifle admit shorter-arm and forward-flexed post-pickup stances", async () => {
+    const fSmall: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
+    for (const body of [fSmall, BODY_F, BODY_M]) {
+      const rifle: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+        "rifle",
+        AutoMovieArchetypeStagePercussionRifle.create(),
+        { at: { x: -0.18, y: 0.98, z: 0.02 }, yaw: 0, fixed: false },
+      );
+      const baseCtx = motionActionContext(body, {}, { props: [rifle] });
+      const flexedPosture = {
+        ...baseCtx.entry.posture,
+        joints: {
+          ...baseCtx.entry.posture.joints,
+          spine: [4.75, 0, -12] as [number, number, number],
+          chest: [4.75, 0, -18] as [number, number, number],
+        },
+      };
+      const presentCtx = motionActionContext<AutoMovieMotionHumanRifle.IPresentRifle>(
+        body,
+        { rifle: "rifle", hand: "right", target: DOWNRANGE, hold: 0.5 },
+        {
+          posture: flexedPosture,
+          props: [rifle],
+          holds: { right: "rifle" },
+          carried: { right: gripOffset("right") },
+        },
+      );
+      requireMotionValue(AutoMovieMotionHumanRifle.presentRifle(presentCtx));
+      for (const outcome of ["fire", "misfire"] as const) {
+        const fireCtx = motionActionContext<AutoMovieMotionHumanRifle.IFireRifle>(
+          body,
+          { rifle: "rifle", hand: "right", target: DOWNRANGE, outcome, hold: 0.2 },
+          {
+            posture: flexedPosture,
+            props: [rifle],
+            holds: { right: "rifle" },
+            carried: { right: gripOffset("right") },
+          },
+        );
+        requireMotionValue(AutoMovieMotionHumanRifle.fireRifle(fireCtx));
+      }
+    }
+  });
 });
