@@ -16,6 +16,19 @@ For a kneel followed by a rise, inspect the outgoing and incoming [continued fit
 2. For blend duration T = 0.2 s the zero-position offset v t (1 − t/T)⁴ peaks at T/5 = 40 ms. Its peak is 24.576 mm. Halving h with the same terminal step doubles the peak. A continuous constant-speed ramp with the same initial rate keeps the peak unchanged.
 3. Compare the isolated endpoint with its left limit, then the composed cut, T/5 and T. For a rotation, apply the scalar calculation in radians to a single axis and measure the resolved foot separately. A multi-joint foot need not peak at T/5.
 
+### Did the elbow change branches before packing?
+
+For a reversal such as `powder-room` between samples 75 and 76 at 12 Hz, bisect the original time interval and retain the time of the largest elbow increment at each resolution. A large increment at 768 Hz alone cannot distinguish a jump from a rapid sweep. Compare shoulder S, elbow E, wrist W and the authored pole direction in one frame of reference. If W coincides with S, the reach axis itself is undefined. Otherwise set a = (W − S) / ‖W − S‖.
+
+| Quantity | What a small value means |
+| --- | --- |
+| Elbow radius r = ‖a × (E − S)‖ | The arm approaches collinearity. At fixed shoulder and wrist a swivel change Δψ moves the elbow by 2r sin(\|Δψ\|/2) for the shortest angle. A large swivel alone can exaggerate a small displacement. |
+| Reference magnitude ‖a × p‖ for unit pole p | The [conventional reference](https://github.com/rpiRobotics/stereo-sew/blob/d6917478037b924e1292e65a8f52398da3948851/IK_helpers/sew_conv.m#L23-L33) loses direction. With r still large, crossing the pole can reverse the elbow across the entire swivel circle. |
+
+To isolate the second case, sweep a across p with the same elbow radius. Compare the [stereographic reference](https://github.com/rpiRobotics/stereo-sew/blob/d6917478037b924e1292e65a8f52398da3948851/IK_helpers/sew_stereo.m#L41-L50) with orthogonal unit vectors R and V. Its zero-swivel direction is the normalized vector ((a − R) × V) × a. The [singular ray](https://arxiv.org/abs/2307.13122) now lies at a = R. Choose R outside the sweep and re-express the starting elbow in that basis before comparing motion. Reusing a numerical swivel angle after changing the reference can itself move the elbow.
+
+If both measures stay away from zero, compare the selected [arm trajectory](../../packages/motions/src/internal/arm-trajectory/prepareHumanArmChainContinued.ts) with the other feasible branches at the same target. [MoveIt](https://github.com/moveit/moveit2/blob/10448d435b19a59d2346a0f5fed0efb9e7ac6dee/moveit_core/robot_state/src/cartesian_interpolator.cpp#L72-L108) compares forward kinematics at a joint midpoint with a Cartesian midpoint and subdivides on disagreement. For a curved authored path use its actual midpoint target. Check the elbow independently because two branches can put the wrist at the same point.
+
 ### Why can a rigid upper arm shrink between keys?
 
 With a fixed shoulder and an arm of length L turning through angle θ, the midpoint of the world-space elbow chord lies L cos(θ/2) from the shoulder. A 90° turn of a 300 mm arm gives 212.13 mm. A rigid midpoint stays 300 mm away. Repeat with a translated shoulder and compare elbow minus shoulder to cancel the translation.
@@ -31,6 +44,14 @@ Normalize decoded quaternions before inversion and interpolation. Godot [negates
 | Fixed local offset | Rotate the offset by the interpolated parent and add the parent position. Check both decoded endpoints and the midpoint against the packing precision. Negating a quaternion must leave the pose unchanged. |
 | Changing local offset | Compare the two recovered vectors before blending. Equal lengths alone allow a direction change and a shorter linear midpoint. Distinguish authored translation from an inconsistent parent frame before imposing a rigid length. |
 | Partial hierarchy | An [ozz subtree update](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L84-L107) needs the ancestor transform in the output. Supply it at the same time or treat the disconnected branch as a world root. In the latter case only links within the branch have a length guarantee. Compare shuffled entry orders and repeated names in separate figures. |
+
+### Can a bone leave the box between keys?
+
+[PBRT](https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/transform.cpp#L1064-L1118) tests coordinate extrema inside an animated transform. Its [small-rotation shortcut](https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/transform.cpp#L390-L399) can omit a shallow arc. A 300 mm arm rotating from −1° to +1° around the vertical reaches about 0.046 mm beyond both endpoint projections on its midpoint direction.
+
+For a linear parent origin, a constant-speed parent rotation R(u) and a linear local offset d(u) over u in [0, 1], bound the deviation from the endpoint chord analytically. Set Δd = d₁ − d₀ and Ωv = θ (a × v) for the unit local rotation axis a and total angle θ in radians. Differentiating R(u)d(u) twice gives R(u)(Ω²d(u) + 2ΩΔd). The rotation preserves length and the inner vector is affine, so its maximum norm M occurs at an endpoint. The [linear interpolation error](https://dlmf.nist.gov/3.3.E5) in each coordinate is at most M u(1 − u)/2, hence M/8. For θ = 0 this padding vanishes.
+
+Add the parent origin's own chord error if it follows a curve. A product of local rotations generally has a changing world axis. The single-axis bound then needs a separate derivation, as does normalized linear interpolation with its varying angular speed.
 
 ## Foot sliding and missed contacts
 
@@ -102,6 +123,8 @@ The links below identify the terms inspected for each source. The examples above
 
 | Source | Scope of the reference |
 | --- | --- |
+| stereo-sew and MoveIt | [SEW reference directions](https://github.com/rpiRobotics/stereo-sew/blob/d6917478037b924e1292e65a8f52398da3948851/LICENSE) and [Cartesian subdivision](https://github.com/moveit/moveit2/blob/10448d435b19a59d2346a0f5fed0efb9e7ac6dee/moveit_core/robot_state/src/cartesian_interpolator.cpp#L1-L30) use BSD licenses. |
+| PBRT | [Apache 2.0](https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/transform.cpp#L1-L3) for the transform implementation. |
 | Motion-Matching | [MIT code](https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/LICENSE). The cut example needs no animation database. |
 | ozz-animation | [MIT code](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/LICENSE.md). The two-key example needs no sample asset. |
 | Godot and SciPy | [Godot code](https://github.com/godotengine/godot/blob/4c311cbee68c0b66ff8ebb8b0defdd9979dd2a41/LICENSE.txt) and [SciPy code](https://github.com/scipy/scipy/blob/e29dcb65a2040f04819b426a04b60d44a8f69c04/LICENSE.txt). The synthetic turn uses no imported rig. |
