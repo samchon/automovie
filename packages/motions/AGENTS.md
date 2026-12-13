@@ -22,6 +22,8 @@ When the primitives lack a capability a template needs, stop that template and r
 
 Stage every motion command and helper so only live inputs remain at sample time. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
 
+Escalate solves from closed-form geometry and partial free-DOF fits before local or whole-body optimization, and consume typed targets, contact intervals, intentional contact exemptions, fixed postures and active channels instead of branching on template names. [Fitting](../../.agents/skills/motion/primitives/fitting.md) · [Real-time evaluation](../../.agents/skills/motion/primitives/evaluation.md)
+
 Land a missing capability at its primitive owner, as a public SDK operation, before a template uses it. [Missing capabilities](../../.agents/skills/motion/primitives/ownership.md#missing-capabilities) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
 
 ## Verify

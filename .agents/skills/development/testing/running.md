@@ -4,7 +4,7 @@ Reproduce a defect at its owning entry point. For an added or changed regression
 
 ## Local runs
 
-Run only the affected cases, from PowerShell. Run the full suite only in CI.
+Run only the affected cases, from PowerShell. Targeted local unit runs may run concurrently. Run full suites only in CI.
 
 | Cases | Command |
 | --- | --- |

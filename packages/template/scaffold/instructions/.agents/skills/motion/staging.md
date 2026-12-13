@@ -24,6 +24,8 @@ Give each person purposeful behavior, including off camera, while preserving aut
 
 When the screenplay leaves an approach open, compare who closes the distance and who holds position. Choose the blocking that makes the intended initiative readable.
 
+When the screenplay calls for stylized, exaggerated or imaginative movement beyond literal everyday biomechanics, realize the beat through camera framing, timing, expressive poses and custom commands, and verify in the delivery camera that the silhouette and rhythm read as intended.
+
 Give each entity one transform owner. Fix reach and scale at their owners while preserving the authored outcome.
 
 Frame and light the blocked scene under [cameras and lights](cameras-and-lights.md).

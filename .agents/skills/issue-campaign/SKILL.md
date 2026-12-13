@@ -53,7 +53,7 @@ With publication authority, publish each accepted issue under the [body](../pull
 
 Drop an issue only as a duplicate, invalid, out of scope or externally blocked, and say so on the issue.
 
-End each resolving commit with `Close #n: <title>` per issue, and remove the line when reverting so the squash cannot close the issue. Before merging, confirm in `git log origin/master..HEAD` that each named issue keeps its fix, and reopen any the merge closes without it.
+Close each verified issue before merge under [closing issues](../pull-request/SKILL.md#closing-issues), and reopen it if its fix is reverted or regresses. For an issue that must stay open until merge, end its resolving commit with `Close #n: <title>`, remove the line when reverting, and confirm in `git log origin/master..HEAD` before merging that its fix remains.
 
 ## Handoff
 
