@@ -2122,6 +2122,70 @@ describe("custody place hold", () => {
  *
  */
 describe("custody place rest", () => {
+  test("a fixed bearing stays seated from touchdown through release after a turned grip", async (): Promise<void> => {
+    // Reduced household-brick pickup, with the load frame at its bedding face.
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const entry: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+    const posture: IAutoMovieMotionHumanPosture = {
+      ...entry,
+      joints: {
+        ...entry.joints,
+        spine: [4, 0, 0],
+        chest: [4, 0, 0],
+        rightUpperArm: [59.66, 89.85, -58.5],
+        rightLowerArm: [78.4, 0, 31.72],
+        rightHand: [-68.875, 18.15, 0],
+      },
+    };
+    const bed: IAutoMovieRigidTransform = {
+      position: { x: -0.0441, y: -0.088, z: 0 },
+      rotation: { x: 0, y: 0, z: 1, w: 0 },
+    };
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, {
+      posture,
+      props: [{ subject: "brick", frame: { position: ZERO, rotation: IDENTITY }, points: {} }],
+      holds: { right: "brick" },
+      carried: { right: bed },
+    });
+    const phases: IAutoMovieMotionHumanPhases = requireMotionValue(
+      AutoMovieMotionHumanPhases.of(context, { approach: 0.8, hold: 0.3, release: 0.5 }),
+    );
+    const course: IAutoMovieVector3 = { x: -0.15, y: body.measure.waistHeight - 0.1, z: 0.45 };
+    const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanCustody.place(context, {
+      phases,
+      prop: "brick",
+      side: "right",
+      target: {
+        type: "rest",
+        on: { type: "world", transform: { position: course, rotation: { x: 1, y: 0, z: 0, w: 0 } } },
+      },
+      freedom: { type: "fixed" },
+      start: "start",
+      time: "contact",
+      holdEnd: "release",
+      end: "end",
+    }));
+    const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(
+      context,
+      { phases, base: AutoMovieMotionHumanBase.entered(context, { phases }), parts: [part] },
+    ));
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+      AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const hand: ReturnType<typeof body.poseResolution.prepareBones> = body.poseResolution.prepareBones(["rightHand"]);
+    const arrived: number = phases.time("contact");
+    const released: number = phases.time("release");
+    for (const t of [released, arrived, (arrived + released) / 2, released]) {
+      const wrist: IAutoMovieResolvedBone = hand.map(display(read(t, [], undefined, posture)))[AutoMovieEngineBoneIndex.rightHand]!;
+      const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+        position: wrist.worldPosition,
+        rotation: wrist.worldRotation,
+      })(bed.position);
+      assert.ok(AutoMovieEngineVector3.distance(shown, course) <= AutoMovieEngineFilmTolerance.SITE);
+    }
+  });
+
   test("Seat a held box by its bottom site, then release and open the hand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const standing: IAutoMovieMotionHumanPosture = motionActionContext(
@@ -2965,6 +3029,37 @@ describe("custody regrip", () => {
  * 3. An existing grip stays seated on an upright shared path.
  */
 describe("custody share", () => {
+  /** A grip at entry leaves no time to move the body toward the first key. */
+  test("an unreachable final load position reports reach after a grip at zero", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const half: number = body.measure.shoulderHalfWidth;
+    const prop: IAutoMovieMotionHumanProp = bar(body, half, -half);
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { props: [prop] },
+    );
+    const props: IAutoMovieMotionHumanCustody.IShare = spec(context, prop, [
+      { side: "left", site: "left", start: "start" },
+    ]);
+    nearRefusal(
+      context,
+      {
+        ...props,
+        recourse: ["lower"],
+        path: [
+          props.path[0]!,
+          {
+            time: "end",
+            pose: { position: { x: 0, y: 0, z: 2 }, rotation: IDENTITY },
+          },
+        ],
+      },
+      "reach",
+      "holders[0].keys[1].",
+    );
+  });
+
   /** Sample a shared load on the independently placed base between its keys. */
   async function checkMovingRoot(): Promise<void> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

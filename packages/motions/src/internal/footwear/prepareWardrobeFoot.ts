@@ -38,7 +38,6 @@ import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPl
 import { WARDROBE_GRIP_MISS } from "../apparel/hands/WARDROBE_GRIP_MISS";
 import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
 import { prepareWardrobeGrip } from "../apparel/hands/prepareWardrobeGrip";
-import { prepareWardrobeGripRoll } from "../apparel/hands/prepareWardrobeGripRoll";
 import { prepareWardrobeHandPath } from "../apparel/hands/prepareWardrobeHandPath";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
@@ -67,6 +66,7 @@ import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
@@ -251,8 +251,10 @@ export function prepareWardrobeFoot(
     prepareHumanArmTargetFromWrist(gripSite);
   const prepareHeldBend: ReturnType<typeof prepareWardrobeFootPlacedBend> =
     prepareWardrobeFootPlacedBend(body, hand);
-  const roll: ReturnType<typeof prepareWardrobeGripRoll> =
-    prepareWardrobeGripRoll(body, hand);
+  const recoveryProgress: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk>["share"] =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const shoulderOf: ReturnType<typeof preparePickUpPostureShoulder> =
+    preparePickUpPostureShoulder(context, hand);
   const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
     prepareHumanArmAnglesAngles(hand)(entry.pose);
   const elbowBone: AutoMovieHumanoidBone = `${hand}LowerArm`;
@@ -607,8 +609,6 @@ export function prepareWardrobeFoot(
     const gripTime: number = write(grip);
     const passTime: number = clock?.opening ?? suggested.opening;
     const finish: number = clock?.clear ?? suggested.clear;
-    const recoveryProgress: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk>["share"] =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
     const transition: number = write(passage.transition);
     // Before seating, the carried shoe can turn with the hand while staying
     // attached. The seating attitude is exact while the foot uses the opening.
@@ -946,10 +946,7 @@ export function prepareWardrobeFoot(
           })();
       // Keep lifted via waypoints inside the arm's reach from the posed
       // shoulder so a raised recovery never asks for an unreachable wrist.
-      const shoulder: IAutoMovieVector3 = preparePickUpPostureShoulder(
-        context,
-        hand,
-      )(support(t));
+      const shoulder: IAutoMovieVector3 = shoulderOf(support(t));
       const placedWrist: IAutoMovieVector3 = wristAt(
         placed.position,
         placed.rotation,
@@ -1066,7 +1063,7 @@ export function prepareWardrobeFoot(
     }
     function nearestRecovery(grip: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
       const at = support(lowerTime);
-      const shoulder = preparePickUpPostureShoulder(context, hand)(at);
+      const shoulder: IAutoMovieVector3 = shoulderOf(at);
       const wrist = wristAt(grip.position, grip.rotation);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
       const lateral = AutoMovieEngineVector3.cross(up, bodyHeading);
@@ -1449,10 +1446,6 @@ export function prepareWardrobeFoot(
               AutoMovieEngineRigidTransform.prepareCompose(target(time))(
                 rolledOffset,
               );
-    const {
-      share,
-    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function prepareContact(
       read: IAutoMovieMotionHumanActionPlan.Read,
       closureOffset: IAutoMovieRigidTransform,
@@ -1464,6 +1457,8 @@ export function prepareWardrobeFoot(
         end / base.end,
       );
       if (fixedAttachment) return grip;
+      const rollStart: number = remove ? gripTime : holdStart;
+      const rollDuration: number = (remove ? passTime : gripTime) - rollStart;
       const carry =
         shell === undefined
           ? undefined
@@ -1480,10 +1475,8 @@ export function prepareWardrobeFoot(
         ): IAutoMovieRigidTransform => {
           const time: number = start + ratio * (end - start);
           const t: number = Math.min(time, finish);
-          const rollStart: number = remove ? gripTime : holdStart;
-          const rollEnd: number = remove ? passTime : gripTime;
-          const turned: number = (t - rollStart) / (rollEnd - rollStart);
-          if (turned <= 0) return roll(entry.posture, target(t), turned);
+          const turned: number = (t - rollStart) / rollDuration;
+          if (turned <= 0) return ORIGIN;
           const prepared: IAutoMovieRigidTransform | undefined =
             t === time
               ? grip
@@ -1503,7 +1496,7 @@ export function prepareWardrobeFoot(
                     shell(t),
                   ),
                 );
-          const u: number = share(turned);
+          const u: number = recoveryProgress(turned);
           return {
             position: AutoMovieEngineVector3.scale(full.position, u),
             rotation: AutoMovieEngineQuaternion.prepareSlerp(

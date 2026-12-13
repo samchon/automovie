@@ -153,16 +153,11 @@ export function preparePickUp(
     name: "carry",
     side,
   };
-  const placement: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: carry },
-  )(0);
-  const findings: readonly IAutoMovieMotionError[] = [...beforeCarry, ...(placement.warnings ?? [])];
-  if (!placement.success) return findings.length === 0 ? placement : { ...placement, warnings: findings };
-  const carrying: IAutoMovieRigidTransform = placement.value;
-  const carried: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(carrying.position, raised),
-  );
+  const placement: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
+    lifting ? AutoMovieMotionHumanFrame.prepareAt(context, { target: carry })(0) : undefined;
+  const findings: readonly IAutoMovieMotionError[] = [...beforeCarry, ...(placement?.warnings ?? [])];
+  if (placement?.success === false) return findings.length === 0 ? placement : { ...placement, warnings: findings };
+  const carrying: IAutoMovieRigidTransform | undefined = placement?.value;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -178,7 +173,7 @@ export function preparePickUp(
           // Grip.on publishes the closure; the clock only places it.
           event: false,
         },
-        ...(!lifting
+        ...(carrying === undefined
           ? []
           : [
               // The held prop is carried onto a goal, the raised place and
@@ -192,7 +187,13 @@ export function preparePickUp(
               },
               {
                 name: "lifted",
-                length: { type: "aimed" as const, reach: carried, target: 0 },
+                length: {
+                  type: "aimed" as const,
+                  reach: AutoMovieEngineVector3.length(
+                    AutoMovieEngineVector3.subtract(carrying.position, raised),
+                  ),
+                  target: 0,
+                },
               },
             ]),
       ],
@@ -202,7 +203,7 @@ export function preparePickUp(
     });
   if (!clock.success) return withContactWarnings(clock, { warnings: findings });
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = !lifting
+  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = carrying === undefined
     ? []
     : [
         {

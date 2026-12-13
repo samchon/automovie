@@ -15,7 +15,6 @@ import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHu
 import type { IShareHolder } from "./IShareHolder";
 import type { IShareReachKey } from "./IShareReachKey";
 import type { IShareRecourse } from "./IShareRecourse";
-import { handTimes } from "./handTimes";
 import { prepareShareLean } from "./prepareShareLean";
 import { prepareShareReach } from "./prepareShareReach";
 
@@ -32,8 +31,8 @@ export function prepareShareRecourse({
       ? defaults.value as readonly IAutoMovieMotionHumanDefault.Recourse[] : []);
   if (ladder.length === 0) return initial;
   const keys: readonly IShareReachKey[] = setup.local.flatMap(
-    (holder: IShareHolder, index: number): IShareReachKey[] => {
-      const times: readonly number[] = handTimes(setup, holder);
+    (holder: typeof setup.local[number], index: number): IShareReachKey[] => {
+      const times: readonly number[] = holder.times;
       return times.map((time: number, i: number): IShareReachKey => ({
         side: holder.side,
         time,

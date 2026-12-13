@@ -197,7 +197,7 @@ export function prepareSelectiveSetDownGrip(
     body,
     side,
     "palm",
-    "flat",
+    "relaxed",
   )();
   const inWrist: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
     AutoMovieEngineRigidTransform.prepareRelative(wrist);

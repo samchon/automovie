@@ -146,6 +146,21 @@ describe("prepareWithin", () => {
     assert.equal(pairs(prepareWithin(free, exempt())(crossed, [false])).length, 1);
   });
 
+  test("selects fixed pairs once and applies the pose gate only to those pairs", (): void => {
+    const selected: number[] = [];
+    const omitted: ReturnType<typeof prepareWithin> = prepareWithin(free, [], (index: number): boolean => {
+      selected.push(index);
+      return false;
+    });
+    assert.deepEqual(selected, [1]);
+    assert.deepEqual(omitted(crossed, [], (): never => assert.fail("excluded pair")), []);
+    assert.deepEqual(omitted(crossed, []), []);
+    assert.deepEqual(selected, [1]);
+    const included: ReturnType<typeof prepareWithin> = prepareWithin(free, [], (index: number): boolean => index === 1);
+    assert.equal(pairs(included(crossed, [])).length, 1);
+    assert.deepEqual(included(crossed, [], (): boolean => false), []);
+  });
+
   test("reads only the pairs the gate marks due", () => {
     const within = prepareWithin(free, []);
     const asked: number[] = [];

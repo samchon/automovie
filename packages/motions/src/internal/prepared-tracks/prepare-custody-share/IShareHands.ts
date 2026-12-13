@@ -13,6 +13,6 @@ export interface IShareHands {
   course: IAutoMovieMotionHumanPreparedProp;
   input: IAutoMovieMotionHumanPreparedInput;
   at: (time: number) => IShareFitKey;
-  local: readonly IShareHolder[];
+  local: readonly (IShareHolder & { times: readonly number[] })[];
   approach?: IShareApproach;
 }

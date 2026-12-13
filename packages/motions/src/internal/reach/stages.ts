@@ -396,6 +396,9 @@ export function stages(
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
       // contact meet each other, not each its own region of it.
       const touch: boolean = stage.touch === true;
+      // A seated prop keeps its exact bearing until the hand releases it.
+      const seated: boolean = touch && stage.goal.effector.type === "held" &&
+        stage.goal.track === "frozen" && stage.goal.freedom?.type === "fixed";
       if (stage.fixedWrist === true) {
         if (
           !touch ||
@@ -413,7 +416,7 @@ export function stages(
       }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);
-        if (stage.goal.effector.type === "hand") contactKeys.add(leaveTime);
+        if (stage.goal.effector.type === "hand" || seated) contactKeys.add(leaveTime);
       }
       if (touch)
         uses.push(
@@ -448,7 +451,9 @@ export function stages(
       variations.push(...aimed.value.variations);
       const progress: (ratio: number) => number = aimed.value.progress;
       function adjust(placed: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
-        if (touch) return t === reachTime ? { ...placed, touch: true } : placed;
+        if (touch) return t === reachTime || (seated && t === leaveTime)
+          ? { ...placed, touch: true }
+          : placed;
         return {
           ...placed,
           point: AutoMovieEngineVector3.add(placed.point, shift),

@@ -26,7 +26,6 @@ import type { IShareBinding } from "./IShareBinding";
 import type { IShareFitKey } from "./IShareFitKey";
 import type { IShareHands } from "./IShareHands";
 import type { IShareHolder } from "./IShareHolder";
-import { handTimes } from "./handTimes";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /** Fit the arm's branches at keys and bind its fixed wrist and finger poses. */
@@ -34,7 +33,7 @@ export function prepareHand<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IShare<Instant>,
   setup: IShareHands,
-  holder: IShareHolder,
+  holder: IShareHands["local"][number],
   bound: IShareBinding,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { side, site, start, end, startsHeld, continues, index }: IShareHolder =
@@ -43,7 +42,7 @@ export function prepareHand<Instant extends string>(
   const arm: "leftArm" | "rightArm" = `${side}Arm`;
   const approach: IHelmetHandApproach | undefined =
     setup.approach?.hand(side, site, bound.wrist);
-  const times: readonly number[] = handTimes(setup, holder);
+  const times: readonly number[] = holder.times;
   const instants: IShareFitKey[] = times.map(setup.at);
   const freedom: AutoMovieMotionHumanContactFreedom.Read | undefined =
     holder.freedom === undefined || holder.freedom.type === "fixed"

@@ -21,9 +21,12 @@ export function prepareShareReach(
   side: AutoMovieHumanSide,
   rung: Exclude<IAutoMovieMotionHumanDefault.Recourse, "lean">,
 ): ReturnType<typeof AutoMovieMotionHumanReach.arm> {
-  const ordered: readonly IShareReachKey[] = [...keys].sort(
-    (a: IShareReachKey, b: IShareReachKey): number => a.time - b.time,
-  );
+  // The entered posture already owns time zero. No step, turn or lowering
+  // can reach a fresh wrist goal in zero seconds. The shared fit still
+  // checks every grip, including that initial pose, on the adjusted base.
+  const ordered: readonly IShareReachKey[] = keys
+    .filter((key: IShareReachKey): boolean => key.time > 0)
+    .sort((a: IShareReachKey, b: IShareReachKey): number => a.time - b.time);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
     AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
       phases: [0, ...ordered.map(({ time }): number => time)]

@@ -166,20 +166,29 @@ export function prepareCustodyShareResult<Instant extends string>(
         },
         ...prepareHumanHelmetApproach(context, capture.seated, capture.capture),
       };
+  // Body adjustments change the pose at each key, never the grip windows.
+  const schedule: Pick<IShareHands, "course" | "approach"> = {
+    course: course.track,
+    ...(approach === undefined ? {} : { approach }),
+  };
+  const timed: IShareHands["local"] = local.map(
+    (holder: IShareHolder): IShareHands["local"][number] => ({
+      ...holder,
+      times: handTimes(schedule, holder),
+    }),
+  );
   const instants: Set<number> = new Set();
-  for (const holder of local)
-    for (const time of handTimes({ course: course.track, ...(approach === undefined ? {} : { approach }) }, holder))
-      instants.add(time);
+  for (const holder of timed)
+    for (const time of holder.times) instants.add(time);
   const sampled: ReturnType<typeof prepareKeys> = prepareKeys(beneath);
   if (!sampled.success) return decline(sampled);
   warnings.push(...(sampled.warnings ?? []));
   const setup: IShareHands = {
     model,
-    course: course.track,
+    ...schedule,
     input,
     at: sampled.value,
-    local,
-    ...(approach === undefined ? {} : { approach }),
+    local: timed,
   };
   const attempted: readonly ReturnType<typeof bindHand>[] = local.map(
     (holder: IShareHolder) => {
@@ -198,8 +207,10 @@ export function prepareCustodyShareResult<Instant extends string>(
   if (bindingErrors.length !== 0) return { success: false, value: null, errors: bindingErrors, warnings };
   const bindings: readonly IShareBinding[] = attempted.flatMap((bound) => bound.success ? [bound.value] : []);
   function hands(at: IShareHands["at"]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
-    const fitted: readonly ReturnType<typeof prepareHand>[] = local.map(
-      (holder: IShareHolder, index: number) => prepareHand(context, props, { ...setup, at }, holder, bindings[index]!),
+    const adjusted: IShareHands = { ...setup, at };
+    const fitted: readonly ReturnType<typeof prepareHand>[] = timed.map(
+      (holder: IShareHands["local"][number], index: number): ReturnType<typeof prepareHand> =>
+        prepareHand(context, props, adjusted, holder, bindings[index]!),
     );
     const errors: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.success ? [] : hand.errors);
     const warnings: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) => hand.warnings ?? []);

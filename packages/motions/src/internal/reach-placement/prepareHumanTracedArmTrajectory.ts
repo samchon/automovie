@@ -14,6 +14,7 @@ import type {
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import {
@@ -92,6 +93,9 @@ export function prepareHumanTracedArmTrajectory(
   const traced: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
     trajectoryArmGoal({
       context: { ...context, notice },
+      ...(props.stretches === true
+        ? { together: humanArmPlannedTogether(context.handover, true, context.tempo) }
+        : {}),
       base,
       plan: {
         ...base,

@@ -600,13 +600,24 @@ export function planSelectiveSetDown(
   // shapes prepared once.
   const clearance: ReturnType<ReturnType<typeof prepareHumanGripClearance>> =
     prepareHumanGripClearance(body, hand, pressing)(solids);
-  // A grasp on opposing faces can slide along them (MoveIt Grasps,
-  // TwoFingerGraspGenerator::generateCuboidAxisGrasps). Use the least
-  // upward slide that clears the palm, then check both finite pad contacts.
-  const palm = body.colliders.segments.filter((part) => part.bone === wristName)
-    .map((part) => ({
+  // MoveIt Grasps e70b88f9, src/two_finger_grasp_generator.cpp,
+  // TwoFingerGraspGenerator::generateCuboidAxisGrasps samples positions
+  // along opposing faces. Only that sliding freedom applies here. Moving
+  // by d along the unit table normal adds d to every palm gap, so the
+  // largest positive deficit gives the minimum shift. Both pads must
+  // still touch their finite faces after the shift.
+  interface IPalmSegment {
+    frame: IAutoMovieRigidTransform;
+    gaps: readonly ReturnType<typeof preparePlaneGap>[];
+  }
+  const palm: readonly IPalmSegment[] = body.colliders.segments
+    .filter((part: IAutoMovieMotionHumanColliders.ISegment): boolean => part.bone === wristName)
+    .map((part: IAutoMovieMotionHumanColliders.ISegment): IPalmSegment => ({
       frame: { position: part.offset, rotation: part.rotation },
-      gaps: part.shapes.map((shape) => preparePlaneGap(shape, normal, level)),
+      gaps: part.shapes.map(
+        (shape: IAutoMoviePhysicalShape): ReturnType<typeof preparePlaneGap> =>
+          preparePlaneGap(shape, normal, level),
+      ),
     }));
   const measure: ReturnType<typeof prepareSelectiveSetDownGripMeasure> =
     prepareSelectiveSetDownGripMeasure(body, hand);
@@ -909,9 +920,10 @@ export function planSelectiveSetDown(
       unit: "turn",
     };
   }
-  const retainedAxes = [indices(retainedWays), retainedTurn];
-  const pinchAxes = [indices(pinches), turn];
-  const landingAxes = [turn];
+  type Axes = IAutoMovieHumanLimbGoal.IFamily["axes"];
+  const retainedAxes: Axes = [indices(retainedWays), retainedTurn];
+  const pinchAxes: Axes = [indices(pinches), turn];
+  const landingAxes: Axes = [turn];
 
   // Each pinch at a choice: its turn and spin.
   function retainedAt(choice: IChoice): IAutoMovieRigidTransform {
@@ -1527,12 +1539,12 @@ export function planSelectiveSetDown(
       // already belongs to the preceding grip, so the next span's choice
       // (a heading alone on landing) must never index that grip's turns.
       if (t === stored || t === selectedLifted) return nominal;
-      const key = t < stored
+      const key: string = t < stored
         ? retainedKey
         : t < selectedLifted
           ? pinchKey
           : landingKey;
-      const axes = key === retainedKey
+      const axes: Axes = key === retainedKey
         ? retainedAxes
         : key === pinchKey
           ? pinchAxes

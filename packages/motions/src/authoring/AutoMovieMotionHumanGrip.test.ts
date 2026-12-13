@@ -139,6 +139,51 @@ describe("AutoMovieMotionHumanGrip.on", () => {
  * @evidence contracts/development/testing.md#independent-expectations Contact with the shell requires a zero gap without penetration for each digit, within 1 micrometre of zero.
  */
 describe("cycling helmet grip", () => {
+  test("a rigid grip follows the moving helmet without rebuilding the fingers", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const helmet: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "helmet",
+      requireArchetypeFixture(AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" })),
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    );
+    const source: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [helmet] });
+    let reads: number = 0;
+    const context: IAutoMovieMotionHumanActionContext = {
+      ...source,
+      body: {
+        ...body,
+        get skeleton(): IAutoMovieMotionHumanBody["skeleton"] {
+          ++reads;
+          return body.skeleton;
+        },
+      },
+      prop: (name: string): IAutoMovieMotionHumanPropReader => ({
+        ...source.prop(name),
+        frame: (t: number): IAutoMovieRigidTransform => ({
+          position: { x: t, y: 0, z: 0 },
+          rotation: { x: 0, y: Math.sin(t), z: 0, w: Math.cos(t) },
+        }),
+      }),
+    };
+    for (const grip of [undefined, "power"] as const) {
+      const read: NonNullable<ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt>["value"]> =
+        requireMotionValue(AutoMovieMotionHumanGrip.prepareAt(context, {
+          target: { type: "site", entity: "helmet", site: "hold" },
+          side: "right",
+          grip,
+        }));
+      reads = 0;
+      const first: IAutoMovieMotionHumanGrip.IHeld = requireMotionValue(read(0));
+      for (const t of [Math.PI / 2, 0, Math.PI / 2, Math.PI / 2, 0]) {
+        const held: IAutoMovieMotionHumanGrip.IHeld = requireMotionValue(read(t));
+        const { x, y, z }: IAutoMovieVector3 = first.goal.point;
+        assert.ok(vclose(held.goal.point, t === 0 ? first.goal.point : { x: t - x, y, z: -z }, 1e-12));
+        assert.ok(nclose(held.closure.joints.rightIndexProximal![0], first.closure.joints.rightIndexProximal![0], 1e-9));
+      }
+      assert.equal(reads, 0, "a rigid change of frame needs no new hand geometry");
+    }
+  });
+
   test("The stock cycling helmet's side walls, its `hold` and its `brace`, each accept a power grasp, palm on the wall and fingers up over the dome, by either hand, all five digits closing on the shell: a pick up takes whichever wall is near and the put-on gives the other hand the opposite one", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(

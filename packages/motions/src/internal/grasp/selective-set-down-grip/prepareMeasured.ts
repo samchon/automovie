@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
+  IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
   IAutoMovieRigidTransform,
@@ -38,6 +39,10 @@ import { gap } from "./gap";
  */
 export function prepareMeasured(
   side: AutoMovieHumanSide,
+  fixed?: {
+    shape: IAutoMoviePhysicalShapeBox;
+    segments: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[];
+  },
 ): (
   parts: readonly IHumanColliderPlacementPlaced[],
 ) => ISelectiveSetDownGripMeasure {
@@ -46,6 +51,14 @@ export function prepareMeasured(
   const thumb: readonly AutoMovieHumanoidBone[] = gripBones("Thumb");
   const index: readonly AutoMovieHumanoidBone[] = gripBones("Index");
   const ring: readonly AutoMovieHumanoidBone[] = gripBones("Ring");
+  // Every candidate places the same neutral colliders against the same
+  // box. Bind their geometry once while leaving both frames live.
+  type Pair = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  const pairs: Map<IAutoMoviePhysicalShape, Pair> = new Map();
+  if (fixed !== undefined)
+    for (const segment of fixed.segments)
+      for (const shape of segment.shapes)
+        pairs.set(shape, AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, fixed.shape));
   return (
     parts: readonly IHumanColliderPlacementPlaced[],
   ): ISelectiveSetDownGripMeasure => {
@@ -127,13 +140,18 @@ export function prepareMeasured(
         shape: IAutoMoviePhysicalShape,
         frame: IAutoMovieRigidTransform,
         pressed?: IHumanGripPressed,
-      ): boolean =>
-        parts.every(
-          (part): boolean =>
-            gap(part, frame, shape) +
-              (pressed?.bones.includes(part.bone) === true ? pressed.by : 0) >=
-            -ROUNDING,
-        ),
+      ): boolean => {
+        for (const part of parts) {
+          const depth: number = pressed?.bones.includes(part.bone) === true ? pressed.by : 0;
+          for (const collider of part.shapes) {
+            const bound: Pair | undefined = shape === fixed?.shape ? pairs.get(collider) : undefined;
+            const distance: Pair = bound ?? AutoMovieEnginePhysics.preparePhysicalShapePairDistance(collider, shape);
+            // Zero is already an upper bound for the penetration test.
+            if (!(distance(part.pose, frame, 0) + depth >= -ROUNDING)) return false;
+          }
+        }
+        return true;
+      },
       clearanceFailure: (shape, frame, pressed): string | undefined => {
         let margin: number = -ROUNDING;
         let failure: string | undefined;

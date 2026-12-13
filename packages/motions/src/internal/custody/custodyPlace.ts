@@ -135,7 +135,14 @@ export function custodyPlace<Instant extends string>(
       side: props.side,
       stages: [
         ...(props.stages ?? []),
-        { type: "goal", goal, start: props.time, end: release },
+        {
+          type: "goal",
+          goal,
+          start: props.time,
+          end: release,
+          // A fixed bearing must land on its mark without aim scatter.
+          ...(rest && goal.freedom?.type === "fixed" ? { touch: true as const } : {}),
+        },
       ],
       start: props.start,
       back: props.end,

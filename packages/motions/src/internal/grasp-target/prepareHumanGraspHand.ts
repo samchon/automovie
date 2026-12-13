@@ -100,7 +100,7 @@ export function prepareHumanGraspHand(
  */
 interface IHumanGraspHandGeometry {
   /**
-   * The flat palm's wrist-local point, metres.
+   * The palm socket the fingers wrap around, in wrist-local metres.
    */
   palm: IAutoMovieVector3;
 
@@ -130,7 +130,7 @@ interface IHumanGraspHandPhalanx {
 }
 
 /**
- * Read a hand's flat grip frame, palm point and straight finger phalanges.
+ * Read the grip frame, palm socket and the approaching straight phalanges.
  */
 function humanGraspHandGeometry(
   body: IAutoMovieMotionHumanBody,
@@ -142,11 +142,13 @@ function humanGraspHandGeometry(
     "grip",
     "flat",
   )();
+  // A wrapped handle bears inside the palm, clear of the heel that
+  // supports a flat hand on a plane.
   const palm: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "palm",
-    "flat",
+    "relaxed",
   )().point;
   return {
     palm,

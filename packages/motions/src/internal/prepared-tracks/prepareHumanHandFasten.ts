@@ -40,8 +40,10 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { COMMAND } from "./prepare-human-hand-fasten/COMMAND";
+import type { IHumanPinchKey } from "./prepare-human-hand-fasten/IHumanPinchKey";
 import { digitTracks } from "./prepare-human-hand-fasten/digitTracks";
 import { pinchWrist } from "./prepare-human-hand-fasten/pinchWrist";
+import { preparePinchStroke } from "./prepare-human-hand-fasten/preparePinchStroke";
 import { reachable } from "./prepare-human-hand-fasten/reachable";
 import { steady } from "./prepare-human-hand-fasten/steady";
 import { turningStroke } from "./prepare-human-hand-fasten/turningStroke";
@@ -167,10 +169,12 @@ export function prepareHumanHandFasten<Instant extends string>(
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gap, 1 / width);
   const pinched: IAutoMovieRigidTransform = pinchWrist(
     pinch,
     geometry,
     gap,
+    axis,
     wrist,
   );
   const wristInFace: IAutoMovieRigidTransform | undefined = turning === undefined
@@ -193,14 +197,15 @@ export function prepareHumanHandFasten<Instant extends string>(
     target?: IAutoMovieRigidTransform,
     frame?: IAutoMovieRigidTransform,
     local?: IAutoMovieRigidTransform,
-  ): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
+  ): IAutoMovieResult<IHumanPinchKey, IAutoMovieMotionError, null> {
     const bones: IAutoMovieResolvedBones = time === start
       ? startBones
       : bonesOf(base);
     const shown: IAutoMovieRigidTransform = target ?? AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[hand]]!);
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition;
     if (target !== undefined) {
       const distance: number = AutoMovieEngineVector3.distance(
-        bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
+        shoulder,
         target.position,
       );
       if (distance > reach + AutoMovieEngineFilmTolerance.REFINEMENT)
@@ -217,8 +222,9 @@ export function prepareHumanHandFasten<Instant extends string>(
       ? shown
       : (local ?? AutoMovieEngineRigidTransform.prepareRelative(frame)(shown));
     const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition;
-    const value: IHumanLimbKey = {
+    const value: IHumanPinchKey = {
       type: "stop",
+      shoulder,
       time,
       pose: base,
       ...(frame === undefined ? {} : { frame }),
@@ -258,16 +264,24 @@ export function prepareHumanHandFasten<Instant extends string>(
   const closing: ReturnType<typeof beneath> | undefined = back === undefined ? undefined : beneath(back);
   const backPose: IAutoMoviePose | undefined = closing?.success === true ? pose(closing.value) : undefined;
   if (closing?.success === true) warnings.push(...(closing.warnings ?? []));
+  const initial: ReturnType<typeof key> = key(at, pose(atBase), pinched, turning?.first, wristInFace);
+  const final: ReturnType<typeof key> = key(until, pose(untilBase), fastened, turning?.last, wristInFace);
+  const grip: ReturnType<typeof preparePinchStroke> | undefined =
+    turning === undefined && initial.success && final.success
+      ? preparePinchStroke(context, side, pinch, wrist, gap, axis, width, reach, initial.value, final.value)
+      : undefined;
+  if (grip?.success === false) return decline(grip);
+  warnings.push(...(grip?.warnings ?? []));
   const stroke: ReturnType<typeof fit> = fit(
     start,
     turning === undefined && closing?.success !== false ? (back ?? phases.end) : contactEnd,
     [
       key(start, startPose, undefined, turning?.first),
-      key(at, pose(atBase), pinched, turning?.first, wristInFace),
+      grip === undefined ? initial : { success: true, value: grip.value[0] },
       ...(middle === undefined ? [] : [key(
         mid, pose(midBase!), AutoMovieEngineRigidTransform.prepareCompose(middle)(wristInFace!), middle, wristInFace,
       )]),
-      key(until, pose(untilBase), fastened, turning?.last, wristInFace),
+      grip === undefined ? final : { success: true, value: grip.value[1] },
       ...(back === undefined || backPose === undefined || turning !== undefined ? [] : [key(back, backPose)]),
     ],
     input,
@@ -286,7 +300,7 @@ export function prepareHumanHandFasten<Instant extends string>(
   function fit(
     from: number,
     to: number,
-    admitted: readonly ReturnType<typeof key>[],
+    admitted: readonly IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null>[],
     frame?: string,
   ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const keys: IHumanLimbKey[] = [];
