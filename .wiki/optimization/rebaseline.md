@@ -1,5 +1,24 @@
 # Motion measurements and comparison limits
 
+## Uncontended quiet-CPU second-pass Batch A (`22f5fc378e` vs `ee462ce2f4`)
+
+Measured by `verification` across Batch A Part 1 (4 concurrent processes) and Part 2 (0 concurrent processes, uncontended), pre-`e63934a13f` body setup and pre-`brace` commits, with `orderDiff = 0.0e+0` byte-identical across all 11 SDK runs:
+
+| SDK case | Prep `22f5fc378e` → `ee462ce2f4` ms (speedup) | Settle `22f5fc378e` → `ee462ce2f4` ms (speedup) | 300 shuf `base → curr` ms (speedup) | Verdict |
+| --- | ---: | ---: | ---: | --- |
+| Body setup (`m-average`) | 326.7 → 282.4 (1.16×) | n/a | n/a | pre-`e63934a13f` |
+| `sdk_gesture_palms` | 1,700.1 → 844.9 (2.01×) | 880.2 → 39.9 (22.1×) | n/a | FINDINGS(1) tangle 10.4 mm |
+| `sdk_gesture_stopPalm` | 1,069.4 → 622.4 (1.72×) | 565.8 → 38.0 (14.9×) | n/a | CLEAN |
+| `sdk_gesture_clap` | 13,365.8 → 8,790.0 (1.52×) | 4,499.4 → 62.8 (71.6×) | 190.0 → 164.7 (1.15×) | FINDINGS(1) tangle 18.9 mm |
+| `sdk_walk_2m` | 184.3 → 126.8 (1.45×) | 54.7 → 0.1 (547×) | 61.1 → 55.2 (1.11×) | CLEAN |
+| `sdk_run` | 155.5 → 95.1 (1.64×, < 100 ms) | 98.4 → 37.2 (2.65×) | n/a | CLEAN |
+| `sdk_handshake_pair` | 329.8 → 310.5 (1.06×) | n/a | 8.5 → 5.0 (1.71×) | CLEAN |
+| `sdk_compose` | 2,007.7 → 2,008.5 (1.00×) | 864.9 → 954.8 (48% share) | 81.7 → 61.4 (1.33×) | CLEAN |
+| `sdk_sidePlank_R1` | 3,433.2 → 3,030.8 (1.13×) | n/a | 181.9 → 165.4 (1.10×) | pre-`brace` |
+| `sdk_pushUp_W1` | 2,596.7 → 2,778.0 (0.93×) | n/a | n/a | pre-`brace`; `half5` gone, QP/LM +235–340 ms |
+
+V8 discoveries routed from Batch A: (1) `createGjkSimplex` allocations plus `probeGjkExact`, `productGjkUpper`, `readShapePairContact` and `rotateVector` now dominate `gesture_clap` and `sdk_compose` (routed to `engine`); (2) `refine`, `unionArcs`, `runScore` and `composeAndScoreIntoSlot` still execute during `time(t)` on `sidePlank` and `carry_walk` (routed to `limbs`/`timing`).
+
 ## Uncontended quiet-CPU first-pass rebaseline (`6e5eef9ea8` vs `22f5fc378e`)
 
 Measured by `verification` during the quiet window 2026-12-13 16:40Z–16:56Z (0 concurrent Node, Vitest or esbuild processes) using matched in-memory bundles (`git archive` + esbuild), alternating base/current order, one warm-up plus repeated trials, recording medians and worst-case maxima. Single actions are strictly separated from SDK full performances; composite takes will be added as Part 2 completes.
