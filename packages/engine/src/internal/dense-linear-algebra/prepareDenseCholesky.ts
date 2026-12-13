@@ -6,8 +6,8 @@
  * `internal/ceres/dense_normal_cholesky_solver.cc`): forming only the lower
  * triangle requires `(1/3) n^3` operations with no row swaps or per-row copies.
  * Returns `null` when a diagonal pivot is non-positive or falls below
- * `1e-28` times the largest diagonal entry so the caller may fall back to
- * partial-pivot elimination.
+ * `1e-14` times the largest diagonal entry (matching `prepareDenseSolver`'s
+ * Schur-pivot gate) so the caller may fall back to partial-pivot elimination.
  */
 export function prepareDenseCholesky(
   rows: readonly (readonly number[])[],
@@ -26,7 +26,7 @@ export function prepareDenseCholesky(
     const diag: number = rows[i]![i]! + damping;
     if (diag > largestDiag) largestDiag = diag;
   }
-  const threshold: number = 1e-28 * largestDiag;
+  const threshold: number = 1e-14 * largestDiag;
 
   for (let i: number = 0; i < size; ++i) {
     const rowI: readonly number[] = rows[i]!;

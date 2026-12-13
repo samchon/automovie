@@ -35,7 +35,7 @@ export function preparePhysicalShapeGjkPair(
     toGjkExactInterval(second.radius),
   );
   return (aPose, bPose, axis) => {
-    const arithmetic: GjkEnclosure = new GjkEnclosure();
+    const arithmetic: GjkEnclosure = preparation;
     const rotateA: Rotation | undefined = prepareRotation(
       aPose.rotation,
       arithmetic,
@@ -191,23 +191,61 @@ function probeEnclosed(
   direction: IAutoMovieVector3,
   arithmetic: GjkEnclosure,
 ): IGjkSupportProbe {
+  const dx: number = direction.x;
+  const dy: number = direction.y;
+  const dz: number = direction.z;
+  const count: number = points.length;
   let directionBounds: IGjkEnclosedVector | undefined;
-  let point: IGjkEnclosedVector = points[0]!;
+  let bestIndex: number = 0;
   let estimate: number = -Infinity;
-  let maximum: number = -Infinity;
-  for (const vertex of points) {
-    const x: IGjkInterval = vertex[0];
-    const y: IGjkInterval = vertex[1];
-    const z: IGjkInterval = vertex[2];
-    const px: number = midpointGjkInterval(x) * direction.x;
-    const py: number = midpointGjkInterval(y) * direction.y;
-    const pz: number = midpointGjkInterval(z) * direction.z;
+  let bestPx: number = 0;
+  let bestPy: number = 0;
+  let bestPz: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const vertex: IGjkEnclosedVector = points[i]!;
+    const px: number = midpointGjkInterval(vertex[0]) * dx;
+    const py: number = midpointGjkInterval(vertex[1]) * dy;
+    const pz: number = midpointGjkInterval(vertex[2]) * dz;
     const projection: number = px + py + pz;
     if (projection > estimate) {
       estimate = projection;
-      point = vertex;
+      bestIndex = i;
+      bestPx = px;
+      bestPy = py;
+      bestPz = pz;
     }
+  }
+  const point: IGjkEnclosedVector = points[bestIndex]!;
+  let maximum: number;
+  if (
+    point[0][0] === point[0][1] &&
+    point[1][0] === point[1][1] &&
+    point[2][0] === point[2][1]
+  ) {
+    maximum = projectGjkUpper(
+      point[0][0],
+      point[1][0],
+      point[2][0],
+      direction,
+      bestPx,
+      bestPy,
+      bestPz,
+    );
+  } else {
+    directionBounds = toGjkExactVector(direction);
+    maximum = arithmetic.dot(point, directionBounds)[1];
+  }
+  for (let i: number = 0; i < count; ++i) {
+    if (i === bestIndex) continue;
+    const vertex: IGjkEnclosedVector = points[i]!;
+    const x: IGjkInterval = vertex[0];
+    const y: IGjkInterval = vertex[1];
+    const z: IGjkInterval = vertex[2];
     if (x[0] === x[1] && y[0] === y[1] && z[0] === z[1]) {
+      const px: number = x[0] * dx;
+      const py: number = y[0] * dy;
+      const pz: number = z[0] * dz;
+      const projection: number = px + py + pz;
       if (
         projection < maximum &&
         isGjkProjectionBelow(px, py, pz, projection, maximum)

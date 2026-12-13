@@ -99,6 +99,34 @@ export function prepareBilinearBox(
     return true;
   }
 
+  if (tightX && yMin === 0 && yMax === 0) {
+    return (
+      m00: number,
+      _m01: number,
+      m10: number,
+      _m11: number,
+      referenceX: number,
+      _referenceY: number,
+      into?: number[],
+    ): number[] | null => {
+      const anchorX: number = Math.max(xMin, Math.min(xMax, referenceX));
+      const points: number[] = into ?? [];
+      points.length = 0;
+      const liftedAnchorX: number | null =
+        Math.abs(anchorX) <= 1024 ? anchorX : (liftX(anchorX, anchorX) ?? null);
+      appendTightPair(points, liftedAnchorX, 0);
+      if (m00 === 0 && m10 === 0) return points;
+      appendTightPair(
+        points,
+        liftTightX(anchorX, 2 * Math.atan2(m10, m00) * RAD2DEG),
+        0,
+      );
+      for (let i: number = 0; i < xEnds.length; ++i)
+        appendTightPair(points, liftTightX(anchorX, xEnds[i]!.angle), 0);
+      return points;
+    };
+  }
+
   if (tightX && tightY) {
     return (
       m00: number,

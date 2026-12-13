@@ -16,10 +16,15 @@ import { gjkZeroInterval } from "./gjkZeroInterval";
 import { isGjkZeroInterval } from "./isGjkZeroInterval";
 import { midpointGjkInterval } from "./midpointGjkInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
+import { probeGjkExactCoords } from "./probeGjkExactCoords";
 import { reduceGjkSimplex } from "./reduceGjkSimplex";
 import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";
 import { unresolvedGjkBound } from "./unresolvedGjkBound";
+
+// Re-entrancy-guarded overwritten certified GJK simplex workspace; nested
+// calls allocate fresh so concurrent/re-entrant probes never alias.
+let sharedCertifySimplex: IGjkSimplex | undefined = createGjkSimplex(true);
 
 export function certifyGjkDistance<Point>(
   a: readonly Point[],
@@ -34,11 +39,14 @@ export function certifyGjkDistance<Point>(
   floor: number | undefined,
   seed: IAutoMovieVector3 | undefined,
   arithmetic: GjkEnclosure,
+  aCoords?: Float64Array,
+  bCoords?: Float64Array,
 ): AutoMovieEnginePhysicsGjkTypes.IBound {
   let lower: number = -Infinity;
   let upper: number = Infinity;
   let axis: IAutoMovieVector3 | undefined;
   let estimatedLower: number = 0;
+  const negDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function settled(): boolean {
     return floor !== undefined && (lower >= floor || upper < floor);
   }
@@ -47,24 +55,19 @@ export function certifyGjkDistance<Point>(
     return lower > 0 ? { lower, upper, axis: axis! } : { lower, upper };
   }
   function retainUpper(coreUpper: number): void {
-    const candidate: number = arithmetic.add(
-      toGjkExactInterval(coreUpper),
-      toGjkExactInterval(-radius[0]),
-    )[1];
+    const candidate: number = arithmetic.addUpper(coreUpper, -radius[0]);
     if (Number.isFinite(candidate)) upper = Math.min(upper, candidate);
   }
   function retainLower(projection: number, direction: IAutoMovieVector3): void {
     if (projection < 0 || !Number.isFinite(projection)) return;
-    const length: number = arithmetic.normUpper(toGjkExactVector(direction));
+    const length: number = arithmetic.normUpperExact(
+      direction.x,
+      direction.y,
+      direction.z,
+    );
     if (!(length > 0) || !Number.isFinite(length)) return;
-    const coreLower: number = arithmetic.divide(
-      toGjkExactInterval(projection),
-      toGjkExactInterval(length),
-    )[0];
-    const candidate: number = arithmetic.add(
-      toGjkExactInterval(coreLower),
-      toGjkExactInterval(-radius[1]),
-    )[0];
+    const coreLower: number = arithmetic.divideLower(projection, length);
+    const candidate: number = arithmetic.addLower(coreLower, -radius[1]);
     if (Number.isFinite(candidate) && candidate > lower) {
       lower = candidate;
       axis = direction;
@@ -76,24 +79,30 @@ export function certifyGjkDistance<Point>(
     return { first, second, difference };
   }
   function support(direction: IAutoMovieVector3, length: number): IGjkProofPair {
-    const first: IGjkSupportProbe = probe(
-      a,
-      { x: -direction.x, y: -direction.y, z: -direction.z },
-      arithmetic,
+    negDir.x = -direction.x;
+    negDir.y = -direction.y;
+    negDir.z = -direction.z;
+    const first: IGjkSupportProbe =
+      aCoords !== undefined
+        ? probeGjkExactCoords(aCoords, negDir)
+        : probe(a, negDir, arithmetic);
+    const second: IGjkSupportProbe =
+      bCoords !== undefined
+        ? probeGjkExactCoords(bCoords, direction)
+        : probe(b, direction, arithmetic);
+    const projection: number = arithmetic.addLower(
+      -first.maximum,
+      -second.maximum,
     );
-    const second: IGjkSupportProbe = probe(b, direction, arithmetic);
-    const projection: number = arithmetic.add(
-      toGjkExactInterval(-first.maximum),
-      toGjkExactInterval(-second.maximum),
-    )[0];
     retainLower(projection, direction);
     const selected: IGjkProofPair = pair(first.point, second.point);
+    const diff: IGjkEnclosedVector = selected.difference;
     estimatedLower = Math.max(
       estimatedLower,
-      dotVector3(
-        direction,
-        representative(selected.difference),
-      ) / length,
+      (direction.x * midpointGjkInterval(diff[0]) +
+        direction.y * midpointGjkInterval(diff[1]) +
+        direction.z * midpointGjkInterval(diff[2])) /
+        length,
     );
     return selected;
   }
@@ -126,51 +135,72 @@ export function certifyGjkDistance<Point>(
 
   // As in Jolt 7f019b7, GJKClosestPoint.h, the first support can settle
   // the limit before the query needs a simplex.
-  const simplex: IGjkSimplex = createGjkSimplex(true);
-  let direction: IAutoMovieVector3 = representative(start.difference);
-  appendGjkSimplex(
-    simplex,
-    direction.x,
-    direction.y,
-    direction.z,
-    undefined,
-    start,
-  );
-  let squared: number = dotVector3(direction, direction);
-  for (;;) {
-    const length: number = Math.sqrt(squared);
-    if (
-      !Number.isFinite(length) ||
-      length <= gjkZeroDistance
-    ) {
-      if (containsOrigin(simplex, arithmetic)) retainUpper(0);
-      return finish();
+  const borrowed: IGjkSimplex | undefined = sharedCertifySimplex;
+  sharedCertifySimplex = undefined;
+  const simplex: IGjkSimplex = borrowed ?? createGjkSimplex(true);
+  simplex.count = 0;
+  try {
+    let direction: IAutoMovieVector3 = representative(start.difference);
+    appendGjkSimplex(
+      simplex,
+      direction.x,
+      direction.y,
+      direction.z,
+      undefined,
+      start,
+    );
+    let squared: number = dotVector3(direction, direction);
+    for (;;) {
+      const length: number = Math.sqrt(squared);
+      if (
+        !Number.isFinite(length) ||
+        length <= gjkZeroDistance
+      ) {
+        if (containsOrigin(simplex, arithmetic)) retainUpper(0);
+        return finish();
+      }
+      const next: IGjkProofPair = support(direction, length);
+      if (
+        settled() ||
+        length - estimatedLower <= gjkConvergenceGap
+      )
+        return finish();
+      const diff: IGjkEnclosedVector = next.difference;
+      appendGjkSimplex(
+        simplex,
+        midpointGjkInterval(diff[0]),
+        midpointGjkInterval(diff[1]),
+        midpointGjkInterval(diff[2]),
+        undefined,
+        next,
+      );
+      if (!reduceGjkSimplex(simplex)) {
+        if (containsOrigin(simplex, arithmetic)) retainUpper(0);
+        return finish();
+      }
+      retainUpper(feasibleUpper(simplex, arithmetic));
+      if (settled()) return finish();
+      const after: number =
+        simplex.closestX * simplex.closestX +
+        simplex.closestY * simplex.closestY +
+        simplex.closestZ * simplex.closestZ;
+      if (!(after < squared)) return finish();
+      direction = {
+        x: simplex.closestX,
+        y: simplex.closestY,
+        z: simplex.closestZ,
+      };
+      squared = after;
     }
-    const next: IGjkProofPair = support(direction, length);
-    if (
-      settled() ||
-      length - estimatedLower <= gjkConvergenceGap
-    )
-      return finish();
-    const point: IAutoMovieVector3 = representative(next.difference);
-    appendGjkSimplex(simplex, point.x, point.y, point.z, undefined, next);
-    if (!reduceGjkSimplex(simplex)) {
-      if (containsOrigin(simplex, arithmetic)) retainUpper(0);
-      return finish();
+  } finally {
+    if (borrowed !== undefined) {
+      borrowed.count = 0;
+      borrowed.sources.length = 0;
+      borrowed.stagedSources.length = 0;
+      borrowed.proof!.pairs.length = 0;
+      borrowed.proof!.staged.length = 0;
+      sharedCertifySimplex = borrowed;
     }
-    retainUpper(feasibleUpper(simplex, arithmetic));
-    if (settled()) return finish();
-    const after: number =
-      simplex.closestX * simplex.closestX +
-      simplex.closestY * simplex.closestY +
-      simplex.closestZ * simplex.closestZ;
-    if (!(after < squared)) return finish();
-    direction = {
-      x: simplex.closestX,
-      y: simplex.closestY,
-      z: simplex.closestZ,
-    };
-    squared = after;
   }
 }
 

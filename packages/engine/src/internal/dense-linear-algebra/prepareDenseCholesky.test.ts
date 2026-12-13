@@ -50,5 +50,16 @@ describe("prepareDenseCholesky", () => {
       ]),
       null,
     );
+    // Ill-conditioned Schur pivot below 1e-14 * largestDiag matches prepareDenseSolver.
+    assert.equal(
+      prepareDenseCholesky(
+        [
+          [1, 0],
+          [0, 1e-16],
+        ],
+        0,
+      ),
+      null,
+    );
   });
 });

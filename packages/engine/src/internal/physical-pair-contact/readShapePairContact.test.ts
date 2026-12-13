@@ -90,6 +90,75 @@ describe("readShapePairContact", () => {
     vector(subtract(result.pointB, result.pointA), point(0, 1, 1));
     assert.ok(reads <= 2);
   });
+
+  it("solves shallow sphere-box overlap where the sphere centre stays outside the box", () => {
+    const ball = prepareShapeContact({
+      kind: "sphere",
+      id: "ball",
+      material: "solid",
+      radius: 0.25,
+      transform: ORIGIN,
+    });
+    const slab = prepareShapeContact({
+      kind: "box",
+      id: "slab",
+      material: "solid",
+      halfExtents: point(0.5, 0.5, 0.5),
+      transform: ORIGIN,
+    });
+    // Sphere centre at x = 0.6 is 0.1 m outside the x = 0.5 box face,
+    // so signed distance is 0.1 - 0.25 = -0.15 along (-1, 0, 0).
+    const contact = readShapePairContact(
+      ball,
+      slab,
+      { ...ORIGIN, position: point(0.6, 0, 0) },
+      ORIGIN,
+    );
+    close(contact.distance, -0.15);
+    vector(contact.normal, point(-1, 0, 0));
+    vector(contact.pointA, point(0.35, 0, 0));
+    vector(contact.pointB, point(0.5, 0, 0));
+  });
+
+  it("solves separated and overlapping rotated convex hulls consistently", () => {
+    const corners: IAutoMovieVector3[] = [];
+    for (const x of [-0.2, 0.2])
+      for (const y of [-0.15, 0.15])
+        for (const z of [-0.1, 0.1]) corners.push(point(x, y, z));
+    const hull = prepareShapeContact({
+      kind: "hull",
+      id: "hull",
+      material: "solid",
+      points: corners,
+      transform: ORIGIN,
+    });
+    const rot = axisAngle(point(1, 2, 3), 27);
+    const sep = readShapePairContact(
+      hull,
+      hull,
+      { position: point(), rotation: rot },
+      { position: rotate(rot, point(0.65, 0.02, -0.01)), rotation: rot },
+    );
+    close(sep.distance, 0.25);
+    vector(sep.normal, rotate(rot, point(1, 0, 0)));
+    vector(
+      subtract(sep.pointB, sep.pointA),
+      scale(sep.normal, sep.distance),
+    );
+
+    const lap = readShapePairContact(
+      hull,
+      hull,
+      { position: point(), rotation: rot },
+      { position: rotate(rot, point(0.32, 0.02, -0.01)), rotation: rot },
+    );
+    close(lap.distance, -0.08);
+    vector(lap.normal, rotate(rot, point(1, 0, 0)));
+    vector(
+      subtract(lap.pointB, lap.pointA),
+      scale(lap.normal, lap.distance),
+    );
+  });
 });
 
 function point(x = 0, y = 0, z = 0): IAutoMovieVector3 {

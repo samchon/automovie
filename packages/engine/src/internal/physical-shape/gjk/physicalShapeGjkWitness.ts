@@ -12,6 +12,13 @@ import { appendGjkSimplex } from "./appendGjkSimplex";
 import { createGjkSimplex } from "./createGjkSimplex";
 import { reduceGjkSimplex } from "./reduceGjkSimplex";
 
+// Re-entrancy-guarded overwritten GJK witness simplex pair; nested calls
+// (such as a support callback invoking `physicalShapeGjkWitness`) allocate fresh.
+let sharedWitnessSimplices: [IGjkSimplex, IGjkSimplex] | undefined = [
+  createGjkSimplex(),
+  createGjkSimplex(),
+];
+
 /**
  * Closest distance and a witness point on the second support-mapped solid.
  *
@@ -23,54 +30,72 @@ export function physicalShapeGjkWitness(
   b: AutoMovieEnginePhysicsGjkTypes.Support,
   tolerance: number,
 ): IPhysicalShapeGjkWitnessResult {
-  // Its own simplices, since the support callbacks could query again.
-  const simplex: IGjkSimplex = createGjkSimplex();
-  const candidate: IGjkSimplex = createGjkSimplex();
-  function difference(direction: IAutoMovieVector3): IDifference {
-    const second: IAutoMovieVector3 = {
-      ...b(scaleVector3(direction, -1)),
-    };
-    const first: IAutoMovieVector3 = a(direction);
-    return {
-      x: first.x - second.x,
-      y: first.y - second.y,
-      z: first.z - second.z,
-      second,
-    };
-  }
-  const start: IDifference = difference({ x: 0, y: -1, z: 0 });
-  appendGjkSimplex(simplex, start.x, start.y, start.z, start.second);
-  let ax: number = start.x;
-  let ay: number = start.y;
-  let az: number = start.z;
-  let distance: number = lengthVector3({ x: ax, y: ay, z: az });
-  for (let i: number = 0; i < 128 && distance > tolerance; ++i) {
-    const scale: number = 1 / distance;
-    const nx: number = ax * scale;
-    const ny: number = ay * scale;
-    const nz: number = az * scale;
-    const p: IDifference = difference({ x: nx * -1, y: ny * -1, z: nz * -1 });
-    if (distance - (p.x * nx + p.y * ny + p.z * nz) <= tolerance) break;
-    copySimplex(simplex, candidate);
-    appendGjkSimplex(candidate, p.x, p.y, p.z, p.second);
-    if (!reduceGjkSimplex(candidate))
-      return {
-        distance: 0,
-        point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }),
+  const borrowed: [IGjkSimplex, IGjkSimplex] | undefined =
+    sharedWitnessSimplices;
+  sharedWitnessSimplices = undefined;
+  const simplex: IGjkSimplex =
+    borrowed !== undefined ? borrowed[0] : createGjkSimplex();
+  const candidate: IGjkSimplex =
+    borrowed !== undefined ? borrowed[1] : createGjkSimplex();
+  simplex.count = 0;
+  candidate.count = 0;
+  try {
+    function difference(direction: IAutoMovieVector3): IDifference {
+      const second: IAutoMovieVector3 = {
+        ...b(scaleVector3(direction, -1)),
       };
-    const length: number = lengthVector3({
-      x: candidate.closestX,
-      y: candidate.closestY,
-      z: candidate.closestZ,
-    });
-    if (length >= distance) break;
-    copySimplex(candidate, simplex);
-    distance = length;
-    ax = candidate.closestX;
-    ay = candidate.closestY;
-    az = candidate.closestZ;
+      const first: IAutoMovieVector3 = a(direction);
+      return {
+        x: first.x - second.x,
+        y: first.y - second.y,
+        z: first.z - second.z,
+        second,
+      };
+    }
+    const start: IDifference = difference({ x: 0, y: -1, z: 0 });
+    appendGjkSimplex(simplex, start.x, start.y, start.z, start.second);
+    let ax: number = start.x;
+    let ay: number = start.y;
+    let az: number = start.z;
+    let distance: number = lengthVector3({ x: ax, y: ay, z: az });
+    for (let i: number = 0; i < 128 && distance > tolerance; ++i) {
+      const scale: number = 1 / distance;
+      const nx: number = ax * scale;
+      const ny: number = ay * scale;
+      const nz: number = az * scale;
+      const p: IDifference = difference({ x: nx * -1, y: ny * -1, z: nz * -1 });
+      if (distance - (p.x * nx + p.y * ny + p.z * nz) <= tolerance) break;
+      copySimplex(simplex, candidate);
+      appendGjkSimplex(candidate, p.x, p.y, p.z, p.second);
+      if (!reduceGjkSimplex(candidate))
+        return {
+          distance: 0,
+          point: witnessPoint(candidate, { x: 0, y: 0, z: 0 }),
+        };
+      const length: number = lengthVector3({
+        x: candidate.closestX,
+        y: candidate.closestY,
+        z: candidate.closestZ,
+      });
+      if (length >= distance) break;
+      copySimplex(candidate, simplex);
+      distance = length;
+      ax = candidate.closestX;
+      ay = candidate.closestY;
+      az = candidate.closestZ;
+    }
+    return { distance, point: witnessPoint(simplex, { x: ax, y: ay, z: az }) };
+  } finally {
+    if (borrowed !== undefined) {
+      borrowed[0].count = 0;
+      borrowed[0].sources.length = 0;
+      borrowed[0].stagedSources.length = 0;
+      borrowed[1].count = 0;
+      borrowed[1].sources.length = 0;
+      borrowed[1].stagedSources.length = 0;
+      sharedWitnessSimplices = borrowed;
+    }
   }
-  return { distance, point: witnessPoint(simplex, { x: ax, y: ay, z: az }) };
 }
 
 /** Map a point of the reduced difference simplex back to the second solid. */

@@ -41,6 +41,10 @@ export function prepareDescendDigitTasks(
     const active: Uint8Array = new Uint8Array(n);
     const stepInput: number[] = new Array<number>(n);
     const choleskyLower: Float64Array = new Float64Array(n * n);
+    const primaryGradient: Float64Array = new Float64Array(n);
+    const secondaryGradient: Float64Array = new Float64Array(n);
+    const places: number[] = new Array<number>(n);
+    const probe: number[] = new Array<number>(n);
     let x: number[] = [...project(props.start)];
     const opening: IAutoMovieFitDigitDescent.IReading = props.read(x);
     let r1: number[] = [...opening.primary];
@@ -142,7 +146,7 @@ export function prepareDescendDigitTasks(
       // needs it. The full residual and Jacobian still govern admission.
       const primary: number[][] = [];
       active.fill(0);
-      const primaryGradient: number[] = new Array<number>(n).fill(0);
+      primaryGradient.fill(0);
       for (let r: number = 0; r < J1.length; ++r) {
         const row: number[] = J1[r]!;
         let present: boolean = false;
@@ -155,17 +159,17 @@ export function prepareDescendDigitTasks(
         }
         if (present) primary.push(row);
       }
-      let secondaryGradient: number[] | undefined;
+      const hasSecondaryGradient: boolean = useSecondary && served;
       if (useSecondary) {
-        if (served) secondaryGradient = new Array<number>(n).fill(0);
+        if (hasSecondaryGradient) secondaryGradient.fill(0);
         for (let r: number = 0; r < J2.length; ++r) {
           const row: number[] = J2[r]!;
-          const residual: number = served ? r2[r]! : 0;
+          const residual: number = hasSecondaryGradient ? r2[r]! : 0;
           for (let i: number = 0; i < n; ++i) {
             const slope: number = row[i]!;
             if (slope === 0) continue;
             active[i] = 1;
-            if (secondaryGradient !== undefined)
+            if (hasSecondaryGradient)
               secondaryGradient[i] = secondaryGradient[i]! + slope * residual;
           }
         }
@@ -174,23 +178,25 @@ export function prepareDescendDigitTasks(
       for (let i: number = 0; i < n; ++i) {
         if (active[i] === 0) continue;
         const gradient: number =
-          primaryGradient[i]! + (secondaryGradient?.[i] ?? 0);
+          primaryGradient[i]! +
+          (hasSecondaryGradient ? secondaryGradient[i]! : 0);
         if (gradient === 0) {
           free.push(i);
           continue;
         }
         const value: number = x[i]! - Math.sign(gradient) * step;
         if (props.projectCoordinate !== undefined) {
-          if (Math.abs(props.projectCoordinate(i, value) - x[i]!) >= step / 2) free.push(i);
+          if (Math.abs(props.projectCoordinate(i, value) - x[i]!) >= step / 2)
+            free.push(i);
           continue;
         }
-        const probe: number[] = x.slice();
+        for (let k: number = 0; k < n; ++k) probe[k] = x[k]!;
         probe[i] = value;
         if (Math.abs(project(probe)[i]! - x[i]!) >= step / 2) free.push(i);
       }
       if (free.length === 0) return null;
       const freeCount: number = free.length;
-      const places: number[] = new Array<number>(n).fill(-1);
+      places.fill(-1);
       for (let place: number = 0; place < freeCount; ++place)
         places[free[place]!] = place;
       const right: number[] = new Array<number>(freeCount);
