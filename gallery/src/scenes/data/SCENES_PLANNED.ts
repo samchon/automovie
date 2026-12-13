@@ -18,10 +18,12 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
+import { SCENE_CHARIOT } from "./SCENE_CHARIOT";
 import { SCENE_CHARIOT_DRIVE } from "./SCENE_CHARIOT_DRIVE";
 import { SCENE_CLOTH_AND_ROPE } from "./SCENE_CLOTH_AND_ROPE";
 import { SCENE_COLUMN_TO_SQUARE } from "./SCENE_COLUMN_TO_SQUARE";
 import { SCENE_FINGERS } from "./SCENE_FINGERS";
+import { SCENE_MOUNTED_ARCHERY } from "./SCENE_MOUNTED_ARCHERY";
 import { SCENE_SHOVE_AND_TOPPLE } from "./SCENE_SHOVE_AND_TOPPLE";
 import { SCENE_SIEGE } from "./SCENE_SIEGE";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
@@ -546,20 +548,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
     [],
     { square: [{ name: "shot", seconds: SHOT }] },
   ),
-  planned(
-    {
-      id: "mounted-archery",
-      title: "Mounted archery",
-      summary:
-        "A rider at a canter takes an arrow from the quiver, nocks, draws and looses; the arrow flies and strikes a target.",
-      setting: "ride",
-      needs: [4950],
-    },
-    {
-      cast: "a rider; a horse, a horse bow, a quiver, arrows, a target",
-      pieces: "nock, draw and loose over the ride, the arrow's flight and hit",
-    },
-  ),
+  SCENE_MOUNTED_ARCHERY,
   planned(
     {
       id: "cannon-crew",
@@ -622,21 +611,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
   ),
   SCENE_SIEGE,
   SCENE_CHARIOT_DRIVE,
-  planned(
-    {
-      id: "chariot",
-      title: "Chariot archer",
-      summary:
-        "A charioteer drives two horses while an archer beside him draws and looses in the chariot's moving frame.",
-      setting: "ride",
-      needs: [4950],
-    },
-    {
-      cast: "a driver and an archer; a chariot and two horses",
-      pieces:
-        "an assembly towed by a harness, a draw and loose aimed in the support's frame",
-    },
-  ),
+  SCENE_CHARIOT,
   rowing(),
   planned(
     {

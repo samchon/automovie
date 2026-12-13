@@ -337,6 +337,12 @@ export namespace MotionInventory {
       treadWater: "treadWater",
       floating: "floating",
     },
+    AutoMovieMotionHumanArchery: {
+      quiverDraw: "quiverDraw",
+      nock: "nock",
+      drawBow: "drawBow",
+      loose: "loose",
+    },
     AutoMovieMotionHumanBalanceWalk: {
       lineWalk: "lineWalk",
     },

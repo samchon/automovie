@@ -1,5 +1,6 @@
 export * from "./affordance";
 export * from "./airborne";
+export * from "./archery";
 export * from "./audit";
 export * from "./authoring";
 export * from "./body";

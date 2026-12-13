@@ -331,6 +331,7 @@ export const ARCHETYPE_FAMILY_EXPORTS = {
     "AutoMovieArchetypeSnake",
   ],
   weapons: [
+    "AutoMovieArchetypeArrow",
     "AutoMovieArchetypeArmour",
     "AutoMovieArchetypeBow",
     "AutoMovieArchetypeCannon",
@@ -492,6 +493,9 @@ export const ARCHETYPE_VALIDATING_FACTORIES = {
     "create",
   ],
   AutoMovieArchetypeArmour: [
+    "create",
+  ],
+  AutoMovieArchetypeArrow: [
     "create",
   ],
   AutoMovieArchetypeAshtray: [

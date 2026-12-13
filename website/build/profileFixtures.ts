@@ -276,5 +276,55 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       ],
       mutuals: [],
     });
+
+  const bowTarget: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.5, z: 20 } };
+  const bowObj = object("bow", "createBow", "horseBow", 0.22, 0.32, 0, 0.96, { model: "warrior" });
+  const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55);
+  const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, { model: "westminster", length: 0.78 });
+  const pickBow = act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0 });
+  fixtures.set("quiverDraw", {
+    version: 3,
+    seed: "quiverDraw",
+    performers: [person("a", "m1", 0, 0, 0, [
+      pickBow,
+      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+    ])],
+    objects: [bowObj, quiverObj, arrowObj],
+    mutuals: [],
+  });
+  fixtures.set("nock", {
+    version: 3,
+    seed: "nock",
+    performers: [person("a", "m1", 0, 0, 0, [
+      pickBow,
+      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
+    ])],
+    objects: [bowObj, quiverObj, arrowObj],
+    mutuals: [],
+  });
+  fixtures.set("drawBow", {
+    version: 3,
+    seed: "drawBow",
+    performers: [person("a", "m1", 0, 0, 0, [
+      pickBow,
+      act("drawBow", { bow: "bow", hand: "right", target: bowTarget, draw: 0.9, hold: 0.4 }),
+    ])],
+    objects: [bowObj],
+    mutuals: [],
+  });
+  fixtures.set("loose", {
+    version: 3,
+    seed: "loose",
+    performers: [person("a", "m1", 0, 0, 0, [
+      pickBow,
+      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
+      act("drawBow", { bow: "bow", hand: "right", target: bowTarget, draw: 0.9, hold: 0.3 }),
+      act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, target: bowTarget, delay: 0.1, followThrough: 0.35 }),
+    ])],
+    objects: [bowObj, quiverObj, arrowObj],
+    mutuals: [],
+  });
   return fixtures;
 }

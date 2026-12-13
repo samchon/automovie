@@ -1,7 +1,9 @@
-import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { AutoMovieArchetypeArrow, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { AutoMovieEngineEntity, AutoMovieEngineVector3 } from "@automovie/engine";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type { IAutoMovieMotionHumanProp, IAutoMovieVector3 } from "@automovie/interface";
 import {
+  AutoMovieMotionArcheryFlight,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCourt,
   AutoMovieMotionHumanPerformance,
@@ -60,6 +62,60 @@ function goals() {
 
 /** Include each reader's real simulation or launch in its preparation cost. */
 export const propFixtures: Record<string, ProfileEntityFactory> = {
+  "AutoMovieMotionArcheryFlight.solveAim": () => {
+    const solved = admitted(AutoMovieMotionArcheryFlight.solveAim({
+      origin: { x: 0, y: 1.5, z: 0 },
+      target: { x: 0, y: 1.5, z: 25 },
+      speed: 55,
+      carrierVelocity: { x: 0, y: 0, z: 4.5 },
+    }));
+    return { duration: solved.time, read: () => solved };
+  },
+  "AutoMovieMotionArcheryFlight.prepareTrajectory": () => {
+    const flight = admitted(AutoMovieMotionArcheryFlight.prepareTrajectory({
+      origin: { x: 0, y: 1.5, z: 0 },
+      velocity: { x: 0, y: 8, z: 45 },
+      start: 0,
+      duration: 1.5,
+      length: 0.78,
+      floor: 0,
+    }));
+    return { duration: flight.end, read: (t: number) => flight.at(t) };
+  },
+  "AutoMovieMotionArcheryFlight.prepare": () => {
+    const arrow = admitted(AutoMovieArchetypeArrow.create({ id: "arrow", model: "westminster" }));
+    const length: number = arrow.dimensions.length!;
+    const targetPoint: IAutoMovieVector3 = { x: 0, y: 1.5, z: 25 };
+    const solved = admitted(AutoMovieMotionArcheryFlight.solveAim({
+      origin: { x: 0, y: 1.5, z: 0 },
+      target: targetPoint,
+      speed: 55,
+    }));
+    const nockOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      { x: 0, y: 1.5, z: 0 },
+      AutoMovieEngineVector3.normalize(solved.velocity),
+      -length,
+    );
+    const plan = admitted(AutoMovieMotionArcheryFlight.prepare({
+      entity: AutoMovieEngineEntity.fromModel(arrow),
+      motion: {
+        origin: nockOrigin,
+        velocity: solved.velocity,
+        start: 0,
+        duration: 2.0,
+        length,
+        floor: 0,
+        targets: [{
+          kind: "plane",
+          id: "bull",
+          point: targetPoint,
+          normal: { x: 0, y: 0, z: -1 },
+          radius: 0.6,
+        }],
+      },
+    }));
+    return { duration: plan.end, read: (t: number) => plan.pose(t).root };
+  },
   "AutoMovieMotionProp.bake": () => deck("bake"),
   "AutoMovieMotionProp.pocketed": () => deck("pocketed"),
   "AutoMovieMotionProp.toppled": () => deck("toppled"),

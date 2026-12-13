@@ -389,6 +389,7 @@ const STABLE_PRODUCER_IDS: Readonly<Record<string, string>> = {
   AutoMovieArchetypeCannon: "createCannon",
   AutoMovieArchetypeWheelchair: "createWheelchair",
   AutoMovieArchetypeBow: "createBow",
+  AutoMovieArchetypeArrow: "createArrow",
   AutoMovieArchetypePell: "createPell",
   AutoMovieArchetypeDragged: "createDragged",
   AutoMovieArchetypeClipboard: "createClipboard",

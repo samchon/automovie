@@ -1,5 +1,8 @@
 /** Why a public operation has no standalone entity take. */
 export const UNSTAGED_ENTITY_LAWS: Readonly<Record<string, string>> = {
+  "AutoMovieMotionArcheryFlight.prepare": "Binds closed-form ballistic arrow flight and target-hit embedding to an explicit release velocity and target geometry.",
+  "AutoMovieMotionArcheryFlight.prepareTrajectory": "Prepares the unbound closed-form ballistic arrow trajectory reader consumed by AutoMovieMotionArcheryFlight.prepare.",
+  "AutoMovieMotionArcheryFlight.solveAim": "Solves a single launch velocity and flight time vector for a moving-mount ballistic shot without moving an entity.",
   "AutoMovieMotionFixture.conveyor": "The stock walkway has a rider-placement track and a rigid belt slab. It has no loop of moving pallets.",
   "AutoMovieMotionFixture.elevator": "The stock lift car articulates the doors. Its own root has no prismatic car link to ride between landings.",
   "AutoMovieMotionFixture.hammock": "There is no stock hammock rig.",
