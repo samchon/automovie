@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -63,16 +62,10 @@ export function prepareSportFlight(
   const { ends: _airborne, ...rotating }: IAutoMovieMotionHumanPreparedPart = airborne;
   const flying: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(under, [rotating]);
   const reception: ReturnType<ISportFlight["receive"]> = props.receive(flying, phases);
-  const result: ReturnType<typeof compose> = withContactWarnings(compose({
+  return withContactWarnings(compose({
     phases,
     family,
     parts: [reception.value === null ? airborne : rotating, withContactWarnings(reception, rotation, clock)],
     ...(reception.success ? { decisive: "touchdown" } : {}),
   }), initial);
-  if (!result.success && !reception.success && reception.value !== null && result.value?.ends?.kind === "airborne") {
-    // The slide has already touched down but friction has not stopped it.
-    const { ends: _takeoff, ...sliding }: IAutoMovieMotionHumanPrepared = result.value;
-    return { ...result, value: sliding };
-  }
-  return result;
 }

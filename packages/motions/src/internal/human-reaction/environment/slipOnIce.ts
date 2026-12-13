@@ -73,21 +73,21 @@ export function slipOnIce(
       part: "heel",
     },
   );
-  // The heel track owns the moving foot for the whole slide and recovery.
-  // A declined slide leaves the entry plant undisturbed.
-  const stance: IAutoMovieMotionHumanPreparedPart = heel.success
+  // Composition releases the base plants under the lean's leg tracks.
+  // Only the other leg keeps the lean's plant once the slide takes over.
+  const leanPart: IAutoMovieMotionHumanPreparedPart = heel.success
     ? {
-        ...base,
-        contacts: base.contacts.filter(
+        ...backward.value,
+        contacts: backward.value.contacts.filter(
           (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
             contact.part !== `${side}Foot` || contact.kind !== "plant",
         ),
       }
-    : base;
+    : backward.value;
   return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: { success: true, value: stance, ...(clock.warnings === undefined ? {} : { warnings: clock.warnings }) },
-    parts: [backward, heel],
+    base: { ...clock, value: base },
+    parts: [{ ...backward, value: leanPart }, heel],
     decisive: "slipped",
   });
 }

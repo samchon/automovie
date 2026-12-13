@@ -87,17 +87,28 @@ export function flightPrepareTakeoff<Instant extends string>(
       ),
       contacts: contacts(part, original),
     };
-    return prepareHumanAuthoringResult(context, {
+    const result: ReturnType<typeof prepareHumanAuthoringResult> = prepareHumanAuthoringResult(context, {
       ...plan,
       phases: end === phases.end ? phases : { ...phases, end },
       base: { ...accepted, value: base },
       parts: end === phases.end ? parts : parts.map(
         (outcome: IAutoMovieMotionHumanAuthoring.IPartOutcome): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
           if (!("success" in outcome)) return { ...outcome, contacts: contacts(outcome, phases.end) };
-          if (outcome.value === null) return outcome;
+          // An interrupted part already reports shares of its own prefix.
+          if (!outcome.success) return outcome;
           return { ...outcome, value: { ...outcome.value, contacts: contacts(outcome.value, phases.end) } };
         },
       ),
     });
+    // A slide can reach the ground without reaching a resting base. Only
+    // contacts retained by composition can supersede the takeoff's end.
+    if (!result.success && result.value?.ends?.kind === "airborne" &&
+      result.value.contacts.some((contact: IAutoMovieMotionHumanPreparedContact): boolean =>
+        contact.kind === "bear" && contact.end === 1 && contact.start * end >= release,
+      )) {
+      const { ends: _airborne, ...grounded }: NonNullable<typeof result.value> = result.value;
+      return { ...result, value: grounded };
+    }
+    return result;
   }
 }

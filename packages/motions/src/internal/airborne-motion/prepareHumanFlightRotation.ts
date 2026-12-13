@@ -4,6 +4,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineMotionAirborneRotation,
   AutoMovieEngineMotionAirborneTakeoff,
   type AutoMovieEngineMotionKeyCurve,
@@ -30,6 +31,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorReading";
 import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
@@ -105,6 +107,32 @@ export function prepareHumanFlightRotation(
   const twist: number = props.twists ?? 0;
   const frame: IAutoMovieQuaternion | undefined =
     props.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
+  const yaw: IAutoMovieQuaternion | undefined = target === undefined ? undefined : FLIGHT_ROTATION_TWIST(360 * twist);
+  let hipGap: ((orientation: IAutoMovieQuaternion) => number) | undefined;
+  let somersaults: number;
+  if (props.somersaults === "hipFirst") {
+    if (frame !== undefined || props.landing !== "body" || target === undefined)
+      return withContactWarnings(refuseHumanMotion({
+        kind: "parameter", axis: "somersaults", value: props.somersaults,
+        reason: "a hip-first turn needs a transverse rotation and a body landing plane",
+        fix: "set a landing target, use body height and choose the transverse axis",
+      }, context.offset + start), entered, targetOf);
+    // Brent (1973), chapter 5. Minimize the height of the pelvis
+    // above its nearest competitor between upright and supine.
+    const gap: (orientation: IAutoMovieQuaternion) => number = prepareHipGap();
+    hipGap = gap;
+    const fit: AutoMovieEngineMath.IBracketedMinimumResult = AutoMovieEngineMath.bracketedMinimum(
+      (turns: number): number => gap(requested(turns)),
+      -0.25, 0, AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE / 360,
+    );
+    if (fit.value >= 0)
+      return withContactWarnings(refuseHumanMotion({
+        kind: "reach", axis: "land", value: fit.value,
+        reason: "another part reaches the landing plane before the hips",
+        fix: "lift the arms and legs clear of the landing side or change the twist",
+      }, context.offset + start, target), entered, targetOf);
+    somersaults = fit.at;
+  } else somersaults = props.somersaults;
   // The endpoint shape reopens into the launch joints. Its terminal
   // attitude determines the chosen bearing height relative to the centre.
   const rest = target !== undefined && props.landing === "body" ? prepareHumanFloorRest(body) : undefined;
@@ -119,7 +147,7 @@ export function prepareHumanFlightRotation(
             return -posed.floor - AutoMovieEngineQuaternion.rotateVector(orientation, firstCentre).y;
           };
   const drop: number =
-    target === undefined ? 0 : origin.y - target.y + lower!(requested());
+    target === undefined ? 0 : origin.y - target.y + lower!(requested(somersaults));
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
   if (discriminant < 0) return withContactWarnings(refuseLanding(discriminant, start, target ?? origin), entered, targetOf);
   const landingSpeed: number = Math.sqrt(discriminant);
@@ -196,7 +224,7 @@ export function prepareHumanFlightRotation(
       end,
       q0,
       ...(frame === undefined ? {} : { frame }),
-      somersault: props.somersaults,
+      somersault: somersaults,
       twist,
       tolerance: (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
     });
@@ -269,6 +297,17 @@ export function prepareHumanFlightRotation(
   if (target !== undefined) {
     const arrived: IAutoMovieVector3 = projectile(duration).position;
     const orientation: IAutoMovieQuaternion = candidate.flight.orientation(end);
+    // The angular solve has a finite residual. Confirm that the realized
+    // landing still reaches the intended support before the other bones.
+    if (hipGap !== undefined) {
+      const gap: number = hipGap(orientation);
+      if (gap >= 0)
+        return { ...refuseHumanMotion({
+          kind: "reach", axis: "land", value: gap,
+          reason: "the solved turn does not reach the ground on the hips first",
+          fix: "increase the clearance of the arms or change the twist",
+        }, context.offset + end, value.read(end).root), value, ...notices };
+    }
     const height: number = arrived.y + lower!(orientation) - target.y;
     const miss: number = props.landingPlacement === "height" ? Math.abs(height) : frameMiss(arrived, orientation, target, height);
     if (miss > AutoMovieEngineFilmTolerance.SITE)
@@ -289,12 +328,32 @@ export function prepareHumanFlightRotation(
     return Math.hypot(terminal.x - destination.x, height, terminal.z - destination.z);
   }
 
-  function requested(): IAutoMovieQuaternion {
+  // Rotation moves the support points but preserves sphere and capsule radii.
+  function prepareHipGap(): (rotation: IAutoMovieQuaternion) => number {
+    const reading: ReturnType<ReturnType<typeof prepareHumanFloorReading>["read"]> =
+      prepareHumanFloorReading(body, [], []).read({ ...flat, limbs: {} });
+    const lifts: number[] = reading.spots.map(
+      (point: IAutoMovieVector3, index: number): number => point.y - reading.heights[index]!,
+    );
+    const hips: boolean[] = reading.of.map((index: number): boolean => reading.owners[index] === "hips");
+    return (rotation: IAutoMovieQuaternion): number => {
+      let pelvis: number = Infinity;
+      let other: number = Infinity;
+      for (let i: number = 0; i < reading.spots.length; i++) {
+        const y: number = AutoMovieEngineQuaternion.rotateVectorY(rotation, reading.spots[i]!) - lifts[i]!;
+        if (hips[i]) pelvis = Math.min(pelvis, y);
+        else other = Math.min(other, y);
+      }
+      return pelvis - other;
+    };
+  }
+
+  function requested(turns: number): IAutoMovieQuaternion {
     const multiply: typeof AutoMovieEngineQuaternion.multiply =
       AutoMovieEngineQuaternion.multiply;
     const turn: IAutoMovieQuaternion = multiply(
-      FLIGHT_ROTATION_SOMERSAULT(360 * props.somersaults),
-      FLIGHT_ROTATION_TWIST(360 * twist),
+      FLIGHT_ROTATION_SOMERSAULT(360 * turns),
+      yaw!,
     );
     return multiply(
       q0,

@@ -46,6 +46,9 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
   assert.equal(finding.path, "velocity");
   check(diving, "left", requireMotionValue(AutoMovieMotionHumanSport.goalkeeperDive(diving)));
   check(tackling, "right", requireMotionValue(AutoMovieMotionHumanSport.slidingTackle(tackling)));
+  const mirrored: IAutoMovieMotionHumanActionContext<typeof tackle> =
+    oneFootSportContext(body, { ...tackle, side: "right", feet: "left" }, "left");
+  check(mirrored, "left", requireMotionValue(AutoMovieMotionHumanSport.slidingTackle(mirrored)));
 
   function check(
     context: IAutoMovieMotionHumanActionContext<typeof dive | typeof tackle>,
@@ -62,7 +65,7 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
       }));
     const push: ReturnType<typeof AutoMovieMotionHumanFlight.takeoff> =
       AutoMovieMotionHumanFlight.takeoff(context, {
-        phases, start: "start", time: "release", feet: foot, arms: !hip, velocity: context.params.velocity,
+        phases, start: "start", time: "release", feet: foot, arms: true, velocity: context.params.velocity,
       });
     const under: IAutoMovieMotionHumanActionContext =
       AutoMovieMotionHumanAuthoring.over(context, [requireMotionValue(push)]);
@@ -70,8 +73,8 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
       AutoMovieMotionHumanFlight.measureRotate(under, {
         release: 0.25,
         axis: hip ? "transverse" : "sagittal",
-        somersaults: -0.25,
-        twists: hip ? 0.125 : 0,
+        somersaults: hip ? "hipFirst" : -0.25,
+        twists: hip ? (foot === "right" ? 0.125 : -0.125) : 0,
         shape: "straight",
         velocity: context.params.velocity,
         land: AutoMovieMotionHumanFoot.entryContact(context, foot).target,
@@ -85,7 +88,7 @@ test("assigns the correct side arrival to a keeper dive and hip arrival to a tac
       plan.contacts.find((contact: IAutoMovieMotionHumanPreparedContact): boolean => contact.kind === "bear");
     assert.ok(bearing?.material !== undefined);
     assert.ok(hip
-      ? bearing.region === "hipLeft" || bearing.part === "leftUpperLeg"
+      ? bearing.region === (foot === "right" ? "hipLeft" : "hipRight") && bearing.material.bone === "hips"
       : bearing.region === "hipRight" || bearing.part === "chest" || bearing.part === "rightUpperLeg" ||
         bearing.part === "rightUpperArm" || bearing.part === "rightLowerArm");
     assert.ok(Math.abs(bearing.start * plan.end - touchdown) <= 1e-12);

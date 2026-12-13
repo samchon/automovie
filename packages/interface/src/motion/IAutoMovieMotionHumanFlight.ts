@@ -716,8 +716,12 @@ export namespace IAutoMovieMotionHumanFlight {
 
   /** A turning flight, as `AutoMovieMotionHumanFlight.measureRotate` takes it. */
   export interface IMeasureRotate {
-    /** Somersaults, turns; positive tips the head forward. */
-    somersaults: number;
+    /**
+     * Turns, positive to tip the head forward. For a transverse body
+     * landing, `hipFirst` fits a backward turn of up to a quarter turn
+     * so the pelvis reaches the ground before any other part.
+     */
+    somersaults: number | "hipFirst";
 
     /** Twists, turns; positive turns to the left. 0 when absent. */
     twists?: number;

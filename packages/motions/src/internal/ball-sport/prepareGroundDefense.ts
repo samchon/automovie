@@ -53,10 +53,10 @@ export function prepareGroundDefense(
     push,
     settle,
     feet: p.feet,
-    arms: !tackle,
+    arms: true,
     turn: {
       axis: tackle ? "transverse" : "sagittal",
-      somersaults: tackle ? -0.25 : mirror * 0.25,
+      somersaults: tackle ? "hipFirst" : mirror * 0.25,
       twists: mirror * lean.value,
       shape: "straight",
       velocity: p.velocity,
