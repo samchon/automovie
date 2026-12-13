@@ -20,7 +20,7 @@ import {
   writeBakeCheck,
   writeBakeResult,
 } from "./bakeResults";
-import { type IBakeWorkerFailure, runBakeWorkers } from "./bakeWorkerPool";
+import { type IBakeWorkerRun, runBakeWorkers } from "./bakeWorkerPool";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 const FIXTURE: string = `
@@ -73,7 +73,7 @@ async function checkBakeWorkers(): Promise<void> {
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: undefined };
   const output: string[] = [];
   const accepted: string[] = [];
-  const failures: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
     env,
     jobs: [
@@ -123,6 +123,7 @@ async function checkBakeWorkers(): Promise<void> {
   assert.ok(
     output.some((line: string): boolean => line.includes("refused refused")),
   );
+  const mixedSummary: string | undefined = output.at(-1);
   const pids: number[] = output.flatMap((line: string): number[] => {
     const match: RegExpMatchArray | null = line.match(/to worker (\d+)/);
     return match === null ? [] : [Number(match[1])];
@@ -131,7 +132,7 @@ async function checkBakeWorkers(): Promise<void> {
   for (const pid of new Set(pids))
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 
-  const budget: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures: budget }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
     env,
     jobs: ["budget", "queued"].map((key: string) => ({ key, id: key })),
@@ -140,7 +141,9 @@ async function checkBakeWorkers(): Promise<void> {
     takeTimeout: 7_000,
     totalTimeout: 4_000,
     accept: (): never => assert.fail("a take cannot complete after the budget"),
-    report: (): void => {},
+    report: (line: string): void => {
+      output.push(line);
+    },
   });
   assert.deepEqual(
     budget.map(({ job, type, stage }): string[] => [job.id, type, stage]),
@@ -149,9 +152,10 @@ async function checkBakeWorkers(): Promise<void> {
       ["queued", "timeout", "queued"],
     ],
   );
+  const budgetSummary: string | undefined = output.at(-1);
 
   const parallelAccepted: string[] = [];
-  const parallel: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures: parallel }: IBakeWorkerRun = await runBakeWorkers({
     args: ["-e", FIXTURE],
     env,
     jobs: ["startup", "refused", "valid"].map((key: string) => ({
@@ -166,7 +170,9 @@ async function checkBakeWorkers(): Promise<void> {
       parallelAccepted.push(key);
       return key === "refused" ? "refused" : "baked";
     },
-    report: (): void => {},
+    report: (line: string): void => {
+      output.push(line);
+    },
   });
   assert.deepEqual(parallel, []);
   assert.deepEqual(
@@ -175,6 +181,11 @@ async function checkBakeWorkers(): Promise<void> {
     ),
     ["refused", "startup", "valid"],
   );
+  assert.deepEqual([mixedSummary, budgetSummary, output.at(-1)], [
+    "  8 of 8 jobs dispatched, 3 worker failures, 1 timeout (0 queued, 0 starting, 1 computing, 0 encoding)",
+    "  1 of 2 jobs dispatched, 0 worker failures, 2 timeouts (1 queued, 0 starting, 1 computing, 0 encoding)",
+    "  3 of 3 jobs dispatched, 0 worker failures, 0 timeouts (0 queued, 0 starting, 0 computing, 0 encoding)",
+  ]);
 }
 
 /**

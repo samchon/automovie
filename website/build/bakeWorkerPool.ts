@@ -52,6 +52,12 @@ export interface IBakeWorkerFailure {
   message: string;
 }
 
+/** Terminal outcomes after retries, with one dispatch count per job. */
+export interface IBakeWorkerRun {
+  failures: IBakeWorkerFailure[];
+  summary: string;
+}
+
 interface IBakeWorkerOptions<Job extends IBakeWorkerJob> {
   args: readonly string[];
   /** Worker environment; when absent, workers inherit the launcher environment. */
@@ -87,13 +93,13 @@ interface IWorker {
  * no share falls below what a valid take needs on a machine with more cores
  * than memory.
  *
- * @returns Per-take timeouts and process failures, including queued work when
- *   the queue's budget expires.
+ * @returns Terminal failures and a summary that separates undispatched jobs
+ *   from timeouts after assignment.
  * @throws If a worker cannot be retired.
  */
 export async function runBakeWorkers<Job extends IBakeWorkerJob>(
   options: IBakeWorkerOptions<Job>,
-): Promise<IBakeWorkerFailure[]> {
+): Promise<IBakeWorkerRun> {
   const started: number = performance.now();
   const deadline: number = started + options.totalTimeout;
   const failures: IBakeWorkerFailure[] = [];
@@ -174,7 +180,29 @@ export async function runBakeWorkers<Job extends IBakeWorkerJob>(
     failures.push(failure);
     options.report(formatFailure(failure));
   }
-  return failures;
+  // A retry is still one job. Queued jobs never reached a worker, so they
+  // report exhaustion of the queue budget without a verdict on the take.
+  const expired: Record<IBakeWorkerFailure["stage"], number> = {
+    queued: 0,
+    starting: 0,
+    computing: 0,
+    encoding: 0,
+  };
+  let timeouts: number = 0;
+  for (const failure of failures)
+    if (failure.type === "timeout") {
+      ++expired[failure.stage];
+      ++timeouts;
+    }
+  const faults: number = failures.length - timeouts;
+  const summary: string =
+    `${next} of ${options.jobs.length} jobs dispatched, ` +
+    `${faults} worker failure${faults === 1 ? "" : "s"}, ` +
+    `${timeouts} timeout${timeouts === 1 ? "" : "s"} ` +
+    `(${expired.queued} queued, ${expired.starting} starting, ` +
+    `${expired.computing} computing, ${expired.encoding} encoding)`;
+  options.report(`  ${summary}`);
+  return { failures, summary };
 }
 
 /**

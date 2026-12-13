@@ -35,14 +35,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { checkLoadedBakeInputs } from "./bakeInputs";
+import { initialBakeInputs } from "./bakeInputs";
 import { bakeCache } from "./bakeCache";
 import { type IBakeCheck, readBakeCheck, writeBakeCheck } from "./bakeResults";
 import { bakeTakeProfile } from "./bakeTakeProfile";
 import {
   type BakeWorkerMessage,
-  type IBakeWorkerFailure,
   type IBakeWorkerJob,
+  type IBakeWorkerRun,
   runBakeWorkers,
 } from "./bakeWorkerPool";
 import { SCENE_FPS, SCENES } from "@automovie/gallery";
@@ -204,9 +204,8 @@ async function main(): Promise<void> {
   if (/^[1-9][0-9]*$/.test(budget) === false)
     throw new Error("--budget requires a whole number of seconds");
   const started: number = performance.now();
-  const sources: string = bakeCache.fingerprint();
-  const checks: string = bakeCache.checks();
-  checkLoadedBakeInputs!();
+  const inputs: bakeCache.IInputs = bakeCache.select(initialBakeInputs!);
+  const { sources, checks }: bakeCache.IInputs = inputs;
   const takes: ISceneJob.ITake[] = checkSceneTakes
     .list(sceneChecks.PLAYED)
     .map(
@@ -290,7 +289,7 @@ async function main(): Promise<void> {
   // runner.
   const takeTimeout: number = 5 * 60_000;
   const accepted: string[] = [];
-  const failures: IBakeWorkerFailure[] = await runBakeWorkers({
+  const { failures }: IBakeWorkerRun = await runBakeWorkers({
     args: [__filename, "--child", String(takeTimeout)],
     jobs,
     parallel: at === -1 ? os.availableParallelism() : Number(asked),
@@ -341,8 +340,7 @@ async function main(): Promise<void> {
   for (const line of failed) console.error(line);
   for (const { job, type, stage, message } of failures)
     console.error(`FAIL ${job.id} (${type} at ${stage}): ${message}`);
-  bakeCache.assertCurrent(sources, checks);
-  checkLoadedBakeInputs!();
+  bakeCache.assertCurrent(initialBakeInputs!, inputs);
   retainSceneChecks(takes, accepted);
   const total: number = jobs.length + judged + retained + references.length;
   const passed: number = total - failed.length - failures.length;

@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 
-import { checkLoadedBakeInputs } from "./bakeInputs";
+import { initialBakeInputs } from "./bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
@@ -43,6 +43,7 @@ import {
 import {
   type BakeWorkerMessage,
   type IBakeWorkerJob,
+  type IBakeWorkerRun,
   runBakeWorkers,
 } from "./bakeWorkerPool";
 
@@ -137,6 +138,7 @@ function child(staged: string, takeTimeout: number): void {
       }
       // Encoded once: the scene checks judge the decoded bytes the result
       // stores.
+      await send({ type: "stage", key: job.key, stage: "encoding" });
       operation = "encoding the gallery take";
       const encoded: Uint8Array | undefined =
         "track" in made ? BakedTake.encode(made) : undefined;
@@ -157,7 +159,6 @@ function child(staged: string, takeTimeout: number): void {
           );
       }
       operation = "storing the gallery take";
-      await send({ type: "stage", key: job.key, stage: "encoding" });
       if (encoded !== undefined)
         writeBakeResult(
           bakeCache.resultPath(staged, job.key),
@@ -233,9 +234,8 @@ async function main(): Promise<void> {
 
   fs.mkdirSync(RESULTS, { recursive: true });
   const started: number = Date.now();
-  const sources: string = bakeCache.fingerprint();
-  const checks: string = bakeCache.checks();
-  checkLoadedBakeInputs!();
+  const inputs: bakeCache.IInputs = bakeCache.select(initialBakeInputs!);
+  const { sources, checks }: bakeCache.IInputs = inputs;
   const played: Set<string> = new Set(sceneChecks.PLAYED);
   const catalog: IBakeJob[] = BakeJobs.list();
   const jobs: IBakeJob[] = catalog.filter(
@@ -309,8 +309,8 @@ async function main(): Promise<void> {
   const accepted: IChildJob[] = [];
   let baked: number = 0;
   try {
-    const failures = staged === null
-      ? []
+    const run: IBakeWorkerRun | null = staged === null
+      ? null
       : await runBakeWorkers({
           args: [__filename, "--child", staged, String(takeTimeout)],
           jobs: missing,
@@ -340,8 +340,7 @@ async function main(): Promise<void> {
 
     // A resident child may load modules after the parent selects a key.
     // Retain and publish results only while the key still matches the sources.
-    bakeCache.assertCurrent(sources, checks);
-    checkLoadedBakeInputs!();
+    bakeCache.assertCurrent(initialBakeInputs!, inputs);
     if (staged !== null)
       for (const { key, checks } of accepted) {
         fs.renameSync(
@@ -354,17 +353,14 @@ async function main(): Promise<void> {
             bakeCache.checkPath(RESULTS, check.key),
           );
       }
-    if (failures.length !== 0) {
+    if (run !== null && run.failures.length !== 0) {
       // The refusals the finished takes gave still print, so one run names
       // every take the gallery cannot publish.
       const report: IReport = reportResults(keyed, false);
       for (const failure of report.failures)
         console.error(`  scene check failed: ${failure}`);
-      const timedOut: number = failures.filter(
-        (failure) => failure.type === "timeout",
-      ).length;
       throw new Error(
-        `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${failures.length - timedOut} worker failures, ${timedOut} timeouts, ${reused} reused results.`,
+        `Gallery unchanged: ${baked} new takes, ${describeRefusals(report)}, ${run.summary}, ${reused} reused results.`,
       );
     }
     publish(keyed, catalog, only !== null, `${sources}:${checks}:${SCENE_FPS}`);
@@ -528,7 +524,7 @@ function publish(
       path.join(next, "manifest.json"),
       JSON.stringify(manifest),
     );
-    checkLoadedBakeInputs!();
+    bakeCache.assertLoaded(initialBakeInputs!);
     const backup: string = path.join(stage, "previous");
     const previousExists: boolean = fs.existsSync(OUT);
     if (previousExists) {

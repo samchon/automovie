@@ -5,5 +5,5 @@ import { bakeCache } from "./bakeCache";
  * that input interval from the parent, which checks it again before accepting
  * the worker's verdicts.
  */
-export const checkLoadedBakeInputs: (() => void) | null =
-  process.argv[2] === "--child" ? null : bakeCache.prepareSourceLoadCheck();
+export const initialBakeInputs: string | null =
+  process.argv[2] === "--child" ? null : bakeCache.loadDigest();
