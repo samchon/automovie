@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { COVERED } from "./COVERED";
 import { HALVINGS } from "./HALVINGS";
 import { SCAN } from "./SCAN";
@@ -18,7 +19,7 @@ export function latticed(
   covered: number | null,
   ended: number | null,
 ): number | null {
-  const cells: number = 2 ** HALVINGS;
+  const cells: number = powBinary64(2, HALVINGS);
   if (
     covered === null ||
     ended === null ||

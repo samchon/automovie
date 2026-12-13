@@ -10,6 +10,7 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { preparePhysicalShapeBoundsFromFrame } from "../../physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { add as addVector3 } from "../../vectors/vector3/add";
@@ -169,7 +170,7 @@ function readSide(
 }
 
 /** Smallest normal double. */
-const MINIMUM_NORMAL: number = 2 ** -1022;
+const MINIMUM_NORMAL: number = powBinary64(2, -1022);
 
 /** A shape's frame, wires, bounds and distance readers. */
 interface IShapeDistance {

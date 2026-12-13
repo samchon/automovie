@@ -1,5 +1,7 @@
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /** Read the cubic's point and two derivatives in its unit parameter. */
 export function jet(
   patch: IAutoMovieConicHermite.IPatch,
@@ -7,7 +9,7 @@ export function jet(
 ): [number, number, number, number, number, number] {
   const s: number = 1 - t;
   const basis: number[][] = [
-    [s ** 3, 3 * t * s * s, 3 * t * t * s, t ** 3],
+    [powBinary64(s, 3), 3 * t * s * s, 3 * t * t * s, powBinary64(t, 3)],
     [-3 * s * s, 3 * s * s - 6 * t * s, 6 * t * s - 3 * t * t, 3 * t * t],
     [6 * s, 18 * t - 12, 6 - 18 * t, 6 * t],
   ];

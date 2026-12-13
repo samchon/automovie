@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructionSplitSeamSpanResult";
@@ -212,10 +213,10 @@ export function createConstructionSplitSeam(
     const H: number = h[i]!;
     const x: number = s / H;
     const [h00, h10, h01, h11]: number[] = [
-      2 * x ** 3 - 3 * x ** 2 + 1,
-      x ** 3 - 2 * x ** 2 + x,
-      -2 * x ** 3 + 3 * x ** 2,
-      x ** 3 - x ** 2,
+      2 * powBinary64(x, 3) - 3 * x ** 2 + 1,
+      powBinary64(x, 3) - 2 * x ** 2 + x,
+      -2 * powBinary64(x, 3) + 3 * x ** 2,
+      powBinary64(x, 3) - x ** 2,
     ];
     const [g00, g10, g01, g11]: number[] = [
       6 * x ** 2 - 6 * x,

@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 /**
@@ -43,10 +44,10 @@ function cubicBasis(x: number, count: number): [number, number[]] {
   return [
     i,
     [
-      (1 - f) ** 3 / 6,
-      (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
-      (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
-      f ** 3 / 6,
+      AutoMovieEngineMath.pow(1 - f, 3) / 6,
+      (3 * AutoMovieEngineMath.pow(f, 3) - 6 * f ** 2 + 4) / 6,
+      (-3 * AutoMovieEngineMath.pow(f, 3) + 3 * f ** 2 + 3 * f + 1) / 6,
+      AutoMovieEngineMath.pow(f, 3) / 6,
     ],
   ];
 }

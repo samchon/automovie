@@ -4,6 +4,7 @@ import type {
   IAutoMoviePlanFilmSamples,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../internal/binary64/binary64Operations";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineRec709Xyz } from "./AutoMovieEngineRec709Xyz";
 
@@ -33,7 +34,7 @@ export namespace AutoMovieEngineFilmResponse {
   export function autoMovieFilmResponseMatrix(
     optics: Pick<IAutoMovieFilmOptics, "ev100" | "whiteBalance">,
   ): number[] {
-    const scale: number = 1 / (1.2 * 2 ** optics.ev100);
+    const scale: number = 1 / (1.2 * powBinary64(2, optics.ev100));
     if (optics.whiteBalance === undefined)
       return [scale, 0, 0, 0, scale, 0, 0, 0, scale];
 
@@ -248,9 +249,9 @@ export namespace AutoMovieEngineFilmResponse {
     if (grade === undefined) return c;
     const graded: number[] = c.map(
       (value: number, k: number): number =>
-        AutoMovieEngineMath.clampUnitInterval(
+        powBinary64(AutoMovieEngineMath.clampUnitInterval(
           value * channel(grade.slope, k) + channel(grade.offset, k),
-        ) ** channel(grade.power, k),
+        ), channel(grade.power, k)),
     );
     const luma: number =
       0.2126 * graded[0]! + 0.7152 * graded[1]! + 0.0722 * graded[2]!;
@@ -483,7 +484,7 @@ export namespace AutoMovieEngineFilmResponse {
     );
     const linear: [number, number, number] = map(
       transform(AGX_OUTSET, contrasted),
-      (x: number): number => Math.max(0, x) ** 2.2,
+      (x: number): number => powBinary64(Math.max(0, x), 2.2),
     );
     return map(
       transform(REC2020_TO_REC709, linear),
@@ -561,7 +562,7 @@ export namespace AutoMovieEngineFilmResponse {
   function encode(value: number): number {
     return value <= 0.0031308
       ? 12.92 * value
-      : 1.055 * value ** (1 / 2.4) - 0.055;
+      : 1.055 * powBinary64(value, 1 / 2.4) - 0.055;
   }
 
   /*

@@ -4,6 +4,7 @@ import type {
   IAutoMovieSweep,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { COMPILE_SWEEP_FEATURE_DENSITY } from "./COMPILE_SWEEP_FEATURE_DENSITY";
 import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
@@ -124,10 +125,10 @@ export function prepareSweepFeature(
     const m1: number = tangents[4 * k + 2 + axis]!;
     if (order === 0)
       return (
-        (2 * t ** 3 - 3 * t * t + 1) * p0 +
-        (t ** 3 - 2 * t * t + t) * m0 +
-        (-2 * t ** 3 + 3 * t * t) * p1 +
-        (t ** 3 - t * t) * m1
+        (2 * powBinary64(t, 3) - 3 * t * t + 1) * p0 +
+        (powBinary64(t, 3) - 2 * t * t + t) * m0 +
+        (-2 * powBinary64(t, 3) + 3 * t * t) * p1 +
+        (powBinary64(t, 3) - t * t) * m1
       );
     if (order === 1)
       return (
@@ -221,7 +222,7 @@ export function prepareSweepFeature(
     const x: number = distance / feature.width;
     const residual: number =
       fixedResidual ?? (relative ? value(s) : value(s) - guided(on, direction));
-    return residual * (1 - x * x) ** 3;
+    return residual * powBinary64(1 - x * x, 3);
   }
   return {
     displacement,

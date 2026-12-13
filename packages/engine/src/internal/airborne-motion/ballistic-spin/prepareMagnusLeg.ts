@@ -7,6 +7,7 @@ import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyf
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionBallistic } from "../../../motion/AutoMovieEngineMotionBallistic";
 import { AutoMovieEngineMotionTrajectory } from "../../../motion/AutoMovieEngineMotionTrajectory";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IMagnusLeg } from "./IMagnusLeg";
 import type { IMagnusLegInput } from "./IMagnusLegInput";
 import type { IMagnusStep } from "./IMagnusStep";
@@ -46,7 +47,7 @@ export function prepareMagnusLeg(input: IMagnusLegInput): IMagnusLeg {
     const acceleration: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       gravity,
       AutoMovieEngineVector3.cross(liftRate, velocity),
-      2 ** (-t / halflife),
+      powBinary64(2, -t / halflife),
     );
     return {
       dx: [
@@ -62,7 +63,7 @@ export function prepareMagnusLeg(input: IMagnusLegInput): IMagnusLeg {
   for (let start: number = 0; start < span && plane < 0;) {
     // Resolve the turning scale as well as fast spin decay. After 32 half-lives
     // its remaining angular impulse is below 2^-32 of the initial impulse.
-    const phaseRate: number = turnRate * 2 ** (-start / halflife);
+    const phaseRate: number = turnRate * powBinary64(2, -start / halflife);
     const decayStep: number = start < 32 * halflife ? halflife / 8 : Infinity;
     const end: number = Math.min(
       span,

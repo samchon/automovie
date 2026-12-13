@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
@@ -183,7 +184,7 @@ function scaledDirection(
     Math.abs(axis.z),
   );
   if (magnitude === 0) return undefined;
-  return magnitude >= 2 ** -450 && magnitude <= 2 ** 450
+  return magnitude >= powBinary64(2, -450) && magnitude <= powBinary64(2, 450)
     ? { x: axis.x, y: axis.y, z: axis.z }
     : { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
 }

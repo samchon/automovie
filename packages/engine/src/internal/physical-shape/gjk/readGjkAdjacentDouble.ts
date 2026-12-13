@@ -1,3 +1,5 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * Step to the exact adjacent binary64 number, including at binade boundaries.
  *
@@ -7,18 +9,18 @@
  * https://www.tuhh.de/ti3/paper/rump/RuZiBoMe08.pdf
  */
 export function readGjkAdjacentDouble(value: number, upper: boolean): number {
-  const unit: number = 2 ** -53 * (1 + Number.EPSILON);
+  const unit: number = powBinary64(2, -53) * (1 + Number.EPSILON);
   const signedUnit: number = upper ? unit : -unit;
   const magnitude: number = Math.abs(value);
-  if (magnitude >= 2 ** -969 && magnitude < Infinity)
+  if (magnitude >= powBinary64(2, -969) && magnitude < Infinity)
     return value + signedUnit * magnitude;
-  if (magnitude < 2 ** -1021) {
+  if (magnitude < powBinary64(2, -1021)) {
     if (value === -Number.MIN_VALUE && upper) return -0;
     return value + (upper ? Number.MIN_VALUE : -Number.MIN_VALUE);
   }
   if (magnitude < Infinity) {
-    const scaled: number = value * 2 ** 53;
-    return (scaled + signedUnit * Math.abs(scaled)) * 2 ** -53;
+    const scaled: number = value * powBinary64(2, 53);
+    return (scaled + signedUnit * Math.abs(scaled)) * powBinary64(2, -53);
   }
   return upper
     ? value === -Infinity

@@ -1,5 +1,6 @@
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { compactField } from "./compactField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 
@@ -25,7 +26,7 @@ export function prepareImplicitGrid(
   const sx: number = last / (box[3]! - x0);
   const sy: number = last / (box[4]! - y0);
   const sz: number = last / (box[5]! - z0);
-  const grid: Float32Array = new Float32Array(4 * size ** 3);
+  const grid: Float32Array = new Float32Array(4 * powBinary64(size, 3));
   const slope: Float64Array = new Float64Array(1);
   const normal: Float64Array = new Float64Array(3);
   let at: number = 0;

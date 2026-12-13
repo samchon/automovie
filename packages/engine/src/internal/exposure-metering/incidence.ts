@@ -1,5 +1,6 @@
 import type { IAutoMovieLight, IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { dot } from "../vectors/vector3/dot";
 import { normalize } from "../vectors/vector3/normalize";
@@ -48,7 +49,7 @@ export function incidence(
   }
   const window: number =
     light.range > 0
-      ? Math.min(1, Math.max(0, 1 - (distance / light.range) ** 4)) ** 2
+      ? Math.min(1, Math.max(0, 1 - powBinary64(distance / light.range, 4))) ** 2
       : 1;
   return (
     (Math.max(0, dot(normal, toward)) * window) /

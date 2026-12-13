@@ -10,6 +10,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
@@ -70,7 +71,7 @@ export function prepareKeplerOrbit(
     shape.node * DEG2RAD,
     shape.periapsis * DEG2RAD,
   );
-  const motion: number = Math.sqrt(mu / Math.abs(a) ** 3);
+  const motion: number = Math.sqrt(mu / powBinary64(Math.abs(a), 3));
   const mean0: number = prepareMeanOrbitalAnomaly(ecc)(nu0);
   const period: number = ecc < 1 ? (2 * Math.PI) / motion : Infinity;
   const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
@@ -132,11 +133,11 @@ export function prepareKeplerOrbit(
       velocity: state.velocity,
       angularVelocity: AutoMovieEngineVector3.scale(
         axes.normal,
-        turning / (distance ** 3 * speed ** 2),
+        turning / (powBinary64(distance, 3) * speed ** 2),
       ),
       acceleration: AutoMovieEngineVector3.scale(
         state.position,
-        -mu / distance ** 3,
+        -mu / powBinary64(distance, 3),
       ),
     };
   }

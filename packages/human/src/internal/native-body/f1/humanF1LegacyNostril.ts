@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineLoftPoint,
+  AutoMovieEngineMath,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
@@ -63,7 +64,7 @@ export function humanF1LegacyNostril(
     ]),
     HUMAN_F1_NOSE_COLUMNS,
     (clock: number): number =>
-      HUMAN_F1_NOSE_MARGIN_MM + HUMAN_F1_NOSE_SUBNASAL_MM * Math.max(0, -Math.cos(clock)) ** 6,
+      HUMAN_F1_NOSE_MARGIN_MM + HUMAN_F1_NOSE_SUBNASAL_MM * AutoMovieEngineMath.pow(Math.max(0, -Math.cos(clock)), 6),
     radius,
     1,
   );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -192,7 +192,7 @@ export function humanFootBodyOf(
     ...Array.from(
       { length: YAW_LAYERS },
       (_: unknown, i: number): number =>
-        line.square * (i / YAW_LAYERS) ** YAW_GRADE,
+        line.square * AutoMovieEngineMath.pow(i / YAW_LAYERS, YAW_GRADE),
     ),
     ...Array.from(
       { length: TURN_LAYERS },

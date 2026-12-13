@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineNaturalSpline,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
@@ -222,8 +223,7 @@ export function humanHeadLandmarksLayout(
     0,
   );
   const tipUnion: number =
-    (ridge ** HUMAN_HEAD_NOSE_NOSE + 1) **
-    (1 / HUMAN_HEAD_NOSE_NOSE);
+    AutoMovieEngineMath.pow(AutoMovieEngineMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + 1, 1 / HUMAN_HEAD_NOSE_NOSE);
   const plan: IAutoMovieHumanHeadLayout = {
     scale: k,
     sex: inputs.sex,

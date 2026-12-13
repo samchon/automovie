@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { raiseSolidBlendGuidePositive } from "./raiseSolidBlendGuidePositive";
 
 /**
@@ -56,7 +57,7 @@ export function raiseSolidBlendGuide(
     const s: number = u / span;
     const q: number = s * (1 - s);
     const q1: number = 1 - 2 * s;
-    const taper: number = 64 * q ** 3;
+    const taper: number = 64 * powBinary64(q, 3);
     const taper1: number = (192 * q * q * q1) / span;
     const taper2: number = (384 * q * (q1 * q1 - q)) / (span * span);
     const along: number = slope * v1;

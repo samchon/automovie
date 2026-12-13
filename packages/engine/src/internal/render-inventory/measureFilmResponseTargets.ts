@@ -1,4 +1,5 @@
 import { AutoMovieEngineFilmGlareKernels } from "../../render/AutoMovieEngineFilmGlareKernels";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
 import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
@@ -24,8 +25,8 @@ export function measureFilmResponseTargets(
 ): IRenderTargetAllocation {
   function levelSize(at: number): number {
     return (
-      Math.max(1, Math.ceil(width / 2 ** at)) *
-      Math.max(1, Math.ceil(height / 2 ** at))
+      Math.max(1, Math.ceil(width / powBinary64(2, at))) *
+      Math.max(1, Math.ceil(height / powBinary64(2, at)))
     );
   }
   const levels: number[] = AutoMovieEngineFilmGlareKernels.map(

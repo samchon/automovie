@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import { ROOM_TONE_FIT_PASSES } from "./ROOM_TONE_FIT_PASSES";
@@ -33,7 +34,7 @@ export function prepareRoomToneBank(
       const alpha: number = Math.sin(omega) / (2 * ROOM_TONE_Q);
       const a0: number = 1 + alpha;
       return {
-        gain: 10 ** (((tilt - 10 * Math.log10(2)) * Math.log2(hz / 1000)) / 20),
+        gain: powBinary64(10, ((tilt - 10 * Math.log10(2)) * Math.log2(hz / 1000)) / 20),
         b0: alpha / a0,
         a1: (-2 * Math.cos(omega)) / a0,
         a2: (1 - alpha) / a0,
@@ -53,7 +54,7 @@ export function prepareRoomToneBank(
       ) / departures.length;
     bank = bank.map(
       (band: IRoomToneBand, index: number): IRoomToneBand => ({
-        gain: band.gain * 10 ** (-(departures[index]! - mean) / 20),
+        gain: band.gain * powBinary64(10, -(departures[index]! - mean) / 20),
         b0: band.b0,
         a1: band.a1,
         a2: band.a2,

@@ -3,6 +3,7 @@ import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionPath as Path } from "../../motion/AutoMovieEngineMotionPath";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { ITrafficChange as IPrepareMotionTrafficDriveTrafficChange } from "./prepare-motion-traffic-drive/ITrafficChange";
@@ -321,7 +322,7 @@ interface IChoice {
 function acceleration(car: ICar, lane: Traffic.ILane, front: number, leader?: IPosition): number {
   const { speed, data } = car;
   const driver: Traffic.IDriver = data.driver;
-  const free: number = (speed / (lane.limit * data.haste)) ** 4;
+  const free: number = powBinary64(speed / (lane.limit * data.haste), 4);
   const closing: number = leader === undefined ? 0 : (
     (driver.gap + Math.max(0, speed * driver.headway + speed * (speed - leader.speed) / data.closing)) /
     Math.max(FILM_REFINEMENT, leader.rear - front)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineSolidVector } from "@automovie/engine";
 
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
@@ -112,7 +112,7 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
     let x: number = t - knots[i]!.theta;
     if (x < 0) x += 2 * Math.PI;
     const [after, step]: [number, number] = [(i + 1) % K, h[i]!];
-    return (M[i]! * (step - x) ** 3 + M[after]! * x ** 3) / (6 * step) + (knots[i]!.off / step - (M[i]! * step) / 6) * (step - x) + (knots[after]!.off / step - (M[after]! * step) / 6) * x;
+    return (M[i]! * AutoMovieEngineMath.pow(step - x, 3) + M[after]! * AutoMovieEngineMath.pow(x, 3)) / (6 * step) + (knots[i]!.off / step - (M[i]! * step) / 6) * (step - x) + (knots[after]!.off / step - (M[after]! * step) / 6) * x;
   }
   return {
     origin,

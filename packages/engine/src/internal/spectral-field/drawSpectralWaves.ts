@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineSpectralField } from "../../random/AutoMovieEngineSpectralField";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
@@ -29,11 +30,11 @@ export function drawSpectralWaves(
   return Array.from(
     { length: spectrum.count },
     (_: unknown, i: number): AutoMovieEngineSpectralField.IWave => {
-      const low: number = spectrum.lowest * ratio ** (i / spectrum.count);
+      const low: number = spectrum.lowest * powBinary64(ratio, i / spectrum.count);
       const high: number =
         i + 1 === spectrum.count
           ? spectrum.highest
-          : spectrum.lowest * ratio ** ((i + 1) / spectrum.count);
+          : spectrum.lowest * powBinary64(ratio, (i + 1) / spectrum.count);
       const wavenumber: number = Math.sqrt(low * high);
       const rotation: IAutoMovieQuaternion = turn(
         spectrum.spread * (2 * random.float(2 * i + 1) - 1),

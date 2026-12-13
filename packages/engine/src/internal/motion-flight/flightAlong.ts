@@ -5,6 +5,7 @@ import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVect
 import type { AutoMovieEngineMotionFlight } from "../../motion/AutoMovieEngineMotionFlight";
 import { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
@@ -53,7 +54,7 @@ export function flightAlong(
       STANDARD_GRAVITY;
     const rollRate =
       (2 * speed * acceleration * sample.curvature +
-        speed ** 3 * sample.curvatureRate) /
+        powBinary64(speed, 3) * sample.curvatureRate) /
       (STANDARD_GRAVITY * (1 + ratio ** 2));
     const signedBank = sample.reverse ? -bank : bank;
     return {

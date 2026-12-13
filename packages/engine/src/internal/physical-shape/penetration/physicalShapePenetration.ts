@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 
-const LOW_SCALE: number = 2 ** -511;
-const HIGH_SCALE: number = 2 ** 511;
+const LOW_SCALE: number = powBinary64(2, -511);
+const HIGH_SCALE: number = powBinary64(2, 511);
 
 function vecLen(x: number, y: number, z: number): number {
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));

@@ -16,6 +16,7 @@ import { AutoMovieEngineSabineConstant } from "../../analysis/AutoMovieEngineSab
 import { analysisMetric } from "../analysis-run/analysisMetric";
 import { sealAnalysisRun } from "../analysis-run/sealAnalysisRun";
 import { warnAnalysisTargetKeys } from "../analysis-run/warnAnalysisTargetKeys";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IAnalyzeAcousticsMetricEntry } from "./IAnalyzeAcousticsMetricEntry";
 import { acousticSettings } from "./acousticSettings";
 import { directField } from "./directField";
@@ -28,7 +29,7 @@ export function analyzeRoomAcoustics(
   validateAcousticRequest(request);
   const powers: number[] = request.sources.map(
     (source: IAutoMovieAcousticSource): number =>
-      Math.pow(10, source.soundPower / 10),
+      powBinary64(10, source.soundPower / 10),
   );
   // Computed for every receiver even when no level will be reported, because
   // the same pass refuses a receiver standing on a source.
@@ -141,7 +142,7 @@ export function analyzeRoomAcoustics(
       : request.partitions.reduce(
           (sum: number, partition: IAutoMovieAcousticPartition): number =>
             sum +
-            partition.area * Math.pow(10, -partition.transmissionLoss / 10),
+            partition.area * powBinary64(10, -partition.transmissionLoss / 10),
           0,
         ) / transmissionArea;
 
@@ -194,7 +195,7 @@ export function analyzeRoomAcoustics(
             Math.log10(
               audible.reduce(
                 (sum: number, level: number): number =>
-                  sum + Math.pow(10, level / 10),
+                  sum + powBinary64(10, level / 10),
                 0,
               ) / audible.length,
             ),

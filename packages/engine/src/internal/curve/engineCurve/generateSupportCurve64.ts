@@ -5,6 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { powBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Approximate a convex Fourier support function as a closed X/Z Bézier curve.
@@ -39,7 +40,7 @@ export function generateSupportCurve64(
   const perimeter: number = 2 * Math.PI * coefficients[0]!.cosine;
   const width: number = (2 * Math.PI) / props.spans;
   const maximumSamples: number = 4096;
-  const errorFactor: number = (Math.SQRT2 * width ** 4) / 384;
+  const errorFactor: number = (Math.SQRT2 * powBinary64(width, 4)) / 384;
   let radiusRemainder: number = 0;
   let error: number = coefficients[0]!.cosine * errorFactor;
   for (let n: number = 2; n < coefficients.length; ++n) {
@@ -52,7 +53,7 @@ export function generateSupportCurve64(
     // In complex coordinates X=(h+i*h')*exp(i*theta), the two frequencies
     // contributed by harmonic n are n+1 and 1-n. Translation (n=1) vanishes.
     const majorantFactor: number =
-      (Math.abs(1 - n) * (n + 1) ** 4 + (n + 1) * Math.abs(1 - n) ** 4) / 2;
+      (Math.abs(1 - n) * powBinary64(n + 1, 4) + (n + 1) * powBinary64(Math.abs(1 - n), 4)) / 2;
     error += amplitude * (errorFactor * majorantFactor);
   }
   // Detects overflow of this code's own qualification sums, not an invalid

@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
@@ -196,7 +197,7 @@ export function integrateFixedMotionTrajectory(
                 (at: number): number => e.g(at, hermite(at)),
                 t,
                 next,
-                dt * 2 ** -40,
+                dt * powBinary64(2, -40),
               );
         if (root < first) {
           first = root;

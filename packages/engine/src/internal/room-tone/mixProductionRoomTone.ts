@@ -5,6 +5,7 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { createRandom } from "../counter-random/createRandom";
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
@@ -113,7 +114,7 @@ export function mixProductionRoomTone(
     const bank: readonly IRoomToneBand[] = prepared.bands;
     const state: Float64Array = new Float64Array(bank.length * 8);
     const scale: number =
-      10 ** (bed.levelDbfs / 20) / Math.sqrt(prepared.power / 3);
+      powBinary64(10, bed.levelDbfs / 20) / Math.sqrt(prepared.power / 3);
     const noise: IAutoMovieRandom = createRandom(
       deriveSeed(String(bed.seed), "room-tone"),
     );

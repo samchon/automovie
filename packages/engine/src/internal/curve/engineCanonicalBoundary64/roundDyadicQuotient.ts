@@ -1,3 +1,5 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 export function roundDyadicQuotient(n: bigint, d: bigint, e: number): number {
   // One quotient and remainder on the 53-bit or subnormal grid round to
   // nearest even without Number division or double rounding.
@@ -15,5 +17,5 @@ export function roundDyadicQuotient(n: bigint, d: bigint, e: number): number {
     (twiceRemainder === denominator && (quotient & 1n) === 1n)
   )
     quotient++;
-  return Number(quotient) * 2 ** grid;
+  return Number(quotient) * powBinary64(2, grid);
 }

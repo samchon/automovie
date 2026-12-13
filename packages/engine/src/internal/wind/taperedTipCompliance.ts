@@ -1,3 +1,5 @@
+import { powBinary64 } from "../binary64/binary64Operations";
+
 /** Integrate the free-tip displacement factor for a uniformly loaded cone. */
 export function taperedTipCompliance(taper: number): number {
   // With q = 1 - taper and the change of variable in the slope integral,
@@ -9,5 +11,5 @@ export function taperedTipCompliance(taper: number): number {
     for (let n: number = 27; n >= 4; --n) sum = 1 / n + q * sum;
     return sum;
   }
-  return (-Math.log(taper) - q * (1 + q * (0.5 + q / 3))) / q ** 4;
+  return (-Math.log(taper) - q * (1 + q * (0.5 + q / 3))) / powBinary64(q, 4);
 }

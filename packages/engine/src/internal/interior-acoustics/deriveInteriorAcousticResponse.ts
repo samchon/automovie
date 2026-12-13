@@ -7,6 +7,7 @@ import {
   type IAutoMovieDeriveInteriorAcousticResponse,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { analyzeRoomAcoustics } from "../room-acoustics/analyzeRoomAcoustics";
 import { length } from "../vectors/vector3/length";
@@ -142,6 +143,6 @@ export function deriveInteriorAcousticResponse(
     inputRevision: props.inputRevision,
     reverberationTimeSeconds: null,
     directToDiffuseRatio: null,
-    transmissionGain: Math.pow(10, -transmissionLoss / 20),
+    transmissionGain: powBinary64(10, -transmissionLoss / 20),
   };
 }

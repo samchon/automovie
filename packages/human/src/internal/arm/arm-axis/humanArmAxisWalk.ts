@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineEnvelope,
+  AutoMovieEngineMath,
   AutoMovieEngineSolidVector,
 } from "@automovie/engine";
 import type {
@@ -111,10 +112,10 @@ export function humanArmAxisWalk(
     const b: AutoMovieVector3Tuple = points[i + 1]!;
     const ta: AutoMovieVector3Tuple = tangents[i]!;
     const tb: AutoMovieVector3Tuple = tangents[i + 1]!;
-    const h00: number = 2 * t ** 3 - 3 * t ** 2 + 1;
-    const h10: number = t ** 3 - 2 * t ** 2 + t;
-    const h01: number = -2 * t ** 3 + 3 * t ** 2;
-    const h11: number = t ** 3 - t ** 2;
+    const h00: number = 2 * AutoMovieEngineMath.pow(t, 3) - 3 * t ** 2 + 1;
+    const h10: number = AutoMovieEngineMath.pow(t, 3) - 2 * t ** 2 + t;
+    const h01: number = -2 * AutoMovieEngineMath.pow(t, 3) + 3 * t ** 2;
+    const h11: number = AutoMovieEngineMath.pow(t, 3) - t ** 2;
 
     return [0, 1, 2].map(
       (k: number): number =>

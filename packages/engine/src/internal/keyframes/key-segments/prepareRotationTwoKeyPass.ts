@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import {
   divideMotionKeyFractions,
   makeMotionKeyFraction,
@@ -89,7 +90,7 @@ export function prepareRotationTwoKeyPass(
   // The small-angle limit avoids underflow before dividing by the clock span.
   // Here c is near one, and 0 <= x - atan(x) <= x³/3 for x = s/c.
   const gain: IMotionKeyFraction =
-    length < 2 ** -27 && tangentGain !== undefined
+    length < powBinary64(2, -27) && tangentGain !== undefined
       ? tangentGain
       : divideMotionKeyFractions(
           scaleMotionKeyFraction(

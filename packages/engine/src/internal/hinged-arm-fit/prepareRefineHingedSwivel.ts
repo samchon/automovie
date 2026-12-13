@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
 import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
@@ -35,7 +36,7 @@ export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
 ): (probe: (angle: number) => T, angle: number) => T {
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
-  const width: number = 2 * half * HINGED_SWIVEL_GOLDEN ** passes;
+  const width: number = 2 * half * powBinary64(HINGED_SWIVEL_GOLDEN, passes);
   return (probe: (angle: number) => T, angle: number): T =>
     orderedMinimum<T>({
       probe,

@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieHumanSeamKnot } from "@automovie/interface";
 
 import type { IHumanDigitSectionHalf } from "./IHumanDigitSectionHalf";
@@ -34,12 +35,12 @@ export function humanDigitSectionHalf(
     jet: (theta: number, sign: number): IAutoMovieHumanSeamKnot.Jet => {
       const s: number = Math.sin(theta);
       const k: number = Math.cos(theta);
-      const value: number = s + a * s * k * k + c * s * k ** 4;
+      const value: number = s + a * s * k * k + c * s * AutoMovieEngineMath.pow(k, 4);
       const first: number = humanDigitSectionDerivative(theta, a, c);
       const second: number =
         -s +
-        a * (-3 * k * k * s - 4 * s * k * k + 2 * s ** 3) +
-        c * (-5 * k ** 4 * s - 8 * s * k ** 4 + 12 * s ** 3 * k * k);
+        a * (-3 * k * k * s - 4 * s * k * k + 2 * AutoMovieEngineMath.pow(s, 3)) +
+        c * (-5 * AutoMovieEngineMath.pow(k, 4) * s - 8 * s * AutoMovieEngineMath.pow(k, 4) + 12 * AutoMovieEngineMath.pow(s, 3) * k * k);
       return [
         [sign * w * k, sign * h * value],
         [-sign * w * s, sign * h * first],

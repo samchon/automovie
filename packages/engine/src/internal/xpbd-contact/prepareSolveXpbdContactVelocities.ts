@@ -2,13 +2,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";
 import { applyXpbdVelocityPair } from "../xpbd-dynamics/applyXpbdVelocityPair";
 import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 
-const EXTREME_LOW: number = 2 ** -511;
-const EXTREME_HIGH: number = 2 ** 511;
+const EXTREME_LOW: number = powBinary64(2, -511);
+const EXTREME_HIGH: number = powBinary64(2, 511);
 
 /**
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,

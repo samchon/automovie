@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { MAXIMUM_ASPECT_EDGE } from "./MAXIMUM_ASPECT_EDGE";
 import { MINIMUM_ASPECT_EDGE } from "./MINIMUM_ASPECT_EDGE";
 
@@ -57,7 +58,7 @@ export function aspectOf(
     for (const vertex of [a, b, c])
       for (let axis: number = 0; axis < 3; ++axis)
         maximum = Math.max(maximum, Math.abs(positions[3 * vertex + axis]!));
-    const divisor: number = 2 ** Math.min(1023, Math.floor(Math.log2(maximum)));
+    const divisor: number = powBinary64(2, Math.min(1023, Math.floor(Math.log2(maximum))));
     for (let axis: number = 0; axis < 3; ++axis) {
       const origin: number = positions[3 * a + axis]! / divisor;
       ab[axis] = positions[3 * b + axis]! / divisor - origin;
@@ -69,7 +70,7 @@ export function aspectOf(
     range > 0 &&
     (range < MINIMUM_ASPECT_EDGE || range > MAXIMUM_ASPECT_EDGE)
   ) {
-    const divisor: number = 2 ** Math.min(1023, Math.floor(Math.log2(range)));
+    const divisor: number = powBinary64(2, Math.min(1023, Math.floor(Math.log2(range))));
     for (let axis: number = 0; axis < 3; ++axis) {
       ab[axis]! /= divisor;
       ac[axis]! /= divisor;

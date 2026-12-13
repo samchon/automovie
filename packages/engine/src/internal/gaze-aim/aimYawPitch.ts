@@ -3,6 +3,8 @@ import type {
   IAutoMovieYawPitch,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
+
 export function aimYawPitch(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
@@ -28,7 +30,7 @@ export function aimYawPitch(
     dz = to.z / extent - from.z / extent;
   }
   const magnitude: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
-  if (magnitude > Number.MAX_VALUE / 4 || magnitude < 2 ** -511) {
+  if (magnitude > Number.MAX_VALUE / 4 || magnitude < powBinary64(2, -511)) {
     dx /= magnitude;
     dy /= magnitude;
     dz /= magnitude;

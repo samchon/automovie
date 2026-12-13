@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { bracketedCrossing } from "../../numeric-search/bracketedSearch/bracketedCrossing";
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 import { BEZIER_HALVINGS } from "./BEZIER_HALVINGS";
@@ -43,7 +44,7 @@ export function prepareCubicBezierEasing(
         past: (excess: number): boolean => excess >= 0,
         low: 0,
         high: 1,
-        tolerance: 2 ** -BEZIER_HALVINGS,
+        tolerance: powBinary64(2, -BEZIER_HALVINGS),
       });
       s = (closed.low + closed.high) / 2;
     }

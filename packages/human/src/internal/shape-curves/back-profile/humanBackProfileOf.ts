@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieHumanBackProfile,
   IAutoMovieHumanBodyMeasures,
@@ -73,7 +74,7 @@ export function humanBackProfileOf(
       y: top,
       x: 0,
       slope: Math.tan(alpha),
-      curvature: 1 / (r1 * Math.cos(alpha) ** 3),
+      curvature: 1 / (r1 * AutoMovieEngineMath.pow(Math.cos(alpha), 3)),
     },
     {
       name: "kyphosisApex",
@@ -101,7 +102,7 @@ export function humanBackProfileOf(
       y: psis[1],
       x: psis[0],
       slope: Math.tan(gamma),
-      curvature: -1 / (r2 * Math.cos(gamma) ** 3),
+      curvature: -1 / (r2 * AutoMovieEngineMath.pow(Math.cos(gamma), 3)),
     },
   ];
 
@@ -115,7 +116,7 @@ export function humanBackProfileOf(
       return [
         r1 * (Math.cos(alpha) - Math.cos(psi)),
         Math.tan(psi),
-        1 / (r1 * Math.cos(psi) ** 3),
+        1 / (r1 * AutoMovieEngineMath.pow(Math.cos(psi), 3)),
       ];
     }
     if (y >= psis[1]) {
@@ -123,7 +124,7 @@ export function humanBackProfileOf(
       return [
         turn[0] + r2 * (Math.cos(psi) - Math.cos(beta)),
         Math.tan(psi),
-        -1 / (r2 * Math.cos(psi) ** 3),
+        -1 / (r2 * AutoMovieEngineMath.pow(Math.cos(psi), 3)),
       ];
     }
     return [psis[0] + Math.tan(gamma) * (y - psis[1]), Math.tan(gamma), 0];

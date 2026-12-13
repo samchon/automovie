@@ -1,5 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { apply } from "./apply";
 import { exponential } from "./exponential";
 import { inverseJacobian } from "./inverseJacobian";
@@ -20,10 +21,10 @@ export function interpolate(
   wb?: readonly [number, number, number],
 ): IAutoMovieLoftSectionFrame {
   // Cubic Hermite origin.
-  const h00: number = 2 * t ** 3 - 3 * t ** 2 + 1;
-  const h10: number = t ** 3 - 2 * t ** 2 + t;
-  const h01: number = -2 * t ** 3 + 3 * t ** 2;
-  const h11: number = t ** 3 - t ** 2;
+  const h00: number = 2 * powBinary64(t, 3) - 3 * t ** 2 + 1;
+  const h10: number = powBinary64(t, 3) - 2 * t ** 2 + t;
+  const h01: number = -2 * powBinary64(t, 3) + 3 * t ** 2;
+  const h11: number = powBinary64(t, 3) - t ** 2;
   const origin: [number, number, number] = [0, 1, 2].map(
     (k: number): number =>
       h00 * a.origin[k]! + h10 * ta[k]! + h01 * b.origin[k]! + h11 * tb[k]!,

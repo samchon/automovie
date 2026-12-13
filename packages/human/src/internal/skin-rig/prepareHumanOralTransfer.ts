@@ -1,3 +1,5 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
+
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
 import type { IHumanOralTransferInput } from "./IHumanOralTransferInput";
@@ -78,7 +80,7 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   if (size === 0) return null;
   nodes.length = size;
   // Quadratic support has three samples per axis on each of two grids.
-  const count: number = 2 * 3 ** 3;
+  const count: number = 2 * AutoMovieEngineMath.pow(3, 3);
   const columns: Int32Array = new Int32Array(size * count);
   const basis: Float64Array = new Float64Array(columns.length);
   const density: number[] = [];

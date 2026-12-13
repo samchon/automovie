@@ -3,6 +3,7 @@ import {
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
@@ -10,8 +11,8 @@ import { multiplyHessian } from "./multiplyHessian";
 import { roundQuadraticVector } from "./roundQuadraticVector";
 import { scaledNorm } from "./scaledNorm";
 
-const SPLIT_FACTOR: number = 2 ** 27 + 1;
-const SAFE_OPERAND_BOUND: number = 2 ** 500;
+const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
+const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 
 /** Measure the iterate and write its unnormalized Hessian product. */
 export function measureQuadraticIterate(

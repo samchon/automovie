@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineCurveMath64,
+  AutoMovieEngineMath,
   AutoMovieEngineSolidVector,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -105,10 +106,10 @@ export function humanLegCrotchFilletOf(
       run.points.push(
         [0, 1, 2].map(
           (c: number): number =>
-            (2 * x ** 3 - 3 * x ** 2 + 1) * a.p[c]! +
-            (x ** 3 - 2 * x ** 2 + x) * lambda * a.t[c]! +
-            (3 * x ** 2 - 2 * x ** 3) * b.p[c]! +
-            (x ** 3 - x ** 2) * lambda * b.t[c]!,
+            (2 * AutoMovieEngineMath.pow(x, 3) - 3 * x ** 2 + 1) * a.p[c]! +
+            (AutoMovieEngineMath.pow(x, 3) - 2 * x ** 2 + x) * lambda * a.t[c]! +
+            (3 * x ** 2 - 2 * AutoMovieEngineMath.pow(x, 3)) * b.p[c]! +
+            (AutoMovieEngineMath.pow(x, 3) - x ** 2) * lambda * b.t[c]!,
         ) as AutoMovieVector3Tuple,
       );
       run.rates.push(AutoMovieEngineCurveMath64.mix(a.d, b.d, x));

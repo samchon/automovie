@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { segmentResidualDistance } from "../segmentResidualDistance";
 import { squaredLength } from "../squaredLength";
 import { preparePointSegmentMeasurement } from "./preparePointSegmentMeasurement";
@@ -11,7 +12,7 @@ export function preparePointSegmentExceeds(
   radius: number,
 ): (point: IAutoMovieVector3) => boolean {
   const limit: number = radius * radius;
-  if (limit < 2 ** -1022 || limit > 2 ** 1000)
+  if (limit < powBinary64(2, -1022) || limit > powBinary64(2, 1000))
     return preparePointSegmentMeasurement(
       a,
       b,

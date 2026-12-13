@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { bracketedCrossing } from "../numeric-search/bracketedSearch";
 import { CONE_HALVINGS } from "./CONE_HALVINGS";
 import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
@@ -34,7 +35,7 @@ export function prepareSwingConeBlend(
       high: 1,
       known: { low: anchored, high: end - swingDeg },
       tolerance: Math.max(
-        2 ** -CONE_HALVINGS,
+        powBinary64(2, -CONE_HALVINGS),
         travel > 0 ? ROM_TOLERANCE / travel : 1,
       ),
     }).low;

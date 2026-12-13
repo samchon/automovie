@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
+import { powBinary64 } from "../internal/binary64/binary64Operations";
 import { heskestadFlameHeight as internalHeskestadFlameHeight } from "../internal/flame-physics/heskestadFlameHeight";
 import { puffingFrequency as internalPuffingFrequency } from "../internal/flame-physics/puffingFrequency";
 import { appendFlamesArtifact } from "../internal/shot-artifacts/appendFlamesArtifact";
@@ -80,7 +81,7 @@ export namespace AutoMovieEngineFlame {
       const metres: number = nm * 1e-9;
       const radiance: number =
         1 /
-        (Math.pow(metres, 5) *
+        (powBinary64(metres, 5) *
           (Math.exp(SECOND_RADIATION / (metres * kelvin)) - 1));
       x +=
         radiance *
@@ -332,9 +333,9 @@ export namespace AutoMovieEngineFlame {
     if (size.kind === "small") {
       const height: number = size.height;
       readHeight = (): number => height;
-      const peak: number = Math.pow(1 / 3.4, 0.5) * Math.pow(2.4 / 3.4, 1.2);
+      const peak: number = powBinary64(1 / 3.4, 0.5) * powBinary64(2.4 / 3.4, 1.2);
       readRadius = (s: number): number =>
-        (size.radius * Math.pow(s, 0.5) * Math.pow(1 - s, 1.2)) / peak;
+        (size.radius * powBinary64(s, 0.5) * powBinary64(1 - s, 1.2)) / peak;
       ripple = SMALL_RIPPLE;
       rate = SMALL_RATE;
     } else {
@@ -348,7 +349,7 @@ export namespace AutoMovieEngineFlame {
       const radius: number = size.diameter / 2;
       readHeight = (seconds: number): number =>
         height * (1 + PUFF_DEPTH * Math.sin(angularRate * seconds + phase));
-      readRadius = (s: number): number => radius * Math.pow(1 - s, 0.8);
+      readRadius = (s: number): number => radius * powBinary64(1 - s, 0.8);
       ripple = OPEN_RIPPLE;
     }
 

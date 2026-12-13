@@ -1,6 +1,6 @@
 import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations";
+import { decomposeFiniteBinary64, powBinary64 } from "../../binary64/binary64Operations";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { DETERMINANT_PRODUCTS } from "./DETERMINANT_PRODUCTS";
 import type { IDeterminantMatrix3ExactItem } from "./IDeterminantMatrix3ExactItem";
@@ -20,7 +20,7 @@ export function determinantMatrix3(matrix: readonly number[]): number {
     throw new Error("A complete row-major 3 by 3 matrix is required");
   let value: number = 0,
     permanent: number = 0;
-  const minimumNormal: number = 2 ** -1022;
+  const minimumNormal: number = powBinary64(2, -1022);
   let filterSafe: boolean = true;
   for (const indices of DETERMINANT_PRODUCTS) {
     const a: number = matrix[indices[0]],
@@ -88,8 +88,8 @@ export function determinantMatrix3(matrix: readonly number[]): number {
   const converted: number =
     sign *
     (power < -1022
-      ? leading * 2 ** -1022 * 2 ** (power + 1022)
-      : leading * 2 ** power);
+      ? leading * powBinary64(2, -1022) * powBinary64(2, power + 1022)
+      : leading * powBinary64(2, power));
   if (converted === 0 || overflowsBinary64(converted))
     throw new Error(
       "The nonzero determinant magnitude is outside binary64 range",

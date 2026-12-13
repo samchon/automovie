@@ -3,6 +3,7 @@ import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import type { AutoMovieEngineMotionWing } from "../../motion/AutoMovieEngineMotionWing";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { positive } from "./positive";
@@ -63,7 +64,7 @@ export function wingPrepare(
     if (density <= 0) return positive("frequency", "density", density);
     frequency =
       (1.08 * Math.cbrt(props.mass / density) * Math.sqrt(gravity)) /
-      (props.span * props.area ** 0.25);
+      (props.span * powBinary64(props.area, 0.25));
   }
 
   const beat: number = 1 / frequency;

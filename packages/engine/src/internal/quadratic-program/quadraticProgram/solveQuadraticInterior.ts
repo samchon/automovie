@@ -5,6 +5,7 @@ import {
   type IAutoMovieSolveQuadraticKernel,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IQuadraticFactor } from "../IQuadraticFactor";
 import type { IQuadraticIterationFactor } from "../IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "../QuadraticFactorSolve";
@@ -236,7 +237,7 @@ export function solveQuadraticInterior(
         affine,
         equalities,
       );
-      const sigma: number = (1 - affineLength) ** 3;
+      const sigma: number = powBinary64(1 - affineLength, 3);
       const combined: IAutoMovieQuadraticState | undefined =
         solveQuadraticStepWithSchur(
           data,

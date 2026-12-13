@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieEngineSolidBlend as Blend } from "../../geometry/AutoMovieEngineSolidBlend";
 import { AutoMovieEngineSolidVector as Vector } from "../../geometry/AutoMovieEngineSolidVector";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { roundSplitBandForksCorrection } from "./roundSplitBandForksCorrection";
@@ -57,7 +58,7 @@ export function roundSplitBandForks(
       const t: number = x / width;
       const positive: boolean = t > 0 || (t === 0 && fork.rightAtKnot);
       const blend: number[][] = Blend.basis((t + 1) / 2);
-      const w: number = (1 - s) ** 3 * (1 + 3 * s + 6 * s * s);
+      const w: number = powBinary64(1 - s, 3) * (1 + 3 * s + 6 * s * s);
       const w1: number = (-30 * s * s * (1 - s) ** 2) / length;
       const w2: number = (-60 * s * (1 - s) * (1 - 2 * s)) / (length * length);
       const carry = ([p, u, v, uu, uv, vv]: RoundSplitBandForksCoefficients): RoundSplitBandForksCoefficients => [
@@ -75,7 +76,7 @@ export function roundSplitBandForks(
           width,
           dw,
           ddw,
-          blend.map((b, k) => (b[5]! + 2 * b[4]!) / 2 ** k),
+          blend.map((b, k) => (b[5]! + 2 * b[4]!) / powBinary64(2, k)),
           positive,
         ),
       );
@@ -86,7 +87,7 @@ export function roundSplitBandForks(
           width,
           dw,
           ddw,
-          blend.map((b, k) => (b[5]! / 2 + 2 * b[4]! + 4 * b[3]!) / 2 ** k),
+          blend.map((b, k) => (b[5]! / 2 + 2 * b[4]! + 4 * b[3]!) / powBinary64(2, k)),
           positive,
         ),
       );

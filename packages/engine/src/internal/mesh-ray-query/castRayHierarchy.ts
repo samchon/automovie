@@ -4,6 +4,7 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { assertRayTrial } from "./assertRayTrial";
@@ -56,7 +57,7 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
     let dz: number = direction[2]! / length;
     if (
       overflowsBinary64(length) ||
-      length < 2 ** -1022
+      length < powBinary64(2, -1022)
     ) {
       // Binary64's smallest normal marks a representation regime, not an
       // admitted direction range: scale so one component has magnitude one.

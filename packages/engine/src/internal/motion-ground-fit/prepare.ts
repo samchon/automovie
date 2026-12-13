@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { heading as spatialFrameHeading } from "../motion-frame/spatial-frame/heading";
 import { prepareOnPlane as spatialFramePrepareOnPlane } from "../motion-frame/spatial-frame/prepareOnPlane";
 import { preparePoint as spatialFramePreparePoint } from "../motion-frame/spatial-frame/preparePoint";
@@ -37,7 +38,7 @@ export function prepare<Value>(
       success: false,
       reason: "no support point carries the plane",
     });
-  const headroom: number = 2 ** Math.ceil(Math.log2(count + 1));
+  const headroom: number = powBinary64(2, Math.ceil(Math.log2(count + 1)));
   const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
   const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
   const centroidZ: ICentroidAxis = prepareCentroidAxis(contacts, "z", headroom);

@@ -10,6 +10,7 @@ import { AutoMovieEngineDrawing } from "../../../drawing/AutoMovieEngineDrawing"
 import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
 import type { AutoMovieEnginePhysicsFaceContactTypes } from "../../../physics/AutoMovieEnginePhysicsFaceContactTypes";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../../rotation/quaternion/multiply";
@@ -394,7 +395,7 @@ function preparePatchCoincidence(
   radius: number,
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => boolean {
   const bound: number = radius * radius;
-  if (bound > 2 ** 1000)
+  if (bound > powBinary64(2, 1000))
     return (a, b): boolean => distanceVector3(a, b) <= radius;
   const error: number = 4 * Number.EPSILON * bound;
   const low: number = bound - error;

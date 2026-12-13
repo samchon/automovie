@@ -1,5 +1,6 @@
 import type { IAutoMovieApplyInteriorAcousticResponse } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { MAX_TAIL_SECONDS } from "./MAX_TAIL_SECONDS";
 import { MAX_TAPS } from "./MAX_TAPS";
 import { TAP_INTERVAL_SECONDS } from "./TAP_INTERVAL_SECONDS";
@@ -58,7 +59,7 @@ export function applyInteriorAcousticResponse(
   const wetGain: number = Math.min(1, 1 / Math.sqrt(ratio));
   for (let tap: number = 1; tap <= taps; ++tap) {
     const seconds: number = (tap * interval) / props.sampleRate;
-    const gain: number = wetGain * Math.pow(10, (-3 * seconds) / reverberation);
+    const gain: number = wetGain * powBinary64(10, (-3 * seconds) / reverberation);
     const offset: number = tap * interval * props.channels;
     for (let index: number = 0; index < props.samples.length; ++index)
       output[index + offset] += props.samples[index]! * gain;

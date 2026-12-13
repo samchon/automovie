@@ -140,7 +140,7 @@ export function humanCanonicalProfileBuild(
         halfLength: length / 2,
       },
       volume:
-        Math.PI * radius * radius * length + (4 / 3) * Math.PI * radius ** 3,
+        Math.PI * radius * radius * length + (4 / 3) * Math.PI * AutoMovieEngineMath.pow(radius, 3),
       inertia: { x: transverse, y: (radius * radius) / 2, z: transverse },
       inertiaRotation: rotation,
     });

@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadNose,
   IAutoMovieHumanHeadNoseFrame,
@@ -32,10 +33,10 @@ export function humanHeadNosePrepareHeight(
     const ball: number = humanHeadNoseTipBall(frame, input.face.tipBall, a);
     const ala: number = humanHeadNoseAlaLobes(frame, input.face.ala, y, a);
     const body: number = Math.hypot(
-      (ridge ** HUMAN_HEAD_NOSE_NOSE + ball ** HUMAN_HEAD_NOSE_NOSE) ** (1 / HUMAN_HEAD_NOSE_NOSE),
+      AutoMovieEngineMath.pow(AutoMovieEngineMath.pow(ridge, HUMAN_HEAD_NOSE_NOSE) + AutoMovieEngineMath.pow(ball, HUMAN_HEAD_NOSE_NOSE), 1 / HUMAN_HEAD_NOSE_NOSE),
       ala,
     );
     const floor: number = humanHeadNoseBaseFloor(input.plan, input.face, y, a);
-    return body > 0 && floor > 0 ? (body ** -p + floor ** -p) ** (-1 / p) : 0;
+    return body > 0 && floor > 0 ? AutoMovieEngineMath.pow(AutoMovieEngineMath.pow(body, -p) + AutoMovieEngineMath.pow(floor, -p), -1 / p) : 0;
   };
 }

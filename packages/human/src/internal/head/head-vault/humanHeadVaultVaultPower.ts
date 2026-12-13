@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieHumanHeadMath } from "@automovie/interface";
 
 /**
@@ -20,8 +21,8 @@ export function humanHeadVaultVaultPower(
       const c: number = Math.cos(t);
       const s: number = Math.sin(t);
       const q: IAutoMovieHumanHeadMath.P2 = [
-        a * Math.sign(c) * Math.abs(c) ** (2 / p),
-        b * Math.sign(s) * Math.abs(s) ** (2 / p),
+        a * Math.sign(c) * AutoMovieEngineMath.pow(Math.abs(c), 2 / p),
+        b * Math.sign(s) * AutoMovieEngineMath.pow(Math.abs(s), 2 / p),
       ];
       sum += Math.hypot(q[0] - last[0], q[1] - last[1]);
       last = q;

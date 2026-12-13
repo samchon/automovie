@@ -6,6 +6,7 @@ import type {
 import type {
   AutoMovieEngineStepPlanner,
 } from "../../physics/AutoMovieEngineStepPlanner";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareStepPlannerSwing } from "../step-planner/prepareStepPlannerSwing";
 
 export function prepareSamplePhysicalRecoveryGoal(
@@ -61,7 +62,7 @@ export function prepareSamplePhysicalRecoveryGoal(
   // The quintic's second derivative, 60p - 180p^2 + 120p^3, over T^2: the
   // swing's horizontal acceleration, fed forward by its tracking.
     const curve: number = inside
-      ? (60 * ratio - 180 * ratio ** 2 + 120 * ratio ** 3) / square
+      ? (60 * ratio - 180 * ratio ** 2 + 120 * powBinary64(ratio, 3)) / square
       : 0;
   // Past the swing's end the foot keeps descending, at the clearance's mean
   // speed over its half, 2 h / T, until it strikes the floor (Yin, Loken and

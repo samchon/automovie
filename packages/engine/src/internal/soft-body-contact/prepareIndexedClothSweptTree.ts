@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
@@ -14,7 +15,7 @@ export function prepareIndexedClothSweptTree(
   features: readonly IndexedClothFeature[],
   gap: number,
 ): () => RefitIndexedClothSweptTree {
-  const leaves: number = 2 ** Math.ceil(Math.log2(features.length));
+  const leaves: number = powBinary64(2, Math.ceil(Math.log2(features.length)));
   return (): RefitIndexedClothSweptTree => {
     const bounds: Float64Array<ArrayBuffer> = new Float64Array(12 * leaves);
     const candidate: Float64Array<ArrayBuffer> = new Float64Array(6);

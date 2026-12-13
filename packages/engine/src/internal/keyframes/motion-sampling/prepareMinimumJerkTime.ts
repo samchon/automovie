@@ -1,6 +1,7 @@
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMinimumJerk } from "./prepareMinimumJerk";
 
 /**
@@ -29,7 +30,7 @@ export function prepareMinimumJerkTime(): (travel: number) => number {
         const newton: number = u - miss / slope;
         if (newton > low && newton < high) next = newton;
       }
-      if (Math.abs(next - u) <= 2 ** -48 || high - low <= 2 ** -48) return next;
+      if (Math.abs(next - u) <= powBinary64(2, -48) || high - low <= powBinary64(2, -48)) return next;
       u = next;
     }
     return u;

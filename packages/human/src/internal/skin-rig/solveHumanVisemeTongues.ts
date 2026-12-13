@@ -1,4 +1,4 @@
-import { AutoMovieEngineSkinning } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineSkinning } from "@automovie/engine";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieSkinJoint,
@@ -237,7 +237,7 @@ function solveSignedControls(
         (v: number, i: number): number => (v - residual[i]!) / STEP,
       ));
     }
-  for (let mask: number = 0; mask < 2 ** n; ++mask) {
+  for (let mask: number = 0; mask < AutoMovieEngineMath.pow(2, n); ++mask) {
     const sign: number[] = Array.from(
       { length: n }, (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
     );

@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderTextureSource } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { measureTextureStorage } from "./measureTextureStorage";
 
 /*
@@ -12,7 +13,7 @@ export function pmremBytes(
     return null;
   const cubeSize: number = Math.max(
     1,
-    2 ** Math.floor(Math.log2(source.width / 4)),
+    powBinary64(2, Math.floor(Math.log2(source.width / 4))),
   );
   return measureTextureStorage({
     width: 3 * Math.max(cubeSize, 112),

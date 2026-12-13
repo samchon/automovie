@@ -3,6 +3,7 @@ import {
   type IAutoMovieDeriveSoundPropagation,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { assertAtLeast } from "./assertAtLeast";
 import { assertNonnegative } from "./assertNonnegative";
 import { assertPositive } from "./assertPositive";
@@ -65,11 +66,8 @@ export function deriveSoundPropagation(
       props.profile.spectral.absorptionDbPerMeter,
       "sound propagation high-frequency absorption",
     );
-    highFrequencyGain = Math.pow(
-      10,
-      (-props.profile.spectral.absorptionDbPerMeter * props.distanceMeters) /
-        20,
-    );
+    highFrequencyGain = powBinary64(10, (-props.profile.spectral.absorptionDbPerMeter * props.distanceMeters) /
+        20);
   }
 
   return {

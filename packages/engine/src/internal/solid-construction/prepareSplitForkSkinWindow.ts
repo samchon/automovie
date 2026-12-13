@@ -1,3 +1,5 @@
+import { powBinary64 } from "../binary64/binary64Operations";
+
 export function prepareSplitForkSkinWindow(
   x: number,
   inside: number,
@@ -9,7 +11,7 @@ export function prepareSplitForkSkinWindow(
   const t: number = (x - inside) / width;
   const r: number = 1 - t;
   return [
-    r ** 3 * (1 + 3 * t + 6 * t * t),
+    powBinary64(r, 3) * (1 + 3 * t + 6 * t * t),
     (-30 * t * t * r * r) / width,
     (-60 * t * r * (1 - 2 * t)) / (width * width),
   ];

@@ -4,6 +4,8 @@ import type {
   IAutoMovieSurfaceSample,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
+
 /** Bind an in-place cubic-Hermite bridge interior writer. */
 export function rigSurfaceBridge(
   props: IAutoMovieRigSurfaceBridge.IProps,
@@ -20,10 +22,10 @@ export function rigSurfaceBridge(
     const t: number = j / rows;
     basis.set(
       [
-        2 * t ** 3 - 3 * t ** 2 + 1,
-        t ** 3 - 2 * t ** 2 + t,
-        -2 * t ** 3 + 3 * t ** 2,
-        t ** 3 - t ** 2,
+        2 * powBinary64(t, 3) - 3 * t ** 2 + 1,
+        powBinary64(t, 3) - 2 * t ** 2 + t,
+        -2 * powBinary64(t, 3) + 3 * t ** 2,
+        powBinary64(t, 3) - t ** 2,
       ],
       4 * j,
     );

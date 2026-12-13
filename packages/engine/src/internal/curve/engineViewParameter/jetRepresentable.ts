@@ -1,5 +1,7 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * Tell whether `jet`'s quotients are representable at a station.
  *
@@ -19,7 +21,7 @@ export function jetRepresentable(
     return (
       d === 0 ||
       (2 * Math.sqrt(d) >= 1 / Number.MAX_VALUE &&
-        4 * d ** 1.5 >= 1 / Number.MAX_VALUE)
+        4 * powBinary64(d, 1.5) >= 1 / Number.MAX_VALUE)
     );
   }
   const a: number = station - parameter.bottom;
@@ -29,6 +31,6 @@ export function jetRepresentable(
     a === 0 ||
     b === 0 ||
     (Math.sqrt(p) >= 1 / Number.MAX_VALUE &&
-      2 * p ** 1.5 >= Math.abs(a - b) / Number.MAX_VALUE)
+      2 * powBinary64(p, 1.5) >= Math.abs(a - b) / Number.MAX_VALUE)
   );
 }

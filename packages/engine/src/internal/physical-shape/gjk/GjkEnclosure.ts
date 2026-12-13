@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
 import { gjkZeroInterval } from "./gjkZeroInterval";
@@ -100,7 +101,7 @@ export class GjkEnclosure {
     const largest: number = Math.max(ax, ay, az);
     if (!Number.isFinite(largest) || largest === 0) return largest;
     const scale: number =
-      largest < 2 ** -450 || largest > 2 ** 450 ? largest : 1;
+      largest < powBinary64(2, -450) || largest > powBinary64(2, 450) ? largest : 1;
     let sx: number = ax;
     let sy: number = ay;
     let sz: number = az;

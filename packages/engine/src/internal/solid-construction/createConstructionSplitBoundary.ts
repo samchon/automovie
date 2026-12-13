@@ -13,6 +13,7 @@ import type {
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineSolidCycle } from "../../geometry/AutoMovieEngineSolidCycle";
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
@@ -84,8 +85,8 @@ export function createConstructionSplitBoundary(
       const s: number = Math.sin(t);
       const c: number = Math.cos(t);
       return [
-        origin + height * s ** 4,
-        4 * height * s ** 3 * c,
+        origin + height * powBinary64(s, 4),
+        4 * height * powBinary64(s, 3) * c,
         4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
       ];
     };

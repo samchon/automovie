@@ -3,6 +3,7 @@ import type { IAutoMovieRandom } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionTraffic as Traffic } from "../../motion/AutoMovieEngineMotionTraffic";
 import { AutoMovieEngineRandom } from "../../random/AutoMovieEngineRandom";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { ITrafficCrossing as IPrepareMotionTrafficInputsTrafficCrossing } from "./prepare-motion-traffic-inputs/ITrafficCrossing";
@@ -24,7 +25,7 @@ export function prepareMotionTrafficInputs(
   if (!(start < end))
     return refuseKernel("seconds", "end", end, "End after the start.");
   // A step that vanishes beside the start leaves no second sample.
-  if (step <= 0 || count < 1 || count >= 2 ** 32 - 1 || start + step <= start)
+  if (step <= 0 || count < 1 || count >= powBinary64(2, 32) - 1 || start + step <= start)
     return refuseKernel("seconds", "step", step, "Choose a resolvable step and shorter window.");
   const spread: number = props.spread ?? 0.1;
   if (spread < 0 || spread >= 1)
@@ -174,7 +175,7 @@ export function prepareMotionTrafficInputs(
 
 /** Vary each authored driver figure independently in its own seeded stream. */
 function varyDriver(driver: Traffic.IDriver, random: IAutoMovieRandom, spread: number): Traffic.IDriver {
-  const factor = (i: number): number => 1 + spread * (2 * random.uint32(i) / 2 ** 32 - 1);
+  const factor = (i: number): number => 1 + spread * (2 * random.uint32(i) / powBinary64(2, 32) - 1);
   return {
     headway: driver.headway * factor(0),
     gap: driver.gap * factor(1),

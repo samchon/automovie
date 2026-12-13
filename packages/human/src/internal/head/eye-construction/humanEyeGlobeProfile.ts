@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineEnvelope,
+  AutoMovieEngineMath,
   AutoMovieEngineSolidBlend,
 } from "@automovie/engine";
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
@@ -144,8 +145,8 @@ function globeAnterior(
   const jets: readonly number[] = [
     globe.cornealCentre + a,
     (-inner / a) * span,
-    -((cornealRadius * cornealRadius) / a ** 3) * span * span,
-    -((scale * radial * radial) / b ** 3) * span * span,
+    -((cornealRadius * cornealRadius) / AutoMovieEngineMath.pow(a, 3)) * span * span,
+    -((scale * radial * radial) / AutoMovieEngineMath.pow(b, 3)) * span * span,
     ((-scale * outer) / b) * span,
     scale * b,
   ];

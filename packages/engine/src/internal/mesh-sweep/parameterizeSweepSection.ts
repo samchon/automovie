@@ -4,6 +4,8 @@ import type {
   IAutoMovieSweepSectionRadial,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
+
 /** Parameterize a retained section curve on the wrapped interval `[0, 1)` . */
 export function parameterizeSweepSection(
   section: Exclude<IAutoMovieSweepSection, IAutoMovieSweepSectionRadial>,
@@ -41,8 +43,8 @@ export function parameterizeSweepSection(
         const a: number = c >= 0 ? section.right : section.left;
         const b: number = s >= 0 ? section.up : section.down;
         return {
-          x: cx + a * Math.sign(c) * Math.pow(Math.abs(c), power),
-          y: cy + b * Math.sign(s) * Math.pow(Math.abs(s), power),
+          x: cx + a * Math.sign(c) * powBinary64(Math.abs(c), power),
+          y: cy + b * Math.sign(s) * powBinary64(Math.abs(s), power),
         };
       },
     };
@@ -78,10 +80,10 @@ export function parameterizeSweepSection(
         const i: number = Math.min(m - 1, Math.floor(x));
         const s: number = x - i;
         const w: number[] = [
-          (1 - s) ** 3 / 6,
-          (3 * s ** 3 - 6 * s ** 2 + 4) / 6,
-          (-3 * s ** 3 + 3 * s ** 2 + 3 * s + 1) / 6,
-          s ** 3 / 6,
+          powBinary64(1 - s, 3) / 6,
+          (3 * powBinary64(s, 3) - 6 * s ** 2 + 4) / 6,
+          (-3 * powBinary64(s, 3) + 3 * s ** 2 + 3 * s + 1) / 6,
+          powBinary64(s, 3) / 6,
         ];
         const p: IAutoMovieSweepSection.IPoint[] = [
           at(i - 1),

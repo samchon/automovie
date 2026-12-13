@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineLoftSectionNative,
   AutoMovieEngineLoftViewRead,
+  AutoMovieEngineMath,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanHeadDomeHost,
@@ -48,7 +49,7 @@ export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost)
   const turn: number = Math.abs(
     read.t[0] * read.tt[1] - read.t[1] * read.tt[0],
   );
-  const radius: number = speed ** 3 / turn;
+  const radius: number = AutoMovieEngineMath.pow(speed, 3) / turn;
   if (radius <= 0 || Math.abs(radius) === Infinity)
     throw new Error(
       `Dome parent ${host.part.name} has no positive transverse curvature`,

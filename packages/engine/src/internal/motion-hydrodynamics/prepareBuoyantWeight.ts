@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { MIN_NORMAL } from "./MIN_NORMAL";
 import { binaryExponent } from "./binaryExponent";
 
@@ -31,12 +32,12 @@ export function prepareBuoyantWeight(
   const gravityExponent: number = binaryExponent(Math.abs(gravity));
   const exponent: number = densityExponent + volumeExponent + gravityExponent;
   const significand: number =
-    (density / 2 ** densityExponent) *
-    (volume / 2 ** volumeExponent) *
-    (gravity / 2 ** gravityExponent);
+    (density / powBinary64(2, densityExponent)) *
+    (volume / powBinary64(2, volumeExponent)) *
+    (gravity / powBinary64(2, gravityExponent));
   const scaleExponent: number = Math.min(1023, Math.max(-1022, exponent));
-  const scale: number = 2 ** scaleExponent;
-  const coefficient: number = significand * 2 ** (exponent - scaleExponent);
+  const scale: number = powBinary64(2, scaleExponent);
+  const coefficient: number = significand * powBinary64(2, exponent - scaleExponent);
   const fullWeight: number = coefficient * scale;
   const fullMagnitude: number = Math.abs(fullWeight);
   return fullMagnitude >= MIN_NORMAL && fullMagnitude <= Number.MAX_VALUE

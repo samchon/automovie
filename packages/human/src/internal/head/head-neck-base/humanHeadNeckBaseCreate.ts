@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineIllinois,
+  AutoMovieEngineMath,
   AutoMovieEngineViewOutlineRead,
 } from "@automovie/engine";
 import type {
@@ -116,12 +117,12 @@ export function humanHeadNeckBaseCreate(
     selected === null && bracket === null && step <= 64;
     step++
   ) {
-    const fraction: number = 2 ** -step;
+    const fraction: number = AutoMovieEngineMath.pow(2, -step);
     const candidates: number[] = [
       domain[0] + (start - domain[0]) * fraction,
       domain[1] !== Infinity
         ? domain[1] - (domain[1] - start) * fraction
-        : start * 2 ** step,
+        : start * AutoMovieEngineMath.pow(2, step),
     ];
     for (const candidate of candidates) {
       if (

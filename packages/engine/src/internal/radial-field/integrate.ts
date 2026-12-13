@@ -1,5 +1,6 @@
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
@@ -21,7 +22,7 @@ export function integrate(
   const result: IRadialIntegral = { integral: 0, gradient: [0, 0] };
   if (q0 <= 0 || polygon.length < 3) return result;
   const support2: number = radius2 * q0;
-  const exterior: number = (radius2 * q0 ** (power + 1)) / (2 * (power + 1));
+  const exterior: number = (radius2 * powBinary64(q0, power + 1)) / (2 * (power + 1));
   for (let i: number = 0; i < polygon.length; ++i) {
     const original: Point = polygon[i]!;
     const next: Point = polygon[(i + 1) % polygon.length]!;
@@ -71,7 +72,7 @@ export function integrate(
             hi,
           );
         const height: number = gauss(
-          (t: number): number => Math.max(0, q0 - square(t) / radius2) ** power,
+          (t: number): number => powBinary64(Math.max(0, q0 - square(t) / radius2), power),
           lo,
           hi,
         );

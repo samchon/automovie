@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { controls } from "../engineLoftCoefficientSource/controls";
@@ -56,10 +57,10 @@ export function lazy(
         w[4]! * bm(k) +
         w[5]! * bv(k);
     }
-    const h00: number = 2 * u ** 3 - 3 * u ** 2 + 1;
-    const h10: number = u ** 3 - 2 * u ** 2 + u;
-    const h01: number = -2 * u ** 3 + 3 * u ** 2;
-    const h11: number = u ** 3 - u ** 2;
+    const h00: number = 2 * powBinary64(u, 3) - 3 * u ** 2 + 1;
+    const h10: number = powBinary64(u, 3) - 2 * u ** 2 + u;
+    const h01: number = -2 * powBinary64(u, 3) + 3 * u ** 2;
+    const h11: number = powBinary64(u, 3) - u ** 2;
     return (k: number): number =>
       h00 * av(k) + h10 * H * am(k) + h01 * bv(k) + h11 * H * bm(k);
   };

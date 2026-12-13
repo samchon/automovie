@@ -3,6 +3,7 @@ import {
   type IAutoMovieEvaluateCameraDepthPrecision,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 export function evaluateCameraDepthPrecision(
@@ -44,7 +45,7 @@ export function evaluateCameraDepthPrecision(
     constraint === null
   )
     return unmeasured("invalid");
-  const levels: number = 2 ** constraint.minimumDepthBits - 1;
+  const levels: number = powBinary64(2, constraint.minimumDepthBits) - 1;
   if (
     props.time < 0 ||
     near <= 0 ||

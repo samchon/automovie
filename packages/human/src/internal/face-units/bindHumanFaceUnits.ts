@@ -213,8 +213,8 @@ export function bindHumanFaceUnits(
   // A power of two above every sample's index, so a distance in nanometres
   // times it plus the index stays an exact float64 below 2^53 for any
   // distance under a metre.
-  const sampleSpan: number = 2 ** Math.ceil(Math.log2(sampleCount + 1));
-  if (1e9 * sampleSpan >= 2 ** 53)
+  const sampleSpan: number = AutoMovieEngineMath.pow(2, Math.ceil(Math.log2(sampleCount + 1)));
+  if (1e9 * sampleSpan >= AutoMovieEngineMath.pow(2, 53))
     throw new Error(`Too many samples to key: ${sampleCount}`);
   const admitted = (c: number, a: number): boolean => {
     if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;

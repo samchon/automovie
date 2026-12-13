@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
@@ -19,7 +20,7 @@ export async function loadHumanCaptureSkin(
   if (typeof location === "undefined" || location.hostname !== "127.0.0.1")
     return AutoMovieHumanPreparedSkin.prepare(mesh, frames, options);
   // The local capture host accepts up to one GiB per archive.
-  const maximumBytes: number = 1024 ** 3;
+  const maximumBytes: number = AutoMovieEngineMath.pow(1024, 3);
   const start: number = performance.now();
   // The last phase remains visible if a page times out before the final report.
   function phase(name: string): void {

@@ -3,13 +3,14 @@ import {
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import type { QuadraticData } from "./QuadraticData";
 
-const SPLIT_FACTOR: number = 2 ** 27 + 1;
-const SAFE_OPERAND_BOUND: number = 2 ** 500;
+const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
+const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 
 /** Solve the RHS and apply the current iterate's Schur complement. */
 export function solveQuadraticStepWithSchur(

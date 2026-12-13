@@ -7,6 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareMotionTrajectoryPartitionEnd } from "../partition/prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "../partition/prepareMotionTrajectoryPartitionSplit";
 import { readMotionTrajectoryRotationVectorRate } from "../rotation/readMotionTrajectoryRotationVectorRate";
@@ -273,7 +274,7 @@ export function prepareDormandPrinceTrajectory(
         norm = Math.max(norm, built.error);
       }
     }
-    const stretched: number = norm ** exponent;
+    const stretched: number = powBinary64(norm, exponent);
     if (norm > 1) {
       rejection = {
         step: h,
@@ -316,7 +317,7 @@ export function prepareDormandPrinceTrajectory(
       1 / DORMAND_PRINCE_STEP_CONTROL.most,
       Math.min(
         1 / DORMAND_PRINCE_STEP_CONTROL.least,
-        stretched / previous ** DORMAND_PRINCE_STEP_CONTROL.beta / DORMAND_PRINCE_STEP_CONTROL.safety,
+        stretched / powBinary64(previous, DORMAND_PRINCE_STEP_CONTROL.beta) / DORMAND_PRINCE_STEP_CONTROL.safety,
       ),
     );
     const next: number = rejected ? Math.min(h / shrink, h) : h / shrink;

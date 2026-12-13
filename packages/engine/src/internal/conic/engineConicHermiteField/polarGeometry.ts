@@ -1,5 +1,7 @@
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * Read polar slope and second derivative from direction and log curvature.
  *
@@ -23,6 +25,6 @@ export function polarGeometry(
     rho *
       (1 +
         2 * ratio * ratio -
-        Math.exp(curvature + Math.log(rho)) * (1 + ratio * ratio) ** 1.5),
+        Math.exp(curvature + Math.log(rho)) * powBinary64(1 + ratio * ratio, 1.5)),
   ];
 }

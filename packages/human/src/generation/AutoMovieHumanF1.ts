@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineConstruction,
   AutoMovieEngineLoftPoint,
+  AutoMovieEngineMath,
   AutoMovieEngineNaturalSpline,
 } from "@automovie/engine";
 import type {
@@ -2336,7 +2337,7 @@ export namespace AutoMovieHumanF1 {
       ]),
       columns,
       (clock: number): number =>
-        noseMarginMm + noseSubnasalMm * Math.max(0, -Math.cos(clock)) ** 6,
+        noseMarginMm + noseSubnasalMm * AutoMovieEngineMath.pow(Math.max(0, -Math.cos(clock)), 6),
       radius,
       1,
     );

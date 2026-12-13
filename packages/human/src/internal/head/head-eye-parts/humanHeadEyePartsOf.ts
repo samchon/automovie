@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineViewAxis,
   AutoMovieEngineViewSection,
 } from "@automovie/engine";
@@ -309,10 +310,10 @@ function openings(
  */
 function bernstein(p: ICubic, t: number): number {
   return (
-    (1 - t) ** 3 * p[0] +
+    AutoMovieEngineMath.pow(1 - t, 3) * p[0] +
     3 * (1 - t) ** 2 * t * p[1] +
     3 * (1 - t) * t * t * p[2] +
-    t ** 3 * p[3]
+    AutoMovieEngineMath.pow(t, 3) * p[3]
   );
 }
 

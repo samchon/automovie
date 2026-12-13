@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import {
   MOTION_KEY_ONE,
   MOTION_KEY_ZERO,
@@ -45,7 +46,7 @@ export function solveUnitPolynomialRoots<T>(
   const total: number = count(MOTION_KEY_ZERO, MOTION_KEY_ONE);
   if (total === 0) return accept([]);
   let intervals: ICountedInterval[] = [];
-  const radius: number = 2 ** -24;
+  const radius: number = powBinary64(2, -24);
   const guesses: readonly number[] = estimateClosedFormRoots(squareFree)
     .filter((x: number): boolean => x > 0 && x < 1)
     .sort((a: number, b: number): number => a - b);

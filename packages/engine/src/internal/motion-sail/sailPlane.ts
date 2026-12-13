@@ -3,6 +3,7 @@ import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 import { refused } from "./refused";
 
@@ -57,15 +58,14 @@ export function sailPlane(
     correction === 0
       ? lift
       : AutoMovieEngineMath.bracketedRoot(
-          (c) => c - correction * c ** 0.6 - lift,
+          (c) => c - correction * powBinary64(c, 0.6) - lift,
           lift,
-          2 * lift + (2 * correction) ** 2.5,
+          2 * lift + powBinary64(2 * correction, 2.5),
           1e-12,
         );
   const trim =
-    (flat /
-      (0.012 * Math.sqrt(ratio) + (0.0055 * ratio ** 2.5) / froude ** 2)) **
-    (1 / 1.1);
+    powBinary64(flat /
+      (0.012 * Math.sqrt(ratio) + (0.0055 * powBinary64(ratio, 2.5)) / froude ** 2), 1 / 1.1);
   const x = Math.sqrt(lift / 2);
   if (deadrise <= 20 && x >= 0.13 && x <= 0.3) {
     const a = ((-376.37 * x + 329.74) * x - 38.485) * x + 1.3415;
