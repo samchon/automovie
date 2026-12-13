@@ -28,6 +28,7 @@ import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
+import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
@@ -644,6 +645,157 @@ describe("deriveHumanLidRig", (): void => {
       nclose(theta5, thetaOuter / 2, 1e-12),
       `orbital vertex elevation ${theta5} differed from half combined gaze+blink outer elevation ${thetaOuter / 2}`,
     );
+  });
+
+  test("downBlink preserves direct blink shift outside the lid surface and keeps the orbital rim continuous", (): void => {
+    const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const baseSide: IHumanLidRig.ISide = lids.sides[0]!;
+    const [cx, cy, cz]: typeof baseSide.centre = baseSide.centre;
+    const r: number = RADIUS + 0.0002;
+    const x: number = RADIUS + 0.006;
+    const offset: number = 0.004;
+    const localPoints: AutoMovieVector3Tuple[] = [
+      [0.8 * r, 0, -0.6 * r],
+      [0.8 * r, 0.6 * r, 0],
+      [0.8 * r, 0, 0.6 * r],
+      [0.8 * r, -0.6 * r, 0],
+      [x - offset, 0, 0],
+      [x, 0, offset],
+      [x + offset, 0, 0],
+      [x + 2 * offset, 0, 0],
+    ];
+    const points: AutoMovieVector3Tuple[] = localPoints.map(
+      ([lx, ly, lz]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [cx + lx, cy + ly, cz + lz],
+    );
+    const gaps: Float64Array = Float64Array.from(
+      localPoints,
+      (p: AutoMovieVector3Tuple): number => Math.hypot(...p) - RADIUS,
+    );
+    const positions: number[] = points.flat();
+    const indices: number[] = [4, 5, 6, 5, 7, 6];
+    const normals: number[] = new Array<number>(positions.length).fill(0);
+    for (let v: number = 0; v < points.length; ++v) normals[3 * v + 1] = 1;
+    const side: IHumanLidRig.ISide = {
+      ...baseSide,
+      radius: (): number => RADIUS,
+      equator: RADIUS,
+      margins: [[0, 1, 2], [0, 3, 2]],
+      vertices: [0, 1, 2, 3, 4, 5],
+      gaps: gaps.slice(0, 6),
+    };
+    const surface: IHumanLidRig.ISide["surface"] = prepareHumanLidSurface(
+      side,
+      {
+        positions,
+        indices,
+        coordinates: [
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+          1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
+        ],
+        owners: ["eye.pocket", "trunk"],
+      },
+      new Map([[4, 1]]),
+      Int32Array.from({ length: points.length }, (_: unknown, i: number): number => i),
+    );
+    assert.ok(surface);
+    side.surface = surface;
+    const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
+    const resolve: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
+      AutoMovieEngineKinematics.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
+    const follow: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveHelperFollow> =
+      AutoMovieEngineKinematics.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const palette: AutoMovieSkinJoint[] = ["head", side.upper, side.lower];
+    const boneIndices: number[] = new Array<number>(4 * points.length).fill(0);
+    const weights: number[] = new Array<number>(4 * points.length).fill(0);
+    for (let v: number = 0; v < points.length; ++v) weights[4 * v] = 1;
+    const suffix: string = side.eye === "leftEye" ? "Left" : "Right";
+    const blinkName: string = `eyeBlink${suffix}`;
+    const downName: string = `eyeLookDown${suffix}`;
+    const blinkShift: AutoMovieVector3Tuple = [-0.0011, 0.0007, 0.0009];
+    const downShift: AutoMovieVector3Tuple = [-0.0001, -0.00012, 0.0001];
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      rig: { ...lids, sides: [side] },
+      positions,
+      palette,
+      boneIndices,
+      weights,
+      method: "linear",
+      head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
+      eyes: restBones,
+      resolve,
+      follow,
+      skeleton,
+      carried: [
+        { name: blinkName, indices: [6, 7], positions: [...blinkShift, ...blinkShift], normals: null },
+        { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
+      ],
+      shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
+    });
+    const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
+    );
+    assert.ok(downBlinkTarget !== undefined, "expected downBlink product corrective");
+    // Exterior vertices 6 and 7 (outside `surface.vertices`) must never receive
+    // a cancelling `-eyeBlink` shift from `downBlink`.
+    for (const v of [6, 7]) {
+      const row: number = downBlinkTarget.indices!.indexOf(v);
+      if (row >= 0) {
+        const mag: number = Math.hypot(
+          downBlinkTarget.positions[3 * row]!,
+          downBlinkTarget.positions[3 * row + 1]!,
+          downBlinkTarget.positions[3 * row + 2]!,
+        );
+        assert.ok(
+          mag < 1e-12,
+          `exterior vertex ${v} received spurious downBlink displacement ${mag * 1000} mm`,
+        );
+      }
+    }
+    // Evaluate full downward blink (eye flexed down + eyeBlink=1) and confirm
+    // exterior vertices 6 and 7 keep the exact sum `blinkShift + downShift`.
+    const add: ReturnType<typeof AutoMovieEngineKinematics.prepareAddJointMotions> =
+      AutoMovieEngineKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const pose: IAutoMoviePose = follow(
+      add(
+        {
+          skeleton: skeleton.id,
+          root: null,
+          joints: [{ bone: side.eye, flexion: HUMAN_EYE_TURN.down, abduction: null, twist: 0 }],
+        },
+        lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number =>
+          row.channel === blinkName ? 1 : 0,
+        ),
+      ),
+    );
+    const active: (number | undefined)[] =
+      AutoMovieEngineSkinning.prepareMorphTargetWeights(targets)(pose);
+    const blinkIdx: number = targets.findIndex(
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === blinkName,
+    );
+    assert.ok(blinkIdx >= 0);
+    active[blinkIdx] = 1;
+    const posed: Float64Array = AutoMovieEngineSkinning.prepareSkinMeshInto(
+      {
+        positions,
+        indices,
+        normals,
+        targets,
+        uvs: null,
+        skin: { joints: palette, boneIndices, weights, method: "linear" },
+      },
+      restBones,
+      lids.helpers,
+      rig.jointAxes,
+    )(resolve(pose), new Float64Array(positions.length), active, pose.helpers);
+    for (const v of [6, 7]) {
+      for (let a: number = 0; a < 3; ++a) {
+        const expected: number = positions[3 * v + a]! + blinkShift[a]! + downShift[a]!;
+        assert.ok(
+          nclose(posed[3 * v + a]!, expected, 1e-12),
+          `exterior vertex ${v} axis ${a}: got ${posed[3 * v + a]}, expected ${expected}`,
+        );
+      }
+    }
   });
 
   /**

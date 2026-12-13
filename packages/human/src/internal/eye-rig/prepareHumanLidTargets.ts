@@ -266,7 +266,12 @@ export function prepareHumanLidTargets(
         const raised: AutoMovieVector3Tuple | undefined = prior.get(v)?.position;
         if (raised !== undefined)
           for (let a: number = 0; a < 3; ++a) back[a]! -= raised[a]!;
-        const directShift: AutoMovieVector3Tuple | undefined = direct.get(v)?.position;
+        // Only vertices inside `surface.vertices` had `direct` incorporated by
+        // `surface.project`. Vertices outside `surface` only carry `faceShift`
+        // in `sample.point`, so subtracting `direct` there would cancel the
+        // direct channel (e.g. `eyeBlink` outside the orbital rim in `downBlink`).
+        const directShift: AutoMovieVector3Tuple | undefined =
+          surface?.vertices.has(v) ? direct.get(v)?.position : undefined;
         if (directShift !== undefined)
           for (let a: number = 0; a < 3; ++a) back[a]! -= directShift[a]!;
         // Keep the projected contact of the lining to a nanometre. The
