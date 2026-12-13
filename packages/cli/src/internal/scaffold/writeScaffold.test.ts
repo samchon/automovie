@@ -80,6 +80,30 @@ describe("writeScaffold", () => {
     });
   });
 
+  test("replaces a case-only instruction rename before writing the new page", (): void => {
+    withRoot((root: string): void => {
+      const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
+      const page: string | undefined = Object.keys(files).find(
+        (relative: string): boolean => relative.startsWith(".agents/skills/") && relative.endsWith("/SKILL.md"),
+      );
+      assert.ok(page);
+      const skill: string = path.posix.dirname(page);
+      const folder: string = path.join(root, skill);
+      const retired: string = path.posix.join(skill, "skill.md");
+      assert.equal(Object.hasOwn(files, retired), false);
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(root, retired), "old instructions");
+
+      const report: string = writeScaffold(root, PRODUCTION, true);
+      // A case-insensitive lookup alone would also find the old spelling.
+      const entries: string[] = fs.readdirSync(folder);
+      assert.ok(entries.includes("SKILL.md"));
+      assert.equal(entries.includes("skill.md"), false);
+      assert.equal(fs.readFileSync(path.join(root, page), "utf8"), files[page]);
+      assert.ok(report.includes(`\n\nRemoved 1 instruction file this version no longer ships\n\n  ${retired}\n`));
+    });
+  });
+
   test("with force lists the removed instructions in code-unit order whatever the locale", () => {
     withRoot((root: string): void => {
       // A locale order puts `a.md` first; code units put the capital first.
