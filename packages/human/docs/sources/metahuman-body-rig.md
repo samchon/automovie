@@ -38,7 +38,7 @@ Fit: each observation is a vertex with positive family weight `W` and joint mass
 
 That follows scikit-learn's multinomial [Hessian](https://github.com/scikit-learn/scikit-learn/blob/d42ef1273969e650154eeb0239fe51b740c35e87/sklearn/linear_model/_linear_loss.py#L675-L790), [zero reference logit](https://github.com/scikit-learn/scikit-learn/blob/d42ef1273969e650154eeb0239fe51b740c35e87/sklearn/linear_model/_glm/_newton_solver.py#L745-L767) and [Armijo search](https://github.com/scikit-learn/scikit-learn/blob/d42ef1273969e650154eeb0239fe51b740c35e87/sklearn/linear_model/_glm/_newton_solver.py#L317-L411).
 
-The left side is fitted and the right side checks it. The right side's errors match the left's within 1e-5, except the upper arm's maximum share error (0.8826 on the right), a vertex with little family weight. For the central chest family, each paired member also scores with `o` negated under the other side's prefix, and the central bone is the zero logit. Coefficients are rounded to four significant figures.
+The left side is fitted and the right side checks it. The right side's errors match the left's within 1e-5, except the upper arm's maximum share error (0.8826 on the right), at a vertex whose family weight is 2.1e-4. For the central chest family, each paired member also scores with `o` negated under the other side's prefix, and the central bone is the zero logit. Coefficients are rounded to four significant figures.
 
 Inputs, all local:
 - the parametric body evaluation `f1_parametric.json`, SHA-256 `84d3dcb2c3515d9b4478ff617e16e21c44ece7c81d66acf0fd970833b5bcf3d1`;
@@ -63,7 +63,23 @@ A share can differ by nearly one at a vertex where its family carries little wei
 | Foot | 1,936 | 0.0020 | 0.9455 | 0.0367 | 0.0070, 0.1438 |
 | Upper chest | 6,117 | 0.0128 | 0.9926 | 0.1444 | 0.0161, 0.1862 |
 
-The last column is the earlier polar fit. Against it, the weighted mean and the maximum joint error fall on every family. The maximum share error rises on the shoulder (0.6676), forearm (0.9655) and upper chest (0.6840). Those are vertices where the family carries little weight, so their joint errors stay within the column before.
+The last column is the earlier polar fit. Against it, the weighted mean and the maximum joint error fall on every family. The maximum share error rises on the shoulder (0.6676), forearm (0.9655) and upper chest (0.6840). The family weight at each maximum is 2.6e-4 on the shoulder, 1.9e-11 on the forearm and 6.7e-20 on the upper chest. Every other family's maximum share error also falls at a family weight below 2.1e-4.
+
+The largest share error over vertices whose family weight reaches each bound:
+
+| Family | Weight ≥ 0.1 | Weight ≥ 0.25 | Weight ≥ 0.5 |
+| --- | ---: | ---: | ---: |
+| Shoulder | 0.1764 | 0.1206 | 0.0760 |
+| Upper arm | 0.3697 | 0.3697 | 0.2104 |
+| Forearm | 0.1634 | 0.0831 | 0.0831 |
+| Hand | 0.1650 | 0.1376 | 0.0958 |
+| Thigh | 0.4677 | 0.2671 | 0.1233 |
+| Shank | 0.1551 | 0.1551 | 0.1551 |
+| Foot | 0.0794 | 0.0733 | 0.0494 |
+| Upper chest | 0.1614 | 0.1524 | 0.1524 |
+
+Measured by `shareArgmax.ts` over the same rows and rounded table as the fit.
+
 ## Pose examples
 
 The [driver measurements](../../src/internal/body-rig/HUMAN_BODY_DRIVERS_METAHUMAN.ts) record seven left-side solvers and their swing directions. The other side is reflected. Longitudinal slides scale with segment length. Transverse slides scale with helper radius, falling back to segment length for a helper on the axis. Turns are rotation vectors in degrees. Scales store departures from one in helper axes.
