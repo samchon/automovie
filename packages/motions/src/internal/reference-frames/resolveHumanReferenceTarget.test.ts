@@ -26,6 +26,27 @@ import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 import { resolveHumanReferenceTarget } from "./resolveHumanReferenceTarget";
 
 describe("resolveHumanReferenceTarget", () => {
+  test("the inward wrist gives equal leverage along the displayed reach and away from the trunk", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { yaw: 130 });
+    const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
+    const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(left, right);
+    const reach: IAutoMovieVector3 = { x: 0.27, y: 0, z: -0.3 };
+    const result: ReturnType<typeof resolveHumanReferenceTarget> = resolveHumanReferenceTarget(context, {
+      target: { kind: "point", frame: "world", at: { x: right.x + reach.x, y: 0.91, z: right.z + reach.z } },
+      facing: { type: "inward", side: "right" },
+    });
+    assert.ok(result.success && result.value.type === "world");
+    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      result.value.transform.rotation, { x: 0, y: 0, z: 1 },
+    );
+    const extension: number = AutoMovieEngineVector3.dot(direction, reach) / Math.hypot(reach.x, reach.z);
+    const clearance: number = AutoMovieEngineVector3.dot(direction, across) / Math.hypot(across.x, across.z);
+    assert.ok(extension > 0 && Math.abs(extension - clearance) < 1e-12, `${extension} vs ${clearance}`);
+  });
+
   test("a palm directly ahead of its shoulder turns halfway toward the other hand", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});

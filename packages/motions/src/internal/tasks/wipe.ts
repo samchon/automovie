@@ -31,7 +31,7 @@ import { composeWipe } from "./composeWipe";
  * Wiping a table, counter or other level surface with the flat palm in
  * circles, standing before it.
  *
- * The palm is laid flat on the working hand's side of the circle
+ * The palm is laid flat at the point nearest the entry root
  * and goes round the circle `count` times (three when the author
  * names none, `wipe.count`), its radius a quarter of the forearm
  * (`wipe.radiusShare`), then returns. `AutoMovieMotionHumanReach.arm` traces
