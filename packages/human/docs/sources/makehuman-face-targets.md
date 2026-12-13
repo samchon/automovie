@@ -6,6 +6,12 @@ MakeHuman community data, converted by `src/executable/convertHumanFaceUnits.ts`
 - `faceunits01` by Mika Suominen: the 52 ARKit face units as `.target` files on HM08, from https://github.com/naver/anny/tree/8f35dc2df1c4062fd2fae86734f9705de50c0c2b/src/anny/data/faceunits01/targets/faceunits.
 - `visemes02.zip`: 15 visemes (`viseme_sil` to `viseme_U` in Meta's set) as targets on HM08, from https://files.makehumancommunity.org/functional/visemes02.zip, read on 2026-12-10.
 
+## Reproduce the targets
+
+Read each source from the commit above with `git cat-file blob` or `git archive`. Extract the bytes without text conversion. A Windows checkout can change the OBJ's line endings and fail its SHA-256 check. Place the OBJ, two rig files and unmodified ZIP in one directory. Put the 52 Anny targets under its `faceunits/` subdirectory.
+
+From `packages/human`, run `node src/executable/convertHumanFaceUnits.ts <dir>` and compare `src/internal/face-units/HUMAN_FACE_UNITS_HM08.ts` to its checked-in bytes. The converter verifies the MPFB2 and ZIP digests before writing. The output includes one digest per Anny file, so the byte comparison also detects a different input target even when its decoded offsets are unchanged.
+
 ## Licence
 
 CC0. The assets are carried into the repository as data. MPFB2's code is GPL-3 and is not used ([transfer algorithm](mpfb2-face-target-transfer.md)).

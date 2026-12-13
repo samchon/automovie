@@ -8,9 +8,10 @@
  *
  * `<dir>` holds `base.obj`, `weights.default.json` and `rig.default.json` from
  * MPFB2 d9648f3, `faceunits/<name>.target` from Anny 8f35dc2 and
- * `visemes02.zip` from files.makehumancommunity.org. The script checks each
- * file's SHA-256 against the recorded one and refuses a mismatch, so two runs
- * write identical bytes.
+ * `visemes02.zip` from files.makehumancommunity.org. Use the original Git
+ * blobs to preserve line endings. The script verifies the three MPFB2 files
+ * and ZIP against fixed hashes. It records the 52 face-unit hashes in the
+ * output for comparison with the checked-in module.
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
