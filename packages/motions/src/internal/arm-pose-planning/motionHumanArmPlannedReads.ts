@@ -73,32 +73,40 @@ export function motionHumanArmPlannedReads(
   // the plan perceives it, each read once however often the plan and its
   // refinement ask (each arm's goals by aimHumanArms, with the posture).
   const read: IHumanArmPlannedReadEntry[] = scope.known ?? [];
+  const indexed: Map<number, IHumanArmPlannedReadEntry> =
+    prepared.index ?? new Map(read.map((entry) => [entry.time, entry]));
+  const fixed: Pick<IHumanArmPlannedAtResult, "posture" | "pose"> | undefined =
+    prepared.prefix === undefined
+      ? undefined
+      : {
+          posture: prepared.prefix,
+          pose: read[0]?.pose ?? resolve(without(prepared.prefix)).pose,
+        };
   const instants: IHumanArmPlannedInstant[] = [];
+  const byTime: Map<number, IHumanArmPlannedInstant> = new Map();
   function instant(t: number): IHumanArmPlannedInstant {
-    const known: IHumanArmPlannedInstant | undefined = instants.find(
-      ({ time }: IHumanArmPlannedInstant): boolean => time === t,
-    );
+    const known: IHumanArmPlannedInstant | undefined = byTime.get(t);
     if (known !== undefined) return known;
     const made: IHumanArmPlannedInstant = { time: t, fits: [] };
     instants.push(made);
+    byTime.set(t, made);
     return made;
   }
   // Refinement and family trials can request bases in any order. The prefix
   // posture owns its branch at the requested time. The hold then continues
   // its own fitted arms in chronological order.
   function at(t: number): IHumanArmPlannedAtResult {
-    let found: IHumanArmPlannedReadEntry | undefined = read.find(
-      ({ time }: IHumanArmPlannedReadEntry): boolean => time === t,
-    );
+    let found: IHumanArmPlannedReadEntry | undefined = indexed.get(t);
     if (found === undefined) {
-      const posture: IAutoMovieMotionHumanPosture = before(t, projection);
+      const posture: IAutoMovieMotionHumanPosture = fixed?.posture ?? before(t, projection);
       found = {
         time: t,
         posture,
-        pose: resolve(without(posture)).pose,
+        pose: fixed?.pose ?? resolve(without(posture)).pose,
         goals: aims(posture, t, projection),
       };
       read.push(found);
+      indexed.set(t, found);
     }
     return found;
   }
@@ -200,7 +208,7 @@ export function motionHumanArmPlannedReads(
       back: c.back ?? c.rest,
       alone: prepareWithout([c.side]),
       longest: prepareHumanArmObservationLongest(body, c.side),
-      grasp: prepareHumanArmPlayedGrasp(body, c.side),
+      grasp: prepareHumanArmPlayedGrasp(body, c.side, fixed),
       fingered: prepareFingeredHumanArmClearance(c.side),
       fingers: fingers ?? {},
       // Whether an arm is on its reach from the rest it enters with at a
@@ -215,7 +223,7 @@ export function motionHumanArmPlannedReads(
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
       fitted: (t: number, pose?: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
-        const sampled: IHumanArmPlannedInstant = instant(t);
+        const sampled: IHumanArmPlannedInstant = instant(prepared.steady ? span.ready : t);
         const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
           sampled.fits[a];
         if (known !== undefined) return known;
@@ -251,11 +259,25 @@ export function motionHumanArmPlannedReads(
   // built: the hand is read by it there and shown with it
   // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
   // fingers over the reach.
+  // Constant goal and prefix leave only the contact allowance and the
+  // entry finger blend to vary. Keep the two unblended bases separate.
+  const repeated: (IHumanArmPlannedInstant | undefined)[] | undefined =
+    prepared.steady ? [] : undefined;
   function base(t: number): IHumanArmTrajectoryProblem["bases"][number] {
     const sampled: IHumanArmPlannedInstant = instant(t);
     let found: IHumanArmTrajectoryProblem["bases"][number] | undefined =
       sampled.base;
     if (found === undefined) {
+      if (repeated !== undefined && !arms[0]!.reaching(t)) {
+        const slot: number = arms[0]!.held(t) ? 1 : 0;
+        const prior: IHumanArmPlannedInstant | undefined = repeated[slot];
+        if (prior !== undefined) {
+          sampled.fingers = prior.fingers!;
+          sampled.base = prior.base!;
+          return sampled.base;
+        }
+        repeated[slot] = sampled;
+      }
       const goals: IAutoMovieHumanLimbGoal[] = arms.map(
         (arm: IArm): IAutoMovieHumanLimbGoal => arm.goal(t),
       );
@@ -357,6 +379,12 @@ export function motionHumanArmPlannedReads(
  * Rig-only readers shared by the written goals and every family trial.
  */
 interface IPreparedArmReads {
+  /** Present only when the same prefix is certified over the entire span. */
+  prefix?: IAutoMovieMotionHumanPosture;
+  /** The one arm has a time-independent goal and a stationary base. */
+  steady?: true;
+  /** Shared prefix and authored goals. Trial-specific fits remain separate. */
+  index?: Map<number, IHumanArmPlannedReadEntry>;
   resolve: ReturnType<typeof prepareResolveHumanPosture>;
   fits: readonly ReturnType<typeof prepareProjectHumanLimb>[];
 }

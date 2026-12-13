@@ -160,15 +160,29 @@ export function prepareHumanArmTrajectoryContext(
     // leaves to, so the arm resting there is that one.
     const waypoint: ReturnType<typeof prepareHumanArmTrajectoryWaypoint> =
       prepareHumanArmTrajectoryWaypoint(problem, setups);
+    // Immutable contact views can persist through a stationary hold.
+    // A site or a terminal rest change still owns its waypoint, and every
+    // time retains its own trajectory variables and admission checks.
+    let lastBase: IHumanArmBase | undefined;
+    let lastPoint: IHumanArmTrajectoryWaypoint | undefined;
+    let lastRest: typeof rest | undefined;
     const points: IHumanArmTrajectoryWaypoint[] = problem.times.map(
       (_: number, k: number): IHumanArmTrajectoryWaypoint => {
         // Each arm reads its own view of the base where it has one
         // (`IBase.arms`): its own rests, never the other hand's.
         const base: IHumanArmTrajectoryContextProblem["bases"][number] =
           problem.bases[k]!;
-        return waypoint(
-          k === n - 1 && !open ? back : rest,
-          framers.map(
+        const resting: typeof rest = k === n - 1 && !open ? back : rest;
+        const prior: IHumanArmTrajectoryWaypoint | undefined =
+          base === lastBase ? lastPoint : undefined;
+        if (prior !== undefined && resting === lastRest &&
+            problem.arms.every((arm, a): boolean => arm.sites[k] === prior.sites[a]))
+          return prior;
+        lastBase = base;
+        lastRest = resting;
+        lastPoint = waypoint(
+          resting,
+          prior?.frames ?? framers.map(
             (
               frame: ReturnType<typeof prepareHumanArmFrame>,
               a: number,
@@ -189,6 +203,7 @@ export function prepareHumanArmTrajectoryContext(
             ): IHumanArmTrajectoryModelSite | undefined => arm.sites[k],
           ),
         );
+        return lastPoint;
       },
     );
 

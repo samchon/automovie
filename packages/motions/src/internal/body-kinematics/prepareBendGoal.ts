@@ -16,7 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
+import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import {
   prepareAlignHumanHandSurface,
@@ -57,8 +58,8 @@ export function prepareBendGoal(
     "palm",
     "flat",
   )();
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, regionBones);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined =
+    region === undefined ? undefined : prepareResolveHumanPosture(body, regionBones);
   const place:
     | ReturnType<
         typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
@@ -73,8 +74,10 @@ export function prepareBendGoal(
     AutoMovieMotionHumanBend.prepareHang(body, side, reachOut);
   const align: ReturnType<typeof prepareAlignHumanHandSurface> =
     prepareAlignHumanHandSurface(palm);
-  const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
-    prepareHumanArmTargetGoal(body, side);
+  const wrist: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(palm.point);
+  const goalOf: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+    prepareHumanArmTargetFromWrist(palm.point);
   return (
     posture: IAutoMovieMotionHumanPosture,
     _projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
@@ -92,7 +95,7 @@ export function prepareBendGoal(
       let bones: Bones | undefined = placed;
       if (bones === undefined) {
         const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolve(posture);
+          resolve!(posture);
         bones = readRegion(resolved.pose);
       }
       const skin: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
@@ -114,13 +117,6 @@ export function prepareBendGoal(
       if (AutoMovieEngineVector3.dot(tangent, tangent) > 0) forward = tangent;
     }
     const bend: IAutoMovieVector3 = hang(posture);
-    return goalOf({
-      surface: "palm",
-      shape: "flat",
-      offset: palm.point,
-      point,
-      rotation: align({ normal, forward }),
-      bend,
-    });
+    return goalOf(wrist(point, align({ normal, forward })), bend);
   };
 }

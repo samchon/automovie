@@ -99,6 +99,22 @@ describe("prepareHumanArmTrajectoryContext", async () => {
     );
   }
 
+  test("a repeated base shares its frame until another obstacle enters", () => {
+    const base = { pose, others: [] };
+    const context = of({
+      body,
+      times: [0, 0.25, 0.5, 1],
+      bases: [base, base, { pose, others: [obstacle] }, base],
+      arms: [{ side: "right", rest, sites: [undefined, undefined, undefined, undefined] }],
+    });
+    const frames = context.frames[0]!;
+    assert.equal(frames.length, 4);
+    assert.equal(frames[0], frames[1]);
+    assert.ok(frames[2]!.shapes.some((shape) => shape.shape === obstacle.shapes[0]));
+    for (const k of [0, 1, 3])
+      assert.ok(frames[k]!.shapes.every((shape) => shape.shape !== obstacle.shapes[0]));
+  });
+
   test("an obstacle only the held object reaches is no obstruction of the bare arm", () => {
     assert.equal(obstructed(still([obstacle])), false);
   });

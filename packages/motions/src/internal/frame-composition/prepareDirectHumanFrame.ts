@@ -13,20 +13,13 @@ import type {
   IAutoMoviePose,
   IAutoMoviePrepareChainConstants,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import type { IPreparedLimbJoints } from "../prepared-track-sampling/IPreparedLimbJoints";
-import { prepareClosePreparedLimb } from "../prepared-track-sampling/prepareClosePreparedLimb";
 import { prepareLayPreparedRoot } from "../prepared-track-sampling/prepareLayPreparedRoot";
-import { prepareMixPreparedJoint } from "../prepared-track-sampling/prepareMixPreparedJoint";
-import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
-import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
-import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { prepareReadPreparedWeight } from "../prepared-track-sampling/prepareReadPreparedWeight";
+import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWritePreparedLimb";
+import { prepareWritePreparedLimbPrefix } from "../prepared-track-sampling/prepareWritePreparedLimbPrefix";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
 import { prepareProjectedHumanFrameInclude as include } from "./prepareProjectedHumanFrameInclude";
 
@@ -104,8 +97,9 @@ export function prepareDirectHumanFrame(
   requested: readonly AutoMovieHumanoidBone[],
 ): ((t: number) => IAutoMoviePose) | undefined {
   const layout: IDirectFrameLayout = readDirectFrameLayout(body, requested);
-  let reads: ReadonlySet<AutoMovieHumanoidBone> = layout.output;
-  let mutableReads: Set<AutoMovieHumanoidBone> | undefined;
+  // The output already contains every requested ancestor. A world
+  // target needs the parent, never an unrequested descendant.
+  const reads: ReadonlySet<AutoMovieHumanoidBone> = layout.output;
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   const sourceTracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
     motion.tracks;
@@ -129,13 +123,6 @@ export function prepareDirectHumanFrame(
       const { upper, lower, effector }: IAutoMoviePlantChain = constants.chain;
       if (!reads.has(upper) && !reads.has(lower) && !reads.has(effector))
         continue;
-      if (!reads.has(effector)) {
-        if (mutableReads === undefined) {
-          mutableReads = new Set<AutoMovieHumanoidBone>(reads);
-          reads = mutableReads;
-        }
-        include(body, mutableReads, effector);
-      }
       tracks.push(track);
     } else return undefined;
   }
@@ -167,6 +154,7 @@ export function prepareDirectHumanFrame(
         apply: prepareDirectLimbApply(
           body,
           track as IAutoMovieMotionHumanPreparedLimb,
+          reads,
         ),
       };
     }
@@ -370,107 +358,12 @@ function readDirectFrameLayout(
 function prepareDirectLimbApply(
   body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLimb,
+  reads: ReadonlySet<AutoMovieHumanoidBone>,
 ): (t: number, posture: IAutoMovieMotionHumanPosture) => void {
-  const read: (t: number) => IAutoMovieRigidTransform =
-    prepareReadPreparedLimbFrame(track);
-  const swivel: (t: number) => number = prepareReadPreparedScalar(track.swivel);
-  const twist: (t: number) => number = prepareReadPreparedScalar(track.twist);
-  const wrist: ((t: number) => IAutoMovieVector3) | undefined =
-    track.wrist === undefined
-      ? undefined
-      : prepareReadPreparedVector(track.wrist);
-  const constants: IAutoMoviePrepareChainConstants.IConstants =
-    body.chains[track.limb]!;
-  const parent: ReturnType<typeof preparePlacePreparedBone> =
-    preparePlacePreparedBone(body, constants.parent!);
-  const close: ReturnType<typeof prepareClosePreparedLimb> =
-    prepareClosePreparedLimb(body, track.limb);
-  const chain: IAutoMoviePlantChain = constants.chain;
-  const upperBone: IAutoMoviePlantChain["upper"] = chain.upper;
-  const lowerBone: IAutoMoviePlantChain["lower"] = chain.lower;
-  const endBone: IAutoMoviePlantChain["effector"] = chain.effector;
-  const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
-  if (wrist === undefined && !mixes) {
-    return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
-      const goal: IAutoMovieRigidTransform = read(t);
-      const closed: IPreparedLimbJoints = close(parent(posture), {
-        position: goal.position,
-        rotation: goal.rotation,
-        swivel: swivel(t),
-        twist: twist(t),
-      });
-      const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-      joints[upperBone] = [
-        closed.upper.flexion ?? 0,
-        closed.upper.abduction ?? 0,
-        closed.upper.twist ?? 0,
-      ];
-      joints[lowerBone] = [
-        closed.lower.flexion ?? 0,
-        closed.lower.abduction ?? 0,
-        closed.lower.twist ?? 0,
-      ];
-      joints[endBone] = [
-        closed.end.flexion ?? 0,
-        closed.end.abduction ?? 0,
-        closed.end.twist ?? 0,
-      ];
-    };
-  }
-  const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  const upper: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, upperBone, mixes);
-  const lower: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, lowerBone, mixes);
-  const end: ReturnType<typeof prepareMixPreparedJoint> =
-    prepareMixPreparedJoint(body, endBone, mixes);
-  return (t: number, posture: IAutoMovieMotionHumanPosture): void => {
-    const goal: IAutoMovieRigidTransform = read(t);
-    const closed: IPreparedLimbJoints = close(
-      parent(posture),
-      wrist === undefined
-        ? {
-            position: goal.position,
-            rotation: goal.rotation,
-            swivel: swivel(t),
-            twist: twist(t),
-          }
-        : {
-            position: goal.position,
-            rotation: goal.rotation,
-            swivel: swivel(t),
-            twist: twist(t),
-            wrist: wrist(t),
-          },
-    );
-    const whole: number = weight(t);
-    const joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-    joints[upperBone] = upper(
-      joints[upperBone],
-      [
-        closed.upper.flexion ?? 0,
-        closed.upper.abduction ?? 0,
-        closed.upper.twist ?? 0,
-      ],
-      whole,
-    );
-    joints[lowerBone] = lower(
-      joints[lowerBone],
-      [
-        closed.lower.flexion ?? 0,
-        closed.lower.abduction ?? 0,
-        closed.lower.twist ?? 0,
-      ],
-      whole,
-    );
-    joints[endBone] = end(
-      joints[endBone],
-      [
-        closed.end.flexion ?? 0,
-        closed.end.abduction ?? 0,
-        closed.end.twist ?? 0,
-      ],
-      whole,
-    );
-  };
+  const { lower, effector }: IAutoMoviePlantChain = body.chains[track.limb]!.chain;
+  if (!reads.has(effector))
+    return prepareWritePreparedLimbPrefix(body, track, reads.has(lower));
+  const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
+  return (t: number, posture: IAutoMovieMotionHumanPosture): void =>
+    write(t, EMPTY_INPUTS, posture);
 }

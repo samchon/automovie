@@ -83,13 +83,19 @@ export function motionHumanArmPlannedProblem(
     return result;
   }
   const arms: readonly IArm[] = carries.map(
-    (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): IArm => ({
-      carry: c,
-      goal: aimed(a),
-      held: holding(c),
-      site: prepareHumanArmObservationSite(body, c),
-      angles: prepareHumanArmAnglesAngles(c.side),
-    }),
+    (c: IAutoMovieMotionHumanArmPlanned.IPlanned, a: number): IArm => {
+      const goal: IArm["goal"] = aimed(a);
+      const locate: IArm["site"] = prepareHumanArmObservationSite(body, c);
+      const fixed: IHumanArmTrajectoryModelSite | undefined = scope.steady
+        ? locate(at(span.ready).pose, goal(span.ready))
+        : undefined;
+      return {
+        carry: c,
+        goal,
+        held: holding(c),
+        site: fixed === undefined ? locate : (): IHumanArmTrajectoryModelSite => fixed,
+      };
+    },
   );
   // The instants strictly inside a hold where its holding arms' sites need a
   // knot: AutoKnots on every holding arm's goal point, millimetres, to the
@@ -106,20 +112,24 @@ export function motionHumanArmPlannedProblem(
   const limbLength = body.measure.upperArm + body.measure.forearm + body.measure.hand;
   const hand = 1000 * body.measure.hand;
   function moving(start: number, end: number, requiredTimes: readonly number[]): readonly number[] {
+    const sample = (t: number): number[] =>
+      arms.flatMap(({ goal, site }: IArm): number[] => {
+        const { point, rotation } = site(at(t).pose, goal(t));
+        const up: IAutoMovieVector3 = rotation === undefined ? UP : AutoMovieEngineQuaternion.rotateVector(rotation, UP);
+        const ahead: IAutoMovieVector3 = rotation === undefined ? FORWARD : AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
+        return [
+          1000 * point.x, 1000 * point.y, 1000 * point.z,
+          hand * up.x, hand * up.y, hand * up.z,
+          hand * ahead.x, hand * ahead.y, hand * ahead.z,
+        ];
+      });
+    // Keep every admission station. Only the coordinates supplied to
+    // the knot selector are invariant under a certified static hold.
+    const constant: number[] | undefined = scope.steady ? sample(start) : undefined;
     return prepareHumanAdaptiveKnots({
       start,
       end,
-      evaluate: (t: number): number[] =>
-        arms.flatMap(({ goal, site }: IArm): number[] => {
-          const { point, rotation } = site(at(t).pose, goal(t));
-          const up: IAutoMovieVector3 = rotation === undefined ? UP : AutoMovieEngineQuaternion.rotateVector(rotation, UP);
-          const ahead: IAutoMovieVector3 = rotation === undefined ? FORWARD : AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
-          return [
-            1000 * point.x, 1000 * point.y, 1000 * point.z,
-            hand * up.x, hand * up.y, hand * up.z,
-            hand * ahead.x, hand * ahead.y, hand * ahead.z,
-          ];
-        }),
+      evaluate: constant === undefined ? sample : (): number[] => constant,
       tolerance: {
         kind: "absolute",
         absolute: disc,
@@ -167,18 +177,21 @@ export function motionHumanArmPlannedProblem(
     carry: c,
     goal,
     held,
-    angles,
-  }: IArm): (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined {
+  }: IArm, index: number): (t: number) => IAutoMovieMotionHumanArmAngles.IAngles | undefined {
     const hold: IAutoMovieMotionHumanArmPlanned.IPlanned["hold"] = c.hold;
     if (hold === undefined) return (): undefined => undefined;
     const ready: number = (c.span ?? span).ready;
+    // The test below needs both t near the end and ready near t.
+    // Outside their overlapping windows no endpoint can use the seed.
+    if (ready < (span.end - 1e-9) - 1e-9)
+      return (): undefined => undefined;
+    const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+      prepareHumanArmAnglesAngles(c.side);
     const limb: "leftArm" | "rightArm" =
       c.side === "left" ? "leftArm" : "rightArm";
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-    const fit: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(
-      body,
-      limb,
-    );
+    const fit: ReturnType<typeof prepareProjectHumanLimb> =
+      scope.fits?.[index] ?? prepareProjectHumanLimb(body, limb);
     const near: Parameters<ReturnType<typeof prepareProjectHumanLimb>>[4] = {
       ...hold,
       tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
@@ -237,9 +250,9 @@ export function motionHumanArmPlannedProblem(
     };
   }
   const placed: readonly IPlaced[] = arms.map(
-    (arm: IArm): IPlaced => ({
+    (arm: IArm, index: number): IPlaced => ({
       carry: arm.carry,
-      end: prepareEnd(arm),
+      end: prepareEnd(arm, index),
       located: prepareLocated(arm),
     }),
   );
@@ -317,11 +330,6 @@ interface IArm {
    * Its goal's site.
    */
   site: ReturnType<typeof prepareHumanArmObservationSite>;
-
-  /**
-   * Its angles in a pose.
-   */
-  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
 }
 
 /**

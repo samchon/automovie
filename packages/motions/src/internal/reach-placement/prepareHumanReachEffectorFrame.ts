@@ -94,6 +94,27 @@ export function prepareHumanReachEffectorFrame(
       ),
     };
   }
+  // Resolve an authored world frame once. Preserve the normal read path
+  // for a finding so the caller gets its actual sample time and warnings.
+  if (goal.target.type === "world") {
+    const sample: ReturnType<typeof target.at> = target.at(
+      (): IAutoMovieMotionHumanPosture => context.entry.posture, props.opening,
+    );
+    if (sample.success && !sample.warnings?.length) {
+      const fixed: IAutoMovieRigidTransform = locate(sample.value);
+      return Object.assign((): IAutoMovieRigidTransform => fixed, {
+        fixed,
+        observe(
+          _posture: IAutoMovieMotionHumanPosture,
+          _time: number,
+          axes?: (rotation: IAutoMovieQuaternion) => void,
+        ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+          axes?.(sample.value.rotation);
+          return { success: true, value: fixed };
+        },
+      });
+    }
+  }
   function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieRigidTransform {
     return locate(target.pose((): IAutoMovieMotionHumanPosture => posture, live ? t : props.opening));
   }

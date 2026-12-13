@@ -37,6 +37,9 @@ import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-traject
  * What the planner lends the trajectory.
  */
 export interface IHumanArmTrajectoryProps {
+  /** The authored goal and its complete base are fixed throughout the hold. */
+  steady?: true;
+
   /**
    * The body.
    */

@@ -24,7 +24,7 @@ export function mirrorHumanArmTrajectory(
   const mirrorFreedom = prepareHumanContactFreedomMirrored(humanArmMirrorFlip);
   return {
     ...problem,
-    bases: problem.bases.map(humanArmMirrorMirrored),
+    bases: reflect(problem.bases, humanArmMirrorMirrored),
     ...(problem.material === undefined
       ? {}
       : {
@@ -40,7 +40,8 @@ export function mirrorHumanArmTrajectory(
       (arm: IHumanArmTrajectoryArm): IHumanArmTrajectoryArm => ({
         ...arm,
         side: arm.side === "left" ? "right" : "left",
-        sites: arm.sites.map(
+        sites: reflect(
+          arm.sites,
           (
             s: IHumanArmTrajectoryModelSite | undefined,
           ): IHumanArmTrajectoryModelSite | undefined =>
@@ -66,6 +67,16 @@ export function mirrorHumanArmTrajectory(
       }),
     ),
   };
+}
+
+/** Preserve a run of the same immutable base or contact across reflection. */
+function reflect<T>(source: readonly T[], mirror: (item: T) => T): T[] {
+  const result: T[] = [];
+  for (let i: number = 0; i < source.length; ++i)
+    result.push(i > 0 && source[i] === source[i - 1]
+      ? result[i - 1]!
+      : mirror(source[i]!));
+  return result;
 }
 
 /**

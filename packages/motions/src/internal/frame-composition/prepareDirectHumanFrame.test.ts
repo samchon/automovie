@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -6,6 +7,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMoviePose,
 } from "@automovie/interface";
 import {
@@ -105,6 +107,41 @@ describe("prepareDirectHumanFrame and prepareReadHumanBones", () => {
     assert.ok(direct !== undefined && projected !== undefined);
     for (const t of [0, 0.25, 0.5, 0.75, 0.99, 0.25, 0]) {
       assert.ok(samePose(direct(t), projected(t)), `bit-exact pose at t=${t}`);
+    }
+  });
+
+  test("a partial arm demand reads an end attitude only to place a pivot", () => {
+    const body = motionHumanBody("m-average");
+    for (const pivot of [undefined, { x: 0, y: 0.05, z: 0 }]) {
+      let turns: number = 0;
+      const motion = preparedMotion.of([{
+        type: "limb",
+        limb: "rightArm",
+        start: 0,
+        end: 1,
+        position: preparedCurve.line(1, [-0.3, 0.2, 0.3], [-0.2, 0.35, 0.45]),
+        get rotation(): IAutoMovieMotionHumanPreparedCurve {
+          ++turns;
+          return preparedCurve.yaw(1, 70);
+        },
+        ...(pivot === undefined ? {} : { pivot }),
+        weight: preparedCurve.line(1, [0], [1]),
+        swivel: preparedCurve.held(0.05),
+        twist: preparedCurve.held(0.15),
+      }]);
+      const all = prepareDirectHumanFrame(body, motion, ["rightHand"])!;
+      for (const bone of ["rightUpperArm", "rightLowerArm"] as const) {
+        turns = 0;
+        const partial = prepareDirectHumanFrame(body, motion, [bone])!;
+        for (const t of [0.75, 0.2, 0.5, 0.2]) {
+          const expected = all(t).joints.find((joint) => joint.bone === bone)!;
+          const actual = partial(t).joints.find((joint) => joint.bone === bone)!;
+          for (const angle of ["flexion", "abduction", "twist"] as const)
+            assert.ok(nclose(actual[angle]!, expected[angle]!, 1e-10));
+        }
+        if (pivot === undefined) assert.equal(turns, 0);
+        else assert.ok(turns > 0);
+      }
     }
   });
 

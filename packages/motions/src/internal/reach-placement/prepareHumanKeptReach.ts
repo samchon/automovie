@@ -73,7 +73,8 @@ export function prepareHumanKeptReach(
   // of any later input. No callback may publish a failed trial.
   const opening: Observation = lower(span.ready);
   if (!opening.success) return opening;
-  const target: Goal = withContactWarnings(checked(opening.value, span.ready), opening);
+  const prefix: IAutoMovieMotionHumanPosture = opening.value;
+  const target: Goal = withContactWarnings(checked(prefix, span.ready), opening);
   if (!target.success) return target;
   const warnings: IAutoMovieMotionError[] = [...(target.warnings ?? [])];
   let refusal: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
@@ -90,11 +91,14 @@ export function prepareHumanKeptReach(
       refusal = measured;
       return opening.value;
     };
+  const steady: boolean = props.fixedGoal === true &&
+    !context.beneath?.length && partner === undefined && props.keep.subjects.length === 0 &&
+    target.value.family === undefined && warnings.length === 0;
   const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
     side,
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     goal: (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
-      if (t === span.ready || refusal !== undefined) return target.value;
+      if (steady || t === span.ready || refusal !== undefined) return target.value;
       const measured: Goal = checked(posture, t);
       if (measured.warnings !== undefined) warnings.push(...measured.warnings);
       if (measured.success) return measured.value;
@@ -115,7 +119,13 @@ export function prepareHumanKeptReach(
     span: IAutoMovieMotionHumanArmPlanned.ISpan,
   ): ReturnType<typeof humanArmPlannedPlanned> {
     const result: ReturnType<typeof humanArmPlannedPlanned> =
-      humanArmPlannedPlanned(context.body, span, [arm], before, group);
+      humanArmPlannedPlanned(context.body, span, [arm], before, {
+        ...group,
+        ...(steady ? { steady: true } : {}),
+        // An empty lower part always reads its entry. The goal may still
+        // follow a live frame, even on this stationary base.
+        ...(context.beneath?.length ? {} : { prefix }),
+      });
     if (refusal === undefined && result.warnings !== undefined) warnings.push(...result.warnings);
     const outcome: typeof result = refusal ?? result;
     return warnings.length === 0 ? outcome : { ...outcome, warnings };

@@ -97,7 +97,7 @@ export function humanArmPlannedPlanned(
   plan?: Pick<
     IAutoMovieMotionHumanArmPlanned.ITogether,
     "warm" | "last" | "stretches" | "tempo" | "ordinal"
-  > & IHumanArmPreparationAbort,
+  > & IHumanArmPreparationAbort & { prefix?: IAutoMovieMotionHumanPosture; steady?: true },
   inheritedPace?: (t: number) => number,
   still?: boolean,
   decision?: IHumanArmPlannedDecision,
@@ -119,6 +119,9 @@ export function humanArmPlannedPlanned(
   const prepared: Parameters<typeof motionHumanArmPlannedReads>[1] = {
     resolve: prepareResolveHumanPosture(body),
     fits: projects,
+    index: new Map(),
+    ...(plan?.steady ? { steady: true } : {}),
+    ...(plan?.prefix === undefined ? {} : { prefix: plan.prefix }),
   };
   const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
     body,
@@ -132,8 +135,8 @@ export function humanArmPlannedPlanned(
     before,
     projection,
   }, prepared);
-  // Each prefix pose identifies an exact instant. Within one trial it
-  // fixes the arm's goal too, including the family's candidate values.
+  // A stationary prefix can carry several different goals. The opening
+  // fit can be shared only with the corresponding goal of this trial.
   const ready: IAutoMoviePose | undefined = share ? written.at(span.ready).pose : undefined;
   // The readings and the problem at a choice of the goals' families'
   // values, the law's own goals where none is given.
@@ -180,7 +183,9 @@ export function humanArmPlannedPlanned(
         base: reads.base,
         holding: reads.holding,
         travel: reads.travel,
+        fits: projects,
         spacing: HUMAN_ARM_PLANNED_SPACING,
+        ...(plan?.steady ? { steady: true } : {}),
       }),
     };
   }
@@ -206,11 +211,14 @@ export function humanArmPlannedPlanned(
     // the evaluated point for both consumers, as LineSearchMinimizer does
     // in Ceres 2.2.0 (internal/ceres/line_search_minimizer.cc).
     const fit: Fit = checkedFits[0]!;
-    const first: ReturnType<Fit> = fit(ready, chosen.reads.aimed(0)(span.ready), ["left", "right"]);
+    const initial: IAutoMovieHumanLimbGoal = chosen.reads.aimed(0)(span.ready);
+    const first: ReturnType<Fit> = fit(ready, initial, ["left", "right"]);
     if (!first.success) return first;
     return trace(chosen, [
       (...args: Parameters<Fit>): ReturnType<Fit> =>
-        args[0] === ready && args[3] === undefined && args[4] === undefined
+        args[0] === ready &&
+        (plan?.prefix === undefined || args[1] === initial) &&
+        args[3] === undefined && args[4] === undefined
           ? first
           : fit(...args),
     ], first.value.pose);
@@ -226,6 +234,7 @@ export function humanArmPlannedPlanned(
         span,
         tempo: plan?.tempo,
         arms: carries,
+        ...(plan?.steady ? { steady: true } : {}),
         at: chosen.reads.at,
         aimed: chosen.reads.aimed,
         problem: chosen.readers.problem,

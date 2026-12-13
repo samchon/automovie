@@ -103,7 +103,9 @@ export function prepareHumanArmTrajectoryTrajectory(
         goal(t),
     );
     const pose: IAutoMoviePose = props.at(t).pose;
-    return { t, goals, pose, input: captureHumanArmFitInput([goals, pose]) };
+    return props.steady || held.length === 1
+      ? { t, goals, pose }
+      : { t, goals, pose, input: captureHumanArmFitInput([goals, pose]) };
   }
   // A hold from the trajectory's start, with no reach before it, starts on the
   // arms the trajectory leaves from; after a reach the reader lays the way to
@@ -131,8 +133,14 @@ export function prepareHumanArmTrajectoryTrajectory(
   let previous: ISolved = opening.value;
   trajectory[start] = previous.arms;
   for (const k of held.slice(1)) {
+    // A stationary hold still owns every admission time, but it has
+    // neither another goal to sample nor another pose to snapshot.
+    if (props.steady) {
+      trajectory[k] = previous.arms;
+      continue;
+    }
     const next: IKnot = knotOf(k);
-    const still: boolean = sameHumanArmFitInput(next.input, knot.input);
+    const still: boolean = sameHumanArmFitInput(next.input!, knot.input!);
     if (still) {
       trajectory[k] = previous.arms;
       continue;
@@ -210,7 +218,7 @@ interface IKnot {
   /**
    * The captured goal and base data.
    */
-  input: ReturnType<typeof captureHumanArmFitInput>;
+  input?: ReturnType<typeof captureHumanArmFitInput>;
 }
 
 /**

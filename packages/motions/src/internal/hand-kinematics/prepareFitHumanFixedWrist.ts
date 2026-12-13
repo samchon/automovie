@@ -31,6 +31,7 @@ import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanL
 export function prepareFitHumanFixedWrist(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, `${side}Arm`),
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
@@ -38,7 +39,6 @@ export function prepareFitHumanFixedWrist(
   filmTime?: number,
 ) => IAutoMovieResult<IFixedWrist, IAutoMovieMotionError, null> {
   const limb = `${side}Arm` as const;
-  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
   const world: ReturnType<typeof prepareHumanLimbGoalWorld> = prepareHumanLimbGoalWorld(body, limb);
   const hand = `${side}Hand` as const;
   const bone: number = AutoMovieEngineBoneIndex[hand];

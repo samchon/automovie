@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
+import type { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 
 /**
@@ -53,4 +54,10 @@ export interface IHumanArmPlannedProblemScope {
    * The farthest probe's travel between two waypoints of a first cut, metres.
    */
   spacing: number;
+
+  /** One arm on an unchanging prefix with one time-independent goal. */
+  steady?: true;
+
+  /** Reuse the plan's rig when a hold prescribes a terminal swivel. */
+  fits?: readonly ReturnType<typeof prepareProjectHumanLimb>[];
 }

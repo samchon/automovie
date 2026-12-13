@@ -96,8 +96,8 @@ export function keyedLimb(
       : prepareCheckHumanReach(context.body, props.limb);
   const under: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(context.body);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> | undefined =
+    context.beneath?.length ? prepareAssembleHumanPosture(context.body) : undefined;
   const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
@@ -145,7 +145,7 @@ export function keyedLimb(
       goal,
       ...(goal.bendPlaced === true ? { freeAnkle: true as const } : {}),
       ...(read.frame === undefined ? {} : { frame: read.frame }),
-      pose: context.beneath?.length ? assemble(posture).pose : context.entry.pose,
+      pose: assemble === undefined ? context.entry.pose : assemble(posture).pose,
       ...(trajectory.fixedWristKeys?.has(key.time) === true
         ? { fixedWrist: true }
         : {}),

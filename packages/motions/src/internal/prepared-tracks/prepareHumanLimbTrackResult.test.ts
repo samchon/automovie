@@ -18,6 +18,8 @@ import type {
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
+import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -86,6 +88,47 @@ function refusal(props: IHumanLimbTrackKeys): IAutoMovieMotionError {
   assert.ok(error.fix.length > 0);
   return error;
 }
+
+test("an already placed sequence builds its curves without opening the rig again", () => {
+  const { body, keys }: IScene = scene();
+  let openings: number = 0;
+  const view: IAutoMovieMotionHumanBody = {
+    ...body,
+    get chains(): IAutoMovieMotionHumanBody["chains"] {
+      ++openings;
+      return body.chains;
+    },
+  };
+  const track = requireMotionValue(prepareHumanLimbTrackResult(keys({
+    body: view,
+    keys: keys({}).keys.map((key, i): IHumanLimbKey => ({
+      ...key,
+      fitted: { swivel: 10 * i, twist: 5 },
+    })),
+  })));
+  assert.equal(openings, 0);
+  assert.ok(nclose(prepareReadPreparedScalar(track.swivel)(1), Math.PI / 18, 1e-12));
+  assert.ok(nclose(prepareReadPreparedScalar(track.twist)(0.5), Math.PI / 36, 1e-12));
+});
+
+test("only identical projections share a hold and a return to the entry", () => {
+  const { body, pose, goal }: IScene = scene();
+  const project = prepareProjectHumanLimb(body, "leftArm");
+  let solves: number = 0;
+  const read = prepareKeyProjection((...input: Parameters<typeof project>): IAutoMovieSeededChainFit => {
+    ++solves;
+    return project(...input);
+  });
+  const opening = read(pose, goal(0.15, 0.2), []);
+  const hold = read(pose, goal(0.25, 0.3), []);
+  assert.equal(read({ ...pose }, goal(0.25, 0.3), []), hold);
+  assert.equal(read(pose, goal(0.15, 0.2), []), opening);
+  assert.equal(solves, 2);
+  const changed = goal(0.15, 0.2);
+  read(pose, { ...changed, bend: { ...changed.bend, z: changed.bend.z + 0.01 } }, []);
+  read(pose, goal(0.15, 0.2), ["right"]);
+  assert.equal(solves, 4);
+});
 
 test("fits each key once and places the hand through the literal goals", () => {
   const { rest, keys }: IScene = scene();

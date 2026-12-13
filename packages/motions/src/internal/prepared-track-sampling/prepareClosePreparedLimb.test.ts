@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -16,6 +17,7 @@ import { prepareClosePreparedLimb } from "./prepareClosePreparedLimb";
 import { prepareLayPreparedLimb } from "./prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { preparePlacePreparedBones } from "./preparePlacePreparedBones";
+import { prepareReadLimbAngle } from "./prepareReadLimbAngle";
 import { preparePreparedLimbGeometry } from "./preparePreparedLimbGeometry";
 
 function sameFrame(
@@ -124,6 +126,45 @@ describe("prepared-track-sampling limb fast paths", () => {
       twist: -0,
     });
     assert.deepStrictEqual(posZero, negZero);
+  });
+
+  test("an angle with matching endpoints can still turn between them", () => {
+    const angle = prepareReadLimbAngle({
+      times: [0, 1], width: 1, degree: 3, coefficients: [0, 1, -1, 0],
+    });
+    assert.equal(angle.constant, undefined);
+    for (const t of [1, 0.5, 0, 0.25])
+      assert.ok(nclose(angle.read(t), t * (1 - t), 1e-12));
+  });
+
+  test("a clinical wrist needs an attitude only when the position rides a pivot", () => {
+    const body = motionHumanBody("m-average");
+    const input: IAutoMovieMotionHumanPosture = {
+      root: { x: 0, y: body.measure.hipHeight, z: 0 },
+      yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {},
+    };
+    let attitudes: number = 0;
+    const track: IAutoMovieMotionHumanPreparedLimb = {
+      type: "limb", limb: "leftArm", start: 0, end: 1,
+      position: preparedCurve.held(0.35, 1.1, 0.2),
+      get rotation(): IAutoMovieMotionHumanPreparedLimb["rotation"] {
+        ++attitudes;
+        return preparedCurve.yaw(1, 45);
+      },
+      wrist: preparedCurve.held(5, 0, 0),
+      swivel: preparedCurve.held(0),
+      twist: preparedCurve.held(0.1),
+    };
+    const read = prepareLayPreparedLimb(body, track);
+    for (const t of [1, 0, 0.5, 1]) {
+      const joints = read(t, [], input).joints;
+      assert.ok(nclose(joints.leftHand![0], 5, 1e-9));
+      assert.ok(nclose(joints.leftLowerArm![2], 0.1 * 180 / Math.PI, 1e-9));
+    }
+    assert.equal(attitudes, 0);
+    track.pivot = { x: 0.1, y: 0, z: 0 };
+    prepareLayPreparedLimb(body, track)(0.5, [], input);
+    assert.ok(attitudes > 0);
   });
 
   test("prepareLayPreparedLimb fast path leaves caller posture unmutated and matches unit-weight path", () => {

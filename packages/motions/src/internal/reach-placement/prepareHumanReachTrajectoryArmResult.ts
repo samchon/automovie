@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -23,7 +22,6 @@ import { onto } from "./prepare-human-reach-trajectory-arm/onto";
 import { prepareArmGoal } from "./prepare-human-reach-trajectory-arm/prepareArmGoal";
 import { prepareHint } from "./prepare-human-reach-trajectory-arm/prepareHint";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
-import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -66,12 +64,7 @@ export function prepareHumanReachTrajectoryArmResult(
   const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
   const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
     prepareHumanReachEffectorFrame(context, props);
-  const hint: ReturnType<typeof prepareHint> = prepareHint(context, props);
   if (effector.type === "hand") {
-    const armGoal: ReturnType<typeof prepareArmGoal> = prepareArmGoal(
-      context,
-      props,
-    );
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector.surface ?? "palm";
     const rest: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
@@ -88,25 +81,13 @@ export function prepareHumanReachTrajectoryArmResult(
     const offset: Readonly<IAutoMovieVector3> = Object.freeze({
       ...rest.point,
     });
-    const read: HumanReachTrajectoryRead = prepareHumanReachGoalSample(frame, hint, props.trace, (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      at: IAutoMovieRigidTransform,
-      bend: IAutoMovieVector3,
-    ): ReturnType<typeof armGoal> => {
-      const rotation: IAutoMovieQuaternion = align({
+    const read: HumanReachTrajectoryRead = prepareArmGoal(
+      context, props, frame, offset,
+      (at: IAutoMovieRigidTransform): IAutoMovieQuaternion => align({
         normal: AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
         forward: AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
-      });
-      return armGoal(posture, t, {
-        surface,
-        shape: props.shape,
-        point: at.position,
-        rotation,
-        bend,
-        offset,
-      });
-    });
+      }),
+    );
     return { success: true, value: read };
   }
   if (effector.type === "held" || effector.type === "worn") {
@@ -132,46 +113,31 @@ export function prepareHumanReachTrajectoryArmResult(
     if (lined !== undefined && !lined.success)
       return { ...lined, ...(warnings.length === 0 ? {} : { warnings }) };
     const line: IAutoMovieVector3 | undefined = lined?.value;
-    const armGoal: ReturnType<typeof prepareArmGoal> = prepareArmGoal(
-      context,
-      props,
-    );
-    const read: HumanReachTrajectoryRead = prepareHumanReachGoalSample(frame, hint, props.trace, (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      at: IAutoMovieRigidTransform,
-      bend: IAutoMovieVector3,
-    ): ReturnType<typeof armGoal> => {
-      // The hand's world turn that lays the held point's frame on the
-      // effector frame: the frame less the point's turn in the hand.
-      const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
-      );
-      // With a held line, only the line is laid on the frame's +Z: the
-      // whole frame's turn, corrected by the least turn that brings the
-      // line onto +Z, the turn about the line left to the goal's freedom.
-      const rotation: IAutoMovieQuaternion =
-        line === undefined
-          ? whole
-          : AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
-                onto(
-                  AutoMovieEngineQuaternion.rotateVector(whole, line),
-                  AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
-                  AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+    const read: HumanReachTrajectoryRead = prepareArmGoal(
+      context, props, frame, offset.position,
+      (at: IAutoMovieRigidTransform): IAutoMovieQuaternion => {
+        // The hand's world turn that lays the held point's frame on the
+        // effector frame: the frame less the point's turn in the hand.
+        const whole: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(at.rotation, inverse),
+        );
+        // With a held line, only the line is laid on the frame's +Z: the
+        // whole frame's turn, corrected by the least turn that brings the
+        // line onto +Z, the turn about the line left to the goal's freedom.
+        return line === undefined
+            ? whole
+            : AutoMovieEngineQuaternion.normalize(
+                AutoMovieEngineQuaternion.multiply(
+                  onto(
+                    AutoMovieEngineQuaternion.rotateVector(whole, line),
+                    AutoMovieEngineQuaternion.rotateVector(at.rotation, FORWARD),
+                    AutoMovieEngineQuaternion.rotateVector(at.rotation, UP),
+                  ),
+                  whole,
                 ),
-                whole,
-              ),
-            );
-      return armGoal(posture, t, {
-        surface: "wrist",
-        shape: props.shape,
-        point: at.position,
-        rotation,
-        bend,
-        offset: offset.position,
-      });
-    });
+              );
+      },
+    );
     return { success: true, value: read, ...(warnings.length === 0 ? {} : { warnings }) };
   }
   if (effector.type === "elbow" || effector.type === "forearm") {
@@ -181,7 +147,7 @@ export function prepareHumanReachTrajectoryArmResult(
       "arm",
       effector.type === "forearm" ? (effector.at ?? 0.5) : 0,
       frame,
-      hint,
+      prepareHint(context, props),
     );
     props.uses.push(...folded.uses);
     return { success: true, value: folded.read };

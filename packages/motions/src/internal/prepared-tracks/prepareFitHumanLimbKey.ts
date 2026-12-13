@@ -20,10 +20,12 @@ import type {
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
+import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
 import { prepareStraightLimbSwivel } from "./prepare-fit-human-limb-key/prepareStraightLimbSwivel";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -50,30 +52,35 @@ export function prepareFitHumanLimbKey(
     IHumanLimbTrackKeys,
     "input" | "limb" | "body" | "work" | "command" | "wristAngles"
   >,
-  serves: readonly Pick<IHumanLimbKey, "fixedWrist" | "retainFittedWrist" | "freeAnkle">[],
+  serves: readonly Pick<IHumanLimbKey, "fitted" | "fixedWrist" | "retainFittedWrist" | "freeAnkle">[],
   continueStraight: boolean = false,
 ): (key: IHumanLimbKey, index: number) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> {
   const { input, limb, body, command }: typeof props = props;
   const side: AutoMovieHumanSide | undefined =
     limb === "leftArm" ? "left" : limb === "rightArm" ? "right" : undefined;
-  const fixing: boolean = serves.some(
-    (kind: Pick<IHumanLimbKey, "fixedWrist">): boolean => kind.fixedWrist === true,
+  const pending: typeof serves = serves.filter((key): boolean => key.fitted === undefined);
+  const fixing: boolean = side !== undefined && pending.some(
+    (key): boolean => key.fixedWrist === true,
   );
-  const retaining: boolean = serves.some(
-    (kind: Pick<IHumanLimbKey, "retainFittedWrist" | "freeAnkle">): boolean =>
-      kind.retainFittedWrist === true || kind.freeAnkle === true,
+  const ordinary: typeof serves = side === undefined
+    ? pending
+    : pending.filter((key): boolean => key.fixedWrist !== true);
+  const retaining: boolean = ordinary.some(
+    (key): boolean => key.retainFittedWrist === true || key.freeAnkle === true,
   );
-  // A fixed wrist is fitted by its own kernel on an arm; every other key by
-  // the limb's.
-  const fit: ReturnType<typeof prepareFitHumanLimb> | undefined = serves.some(
-    (kind: Pick<IHumanLimbKey, "fixedWrist">): boolean =>
-      kind.fixedWrist !== true || side === undefined,
-  )
-    ? prepareFitHumanLimb(body, limb)
-    : undefined;
+  // An admitted key already supplies the seed. The remaining ordinary and
+  // fixed-wrist keys share one rig and projection, while the latter still
+  // check the displayed frame against both contact bounds.
+  const fit: ReturnType<typeof prepareFitHumanLimb> | undefined =
+    pending.length === 0 ? undefined : prepareFitHumanLimb(
+      body, limb, "ordinary",
+      pending.length === 1
+        ? prepareProjectHumanLimb(body, limb)
+        : prepareKeyProjection(prepareProjectHumanLimb(body, limb)),
+    );
   const fixed: ReturnType<typeof prepareFitHumanFixedWrist> | undefined =
     side !== undefined && fixing
-      ? prepareFitHumanFixedWrist(body, side)
+      ? prepareFitHumanFixedWrist(body, side, fit!)
       : undefined;
   const wrist: ReturnType<typeof prepareFrameHumanBone> | undefined = retaining
     ? prepareFrameHumanBone(body, body.chains[limb]!.chain.effector)
@@ -83,7 +90,9 @@ export function prepareFitHumanLimbKey(
       ? prepareFitHumanLimbKeyContact(body, side)
       : undefined;
   const straight: ReturnType<typeof prepareStraightLimbSwivel> | undefined =
-    continueStraight ? prepareStraightLimbSwivel(props) : undefined;
+    continueStraight && ordinary.some(
+      (key): boolean => key.retainFittedWrist !== true && key.freeAnkle !== true,
+    ) ? prepareStraightLimbSwivel(props) : undefined;
   return (key: IHumanLimbKey, index: number): IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> => {
     if (input !== undefined && key.frame === undefined)
       return refuseHumanMotion({

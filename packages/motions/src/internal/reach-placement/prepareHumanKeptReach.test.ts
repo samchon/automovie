@@ -33,7 +33,7 @@ test("a kept arm occupies one placement group across shuffled reads", async (): 
     motionActionContext.prepareDisplay(body);
   // The second placement moves the goal by 5 cm. Reusing the first
   // trajectory would miss the new wrist point by ten site tolerances.
-  for (const [ordinal, distance] of [0.4, 0.35].entries()) {
+  for (const [ordinal, distance] of [0.4, 0.35, 0.4].entries()) {
     const point: IAutoMovieVector3 = {
       x: shoulder.x,
       y: shoulder.y - 0.15,
@@ -53,6 +53,7 @@ test("a kept arm occupies one placement group across shuffled reads", async (): 
         span: { start: 0, ready: 1, relax: 1.5, end: 2.5 },
         end: 2.5,
         keep: { subjects: [] },
+        ...(ordinal === 2 ? { fixedGoal: true } : {}),
         goal: (): IAutoMovieHumanLimbGoal => {
           ++observations;
           return goal;
@@ -62,6 +63,8 @@ test("a kept arm occupies one placement group across shuffled reads", async (): 
     const track: NonNullable<typeof prepared.value> = requireMotionValue(prepared);
     const reads: number = observations;
     assert.ok(reads > 0);
+    if (ordinal === 2) assert.equal(reads, 1);
+    else assert.ok(reads > 1, "an unclassified goal still observes its different times");
     assert.equal(groups, ordinal + 1, "each arm needs its own placement group");
     for (const time of [1, 2.5, 0, 1.5, 1]) {
       const posture: ReturnType<typeof track.read> = track.read(time);

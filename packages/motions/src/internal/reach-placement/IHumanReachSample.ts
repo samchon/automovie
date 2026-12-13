@@ -8,6 +8,8 @@ import type {
 /** Observe live inputs while fitting. Playback reads only admitted data. */
 export interface IHumanReachSample<T> {
   (posture: IAutoMovieMotionHumanPosture, t: number): T;
+  /** Present only when the value is independent of both posture and time. */
+  readonly fixed?: T;
   observe?(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
