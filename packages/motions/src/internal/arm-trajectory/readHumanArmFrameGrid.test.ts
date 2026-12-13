@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
+import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 
 /**
@@ -38,5 +39,22 @@ describe("readHumanArmFrameGrid", () => {
       assert.ok(grid[k]! > grid[k - 1]!);
     // 0.05 s is two pieces, 0.25 s eight, 0.01 s one.
     assert.equal(grid.length, 1 + 2 + 8 + 1);
+  });
+
+  test("humanArmTrajectoryGrid keeps only in-span knots strictly ascending from start to end", () => {
+    const grid: number[] = humanArmTrajectoryGrid({
+      start: 1,
+      ready: 1.4,
+      relax: 1.8,
+      end: 2.2,
+      knots: [0.5, 1, 1.6, 2.5],
+    });
+    assert.equal(grid[0], 1);
+    assert.equal(grid.at(-1), 2.2);
+    assert.ok(!grid.includes(0.5));
+    assert.ok(!grid.includes(2.5));
+    assert.ok(grid.includes(1.4) && grid.includes(1.6) && grid.includes(1.8));
+    for (let k: number = 1; k < grid.length; ++k)
+      assert.ok(grid[k]! > grid[k - 1]!, `strictly ascending at ${k}`);
   });
 });

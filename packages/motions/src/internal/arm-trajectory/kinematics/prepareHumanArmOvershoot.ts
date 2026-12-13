@@ -14,7 +14,7 @@ import type { IHumanShapeFramingFramed } from "../../pose-clearance/IHumanShapeF
 import { prepareHumanShapeFramingBeyond } from "../../pose-clearance/prepareHumanShapeFramingBeyond";
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
-import type { prepareHumanArmObstacleShapes } from "./prepareHumanArmObstacleShapes";
+import { prepareHumanArmObstacleShapes } from "./prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershootRoom } from "./prepareHumanArmOvershootRoom";
 
 /**
@@ -47,7 +47,8 @@ export function prepareHumanArmOvershoot(
   others: readonly IAutoMovieMotionHumanColliders.IFramed[] = [],
   goal: boolean = true,
   rests: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
-  readers?: ReturnType<typeof prepareHumanArmObstacleShapes>,
+  readers: ReturnType<typeof prepareHumanArmObstacleShapes> =
+    prepareHumanArmObstacleShapes(body, side),
 ): (
   shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   rival?: IAutoMovieVector3,
@@ -155,81 +156,123 @@ function prepareCandidates(
       beyond: prepareHumanShapeFramingBeyond(shape.framed),
     }),
   );
+  const shapeCount: number = shapes.length;
+  const sampleCount: number = samples.length;
+  // Re-entrancy-guarded overwritten scratch workspace (zero per-call heap allocations).
+  const sharedNear: IShapeReader[] = new Array<IShapeReader>(shapeCount);
+  const sharedPoint: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  let busy: boolean = false;
   return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number => {
-    let depth: number =
-      centre === undefined
-        ? 0
-        : Math.max(
-            0,
-            Math.min(kept, own(wrist, centre, out), hinted) -
-              own(elbow, centre, out),
-          );
+    const ownShared: boolean = !busy;
+    if (ownShared) busy = true;
+    const near: IShapeReader[] = ownShared
+      ? sharedNear
+      : new Array<IShapeReader>(shapeCount);
+    const point: { x: number; y: number; z: number } = ownShared
+      ? sharedPoint
+      : { x: 0, y: 0, z: 0 };
+    try {
+      let depth: number =
+        centre === undefined
+          ? 0
+          : Math.max(
+              0,
+              Math.min(kept, own(wrist, centre, out), hinted) -
+                own(elbow, centre, out),
+            );
 
-    // A shape whose bounding sphere the forearm's axis stays a radius from
-    // cannot be within a radius of any axis point, so it is not sampled.
-    const near: IShapeReader[] = shapes.filter(
-      ({ shape }: IShapeReader): boolean => {
-        const bound: IHumanShapeFramingFramed = shape.framed;
+      const ex: number = wrist.x - elbow.x;
+      const ey: number = wrist.y - elbow.y;
+      const ez: number = wrist.z - elbow.z;
+      const segLenSq: number = ex * ex + ey * ey + ez * ez;
+      const invSegLenSq: number = segLenSq > 0 ? 1 / segLenSq : 0;
 
-        // The cheap point-to-segment distance decides where it clears the
-        // bound by more than `MARGIN` either way; the exact query decides the
-        // rest, so the choice is the exact query's.
-        if (bound.faces === undefined) return true;
-        const gap: number =
-          along(elbow, wrist, bound.centre) - bound.radius - radius;
-        if (gap > MARGIN) return false;
-        return !(
-          gap >= -MARGIN &&
-          AutoMovieEngineMath.closestPointsBetweenSegments(
-            elbow,
-            wrist,
-            bound.centre,
-            bound.centre,
-          ).distance -
-            bound.radius >=
-            radius
-        );
-      },
-    );
-    if (near.length === 0) return degrees(depth, upperArm);
+      // A shape whose bounding sphere the forearm's axis stays a radius from
+      // cannot be within a radius of any axis point, so it is not sampled.
+      let nearCount: number = 0;
+      for (let i: number = 0; i < shapeCount; ++i) {
+        const entry: IShapeReader = shapes[i]!;
+        const bound: IHumanShapeFramingFramed = entry.shape.framed;
+        if (bound.faces !== undefined) {
+          const bc: IAutoMovieVector3 = bound.centre;
+          const t: number =
+            segLenSq > 0
+              ? Math.min(
+                  1,
+                  Math.max(
+                    0,
+                    ((bc.x - elbow.x) * ex +
+                      (bc.y - elbow.y) * ey +
+                      (bc.z - elbow.z) * ez) *
+                      invSegLenSq,
+                  ),
+                )
+              : 0;
+          const qx: number = bc.x - (elbow.x + ex * t);
+          const qy: number = bc.y - (elbow.y + ey * t);
+          const qz: number = bc.z - (elbow.z + ez * t);
+          const limit: number = bound.radius + radius;
+          const dSq: number = qx * qx + qy * qy + qz * qz;
+          const farLimit: number = limit + MARGIN;
+          if (dSq > farLimit * farLimit) continue;
+          const gap: number = Math.sqrt(dSq) - limit;
+          if (gap > MARGIN) continue;
+          if (
+            gap >= -MARGIN &&
+            AutoMovieEngineMath.closestPointsBetweenSegments(
+              elbow,
+              wrist,
+              bc,
+              bc,
+            ).distance -
+              bound.radius >=
+              radius
+          )
+            continue;
+        }
+        near[nearCount++] = entry;
+      }
+      if (nearCount === 0) return degrees(depth, upperArm);
 
-    // The goal may put the wrist inside a shape or against a support.
-    // Both constraints use the same signed distance at the wrist.
-    let grazing: number = 0;
-    let resting: number = 0;
-    if (goal)
-      for (const { shape, distance, beyond } of near) {
-        const mayGraze: boolean = !shape.free && !beyond(wrist, MARGIN);
-        const mayRest: boolean = shape.rest && !beyond(wrist, pressed + MARGIN);
-        if (!mayGraze && !mayRest) continue;
-        const clearance: number = distance(wrist, wrist);
-        if (mayGraze) grazing = Math.min(grazing, clearance);
-        if (mayRest) resting = Math.min(resting, clearance - pressed);
+      // The goal may put the wrist inside a shape or against a support.
+      // Both constraints use the same signed distance at the wrist.
+      let grazing: number = 0;
+      let resting: number = 0;
+      if (goal) {
+        for (let i: number = 0; i < nearCount; ++i) {
+          const { shape, distance, beyond }: IShapeReader = near[i]!;
+          const mayGraze: boolean = !shape.free && !beyond(wrist, MARGIN);
+          const mayRest: boolean = shape.rest && !beyond(wrist, pressed + MARGIN);
+          if (!mayGraze && !mayRest) continue;
+          const clearance: number = distance(wrist, wrist);
+          if (mayGraze && clearance < grazing) grazing = clearance;
+          if (mayRest && clearance - pressed < resting)
+            resting = clearance - pressed;
+        }
       }
 
-    const dx: number = wrist.x - elbow.x;
-    const dy: number = wrist.y - elbow.y;
-    const dz: number = wrist.z - elbow.z;
-    for (const { s, needed } of samples) {
-      const point: IAutoMovieVector3 = {
-        x: elbow.x + dx * s,
-        y: elbow.y + dy * s,
-        z: elbow.z + dz * s,
-      };
-      for (const { shape, distance, beyond } of near) {
-        // A shape that cannot ask more than the depth already found leaves
-        // the greatest as it is: the needed clearance less the least the
-        // distance can be, `grazing` only lowering it.
-        if (beyond(point, needed - depth + MARGIN)) continue;
-        depth = Math.max(
-          depth,
-          needed +
+      for (let k: number = 0; k < sampleCount; ++k) {
+        const { s, needed }: ISample = samples[k]!;
+        point.x = elbow.x + ex * s;
+        point.y = elbow.y + ey * s;
+        point.z = elbow.z + ez * s;
+        for (let i: number = 0; i < nearCount; ++i) {
+          const { shape, distance, beyond }: IShapeReader = near[i]!;
+          // A shape that cannot ask more than the depth already found leaves
+          // the greatest as it is: the needed clearance less the least the
+          // distance can be, `grazing` only lowering it.
+          if (beyond(point, needed - depth + MARGIN)) continue;
+          const candidate: number =
+            needed +
             (shape.rest ? resting * s : shape.free ? 0 : grazing * s) -
-            distance(point, point),
-        );
+            distance(point, point);
+          if (candidate > depth) depth = candidate;
+        }
       }
+      return degrees(depth, upperArm);
+    } finally {
+      if (ownShared) busy = false;
     }
-    return degrees(depth, upperArm);
   };
 }
 
@@ -274,35 +317,6 @@ function own(
  */
 function degrees(metres: number, upperArm: number): number {
   return ((metres / upperArm) * 180) / Math.PI;
-}
-
-/**
- * A point's distance from a segment, metres, by the clamped projection.
- */
-function along(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  p: IAutoMovieVector3,
-): number {
-  const ex: number = b.x - a.x;
-  const ey: number = b.y - a.y;
-  const ez: number = b.z - a.z;
-  const length: number = ex * ex + ey * ey + ez * ez;
-  const t: number =
-    length > 0
-      ? Math.min(
-          1,
-          Math.max(
-            0,
-            ((p.x - a.x) * ex + (p.y - a.y) * ey + (p.z - a.z) * ez) / length,
-          ),
-        )
-      : 0;
-  return Math.hypot(
-    p.x - (a.x + ex * t),
-    p.y - (a.y + ey * t),
-    p.z - (a.z + ez * t),
-  );
 }
 
 /**

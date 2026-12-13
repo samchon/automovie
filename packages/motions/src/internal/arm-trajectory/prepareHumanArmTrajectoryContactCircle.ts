@@ -309,16 +309,35 @@ export function prepareHumanArmTrajectoryContactCircle(
             };
           });
     }
-    function check(branch: IBranch, swivel: number): number[] | undefined {
+    function sameCoordinates(
+      a: readonly number[] | undefined,
+      b: readonly number[],
+    ): boolean {
+      if (a === undefined || a.length !== b.length) return false;
+      for (let i: number = 0; i < b.length; ++i)
+        if (a[i] !== b[i]) return false;
+      return true;
+    }
+    function check(
+      branch: IBranch,
+      swivel: number,
+      lastClamped?: { value: readonly number[] | undefined },
+    ): number[] | undefined {
       const unranged: number[] = raw(branch, swivel);
       const inRange: number[] = ranged(unranged);
-      if (
+      const unchanged: boolean =
         inRange[0] === unranged[0] &&
         inRange[1] === unranged[1] &&
-        inRange[2] === unranged[2] &&
-        beyond(branch, swivel)
-      )
-        return undefined;
+        inRange[2] === unranged[2];
+      if (unchanged) {
+        if (lastClamped !== undefined) lastClamped.value = undefined;
+        if (beyond(branch, swivel)) return undefined;
+      } else if (lastClamped !== undefined) {
+        // Out-of-ROM shoulder steps clamp onto the same joint limit boundary
+        // (Shimizu et al. 2008). Skip duplicate clamped evaluations.
+        if (sameCoordinates(lastClamped.value, inRange)) return undefined;
+        lastClamped.value = inRange;
+      }
       let q: number[] = inRange;
       let chain: ReturnType<typeof resolve>;
       if (branch.hand === undefined) chain = resolve(q);
@@ -408,12 +427,15 @@ export function prepareHumanArmTrajectoryContactCircle(
         const out: number[][] = [];
         for (const branch of candidates) {
           const samples: (number[] | undefined)[] = [];
+          const lastClamped: { value: readonly number[] | undefined } = {
+            value: undefined,
+          };
           for (
             let turn: number = 0;
             turn < 360;
             turn += AutoMovieEngineHingedArmSwivel.STEP
           )
-            samples.push(check(branch, branch.center + turn));
+            samples.push(check(branch, branch.center + turn, lastClamped));
           let gap: number = 0;
           while (gap < samples.length && samples[gap] !== undefined) ++gap;
           if (gap === samples.length) {
@@ -439,21 +461,32 @@ export function prepareHumanArmTrajectoryContactCircle(
         }
         return out;
       }
+      const lastPos: { value: readonly number[] | undefined }[] =
+        candidates.map((): { value: readonly number[] | undefined } => ({
+          value: undefined,
+        }));
+      const lastNeg: { value: readonly number[] | undefined }[] =
+        candidates.map((): { value: readonly number[] | undefined } => ({
+          value: undefined,
+        }));
       for (
         let offset: number = 0;
         offset <= 180;
         offset += AutoMovieEngineHingedArmSwivel.STEP
       ) {
-        for (const branch of candidates) {
+        for (let b: number = 0; b < candidates.length; ++b) {
+          const branch: IBranch = candidates[b]!;
           const positive: number[] | undefined = check(
             branch,
             branch.center + offset,
+            lastPos[b],
           );
           if (positive !== undefined) return [positive];
           if (offset === 0 || offset === 180) continue;
           const negative: number[] | undefined = check(
             branch,
             branch.center - offset,
+            lastNeg[b],
           );
           if (negative !== undefined) return [negative];
         }

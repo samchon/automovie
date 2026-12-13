@@ -18,7 +18,11 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
+import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
+import { prepareHumanTrunkCrouchBend } from "../trunk-crouch/prepareHumanTrunkCrouchBend";
 import { prepareHumanTrunkCrouchCandidate } from "../trunk-crouch/prepareHumanTrunkCrouchCandidate";
+import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
@@ -191,8 +195,86 @@ export function prepareFixedHumanReachLower(
       }
       return { success: true, value: lifted };
     }
-    for (let knee = step; knee < kneeLimit; knee += step)
+    // Pre-read stance and crouch timing once so unreachable (knee, pitch)
+    // pairs are pruned in closed form before constructing any crouch tracks.
+    let prefilter:
+      | {
+          readonly influence: ReturnType<typeof prepareHumanTrunkInfluence> extends {
+            value: infer V;
+          }
+            ? NonNullable<V> extends { influence: infer I }
+              ? I
+              : never
+            : never;
+          readonly peaks: { readonly ankle: number; readonly pelvis: number };
+          readonly standing: IAutoMovieMotionHumanPosture;
+          readonly basePosture: IAutoMovieMotionHumanPosture;
+        }
+      | undefined;
+    if (fixedPoint !== undefined) {
+      const timed = prepareHumanTrunkInfluence(context, {
+        ...window,
+        depth: { type: "knee", degrees: step, heels: "flat" },
+        pitch: 0,
+      });
+      if (timed.success) {
+        const stanceRead = prepareReadHumanStanceObservation(context)(
+          timed.value.influence.start,
+        );
+        const baseRead = prepareHumanBeneathObservation(context)(baseTime);
+        if (stanceRead.success && baseRead.success) {
+          const anklePeak = AutoMovieMotionHumanDefaults.number(context, {
+            key: "crouch.anklePeak",
+          });
+          const pelvisPeak = AutoMovieMotionHumanDefaults.number(context, {
+            key: "crouch.pelvisPeak",
+          });
+          prefilter = {
+            influence: timed.value.influence,
+            peaks: { ankle: anklePeak.value, pelvis: pelvisPeak.value },
+            standing: stanceRead.value,
+            basePosture: baseRead.value,
+          };
+        }
+      }
+    }
+    const reachMargin: number = reach + AutoMovieEngineFilmTolerance.REFINEMENT;
+    for (let knee = step; knee < kneeLimit; knee += step) {
+      let kneeLegs:
+        | ReturnType<typeof prepareHumanTrunkPoseKneeLegs>
+        | undefined;
+      if (prefilter !== undefined) {
+        const bent = angles(
+          knee,
+          0,
+          context.offset + prefilter.influence.start + prefilter.influence.rise,
+        );
+        if (!bent.success) continue;
+        kneeLegs = prepareHumanTrunkPoseKneeLegs({
+          body,
+          yaw: prefilter.standing.yaw,
+          heel: 0,
+          dorsiflexion: bent.value.dorsiflexion,
+          shankTilt: bent.value.shankTilt,
+          thighTilt: bent.value.thighTilt,
+          standing: prefilter.standing,
+        });
+      }
       for (const pitch of pitches) {
+        if (
+          prefilter !== undefined &&
+          kneeLegs !== undefined &&
+          fixedPoint !== undefined
+        ) {
+          const crouched: IAutoMovieMotionHumanPosture =
+            prepareHumanTrunkCrouchBend(
+              prefilter.influence,
+              prefilter.peaks,
+              pitch,
+              kneeLegs,
+            )(prefilter.basePosture, baseTime);
+          if (check(crouched, fixedPoint).distance > reachMargin) continue;
+        }
         const fitted: ReturnType<typeof prepareHumanTrunkCrouchCandidate<string>> = prepareHumanTrunkCrouchCandidate(context, {
           ...window,
           depth: { type: "knee", degrees: knee, heels: "flat" },
@@ -241,6 +323,7 @@ export function prepareFixedHumanReachLower(
         if (verified.value?.size === 0)
           return withContactWarnings({ success: true, value: corrected }, { warnings });
       }
+    }
     return withContactWarnings({ success: true, value: undefined }, { warnings });
   };
 }

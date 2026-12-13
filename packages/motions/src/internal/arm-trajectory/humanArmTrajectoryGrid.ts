@@ -14,7 +14,7 @@ export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISp
   return readHumanArmFrameGrid(
     span.start,
     ...[span.ready, span.relax, ...(span.knots ?? []), span.end]
-      .filter((t: number): boolean => t <= span.end)
+      .filter((t: number): boolean => t > span.start && t <= span.end)
       .sort((a: number, b: number): number => a - b),
   );
 }

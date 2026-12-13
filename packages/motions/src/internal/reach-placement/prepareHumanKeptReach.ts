@@ -14,6 +14,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
@@ -157,9 +158,25 @@ export function prepareHumanKeptReach(
       const worst: IPartnerOverlap = overlap.reduce(
         (a: IPartnerOverlap, b: IPartnerOverlap): IPartnerOverlap => a.depth >= b.depth ? a : b,
       );
+      // Insert only the deepest sample per contiguous overlap run (AutoKnots,
+      // Vitenti et al. 2024) rather than every quarter-frame sample, preventing
+      // repeated 4x grid subdivision from exploding the waypoint count.
       const knots: Set<number> = new Set(refined.knots);
       const prior: number = knots.size;
-      for (const { time } of overlap) knots.add(time);
+      const runGap: number = HUMAN_ARM_TRAJECTORY_STEP / 2;
+      let peak: IPartnerOverlap = overlap[0]!;
+      let lastTime: number = peak.time;
+      for (let i: number = 1; i < overlap.length; ++i) {
+        const current: IPartnerOverlap = overlap[i]!;
+        if (current.time - lastTime > runGap) {
+          knots.add(peak.time);
+          peak = current;
+        } else if (current.depth > peak.depth) {
+          peak = current;
+        }
+        lastTime = current.time;
+      }
+      knots.add(peak.time);
       // Replaying a refusal with the same waypoints changes no constraint.
       if (attempt === 2 || knots.size === prior) {
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({

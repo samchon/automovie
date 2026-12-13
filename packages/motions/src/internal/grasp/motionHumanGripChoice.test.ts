@@ -424,6 +424,82 @@ describe("motionHumanGripChoice", () => {
     assert.equal(choose("heelLeft", true).fixedWrist, true);
     assert.equal(choose("edge", false).fixedWrist, undefined);
   });
+
+  test("selects a shoulder-facing grasp on a carried round cylinder and remains deterministic", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const cylinderProp: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "stem",
+      {
+        affordances: [
+          {
+            id: "stem",
+            kind: "handle",
+            symmetry: "round",
+            extent: null,
+            grip: "power",
+            aperture: 0.036,
+            length: 0.14,
+            frame: {
+              translation: { x: 0, y: 0.09, z: 0 },
+              rotation: AutoMovieEngineMath.quaternionFromBasis(
+                { x: 0, y: 1, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                { x: 1, y: 0, z: 0 },
+              ),
+              scale: { x: 1, y: 1, z: 1 },
+            },
+          },
+        ],
+        shapes: () => [
+          {
+            id: "body",
+            kind: "capsule",
+            material: "glass",
+            radius: 0.018,
+            halfLength: 0.07,
+            transform: { position: { x: 0, y: 0.09, z: 0 }, rotation: IDENTITY },
+          },
+        ],
+      },
+      // Facing away (+Z approach away from body) so turn=0 approaches from the far side.
+      { at: { x: 0.16, y: 0.9, z: 0.34 }, yaw: 0 },
+    );
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { props: [cylinderProp] },
+    );
+    const first = requireMotionValue(
+      prepareHumanGripChoice(context, {
+        prop: "stem",
+        site: "stem",
+        side: "right",
+        time: 0,
+        rides: [carried(0)],
+      }),
+    );
+    const second = requireMotionValue(
+      prepareHumanGripChoice(context, {
+        prop: "stem",
+        site: "stem",
+        side: "right",
+        time: 0,
+        rides: [carried(0)],
+      }),
+    );
+    assert.deepEqual(first.wrist, second.wrist);
+    const shoulder = preparePoseBones(body, ["rightUpperArm"])(
+      context.entry.pose,
+    )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const toTarget = AutoMovieEngineVector3.subtract(
+      { x: 0.16, y: 0.99, z: 0.34 },
+      shoulder,
+    );
+    assert.ok(
+      AutoMovieEngineVector3.dot(first.approach, toTarget) > 0,
+      "chosen approach enters from the shoulder side of the cylinder",
+    );
+  });
 });
 
 function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {

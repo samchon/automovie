@@ -1,4 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -87,6 +86,22 @@ export function prepareCrossing(
         };
       },
     );
+    const certifiers: Map<
+      number,
+      ReturnType<typeof prepareHumanLinkCertificateCertify>
+    > = new Map();
+    function certifierFor(
+      offset: number,
+    ): ReturnType<typeof prepareHumanLinkCertificateCertify> {
+      let reader:
+        | ReturnType<typeof prepareHumanLinkCertificateCertify>
+        | undefined = certifiers.get(offset);
+      if (reader === undefined) {
+        reader = prepareHumanLinkCertificateCertify(offset);
+        certifiers.set(offset, reader);
+      }
+      return reader;
+    }
     return (
       first: IAutoMovieMotionHumanArmGeometry.IPlaced,
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -94,7 +109,7 @@ export function prepareCrossing(
       colliders?: readonly IPlacedHumanArmColliders[],
     ): IHumanArmTrajectoryOverlapCrossing[] => {
       const out: IHumanArmTrajectoryOverlapCrossing[] = [];
-      const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
+      const placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
         first,
         second,
       ];
@@ -105,182 +120,188 @@ export function prepareCrossing(
           colliders?.[1 - a] ?? arm.place(placed[1 - a]!);
         const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
           other.shapes;
+        const theirCount: number = theirs.length;
         const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
 
         // Each segment's sphere is screened against each shape before its
         // probes: how far it stands from each shape's.
-        const spaced: readonly (readonly number[])[] = arm
-          .centres(own)
-          .map((centre: IAutoMovieVector3, o: number): readonly number[] =>
-            theirs.map(
-              (shape: IAutoMovieMotionHumanArmGeometry.IShape): number =>
-                AutoMovieEngineVector3.length(
-                  AutoMovieEngineVector3.subtract(centre, shape.centre),
-                ) -
-                shape.radius -
-                arm.bounds[o]!.radius,
-            ),
-          );
-        const screened: readonly (readonly boolean[])[] = spaced.map(
-          (gaps: readonly number[]): readonly boolean[] =>
-            gaps.map(
-              (gap: number): boolean => gap < HUMAN_ARM_TRAJECTORY_REACH,
-            ),
+        const ownCentres: readonly IAutoMovieVector3[] = arm.centres(own);
+        const ownerCount: number = ownCentres.length;
+        const spaced: Float64Array = new Float64Array(ownerCount * theirCount);
+        const screened: Uint8Array = new Uint8Array(ownerCount * theirCount);
+        for (let o: number = 0; o < ownerCount; ++o) {
+          const centre: IAutoMovieVector3 = ownCentres[o]!;
+          const ocx: number = centre.x;
+          const ocy: number = centre.y;
+          const ocz: number = centre.z;
+          const oRad: number = arm.bounds[o]!.radius;
+          const baseIdx: number = o * theirCount;
+          for (let i: number = 0; i < theirCount; ++i) {
+            const shape: IAutoMovieMotionHumanArmGeometry.IShape = theirs[i]!;
+            const sc: IAutoMovieVector3 = shape.centre;
+            const gap: number =
+              Math.hypot(ocx - sc.x, ocy - sc.y, ocz - sc.z) -
+              shape.radius -
+              oRad;
+            spaced[baseIdx + i] = gap;
+            if (gap < HUMAN_ARM_TRAJECTORY_REACH) screened[baseIdx + i] = 1;
+          }
+        }
+        const bounds: (HumanArmTrajectoryBox | undefined)[] = new Array(
+          theirCount,
         );
-        const bounds: (HumanArmTrajectoryBox | undefined)[] = [];
-        const boxes: ((point: IAutoMovieVector3) => number)[] = theirs.map(
-          (shape) => prepareHumanArmShapeBoxDistance(shape),
-        );
+        const boxes: (((point: IAutoMovieVector3) => number) | undefined)[] =
+          new Array(theirCount);
         // Where each segment's pair with each shape lies in `out`, -1 for
         // none yet.
         const places: readonly number[][] = OWNERS.map((): number[] =>
-          theirs.map((): number => -1),
+          new Array<number>(theirCount).fill(-1),
         );
-        for (const link of arm.links(own, colliders?.[a])) {
+        const links = arm.links(own, colliders?.[a]);
+        for (let li: number = 0; li < links.length; ++li) {
+          const link = links[li]!;
           let probeBox: HumanArmTrajectoryBox | undefined;
           const l: number = indexOf(link.owner);
-          const mine: readonly boolean[] = screened[l]!;
-          const gaps: readonly number[] = spaced[l]!;
+          const baseIdx: number = l * theirCount;
           const segment: HumanArmTrajectoryModelSegment =
             readHumanArmShapeSegment(frame, link.probes[0]!);
           const row: number[] =
             places[
               segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2
             ]!;
-          theirs.forEach(
-            (
-              shape: IAutoMovieMotionHumanArmGeometry.IShape,
-              i: number,
-            ): void => {
-              if (!mine[i]) {
+          const certifyLink =
+            certifies && link.solids.length !== 0
+              ? certifierFor(link.offset)
+              : undefined;
+          for (let i: number = 0; i < theirCount; ++i) {
+            const shape: IAutoMovieMotionHumanArmGeometry.IShape = theirs[i]!;
+            if (screened[baseIdx + i] === 0) {
+              if (excess !== undefined)
                 note(
                   excess,
                   HUMAN_ARM_EXCESS_CROSSING,
-                  -1000 * gaps[i]!,
+                  -1000 * spaced[baseIdx + i]!,
                 );
-                return;
-              }
-              // The two arms' segments on one grasped object meet by design
-              // on the hold, and keep that depth only by the reach's share
-              // as the hands close on it and part from it.
-              const grip: number | undefined = c.grasped(
-                a,
-                k,
-                segment,
-                partOf(owners[i]!),
-                i,
-              );
-              const rested: boolean = c.rested(
-                a,
-                k,
-                link.probes[0]!,
-                shape.bone,
-              );
+              continue;
+            }
+            // The two arms' segments on one grasped object meet by design
+            // on the hold, and keep that depth only by the reach's share
+            // as the hands close on it and part from it.
+            const grip: number | undefined = c.grasped(
+              a,
+              k,
+              segment,
+              partOf(owners[i]!),
+              i,
+            );
+            const rested: boolean = c.rested(
+              a,
+              k,
+              link.probes[0]!,
+              shape.bone,
+            );
 
-              // The link pair's certificate: every allowance is no more than
-              // zero, so a bound past the cut leaves every probe beyond it.
-              if (certifies && !rested) {
-                const gap: number = humanArmTrajectoryBoxGap(
-                  (probeBox ??= humanArmTrajectoryProbeBox(own, link.probes)),
-                  (bounds[i] ??= humanArmTrajectoryShapeBox(shape)),
-                );
-                const least: number =
-                  gap > Math.max(0, floor)
-                    ? gap
-                    : link.solids.length === 0
-                      ? -Infinity
-                      : prepareHumanLinkCertificateCertify(link.offset)(
-                          link.solids,
-                          other.solid(i),
-                          floor,
-                        );
-                if (least > floor) {
-                  if (row[i]! < 0)
-                    keep(out, row, i, {
-                      a,
-                      probe: link.probes[0]!,
-                      shape,
-                      owner: owners[i]!,
-                      bone: shape.bone,
-                      short: -1000 * least,
-                      rested: false,
-                    });
+            // The link pair's certificate: every allowance is no more than
+            // zero, so a bound past the cut leaves every probe beyond it.
+            if (certifies && !rested) {
+              const gap: number = humanArmTrajectoryBoxGap(
+                (probeBox ??= humanArmTrajectoryProbeBox(own, link.probes)),
+                (bounds[i] ??= humanArmTrajectoryShapeBox(shape)),
+              );
+              const least: number =
+                gap > Math.max(0, floor)
+                  ? gap
+                  : certifyLink === undefined
+                    ? -Infinity
+                    : certifyLink(link.solids, other.solid(i), floor);
+              if (least > floor) {
+                if (row[i]! < 0)
+                  keep(out, row, i, {
+                    a,
+                    probe: link.probes[0]!,
+                    shape,
+                    owner: owners[i]!,
+                    bone: shape.bone,
+                    short: -1000 * least,
+                    rested: false,
+                  });
+                if (excess !== undefined)
                   note(
                     excess,
                     HUMAN_ARM_EXCESS_CROSSING,
-                    -1000 * Math.max(least, gaps[i]!),
+                    -1000 * Math.max(least, spaced[baseIdx + i]!),
                   );
-                  return;
-                }
+                continue;
               }
-              for (const probe of link.probes) {
-                const [p, r]: readonly [IAutoMovieVector3, number] =
-                  own.probes[probe]!;
-                const apart: number =
-                  AutoMovieEngineVector3.length(
-                    AutoMovieEngineVector3.subtract(p, shape.centre),
-                  ) -
-                  shape.radius -
-                  r;
-                if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-                  note(
-                    excess,
-                    HUMAN_ARM_EXCESS_CROSSING,
-                    -1000 * apart,
-                  );
-                  continue;
-                }
-                const known: IHumanArmTrajectoryOverlapCrossing | undefined = out[row[i]!];
-                const allowance: number =
-                  c.between(a, k, probe, i) - (grip ?? 0);
+            }
+            const sc: IAutoMovieVector3 = shape.centre;
+            const scx: number = sc.x;
+            const scy: number = sc.y;
+            const scz: number = sc.z;
+            const sRad: number = shape.radius;
+            let shapeBox: ((point: IAutoMovieVector3) => number) | undefined =
+              boxes[i];
+            const linkProbes: readonly number[] = link.probes;
+            for (let pi: number = 0; pi < linkProbes.length; ++pi) {
+              const probe: number = linkProbes[pi]!;
+              const [p, r]: readonly [IAutoMovieVector3, number] =
+                own.probes[probe]!;
+              const apart: number =
+                Math.hypot(p.x - scx, p.y - scy, p.z - scz) - sRad - r;
+              if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
+                if (excess !== undefined)
+                  note(excess, HUMAN_ARM_EXCESS_CROSSING, -1000 * apart);
+                continue;
+              }
+              const known: IHumanArmTrajectoryOverlapCrossing | undefined =
+                out[row[i]!];
+              const allowance: number =
+                c.between(a, k, probe, i) - (grip ?? 0);
 
-                // Bounded as `deepest`: the bounding sphere and the hull's
-                // box bound the distance from below, and a probe they show
-                // no deeper than the pair's deepest so far is not read
-                // exactly.
-                const bound: number =
-                  1000 * (allowance - Math.max(apart, boxes[i]!(p) - r));
-                if (known !== undefined && bound <= known.short) continue;
-                if (bound < -cut && !rested) {
-                  note(
-                    excess,
-                    HUMAN_ARM_EXCESS_CROSSING,
-                    bound,
-                  );
-                  if (known === undefined)
-                    keep(out, row, i, {
-                      a,
-                      probe,
-                      shape,
-                      owner: owners[i]!,
-                      bone: shape.bone,
-                      short: bound,
-                      rested: false,
-                    });
-                  continue;
-                }
-                const distance: number =
-                  other.distance(i)(p, p);
-                const short: number = 1000 * (allowance - (distance - r));
-                noteExact(
-                  excess,
-                  HUMAN_ARM_EXCESS_CROSSING,
-                  short,
-                  distance - r,
-                );
-                if (known === undefined || short > known.short)
+              // Bounded as `deepest`: the bounding sphere and the hull's
+              // box bound the distance from below, and a probe they show
+              // no deeper than the pair's deepest so far is not read
+              // exactly.
+              shapeBox ??= boxes[i] = prepareHumanArmShapeBoxDistance(shape);
+              const bound: number =
+                1000 * (allowance - Math.max(apart, shapeBox(p) - r));
+              if (known !== undefined && bound <= known.short) continue;
+              if (bound < -cut && !rested) {
+                if (excess !== undefined)
+                  note(excess, HUMAN_ARM_EXCESS_CROSSING, bound);
+                if (known === undefined)
                   keep(out, row, i, {
                     a,
                     probe,
                     shape,
                     owner: owners[i]!,
                     bone: shape.bone,
-                    short,
-                    rested,
+                    short: bound,
+                    rested: false,
                   });
+                continue;
               }
-            },
-          );
+              const distance: number = other.distance(i)(p, p);
+              const short: number = 1000 * (allowance - (distance - r));
+              if (excess !== undefined)
+                noteExact(
+                  excess,
+                  HUMAN_ARM_EXCESS_CROSSING,
+                  short,
+                  distance - r,
+                );
+              if (known === undefined || short > known.short)
+                keep(out, row, i, {
+                  a,
+                  probe,
+                  shape,
+                  owner: owners[i]!,
+                  bone: shape.bone,
+                  short,
+                  rested,
+                });
+            }
+          }
         }
       }
       return out;

@@ -19,7 +19,18 @@ export function prepareReadLimbAngle(
         ? stops.every((x: number): boolean => Object.is(x, value))
         : !Object.is(value, -0) &&
           coefficients.every((x: number, i: number): boolean =>
-            Object.is(x, i % terms === 0 ? value : 0))))
-    return { read: (): number => value, constant: value };
+            Object.is(x, i % terms === 0 ? value : 0)))) {
+    // Single-entry degree-0 curves can serve as scratch holders mutated
+    // between probes during preparation (e.g. trace key aiming). Reading
+    // entry 0 keeps O(1) playback while remaining live under in-place edits.
+    const live: readonly number[] | undefined =
+      stops !== undefined
+        ? (stops.length === 1 ? stops : undefined)
+        : (coefficients.length === 1 ? coefficients : undefined);
+    return {
+      read: live === undefined ? (): number => value : (): number => live[0]!,
+      constant: value,
+    };
+  }
   return { read: prepareReadPreparedScalar(curve) };
 }

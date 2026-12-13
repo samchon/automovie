@@ -10,7 +10,6 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalHullFaces,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -189,6 +188,9 @@ export function prepareArm(
           poseJ.position,
           invJ,
           pair.mine.probes,
+          pair.overPacked,
+          pair.mine.centre,
+          pair.mine.radius,
           pair.theirs.shapes,
           pair.overBaseline,
           allowance,
@@ -217,6 +219,9 @@ export function prepareArm(
           poseI.position,
           invI,
           pair.theirs.probes,
+          pair.underPacked,
+          pair.theirs.centre,
+          pair.theirs.radius,
           pair.mine.shapes,
           pair.underBaseline,
           allowance,
@@ -245,6 +250,7 @@ interface IWorkspace {
   readonly cz: Float64Array;
   readonly inverses: (IAutoMovieQuaternion | undefined)[];
   readonly touched: number[];
+  readonly activeShapes: number[];
   stopped: boolean;
 }
 
@@ -256,6 +262,7 @@ function createWorkspace(partCount: number): IWorkspace {
     cz: new Float64Array(partCount),
     inverses: new Array<IAutoMovieQuaternion | undefined>(partCount),
     touched: new Array<number>(partCount),
+    activeShapes: [],
     stopped: false,
   };
 }
@@ -269,6 +276,9 @@ function scoreDirection(
   toPos: IAutoMovieVector3,
   toInv: IAutoMovieQuaternion,
   probes: readonly IAutoMovieVector3[],
+  packedProbes: Float64Array,
+  fromCentre: IAutoMovieVector3,
+  fromRadius: number,
   toShapes: IHumanAuditPreparedShapes,
   baseline: Float64Array,
   allowance: number,
@@ -280,6 +290,19 @@ function scoreDirection(
   exceeded: ((degrees: number) => boolean) | undefined,
   work: IWorkspace,
 ): number {
+  const {
+    shapes,
+    balls,
+    localHulls,
+    bounds,
+    distances,
+    allHulls,
+  }: IHumanAuditPreparedShapes = toShapes;
+  const shapeCount: number = shapes.length;
+  if (shapeCount === 0) return initialWorst;
+  const usePacked: boolean = allHulls && allowance > -Infinity;
+  if (usePacked && packedProbes.length === 0) return initialWorst;
+
   const fromPos: IAutoMovieVector3 = fromPose.position;
   const fromRot: IAutoMovieQuaternion = fromPose.rotation;
   const ix: number = toInv.x;
@@ -296,6 +319,26 @@ function scoreDirection(
   const ry: number = iw * fy - ix * fz + iy * fw + iz * fx;
   const rz: number = iw * fz + ix * fy - iy * fx + iz * fw;
   const rw: number = iw * fw - ix * fx - iy * fy - iz * fz;
+
+  // Precompute 3x3 rotation matrix once per direction (9 mults vs 18 per probe).
+  const xx: number = rx * rx;
+  const yy: number = ry * ry;
+  const zz: number = rz * rz;
+  const xy: number = rx * ry;
+  const xz: number = rx * rz;
+  const yz: number = ry * rz;
+  const wxr: number = rw * rx;
+  const wyr: number = rw * ry;
+  const wzr: number = rw * rz;
+  const m00: number = 1 - 2 * (yy + zz);
+  const m01: number = 2 * (xy - wzr);
+  const m02: number = 2 * (xz + wyr);
+  const m10: number = 2 * (xy + wzr);
+  const m11: number = 1 - 2 * (xx + zz);
+  const m12: number = 2 * (yz - wxr);
+  const m20: number = 2 * (xz - wyr);
+  const m21: number = 2 * (yz + wxr);
+  const m22: number = 1 - 2 * (xx + yy);
 
   // `position = rotateVector(toInv, subtract(fromPos, toPos))`
   const dpx: number = fromPos.x - toPos.x;
@@ -323,31 +366,71 @@ function scoreDirection(
     posZ = recovered.z;
   }
 
-  const {
-    shapes,
-    balls,
-    inverses,
-    hulls,
-    distances,
-    allHulls,
-  }: IHumanAuditPreparedShapes = toShapes;
-  const shapeCount: number = shapes.length;
-  const skipInfiniteBase: boolean = allHulls && allowance > -Infinity;
-  let worst: number = initialWorst;
+  // Cull individual shapes against the `from` part's bounding sphere in `to` space.
+  const fcx: number =
+    posX + m00 * fromCentre.x + m01 * fromCentre.y + m02 * fromCentre.z;
+  const fcy: number =
+    posY + m10 * fromCentre.x + m11 * fromCentre.y + m12 * fromCentre.z;
+  const fcz: number =
+    posZ + m20 * fromCentre.x + m21 * fromCentre.y + m22 * fromCentre.z;
+  const activeShapes: number[] = work.activeShapes;
+  let activeCount: number = 0;
+  for (let s: number = 0; s < shapeCount; ++s) {
+    const ball: IHumanAuditProbeBall = balls[s]!;
+    const sdx: number = fcx - ball.centre.x;
+    const sdy: number = fcy - ball.centre.y;
+    const sdz: number = fcz - ball.centre.z;
+    const ssq: number = sdx * sdx + sdy * sdy + sdz * sdz;
+    const reachSum: number = fromRadius + ball.radius;
+    if (
+      ssq >= ORDINARY_MIN &&
+      ssq <= ORDINARY_MAX &&
+      Math.sqrt(ssq) >= reachSum
+    )
+      continue;
+    activeShapes[activeCount++] = s;
+  }
+  if (activeCount === 0) return initialWorst;
 
-  for (let k: number = 0; k < probes.length; ++k) {
-    const base: number = baseline[k]!;
-    if (skipInfiniteBase && base === Infinity) continue;
-    const probe: IAutoMovieVector3 = probes[k]!;
-    const tx: number = 2 * (ry * probe.z - rz * probe.y);
-    const ty: number = 2 * (rz * probe.x - rx * probe.z);
-    const tz: number = 2 * (rx * probe.y - ry * probe.x);
-    const lx: number = posX + (probe.x + rw * tx + (ry * tz - rz * ty));
-    const ly: number = posY + (probe.y + rw * ty + (rz * tx - rx * tz));
-    const lz: number = posZ + (probe.z + rw * tz + (rx * ty - ry * tx));
+  let worst: number = initialWorst;
+  const count: number = usePacked ? packedProbes.length : probes.length;
+  const step: number = usePacked ? 4 : 1;
+
+  for (let k: number = 0; k < count; k += step) {
+    let px: number;
+    let py: number;
+    let pz: number;
+    let base: number;
+    if (usePacked) {
+      px = packedProbes[k]!;
+      py = packedProbes[k + 1]!;
+      pz = packedProbes[k + 2]!;
+      base = packedProbes[k + 3]!;
+    } else {
+      base = baseline[k]!;
+      const probe: IAutoMovieVector3 = probes[k]!;
+      px = probe.x;
+      py = probe.y;
+      pz = probe.z;
+    }
+    const lx: number = posX + m00 * px + m01 * py + m02 * pz;
+    const ly: number = posY + m10 * px + m11 * py + m12 * pz;
+    const lz: number = posZ + m20 * px + m21 * py + m22 * pz;
     let local: IAutoMovieVector3 | undefined;
     let deepest: number = 0;
-    for (let s: number = 0; s < shapeCount; ++s) {
+    const threshold: number = base + allowance;
+    for (let a: number = 0; a < activeCount; ++a) {
+      const s: number = activeShapes[a]!;
+      const b: number = s * 6;
+      if (
+        lx < bounds[b]! ||
+        lx > bounds[b + 3]! ||
+        ly < bounds[b + 1]! ||
+        ly > bounds[b + 4]! ||
+        lz < bounds[b + 2]! ||
+        lz > bounds[b + 5]!
+      )
+        continue;
       const ball: IHumanAuditProbeBall = balls[s]!;
       const bx: number = lx - ball.centre.x;
       const by: number = ly - ball.centre.y;
@@ -370,42 +453,31 @@ function scoreDirection(
         deepest = Math.max(deepest, -distance(point, point));
         continue;
       }
-      const shapePos: IAutoMovieVector3 = shapes[s]!.transform.position;
-      const unturn: IAutoMovieQuaternion = inverses[s]!;
-      const vx: number = lx - shapePos.x;
-      const vy: number = ly - shapePos.y;
-      const vz: number = lz - shapePos.z;
-      const ux: number = 2 * (unturn.y * vz - unturn.z * vy);
-      const uy: number = 2 * (unturn.z * vx - unturn.x * vz);
-      const uz: number = 2 * (unturn.x * vy - unturn.y * vx);
-      const px: number = vx + unturn.w * ux + (unturn.y * uz - unturn.z * uy);
-      const py: number = vy + unturn.w * uy + (unturn.z * ux - unturn.x * uz);
-      const pz: number = vz + unturn.w * uz + (unturn.x * uy - unturn.y * ux);
+      const planes: Float64Array = localHulls[s]!;
       let inside: number = Infinity;
-      const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hulls[s]!;
-      for (let f: number = 0; f < faces.length; ++f) {
-        const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
-        inside = Math.min(
-          inside,
-          face.offset -
-            (face.normal.x * px + face.normal.y * py + face.normal.z * pz),
-        );
-        // Each remaining plane can only lower the depth. Subtract in
-        // the same order as the reported excess at the boundary.
-        if (inside <= deepest || inside - base - allowance <= 0) break;
+      const planeLen: number = planes.length;
+      for (let f: number = 0; f < planeLen; f += 4) {
+        const d: number =
+          planes[f + 3]! -
+          (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
+        if (d < inside) {
+          inside = d;
+          // Each remaining plane can only lower the depth.
+          if (inside <= deepest || inside <= threshold) break;
+        }
       }
-      if (inside !== Infinity) deepest = Math.max(deepest, inside);
+      if (inside !== Infinity && inside > deepest) deepest = inside;
     }
     const excess: number = deepest - base - allowance;
     if (excess <= 0) continue;
 
     // A positive depth measures and clamps its lever.
-    const ltx: number = 2 * (fy * probe.z - fz * probe.y);
-    const lty: number = 2 * (fz * probe.x - fx * probe.z);
-    const ltz: number = 2 * (fx * probe.y - fy * probe.x);
-    let wrx: number = probe.x + fw * ltx + (fy * ltz - fz * lty);
-    let wry: number = probe.y + fw * lty + (fz * ltx - fx * ltz);
-    let wrz: number = probe.z + fw * ltz + (fx * lty - fy * ltx);
+    const ltx: number = 2 * (fy * pz - fz * py);
+    const lty: number = 2 * (fz * px - fx * pz);
+    const ltz: number = 2 * (fx * py - fy * px);
+    let wrx: number = px + fw * ltx + (fy * ltz - fz * lty);
+    let wry: number = py + fw * lty + (fz * ltx - fx * ltz);
+    let wrz: number = pz + fw * ltz + (fx * lty - fy * ltx);
     if (
       !(
         Math.abs(wrx) < Infinity &&
@@ -414,7 +486,7 @@ function scoreDirection(
       )
     ) {
       const recovered: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(fromRot, probe);
+        AutoMovieEngineQuaternion.rotateVector(fromRot, { x: px, y: py, z: pz });
       wrx = recovered.x;
       wry = recovered.y;
       wrz = recovered.z;

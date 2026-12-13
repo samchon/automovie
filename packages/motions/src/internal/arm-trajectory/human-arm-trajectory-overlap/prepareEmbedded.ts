@@ -231,118 +231,117 @@ export function prepareEmbedded(
         return (boundsAt[j] ??= humanArmTrajectoryShapeBox(mine[j]!));
       }
       bodyContacts(mine, shapeBounds, out, excess);
-      const boxes: ((point: IAutoMovieVector3) => number)[] = mine.map(
-        (shape) => prepareHumanArmShapeBoxDistance(shape),
-      );
+      const boxes: (((point: IAutoMovieVector3) => number) | undefined)[] =
+        new Array(width);
       // Each segment's sphere screens the corners before its shapes.
       const centres: readonly IAutoMovieVector3[] = centresAt(placed);
+      const c0: IAutoMovieVector3 = centres[0]!;
+      const c1: IAutoMovieVector3 = centres[1]!;
+      const c2: IAutoMovieVector3 = centres[2]!;
+      const r0: number = bounds[0]!.radius;
+      const r1: number = bounds[1]!.radius;
+      const r2: number = bounds[2]!.radius;
       function visit(
-    corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
-    i: number,
-    part: IClusterPart,
-    certificate: (index: number) => number,
-  ): void {
-        const gap: readonly number[] = centres.map(
-      (centre: IAutoMovieVector3, o: number): number =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(corner.point, centre),
-        ) - bounds[o]!.radius,
-    );
-        const close: readonly boolean[] = gap.map(
-          (apart: number): boolean => apart < HUMAN_ARM_TRAJECTORY_REACH,
-        );
-    // A segment's sphere screens its probes, not its shapes: a shape
-    // stands off the corner by the sphere's gap less how far the segment's
-    // shapes reach past its sphere.
-        if (excess !== undefined)
-      for (let o: number = 0; o < OWNERS.length; ++o)
-        if (!close[o])
-          note(
-            excess,
-            buckets[o]!,
-            -1000 * (gap[o]! - fixed.overhang[o]!),
-          );
-        if (!close[0] && !close[1] && !close[2]) return;
+        corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
+        i: number,
+        part: IClusterPart,
+        certificate: (index: number) => number,
+      ): void {
+        const cp: IAutoMovieVector3 = corner.point;
+        const cpx: number = cp.x;
+        const cpy: number = cp.y;
+        const cpz: number = cp.z;
+        const g0: number = Math.hypot(cpx - c0.x, cpy - c0.y, cpz - c0.z) - r0;
+        const g1: number = Math.hypot(cpx - c1.x, cpy - c1.y, cpz - c1.z) - r1;
+        const g2: number = Math.hypot(cpx - c2.x, cpy - c2.y, cpz - c2.z) - r2;
+        const cl0: boolean = g0 < HUMAN_ARM_TRAJECTORY_REACH;
+        const cl1: boolean = g1 < HUMAN_ARM_TRAJECTORY_REACH;
+        const cl2: boolean = g2 < HUMAN_ARM_TRAJECTORY_REACH;
+        // A segment's sphere screens its probes, not its shapes: a shape
+        // stands off the corner by the sphere's gap less how far the segment's
+        // shapes reach past its sphere.
+        if (excess !== undefined) {
+          if (!cl0) note(excess, buckets[0]!, -1000 * (g0 - fixed.overhang[0]!));
+          if (!cl1) note(excess, buckets[1]!, -1000 * (g1 - fixed.overhang[1]!));
+          if (!cl2) note(excess, buckets[2]!, -1000 * (g2 - fixed.overhang[2]!));
+        }
+        if (!cl0 && !cl1 && !cl2) return;
         const row: number = part.part * width;
-        mine.forEach(
-      (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
-        if (!close[segments[j]!]) return;
-        const apart: number =
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(corner.point, shape.centre),
-          ) - shape.radius;
-        if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-          note(excess, held[j]!, -1000 * apart);
-          return;
-        }
-        if (part.related[j]) return;
-        const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
+        for (let j: number = 0; j < width; ++j) {
+          const seg: number = segments[j]!;
+          if (seg === 0 ? !cl0 : seg === 1 ? !cl1 : !cl2) continue;
+          const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
+          const sc: IAutoMovieVector3 = shape.centre;
+          const apart: number =
+            Math.hypot(cpx - sc.x, cpy - sc.y, cpz - sc.z) - shape.radius;
+          if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
+            if (excess !== undefined) note(excess, held[j]!, -1000 * apart);
+            continue;
+          }
+          if (part.related[j]) continue;
+          const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
 
-        const least: number = rested ? -Infinity : certificate(j);
-        if (least > floor) {
-          if (places[row + j]! < 0)
+          const least: number = rested ? -Infinity : certificate(j);
+          if (least > floor) {
+            if (places[row + j]! < 0)
+              keep(out, places, row + j, {
+                corner: i,
+                point: cp,
+                shape,
+                index: j,
+                owner: owners[j]!,
+                bone: corner.bone,
+                short: -1000 * least,
+                rested: false,
+              });
+            if (excess !== undefined)
+              note(excess, held[j]!, -1000 * Math.max(least, apart));
+            continue;
+          }
+          const known: IHumanArmTrajectoryOverlapEmbedded | undefined =
+            out[places[row + j]!];
+          const depth: number = c.inside(a, k, i, j);
+          const allowance: number =
+            free && depth < 0 ? Math.min(0, depth + reserve) : depth;
+
+          // Bounded as `deepest`: the bounding sphere and the hull's box
+          // bound the distance from below, and a corner they show no deeper
+          // than the pair's deepest so far is not read exactly.
+          const boxReader = (boxes[j] ??= prepareHumanArmShapeBoxDistance(shape));
+          const bound: number =
+            1000 * (allowance - Math.max(apart, boxReader(cp)));
+          if (known !== undefined && bound <= known.short) continue;
+          if (bound < -cut && !rested) {
+            if (excess !== undefined) note(excess, held[j]!, bound);
+            if (known === undefined)
+              keep(out, places, row + j, {
+                corner: i,
+                point: cp,
+                shape,
+                index: j,
+                owner: owners[j]!,
+                bone: corner.bone,
+                short: bound,
+                rested: false,
+              });
+            continue;
+          }
+          const distance: number = colliding.distance(j)(cp, cp);
+          const short: number = 1000 * (allowance - distance);
+          if (excess !== undefined) noteExact(excess, held[j]!, short, distance);
+          if (known === undefined || short > known.short) {
             keep(out, places, row + j, {
               corner: i,
-              point: corner.point,
+              point: cp,
               shape,
               index: j,
               owner: owners[j]!,
               bone: corner.bone,
-              short: -1000 * least,
-              rested: false,
+              short,
+              rested,
             });
-          note(
-            excess,
-            held[j]!,
-            -1000 * Math.max(least, apart),
-          );
-          return;
+          }
         }
-        const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
-        const depth: number = c.inside(a, k, i, j);
-        const allowance: number = free && depth < 0
-          ? Math.min(0, depth + reserve)
-          : depth;
-
-        // Bounded as `deepest`: the bounding sphere and the hull's box
-        // bound the distance from below, and a corner they show no deeper
-        // than the pair's deepest so far is not read exactly.
-        const bound: number =
-          1000 * (allowance - Math.max(apart, boxes[j]!(corner.point)));
-        if (known !== undefined && bound <= known.short) return;
-        if (bound < -cut && !rested) {
-          note(excess, held[j]!, bound);
-          if (known === undefined)
-            keep(out, places, row + j, {
-              corner: i,
-              point: corner.point,
-              shape,
-              index: j,
-              owner: owners[j]!,
-              bone: corner.bone,
-              short: bound,
-              rested: false,
-            });
-          return;
-        }
-        const distance: number =
-          colliding.distance(j)(corner.point, corner.point);
-        const short: number = 1000 * (allowance - distance);
-        noteExact(excess, held[j]!, short, distance);
-        if (known === undefined || short > known.short) {
-          keep(out, places, row + j, {
-            corner: i,
-            point: corner.point,
-            shape,
-            index: j,
-            owner: owners[j]!,
-            bone: corner.bone,
-            short,
-            rested,
-          });
-        }
-      },
-    );
       }
 
   // Each external solid the arm does not rest on, read exactly against each

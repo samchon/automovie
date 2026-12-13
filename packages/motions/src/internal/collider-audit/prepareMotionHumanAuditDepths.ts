@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -41,8 +40,8 @@ export function prepareMotionHumanAuditDepths(
 ) => Float64Array {
   const {
     balls,
-    inverses,
-    hulls,
+    localHulls,
+    bounds,
     distances,
   }: IHumanAuditPreparedShapes = prepareMotionHumanAuditShapes(shapes);
   const shapeCount: number = shapes.length;
@@ -68,34 +67,56 @@ export function prepareMotionHumanAuditDepths(
       const ry: number = rotation.y;
       const rz: number = rotation.z;
       const rw: number = rotation.w;
+      const xx: number = rx * rx;
+      const yy: number = ry * ry;
+      const zz: number = rz * rz;
+      const xy: number = rx * ry;
+      const xz: number = rx * rz;
+      const yz: number = ry * rz;
+      const wxr: number = rw * rx;
+      const wyr: number = rw * ry;
+      const wzr: number = rw * rz;
+      const m00: number = 1 - 2 * (yy + zz);
+      const m01: number = 2 * (xy - wzr);
+      const m02: number = 2 * (xz + wyr);
+      const m10: number = 2 * (xy + wzr);
+      const m11: number = 1 - 2 * (xx + zz);
+      const m12: number = 2 * (yz - wxr);
+      const m20: number = 2 * (xz - wyr);
+      const m21: number = 2 * (yz + wxr);
+      const m22: number = 1 - 2 * (xx + yy);
       const posX: number = position.x;
       const posY: number = position.y;
       const posZ: number = position.z;
+      const wantRoom: boolean = room !== undefined;
       for (let k: number = 0; k < probes.length; k++) {
-        // The probe in the segment's frame: `position + rotation * probe`, in
-        // the engine's own expressions (`readRotatedVector`, `AutoMovieEngineVector3.add`) on
-        // components, so each value is the one the record forms gave.
         const probe: IAutoMovieVector3 = probes[k]!;
-        const tx: number = 2 * (ry * probe.z - rz * probe.y);
-        const ty: number = 2 * (rz * probe.x - rx * probe.z);
-        const tz: number = 2 * (rx * probe.y - ry * probe.x);
-        const lx: number = posX + (probe.x + rw * tx + (ry * tz - rz * ty));
-        const ly: number = posY + (probe.y + rw * ty + (rz * tx - rx * tz));
-        const lz: number = posZ + (probe.z + rw * tz + (rx * ty - ry * tx));
+        const lx: number = posX + m00 * probe.x + m01 * probe.y + m02 * probe.z;
+        const ly: number = posY + m10 * probe.x + m11 * probe.y + m12 * probe.z;
+        const lz: number = posZ + m20 * probe.x + m21 * probe.y + m22 * probe.z;
         let local: IAutoMovieVector3 | undefined;
         let deepest: number = 0;
         let roomy: number = -Infinity;
         for (let s: number = 0; s < shapeCount; s++) {
+          if (!wantRoom) {
+            const b: number = s * 6;
+            if (
+              lx < bounds[b]! ||
+              lx > bounds[b + 3]! ||
+              ly < bounds[b + 1]! ||
+              ly > bounds[b + 4]! ||
+              lz < bounds[b + 2]! ||
+              lz > bounds[b + 5]!
+            )
+              continue;
+          }
           const ball: IHumanAuditProbeBall = balls[s]!;
           const bx: number = lx - ball.centre.x;
           const by: number = ly - ball.centre.y;
           const bz: number = lz - ball.centre.z;
           const squared: number = bx * bx + by * by + bz * bz;
-          // `AutoMovieEngineVector3.distance`: the square root wherever the square neither
-          // underflows nor overflows, its own scaled form elsewhere.
           const ordinary: boolean = squared >= 2 ** -1000 && squared <= 2 ** 1000;
-          // Monotonicity of sqrt proves the original outside comparison.
-          if (room === undefined && ordinary && squared >= ball.outsideSquared)
+          if (!wantRoom && ordinary && squared >= ball.outsideSquared)
             continue;
           const apart: number = ordinary
             ? Math.sqrt(squared)
@@ -103,7 +124,7 @@ export function prepareMotionHumanAuditDepths(
                 (local ??= { x: lx, y: ly, z: lz }),
                 ball.centre,
               );
-          if (room !== undefined) roomy = Math.max(roomy, ball.radius - apart);
+          if (wantRoom) roomy = Math.max(roomy, ball.radius - apart);
           if (apart >= ball.radius) continue;
           const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
             distances[s];
@@ -112,33 +133,22 @@ export function prepareMotionHumanAuditDepths(
             deepest = Math.max(deepest, -distance(point, point));
             continue;
           }
-          const shapePos: IAutoMovieVector3 = shapes[s]!.transform.position;
-          const unturn: IAutoMovieQuaternion = inverses[s]!;
-          // The probe in the hull's frame: `unturn * (local - position)`.
-          const vx: number = lx - shapePos.x;
-          const vy: number = ly - shapePos.y;
-          const vz: number = lz - shapePos.z;
-          const ux: number = 2 * (unturn.y * vz - unturn.z * vy);
-          const uy: number = 2 * (unturn.z * vx - unturn.x * vz);
-          const uz: number = 2 * (unturn.x * vy - unturn.y * vx);
-          const px: number = vx + unturn.w * ux + (unturn.y * uz - unturn.z * uy);
-          const py: number = vy + unturn.w * uy + (unturn.z * ux - unturn.x * uz);
-          const pz: number = vz + unturn.w * uz + (unturn.x * uy - unturn.y * ux);
+          const planes: Float64Array = localHulls[s]!;
           let inside: number = Infinity;
-          const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hulls[s]!;
-          for (let f: number = 0; f < faces.length; ++f) {
-            const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
-            inside = Math.min(
-              inside,
-              face.offset -
-                (face.normal.x * px + face.normal.y * py + face.normal.z * pz),
-            );
-            if (inside <= deepest) break;
+          const planeLen: number = planes.length;
+          for (let f: number = 0; f < planeLen; f += 4) {
+            const d: number =
+              planes[f + 3]! -
+              (planes[f]! * lx + planes[f + 1]! * ly + planes[f + 2]! * lz);
+            if (d < inside) {
+              inside = d;
+              if (inside <= deepest) break;
+            }
           }
-          if (inside !== Infinity) deepest = Math.max(deepest, inside);
+          if (inside !== Infinity && inside > deepest) deepest = inside;
         }
         out[k] = deepest;
-        if (room !== undefined) room[k] = roomy;
+        if (wantRoom) room![k] = roomy;
       }
       return out;
     };
