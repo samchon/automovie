@@ -77,10 +77,8 @@ export interface IScope {
    */
   window: IAutoMovieMotionHumanBalance.Window;
 
-  /**
-   * When the stepping foot leaves and lands, seconds.
-   */
-  swing: { readonly start: number; readonly end: number };
+  /** Toe-off, forefoot contact and the flat stance, seconds. */
+  swing: Readonly<Record<"start" | "end" | "set", number>>;
 
   /**
    * The foot that steps back.

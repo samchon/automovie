@@ -26,10 +26,12 @@ import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
 import { prepareBraceHandTargets } from "../../body-kinematics/prepareBraceHandTargets";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { STAND_DROP } from "../../locomotion/STAND_DROP";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { AHEAD } from "./AHEAD";
@@ -77,8 +79,9 @@ import { prepareBraceBody } from "./prepareBraceBody";
  * each is a skill range read with the performer's style and the take's
  * scatter (`AutoMovieMotionHumanVariation.quantity`), so no two braces stand
  * alike and a novice's vary more than a practised performer's.
- * The rear foot swings with a 3 cm lift and lands flat at the authored set
- * instant. An unweighted hold reuses that prepared body.
+ * The rear foot swings with a 3 cm lift, takes weight on the ball and
+ * settles flat at the authored set instant. A hold without an explicit
+ * balance window reuses the full pose at that key.
  *
  * The force comes from `toward` (a person, prop or point the force comes from)
  * or from straight ahead when absent.
@@ -155,27 +158,41 @@ export function prepareBrace(
       AutoMovieEngineVector3.scale(out, widen),
     ),
   );
+  // Split the double support around the swing (Perry and Burnfield 2010,
+  // ch. 1). The stepping foot takes weight on the ball before the sole
+  // settles, so its unloaded ankle never has to take the loaded angle.
+  const transfer: number = ((1 - SWING_SHARE) * set) / 2;
   const swing: IBraceBodyScope["swing"] = {
-    start: set - SWING_SHARE * set,
-    end: set,
+    start: transfer,
+    end: set - transfer,
+    set,
   };
-  const {
-    share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+  // Lift and lower between stops (Flash and Hogan 1985). Invert the
+  // ascending half once to keep horizontal travel out of the bearing band.
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const clear: number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(
+      HUMAN_FOOT_BEARING / LIFT,
+    ) / 2;
+  const travel: (u: number) => number = prepareMotionIntervalProgress(
+    clear,
+    1 - clear,
+  );
+  const span: number = swing.end - swing.start;
   function prepareFootAt(side: AutoMovieHumanSide): (t: number) => IPlanFootAt {
     const standing: IAutoMovieVector3 = feet[side];
+    if (side !== back)
+      return (): IPlanFootAt => ({ ankle: standing, planted: true });
     const landing: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
       AutoMovieEngineVector3.prepareLerp(standing, placed);
-    const stepping: boolean = side === back;
     return (t: number): IPlanFootAt => {
-      if (!stepping || t < swing.start)
-        return { ankle: standing, planted: true };
+      if (t < swing.start) return { ankle: standing, planted: true };
       if (swing.end <= t) return { ankle: placed, planted: true };
-      const u: number = (t - swing.start) / (swing.end - swing.start);
-      const ankle: IAutoMovieVector3 = landing(share(u));
+      const u: number = (t - swing.start) / span;
+      const ankle: IAutoMovieVector3 = landing(travel(u));
       return {
-        ankle: { ...ankle, y: ankle.y + LIFT * Math.sin(Math.PI * u) },
+        ankle: { ...ankle, y: ankle.y + LIFT * share(2 * Math.min(u, 1 - u)) },
         planted: false,
       };
     };
@@ -306,7 +323,7 @@ export function prepareBrace(
   const written: ReturnType<typeof prepareBraceArms> = prepareBraceArms({
     context,
     body,
-    end,
+    end: window === null ? set : end,
     bodyAt,
     set,
     requests,
@@ -334,15 +351,24 @@ export function prepareBrace(
     },
     {
       part: rear,
+      kind: "pivot",
+      socket: "ball",
+      start: swing.end / end,
+      end: set / end,
+      support: rearSupport,
+    },
+    {
+      part: rear,
       kind: "plant",
       start: set / end,
       end: 1,
       support: rearSupport,
     },
   ];
-  // Reuse the settled stance unless an explicit balance window owns it.
+  // Clamp to the last key as in three.js r175, Interpolant.evaluate.
+  // Only an explicit balance window can move the goals after set.
   const held: IAutoMovieMotionHumanPosture | undefined =
-    window === null ? bodyAt(set) : undefined;
+    window === null ? arms(bodyAt(set), set) : undefined;
   const value: IHumanPlan = {
     end,
     events: [],
@@ -351,7 +377,7 @@ export function prepareBrace(
     variations: [stagger.use, knee.use, leaning.use],
     ...(balanceWindow === undefined ? {} : { balanceWindow }),
     posture: (t: number): IAutoMovieMotionHumanPosture =>
-      arms(held !== undefined && t >= set ? held : bodyAt(t), t),
+      held !== undefined && t >= set ? held : arms(bodyAt(t), t),
   };
   return withContactWarnings({ ...written, value }, aimed, adjust);
 }

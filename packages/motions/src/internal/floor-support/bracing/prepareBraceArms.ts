@@ -49,6 +49,7 @@ export function prepareBraceArms(
         };
       },
       envelope,
+      { tempo: context.tempo },
     );
 
   return planned.success
