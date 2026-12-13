@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanTouchForm,
 } from "@automovie/interface";
 
+import { trajectoryArmGoalKnotted } from "../arm-targeting/trajectoryArmGoalKnotted";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanHandForm } from "../hand-kinematics/humanHandForm";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
@@ -28,6 +29,7 @@ import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal
  * along its tangent by the clock's windowed wave of `n` cycles. A held vessel
  * keeps its attitude on the way (`humanDrinkingArmCarried`).
  * Parameter props: The touch.
+ * Parameter knots: Local event times of the motion beneath the hand.
  * Returns: The arm's and the hand's primitives, the arm's alone when the
  * fingers are kept; the arm carries the contact window from `ready` to
  * `relax` when a support is given and the hand, not a held tool, is what
@@ -37,6 +39,7 @@ import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal
  */
 export function touchPrimitive(
   props: IAutoMovieMotionHumanTouch.ITouch,
+  knots: readonly number[] = [],
 ): IAutoMovieResult<IAutoMovieMotionHumanPrimitive[], IAutoMovieMotionError, null> {
   const { body, clock, side } = props;
   const local: ReturnType<ReturnType<typeof prepareHumanTouchEffectorLocal>> =
@@ -69,12 +72,12 @@ export function touchPrimitive(
         }),
     // The whole touch planned as one trajectory: the reach from `start`,
     // the hold from `ready` to `relax` and the return by `end`.
-    span: {
+    span: trajectoryArmGoalKnotted({
       start: clock.time("start"),
       ready: clock.time("ready"),
       relax: clock.time("relax"),
       end: clock.time("end"),
-    },
+    }, knots),
     ...(props.together === undefined ? {} : { together: props.together }),
     ...(props.rests === undefined ? {} : { rests: props.rests }),
     ...(props.skinDistance === undefined

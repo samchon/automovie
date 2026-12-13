@@ -15,6 +15,7 @@ import { partitionHumanPhaseDuration } from "../internal/phase-clock/partitionHu
 import { prepareAuthoredHumanPhase } from "../internal/phase-clock/prepareAuthoredHumanPhase";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPhaseProgress } from "../internal/phase-clock/prepareHumanPhaseProgress";
+import { preparePacedHumanPhases } from "../internal/phase-clock/preparePacedHumanPhases";
 import { readHumanPhasePause } from "../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../internal/phase-clock/readHumanPhaseSpan";
 import { repeatHumanPhases } from "../internal/phase-clock/repeatHumanPhases";
@@ -190,6 +191,29 @@ export namespace AutoMovieMotionHumanPhases {
     minimum: number | undefined = undefined,
   ): IAutoMovieMotionHumanPhases.IFittedDuration {
     return fitHumanPhaseDuration(total, opening, minimum);
+  }
+
+  /**
+   * Prepare moving phases at the pace the hands can follow. For a standalone
+   * action this uses the same dynamic scaling (Hollerbach 1984) as placement.
+   * Placement itself owns the retries when it supplies a handover.
+   *
+   * @param context The action to prepare.
+   * @param prepare Build the action using the entered context. Its second
+   *   argument scales a nominal movement in seconds by the action tempo.
+   *   Use the result as a fixed length so no manner scales it again.
+   * @returns The preparation or its refusal. Each attempt prepares the
+   *   action once and each scaled duration costs one product. Sampling adds
+   *   no work.
+   */
+  export function preparePaced<P extends object, Motion, Fallback>(
+    context: IAutoMovieMotionHumanActionContext<P>,
+    prepare: (
+      entered: IAutoMovieMotionHumanActionContext<P>,
+      scale: (seconds: number) => number,
+    ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
+  ): IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null> {
+    return preparePacedHumanPhases(context, prepare);
   }
 
   /** Read the elapsed seconds between two named clock instants. */

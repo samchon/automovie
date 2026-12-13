@@ -34,65 +34,72 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 export function planHumanCry(
   context: IAutoMovieMotionHumanActionContext,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
-    side: "right",
-    axis: "hand",
-  });
-  if (!hand.success) return hand;
-  const side: AutoMovieHumanSide = hand.value;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
-    "prepare" | "cover" | "release"
-  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "prepare", length: CLUTCH_REACH, fixed: true, event: false },
-      { name: "cover", length: 4, fixed: true, event: false },
-      { name: "release", length: CLUTCH_RETURN, fixed: true },
-    ],
-  });
-  if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "cover" | "release" | "end"
-  > = timed.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const sobs: ReturnType<typeof AutoMovieMotionHumanRepeat.of> = AutoMovieMotionHumanRepeat.of(
-    context,
-    {
-      phases,
-      start: "cover",
-      end: "release",
-      count: 8,
-      envelope: "sine2",
-      events: "sob",
-      stroke: {
-        type: "joint",
-        angles: {
-          chest: [-4, 0, 0],
-          leftShoulder: [0, 6, 0],
-          rightShoulder: [0, 6, 0],
+  return AutoMovieMotionHumanPhases.preparePaced(context, prepare);
+
+  function prepare(
+    context: IAutoMovieMotionHumanActionContext,
+    scale: (seconds: number) => number,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+    const hand: ReturnType<typeof admitHumanEntryFreeHand> = admitHumanEntryFreeHand(context, {
+      side: "right",
+      axis: "hand",
+    });
+    if (!hand.success) return hand;
+    const side: AutoMovieHumanSide = hand.value;
+    const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
+      "prepare" | "cover" | "release"
+    >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "prepare", length: scale(CLUTCH_REACH), fixed: true, event: false },
+        { name: "cover", length: 4, fixed: true, event: false },
+        { name: "release", length: scale(CLUTCH_RETURN), fixed: true },
+      ],
+    });
+    if (!timed.success) return timed;
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "prepare" | "cover" | "release" | "end"
+    > = timed.value;
+    const base: IAutoMovieMotionHumanPreparedPart =
+      AutoMovieMotionHumanBase.entered(context, { phases });
+    const sobs: ReturnType<typeof AutoMovieMotionHumanRepeat.of> = AutoMovieMotionHumanRepeat.of(
+      context,
+      {
+        phases,
+        start: "cover",
+        end: "release",
+        count: 8,
+        envelope: "sine2",
+        events: "sob",
+        stroke: {
+          type: "joint",
+          angles: {
+            chest: [-4, 0, 0],
+            leftShoulder: [0, 6, 0],
+            rightShoulder: [0, 6, 0],
+          },
         },
       },
-    },
-  );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    family: "cry",
-    decisive: "cover",
-    interrupts: RELEASE_CUTS,
-    parts: [
-      sobs,
-      ...(sobs.success ? [AutoMovieMotionHumanReach.face(
-        AutoMovieMotionHumanAuthoring.over(context, [base, sobs.value]),
-        {
-          phases,
-          side,
-          region: "cheekRight",
-          contact: "cover",
-          start: "cover",
-          end: "release",
-        },
-      )] : []),
-    ],
-  }), hand, timed);
+    );
+    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      phases,
+      base,
+      family: "cry",
+      decisive: "cover",
+      interrupts: RELEASE_CUTS,
+      parts: [
+        sobs,
+        ...(sobs.success ? [AutoMovieMotionHumanReach.face(
+          AutoMovieMotionHumanAuthoring.over(context, [base, sobs.value]),
+          {
+            phases,
+            side,
+            region: "cheekRight",
+            contact: "cover",
+            start: "cover",
+            end: "release",
+          },
+        )] : []),
+      ],
+    }), hand, timed);
+  }
 }

@@ -26,7 +26,9 @@ import {
 import {
   resolve as humanSkillResolve,
 } from "../internal/striking-timing/human-skill/resolve";
+import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { toHumanMotionError } from "../internal/human-refusal-diagnostics/toHumanMotionError";
 import {
   motionActionContext,
 } from "../internal/test/motions/motionActionContext";
@@ -59,6 +61,47 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * @evidence contracts/development/testing.md#independent-expectations The aimed time is the performer's own aimed time for the reach and the handle (`AutoMovieMotionHumanVariation.accuracy`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 describe("phases", () => {
+  test("a slower opening borrows from the hold and keeps its minimum", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    interface IPhaseBudget {
+      total: number;
+    }
+    type Duration = IAutoMovieMotionHumanPhases.IFittedDuration;
+    let attempts: number = 0;
+    function prepare(
+      entered: IAutoMovieMotionHumanActionContext<IPhaseBudget>,
+      scale: (seconds: number) => number,
+    ): IAutoMovieResult<Duration, IAutoMovieMotionError, null> {
+      ++attempts;
+      const duration: Duration = AutoMovieMotionHumanPhases.fit(
+        entered.params.total, scale(0.5), 0.25,
+      );
+      if (duration.opening >= 0.75) return { success: true, value: duration };
+      return {
+        success: false,
+        value: null,
+        errors: [toHumanMotionError({
+          kind: "reach",
+          axis: "duration",
+          value: duration.opening,
+          feasible: { kind: "range", minimum: 0.75, maximum: null, unit: "s" },
+          reason: "the hand cannot arrive in time",
+          fix: "give the opening more time",
+        })],
+      };
+    }
+    for (const [total, remaining] of [[1.5, 0.75], [0.75, 0.25]] as const) {
+      attempts = 0;
+      const result: ReturnType<typeof prepare> = AutoMovieMotionHumanPhases.preparePaced(
+        { ...context, params: { total } }, prepare,
+      );
+      assertDeepClose(requireMotionValue(result), { opening: 0.75, remaining },
+        "the reach borrows time only from the available hold", Number.EPSILON);
+      assert.equal(attempts, 2, "one reach and one replan at its measured speed bound");
+    }
+  });
+
   /** The reach to a cup's handle and its width, metres. */
   const REACH: number = 0.45;
 

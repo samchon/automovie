@@ -33,17 +33,21 @@ import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
  * The entries it is solved on, the head at the face and the head turned, are
  * the plan's own and fixed, so the arm is solved once, here.
  * Parameter props: The hand, its place and the entries.
+ * Parameter paired: Whether two bare hands rub the face together.
  * Returns: The arm.
  */
 export function prepareHandToFaceArm(
   props: IAutoMovieMotionHumanHandToFaceArm.IProps,
+  paired: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanHandToFaceArm.IArm, IAutoMovieMotionError, null> {
   const { body, atFace, turned, side, effector, place, tangent, own } = props;
   const refusal: ReturnType<typeof humanTouchEffectorAdmit> = humanTouchEffectorAdmit(effector);
   if (refusal !== undefined) return refusal;
   const lay: IAutoMovieMotionHumanTouch.ITouch["lay"] = props.upright
     ? "upright"
-    : "tangent";
+    // Align each palm with its forearm while keeping it on its cheek.
+    // Forcing both hands along the stroke brings the elbows across.
+    : paired ? "arm" : "tangent";
 
   // The place at the face and, for a held vessel, where it is held while
   // the drinker drinks: each read once, since over a carrier a read
