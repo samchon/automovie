@@ -136,6 +136,7 @@ export function shiftPhysicalHullFaces(
           )
         : physicalHullEdges({ faces }),
   };
-  if (safeCoords) hull[PHYSICAL_HULL_COORDS] = coords;
+  if (safeCoords)
+    Object.defineProperty(hull, PHYSICAL_HULL_COORDS, { value: coords });
   return hull;
 }

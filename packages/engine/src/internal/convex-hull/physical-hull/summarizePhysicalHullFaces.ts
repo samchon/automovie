@@ -106,7 +106,8 @@ export function summarizePhysicalHullFaces(
       )
         safeCoords = false;
     }
-    if (safeCoords) hull[PHYSICAL_HULL_COORDS] = coords;
+    if (safeCoords)
+      Object.defineProperty(hull, PHYSICAL_HULL_COORDS, { value: coords });
   }
   return hull;
 }

@@ -46,8 +46,8 @@ export function preparePhysicalShapeGjkAdmitted(
       const admitted: IPackedAdmittedSolid = {
         points,
         radius,
-        [GJK_ADMITTED_COORDS]: coords,
       };
+      Object.defineProperty(admitted, GJK_ADMITTED_COORDS, { value: coords });
       return admitted;
     },
     query: (a, b, axis) => {

@@ -31,17 +31,17 @@ export function createPhysicalHullShapeFactory(): AutoMovieEnginePhysicalHull.IS
     ): IAutoMoviePhysicalShape {
       const built: IAutoMoviePhysicalHullFaces.IHull =
         hull ?? buildPhysicalHullFaces(points);
-      const record: IAutoMoviePhysicalShape & {
-        readonly [PHYSICAL_HULL_SOURCE_POINTS]?: readonly IAutoMovieVector3[];
-      } = {
+      const record: IAutoMoviePhysicalShape = {
         id,
         material,
         transform: { position, rotation },
         kind: "hull",
         points,
         hull: built,
-        [PHYSICAL_HULL_SOURCE_POINTS]: points,
       };
+      Object.defineProperty(record, PHYSICAL_HULL_SOURCE_POINTS, {
+        value: points,
+      });
       return record;
     },
   };

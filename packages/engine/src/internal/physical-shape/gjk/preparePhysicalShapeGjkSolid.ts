@@ -181,9 +181,7 @@ function createPackedSolid(
   radius: number,
   valid: boolean,
 ): AutoMovieEnginePhysicsGjkTypes.ISolid {
-  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid & {
-    readonly [GJK_ADMITTED_COORDS]?: Float64Array;
-  } = {
+  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = {
     get points(): readonly IAutoMovieVector3[] {
       const len: number = worldCoords.length;
       const out: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(len / 3);
@@ -196,7 +194,8 @@ function createPackedSolid(
       return out;
     },
     radius,
-    ...(valid ? { [GJK_ADMITTED_COORDS]: worldCoords } : {}),
   };
+  if (valid)
+    Object.defineProperty(solid, GJK_ADMITTED_COORDS, { value: worldCoords });
   return solid;
 }
