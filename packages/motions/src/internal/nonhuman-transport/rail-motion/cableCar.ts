@@ -48,6 +48,8 @@ export function cableCar<Link extends string>(
       rate: (): null => null,
       pose: (t: number): IAutoMovieMotionPose<Link> =>
         place(along(at(t).value)),
+      root: (t: number): IAutoMovieRigidTransform =>
+        place(along(at(t).value)).root,
     },
   };
 }

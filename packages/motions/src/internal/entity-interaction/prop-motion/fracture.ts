@@ -37,7 +37,9 @@ export function fracture<Link extends string>(
     cause: "time" | "entity" | "geometry", finding: IPropMotionFinding,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionProp.IError<"time" | "entity" | "geometry">> {
     return refusePropMotion(source.entity.id, "fracture", null, cause, finding,
-      cause === "time" ? { filmTime: time } : { filmTime: time, point: source.pose(time).root.position });
+      cause === "time"
+        ? { filmTime: time }
+        : { filmTime: time, point: (source.root ? source.root(time) : source.pose(time).root).position });
   }
   if (time < source.start || time > source.end)
     return refuse("time", {
@@ -76,7 +78,7 @@ export function fracture<Link extends string>(
     geometry.sites,
   );
   const { position, rotation }: IAutoMovieRigidTransform =
-    source.pose(time).root;
+    source.root ? source.root(time) : source.pose(time).root;
   const frame = { position: { ...position }, rotation: { ...rotation } };
   const locate = (error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
     ...error,

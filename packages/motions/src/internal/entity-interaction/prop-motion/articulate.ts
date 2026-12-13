@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieMotionProp,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { GRID } from "./articulate-operations/GRID";
@@ -270,6 +271,10 @@ export function articulate<Link extends string>(
         },
         links: {},
         travels: travelsAt(partial ? Math.min(t, end) : t),
+      }),
+      root: (): IAutoMovieRigidTransform => ({
+        position: { ...props.placement.position },
+        rotation: { ...props.placement.rotation },
       }),
       rate: (): null => null,
       cycles: partial ? [] : cycles,

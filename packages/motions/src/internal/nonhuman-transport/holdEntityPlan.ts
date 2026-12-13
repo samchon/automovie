@@ -14,5 +14,9 @@ export function holdEntityPlan<Link extends string>(
       root: { position: { ...position }, rotation: { ...rotation } },
       links: {}, travels: {},
     }),
+    root: (): IAutoMovieRigidTransform => ({
+      position: { ...position },
+      rotation: { ...rotation },
+    }),
   };
 }

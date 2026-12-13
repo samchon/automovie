@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /**
@@ -39,6 +40,7 @@ export function bindEntityRootMotion<Link extends string>(
         links: {},
         travels: travels(t),
       }),
+      root: (t: number): IAutoMovieRigidTransform => at(t).transform,
       rate: at,
     },
   };

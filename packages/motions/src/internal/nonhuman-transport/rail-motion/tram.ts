@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
@@ -28,6 +29,7 @@ export function tram<Link extends string>(
       cycles: [],
       rate: (): null => null,
       pose: (t: number): IAutoMovieMotionPose<Link> => at(t)[0]!,
+      root: (t: number): IAutoMovieRigidTransform => at(t)[0]!.root,
     },
   };
 }

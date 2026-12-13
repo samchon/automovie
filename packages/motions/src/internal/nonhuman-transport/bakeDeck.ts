@@ -85,8 +85,10 @@ export async function bakeDeck(
       }),
     };
   const simulation = computed.value;
-  const targetIds: readonly string[] = input.targets.map(
-    (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
+  const targetIds: ReadonlySet<string> = new Set(
+    input.targets.map(
+      (target: IAutoMovieMotionHumanPrecisionDeck.IRigid): string => target.id,
+    ),
   );
   let firstTarget:
     | IAutoMovieMotionHumanPrecisionDeck.ITargetContact
@@ -99,7 +101,7 @@ export async function bakeDeck(
         : contact.b.body === input.ball.id
           ? contact.a.body
           : "";
-    if (!targetIds.includes(target)) continue;
+    if (!targetIds.has(target)) continue;
     const local: number =
       contact.samples?.find(
         (sample: ContactSample): boolean => sample.impulse > 0,
