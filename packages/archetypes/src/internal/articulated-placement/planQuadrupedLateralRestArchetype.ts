@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulatedRigReader,
+  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieTransform,
@@ -18,6 +19,7 @@ import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/A
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import { prepareQuadrupedRigOrder } from "../quadruped-anatomy/prepareQuadrupedRigOrder";
+import { QUADRUPED_EQUID_ARCHETYPES } from "../quadruped-anatomy/QUADRUPED_EQUID_ARCHETYPES";
 import { planQuadrupedRestArchetype } from "../quadruped-anatomy/planQuadrupedRestArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -97,14 +99,15 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
         side === "left" ? "leftHind" : "rightHind"
       ],
     ];
-  const tucked: readonly {
+  interface ITuck {
     bone: AutoMovieArchetypeQuadrupedBody.Bone;
     next: AutoMovieArchetypeQuadrupedBody.Bone;
     distal: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
     root: IAutoMovieTransform;
     link: IAutoMovieVector3;
     turn: (angleDeg: number) => IAutoMovieQuaternion;
-  }[] = lowSide.map(([bone, next, ...distal]) => {
+  }
+  const tucked: readonly ITuck[] = lowSide.map(([bone, next, ...distal]): ITuck => {
     const root: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone!]]!;
     const joint: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[next!]]!;
     const link: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -125,12 +128,30 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
   const sideAnimal: AutoMovieArchetype<Id, D> = tuck(1);
   const sidePlacement: IAutoMovieTransform = rotation(1);
   const sideSole: Bound = support(sideAnimal, sidePlacement);
-  if (sideSole.body > sideSole.lowest + 1e-9) {
+  // AAEP Proceedings 59 (2013), "How to Safely Anesthetize a Horse for
+  // Sixty Minutes or More in the Field", identifies the shoulder and hip
+  // as paired pressure points in lateral recumbency. The tuck rotates about
+  // each of these centres. Require both proximal caps on the support plane,
+  // since a low elbow or stifle alone cannot establish this posture.
+  // https://aaep.org/wp-content/uploads/2024/02/Proceedings-59th-Annual-Convention-2013.pdf#page=494
+  function grounded({ bone, root }: ITuck): boolean {
+    const part: IAutoMovieModelPart | undefined = sideAnimal.parts.find(
+      (candidate: IAutoMovieModelPart): boolean => candidate.id === bone,
+    );
+    if (part?.geometry.type !== "primitive" || part.geometry.shape.type !== "capsule")
+      return false;
+    const centre: number = AutoMovieArchetypeFrame.point(sidePlacement, root.translation).y;
+    return Math.abs(centre - part.geometry.shape.radius - sideSole.lowest) <= 1e-9;
+  }
+  if (
+    sideSole.body > sideSole.lowest + 1e-9 &&
+    !(QUADRUPED_EQUID_ARCHETYPES.includes(animal.archetype) && tucked.every(grounded))
+  ) {
     errors.push(createArchetypeError({
       kind: "articulation", archetype: animal.archetype, axis: "rollDegrees", value: rollDegrees,
       path: "$input.rollDegrees",
       reason: `The ${side} lateral rest at ${rollDegrees} degrees rests on ${sideSole.sites.join(", ")} and leaves the flank ${sideSole.body - sideSole.lowest} m above the floor.`,
-      fix: "Choose a roll and tuck that support the flank on the authored side.",
+      fix: "Support the flank on the authored side or, for an equid, both the shoulder and hip.",
     }));
     return { success: false, value: rest, errors, ...advisory };
   }

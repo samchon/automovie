@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -75,6 +78,41 @@ describe("afterEquineFallArchetype", (): void => {
     assert.ok(!fastFall.success);
     assert.equal(fastFall.errors[0]?.path, "$input.speed");
     assert.equal(fastFall.value, fast);
+  });
+
+  test("supports both the shoulder and hip on the chosen side throughout the slide", (): void => {
+    for (const side of ["left", "right"] as const) {
+      const fall: typeof ride = requireArchetypeFixture(
+        afterEquineFallArchetype(horse, ride, { ...cue, lateral: { ...cue.lateral, side } }),
+      );
+      for (const elapsed of [1.2, 0.5, 0.75, 0.5]) {
+        const sample: ReturnType<typeof ride.at> = fall.at(from + elapsed);
+        for (const id of [side + "ForeHumerus", side + "HindFemur"]) {
+          const part: IAutoMovieModelPart | undefined = sample.archetype.parts.find(
+            (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
+          );
+          assert.ok(part?.transform && part.geometry.type === "primitive");
+          const shape: typeof part.geometry.shape = part.geometry.shape;
+          assert.ok(shape.type === "capsule");
+          const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+            sample.placement, part.transform,
+          );
+          // The joint centre is the rod's -Y end. Its sphere must touch the
+          // ground within the lateral planner's 1 nm contact precision.
+          const y: number = world.translation.y + AutoMovieEngineQuaternion.rotateVectorY(
+            world.rotation, { x: 0, y: -shape.height / 2, z: 0 },
+          );
+          assert.ok(Math.abs(y - shape.radius) <= 1e-9, id);
+        }
+      }
+      const tilted: ReturnType<typeof afterEquineFallArchetype> =
+        afterEquineFallArchetype(horse, ride, {
+          ...cue, lateral: { ...cue.lateral, side, rollDegrees: 89 },
+        });
+      assert.ok(!tilted.success && tilted.errors.some(
+        (error: IAutoMovieArchetypeError): boolean => error.axis === "rollDegrees",
+      ));
+    }
   });
 
   test("marks the fall's start, its drop and its stop", (): void => {

@@ -96,7 +96,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
   const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
-    prepareEquineBlend(halt.archetype, halt.archetype);
+    prepareEquineBlend(posed, posed, halt.placement, lying, floors);
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     if (t <= cue.from || t >= end) return ride.at(Math.min(t, ride.duration));
     const share: number = eased(
@@ -110,7 +110,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       archetype:
         share >= 1
           ? halt.archetype
-          : blend(halt.placement, lying, share),
+          : blend(share),
       placement: AutoMovieArchetypeFrame.copy(lying),
       trajectory: halt.trajectory,
     };

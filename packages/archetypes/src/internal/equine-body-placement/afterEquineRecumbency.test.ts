@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -21,6 +22,38 @@ describe("afterEquineRecumbency", (): void => {
   }));
   const from: number = ride.duration + 1;
   const lie = requireArchetypeFixture(afterEquineRecumbency(horse, ride, { from, side: "left", down: 2, hold: 3 }));
+
+  test("binds the halted placement once for both directions of the roll", (): void => {
+    let reads: number = 0;
+    const observed: typeof ride = {
+      ...ride,
+      at(t: number): ReturnType<typeof ride.at> {
+        const sample: ReturnType<typeof ride.at> = ride.at(t);
+        return {
+          ...sample,
+          placement: {
+            ...sample.placement,
+            get translation(): IAutoMovieVector3 {
+              ++reads;
+              return sample.placement.translation;
+            },
+          },
+        };
+      },
+    };
+    const right: typeof ride = requireArchetypeFixture(
+      afterEquineRecumbency(horse, observed, { from, side: "right", down: 2, hold: 3 }),
+    );
+    const prepared: number = reads;
+    assert.ok(prepared > 0);
+    for (const elapsed of [1, 6, 0.5, 5.5, 1]) {
+      const leftSide: ReturnType<typeof ride.at> = lie.at(from + elapsed);
+      const rightSide: ReturnType<typeof ride.at> = right.at(from + elapsed);
+      // Opposite rolls turn the same upright about the heading in opposite directions.
+      assert.ok(leftSide.placement.rotation.z * rightSide.placement.rotation.z < 0);
+    }
+    assert.equal(reads - prepared, 0);
+  });
 
   test("lies down, holds and rises over its seconds, marking each", (): void => {
     assert.equal(lie.duration, from + 2 + 3 + 2);

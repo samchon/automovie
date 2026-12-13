@@ -125,7 +125,8 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     t: number,
   ): IAutoMovieTransform {
     return {
-      ...frame,
+      rotation: { ...frame.rotation },
+      scale: { ...frame.scale },
       translation: AutoMovieEngineVector3.addScaled(
         frame.translation,
         forward,
@@ -167,8 +168,13 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
 
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  // The same horizontal slide moves both endpoints. It cancels in model
+  // space and leaves all ground heights unchanged.
+  const landing: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
+    ground, lying.placement,
+  );
   const blend: ReturnType<typeof prepareEquineBlend<Id, Dimension>> =
-    prepareEquineBlend(start.archetype, lying.animal);
+    prepareEquineBlend(start.archetype, lying.animal, start.placement, landing);
 
   function at(
     t: number,
@@ -191,15 +197,12 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
         trajectory,
       };
     }
-    const flat: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
-      slid(ground, t),
-      lying.placement,
-    );
+    const flat: IAutoMovieTransform = slid(landing, t);
     const share: number = jerk.share(Math.min(1, (t - cue.from) / cue.drop));
     if (share >= 1)
       return { archetype: lying.animal, placement: flat, trajectory };
     return {
-      archetype: blend(slid(start.placement, t), flat, share),
+      archetype: blend(share),
       placement: flat,
       trajectory,
     };
