@@ -28,7 +28,7 @@ The law places keys only at its [events](#events-and-the-decisive-instant) and b
 
 Prepare each dependent phase, cut and layer from its predecessor's displayed state.
 
-A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. A stage, with every call it makes, writes only what that run of the stage creates. It looks up no value to learn whether it is already computed. It keeps no cache outside its prepared result, however the cache is stored, keyed or passed. Repeated, shuffled and reverse-order reads at one second then return one pose.
+A value passes from the call that computes it only as an argument, a return value or a constant the returned stage captures. Within a single preparation call, a stage may deduplicate identical immutable inputs deterministically by value and discard that table when preparation returns. Sampling (`timeFn(t)`) writes no shared state, looks up no cache and keeps no state outside its prepared result, so repeated, shuffled and reverse-order reads at one second return one pose.
 
 A table or cache is prepared data. The stage that owns its inputs fills it once, the returned stage captures it, and `timeFn(t)` reads it by index or closed form. ozz-animation samples its read-only `Animation` keys this way (`sampling_job.cc`).
 

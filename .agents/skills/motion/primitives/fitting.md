@@ -1,6 +1,6 @@
 # Fitting
 
-Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Fit each key and each candidate from its own inputs, including its entry state. Never start a fit from another key's or candidate's solution.
+Fit only at keys, under [real-time evaluation](evaluation.md#solving-at-keys). Construct a key pose in closed form from its inputs when geometry determines it, or start a numerical fit from its entry state or a same-branch neighbor key. Admit every fitted key independently against all constraints, joint limits and clearance bounds.
 
 ## Limbs
 

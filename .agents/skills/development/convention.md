@@ -54,7 +54,7 @@ Branch at runtime only to:
 
 Each algorithm has one owner, so search for it before writing a helper.
 
-Port each numerical, geometric, physical or motion algorithm whole, including its precomputed tables, from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source. Research an optimization in open-source implementations of the same primitive down to their solver and core architecture. Invent no solver or heuristic. Adopt a more correct, standard or general algorithm even when it runs no faster. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
+Port each numerical, geometric, physical or motion algorithm from its paper or from MIT, BSD, Apache-2.0, zlib or ISC source, including required precomputed tables. Research an optimization in open-source implementations of the same primitive down to their solver and core architecture. Choose the simplest geometrically exact algorithm suited to film-scale kinematics, and adapt open-source solver scope, stopping precision and iteration budgets to film bounds rather than porting industrial robotics solvers wholesale. Invent no unverified solver or heuristic. Copy no source under any other license, and keep the upstream citation and required attribution beside the port.
 
 ## Public SDK
 
@@ -76,4 +76,4 @@ Private declarations take the same form.
 
 ## Tooling
 
-Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Write no Python or other non-TypeScript script, even for a bulk edit.
+Use only the editor, git, search tools, TypeScript and repository scripts for repository work. Write no Python or other non-TypeScript script, even for a bulk edit, and leave no scratch, log or temporary file in the checkout. Ephemeral in-memory Node or TypeScript diagnostics may be run for profiling and CI artifact comparison without writing files to tracked or workspace paths.

@@ -4,7 +4,7 @@ A primitive meets the [pose-by-time contract](../laws/law-design.md#pose-by-time
 
 ## Tolerances
 
-Take every stop, admission and search bound from `AutoMovieEngineFilmTolerance`, the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
+Distinguish visual and physical quality gates from internal solver stopping tolerances. Take every solver stop, admission and search bound from `AutoMovieEngineFilmTolerance` (`REFINEMENT` = 1 mm, `RIGID` = 2 mm, `SITE` = 5 mm, `SELF` = 10 mm), the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution, and record any tolerance change with visual justification in the commit body. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
 
 ## Solving at keys
 
