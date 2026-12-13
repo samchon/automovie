@@ -1,6 +1,75 @@
 # Motion measurements and comparison limits
 
-## PR #5016 checkpoint
+## Uncontended quiet-CPU first-pass rebaseline (`6e5eef9ea8` vs `22f5fc378e`)
+
+Measured by `verification` during the quiet window 2026-12-13 16:40Z–16:56Z (0 concurrent Node, Vitest or esbuild processes) using matched in-memory bundles (`git archive` + esbuild), alternating base/current order, one warm-up plus repeated trials, recording medians and worst-case maxima. Single actions are strictly separated from SDK full performances; composite takes will be added as Part 2 completes.
+
+### Body setup (`m-average`)
+
+- `6e5eef9ea8`: 427.0 ms → `22f5fc378e`: 432.0 ms (0.99×).
+
+### Single actions (direct law calls)
+
+| Action | n | `6e5eef9ea8` med (max) ms | `22f5fc378e` med (max) ms | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| `sidePlank` (left, 2 s) | 3 | 17,217.62 (17,239.25) | 3,365.92 (3,510.41) | 5.12× |
+| `sidePlank` (right, 1 s) | 3 | 17,334.38 (17,446.85) | 3,458.77 (3,634.67) | 5.01× |
+| `pushUp` (wide, count 2) | 3 | 9,776.59 (9,933.23) | 3,180.60 (3,243.85) | 3.07× |
+| `pushUp` (wide, count 1) | 3 | 9,948.87 (9,956.50) | 3,065.52 (3,101.24) | 3.25× |
+| `walk_2m` | 5 | 69.99 (81.76) | 73.60 (86.61) | 0.95× (< 100 ms) |
+| `gesture_palms` | 5 | 1,160.10 (1,310.08) | 1,178.64 (1,364.15) | 0.98× |
+| `gesture_stopPalm` | 5 | 659.44 (771.47) | 631.53 (685.38) | 1.04× |
+| `gesture_clap` | 3 | 11,525.34 (11,999.10) | 11,445.77 (11,591.91) | 1.01× |
+| `kick_front` | 5 | 57.23 (61.21) | 57.53 (58.52) | 0.99× (< 100 ms) |
+| `crawlDown` | 5 | 482.28 (548.75) | 480.21 (522.31) | 1.00× |
+
+### SDK full performances and 300 `time(t)` reads
+
+Every SDK case recorded 0 errors on both revisions and exact 0.0 order-independence delta (`orderDiff = 0.0e+0`) across forward, reverse and shuffled reads.
+
+| SDK case | n | Prep `6e5eef9ea8` med (max) ms | Prep `22f5fc378e` med (max) ms | Speedup | 300 shuffled reads `base → curr` (fwd / rev) ms |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `sdk_sidePlank_R1` | 2 | 35,244.4 | 3,874.6 | 9.10× | 297.2 → 233.7 (235.7 / 210.5) |
+| `sdk_pushUp_W1` | 2 | 19,217.6 | 3,457.7 | 5.56× | 269.6 → 237.8 (215.0 / 204.7) |
+| `sdk_walk_2m` | 5 | 137.4 | 79.8 (88.3) | 1.72× | 31.5 → 22.5 (25.4 / 29.4) |
+| `sdk_reach_pickUp` | 5 | 2,103.7 (2,154.2) | 1,942.7 (2,170.0) | 1.08× | 17.8 → 17.6 (18.3 / 20.4) |
+| `sdk_handshake_pair` | 5 | 461.3 (562.6) | 432.2 (511.7) | 1.07× | 9.5 → 9.5 (10.8 / 18.1) |
+| `sdk_carry_walk` | 3 | 2,374.5 (2,486.3) | 2,253.8 (2,348.1) | 1.05× | 185.6 → 189.2 (169.0 / 163.5) |
+| `sdk_run` | 5 | 239.3 (256.8) | 183.4 (212.0) | 1.31× | 58.5 → 59.3 (55.2 / 51.5) |
+| `sdk_compose` | 3 | 2,726.4 (2,871.3) | 2,713.7 (2,823.7) | 1.00× | 63.8 → 63.7 (54.6 / 57.1) |
+
+### Placement vs settlement split (1 warm run, `6e5eef9ea8` → `22f5fc378e`)
+
+| SDK case | `6e5eef9ea8` place / settle ms | `22f5fc378e` place / settle ms | Observation |
+| --- | ---: | ---: | --- |
+| `sdk_sidePlank_R1` | 18,250.4 / 17,375.4 | 4,001.6 / 173.24 | 100× settlement drop; placement still 4.0 s |
+| `sdk_pushUp_W1` | 9,690.0 / 10,208.7 | 3,070.6 / 93.20 | 110× settlement drop; placement still 3.1 s |
+| `sdk_walk_2m` | 146.8 / 92.33 | 142.8 / 4.89 | 19× settlement drop |
+| `sdk_reach_pickUp` | 1,324.4 / 1,135.4 | 1,297.9 / 1,003.87 | 44% of total remains in settlement |
+| `sdk_handshake_pair` | 449.3 / 70.75 | 448.1 / 70.79 | Flat across both stages |
+| `sdk_carry_walk` | 1,150.6 / 1,053.2 | 1,129.2 / 980.90 | 46% of total remains in settlement |
+| `sdk_run` | 147.9 / 123.5 | 158.8 / 65.40 | 1.89× settlement drop |
+| `sdk_compose` | 1,745.2 / 1,200.2 | 1,750.7 / 1,336.35 | 43% in settlement; grew slightly |
+
+### 12-category exclusive V8 breakdown on `22f5fc378e`
+
+`node:inspector:post` time is subtracted from `11_allocGC` and active totals. Note that esbuild `keepNames: true` amplifies closure-instantiation cost via `__name`, which reflects real hot-loop closure allocation.
+
+| Workload (wall / active ex-inspector ms, heap delta) | Top exclusive categories and hottest functions |
+| --- | --- |
+| `single:sidePlank_L2` (4,262.5 / 4,263.4 ms, +187 MB) | `3_wholeBodyFit` 2,221.8 ms (52.1%: `solveDirection` 504 ms, `prepareHumanQuadraticInteriorRun` 344 ms, `prepareHumanBodyFitMerit` 171 ms); `8_collisionClearance` 1,095.7 ms (25.7%: `preparePhysicalShapeBoundsFromFrame:half5` 237 ms); `11_allocGC` 509.4 ms (11.9%: GC 161 ms); `6_retriesRecovery` 342.1 ms (8.0%: `prepareDescendDigitTasks:linearized` 163 ms); `7_fkTransforms` 76.2 ms (1.8%) |
+| `single:pushUp_W2` (3,417.1 / 3,418.2 ms, +94 MB) | `3_wholeBodyFit` 2,021.1 ms (59.1%: `solveDirection` 611 ms, `solveScaled` 282 ms, `prepareHumanQuadraticInteriorRows` 239 ms, `factorHumanQuadraticBand` 185 ms); `8_collisionClearance` 730.5 ms (21.4%: `half5` 138 ms); `11_allocGC` 487.9 ms (14.3%); `6_retriesRecovery` 115.4 ms (3.4%); `7_fkTransforms` 52.8 ms (1.5%) |
+| `single:gesture_clap` (13,274.2 / 13,275.4 ms, +38 MB) | `8_collisionClearance` 7,486.4 ms (56.4%, incl 12,407 ms: `prepareSolveHullSegment` 1,091 ms, `prepareReadPhysicalHullFacesPoint` 690 ms); `11_allocGC` 5,073.3 ms (38.2%: `set natives` 1,060 ms, `__name` 899 ms, GC 865 ms); `7_fkTransforms` 515.8 ms (3.9%); `4_localIK` 188.8 ms (1.4%, incl 12,344 ms) |
+| `single:gesture_stopPalm` (903.9 / 904.9 ms, +25 MB) | `8_collisionClearance` 611.4 ms (67.6%: `prepareSolveHullSegment` 34 ms, `prepareEmbedded` 30 ms, `prepareLinks` 28 ms); `11_allocGC` 224.2 ms (24.8%: GC 67 ms, `set Navigator` 59 ms, `__name` 30 ms); `7_fkTransforms` 36.9 ms (4.1%); `4_localIK` 24.3 ms (2.7%, incl 806 ms) |
+| `sdk:reach_pickUp` (2,662.1 / 2,663.3 ms) | `8_collisionClearance`+projection 1,427.6 ms (53.6%: `prepareJointProjectionScores:composeAndScoreIntoSlot` 66 ms, `prepareBilinearBox` 58 ms); `11_allocGC` 1,081.9 ms (40.6%: `set Navigator` 300 ms, `__name` 182 ms, GC 100 ms); `7_fkTransforms` 120.1 ms (4.5%); `5_targetSearch` 13.6 ms (incl 2,516 ms); `6_retriesRecovery` 6.6 ms (incl 1,386 ms) |
+| `sdk:carry_walk` (2,863.4 / 2,864.7 ms, +120 MB) | `8_collisionClearance`+projection 1,371.6 ms (47.9%: `prepareHumanArmOvershoot:along3` 79 ms, `prepareSolveProjection` 63 ms); `11_allocGC` 1,320.2 ms (46.1%: `set Navigator` 359 ms, `__name` 213 ms, GC 112 ms); `7_fkTransforms` 134.3 ms (4.7%); `5_targetSearch` 12.5 ms (incl 2,430 ms); `6_retriesRecovery` 8.7 ms (incl 1,400 ms) |
+| `sdk:compose` (3,030.1 / 3,031.1 ms, +275 MB) | `8_collisionClearance` 1,773.8 ms (58.5%: `prepareSolveHullSegment` 90 ms, `prepareReadPhysicalHullFacesPoint` 82 ms); `11_allocGC` 1,062.9 ms (35.1%: `set Navigator` 236 ms, GC 223 ms, `__name` 191 ms); `7_fkTransforms` 107.7 ms (3.6%); `4_localIK` 42.2 ms (incl 2,276 ms); `6_retriesRecovery` 11.8 ms (incl 2,542 ms) |
+| `12_timeEval` 300 reads `sdk:sidePlank_R1` (245.0 / 247 ms) | `8_collisionClearance` 177.2 ms (71.8%: `prepareLowestFromShapeFrame.ts`); `11_allocGC` 47.0 ms (19.0%); `7_fkTransforms` 11.8 ms (4.8%); `6_retriesRecovery` 5.8 ms |
+| `12_timeEval` 300 reads `sdk:pushUp_W1` (303.9 / 306 ms) | `8_collisionClearance` 189.0 ms (61.8%: `prepareLowestFromShapeFrame.ts`); `11_allocGC` 94.3 ms (30.8%); `7_fkTransforms` 16.4 ms (5.4%) |
+| `12_timeEval` 300 reads `sdk:carry_walk` (250.6 / 252 ms) | `8_collisionClearance` 141.7 ms (56.2%); `11_allocGC` 91.7 ms (36.4%); `7_fkTransforms` 14.7 ms (5.8%) |
+| `12_timeEval` 300 reads `sdk:compose` (85.8 / 87 ms) | `8_collisionClearance` 53.7 ms (61.7%: `compose-human-segment/prepareDisplay.ts`); `11_allocGC` 24.9 ms (28.6%); `7_fkTransforms` 3.3 ms |
+
+## PR #5016 checkpoint (historical December 13 probes)
 
 [6e5eef9ea8](https://github.com/samchon/automovie/commit/6e5eef9ea8) is the source checkpoint for the [new plan](plan.md). No matched before-and-after CI run for that checkpoint is established here. Keep three kinds of evidence separate.
 
