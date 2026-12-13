@@ -31,12 +31,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionHumanApparatus,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCarrier,
+  AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanLadderTreeClimb,
+  AutoMovieMotionHumanLedge,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPose,
@@ -90,12 +94,105 @@ function climbing(cases: HumanCases): void {
     grips, next, lead: "left", shift: 0.125, leadReach: 0.25,
     transfer: 0.125, followReach: 0.25, hold: 0.25,
   }), rail, [mount]);
-  stage(cases, act("ropeTraverse", {
-    holds: [next.left, next.right], seconds: 1.5, hold: 0.2,
-  }), rail, [mount]);
-  stage(cases, act("dropDown", {
-    holdSeconds: 0.5, dropSeconds: 0.5, landingRootHeight: 0,
-  }), rail, [mount]);
+  cases.set("ropeTraverse", {
+    motions: ["ropeTraverse"],
+    actionCount: 1,
+    prepare: () => {
+      const body = PlaygroundBodies.get("m1").body;
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "ropeTraverse-entry",
+        performers: [{
+          subject: "a", body, at: origin.position, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const basePosture = standing.posture("a")(0);
+      const posture: IAutoMovieMotionHumanPosture = {
+        ...basePosture,
+        root: { x: 0, y: 1, z: 0 },
+        joints: {
+          ...basePosture.joints,
+          rightUpperArm: [118, 18, 0],
+          leftUpperArm: [108, 0, 0],
+          rightLowerArm: [94, 0, 0],
+          leftLowerArm: [75, 0, 0],
+        },
+        limbs: {},
+      };
+      const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
+      const bones = body.poseResolution.resolveMap(entryPose);
+      const first = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position;
+      const traverseRail: IAutoMovieMotionHumanProp = {
+        subject: "rail",
+        fixed: true,
+        frame: origin,
+        points: {
+          first: { point: first, normal: { x: 0, y: 1, z: 0 } },
+          second: { point: { ...first, x: first.x + 0.22 }, normal: { x: 0, y: 1, z: 0 } },
+        },
+        affordances: [],
+      };
+      const params: AutoMovieMotionHumanApparatus.IRopeTraverse = {
+        holds: [point("rail", "first"), point("rail", "second")],
+        seconds: 1.5,
+        hold: 0.2,
+      };
+      const film = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "ropeTraverse",
+        performers: [{
+          subject: "a", body, at: origin.position, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        props: [traverseRail],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "ropeTraverse",
+          params,
+          template: (ctx: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IRopeTraverse>) =>
+            AutoMovieMotionHumanApparatus.ropeTraverse({
+              ...ctx,
+              entry: {
+                ...ctx.entry,
+                pose: entryPose,
+                posture,
+                base: { kind: "hanging" },
+                feet: { left: footAt(bones, "left", false), right: footAt(bones, "right", false) },
+                supports: [{
+                  part: "rightHand",
+                  kind: "grip",
+                  support: { kind: "prop", subject: "rail", point: "first", carries: false },
+                }],
+              },
+            }),
+        }).node,
+      }));
+      const readPose = film.pose("a");
+      return { duration: film.end, read: readPose };
+    },
+  });
+  cases.set("dropDown", {
+    motions: ["deadHang", "dropDown"],
+    actionCount: 2,
+    prepare: () => {
+      const body = PlaygroundBodies.get("m1").body;
+      const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+        seed: "dropDown-entry",
+        performers: [{
+          subject: "a", body, at: origin.position, yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        }],
+        composition: { type: "sequence", parts: [] },
+      }));
+      const landingRootHeight = standing.posture("a")(0).root.y;
+      return humanPlan(
+        [person("a", "m1", 0, 0, 0, [
+          mount,
+          act("dropDown", { holdSeconds: 0.5, dropSeconds: 0.5, landingRootHeight }),
+        ])],
+        rail(),
+      ).prepare();
+    },
+  });
   const press: IAutoMovieMotionHumanExerciseKey.IKey = {
     pitch: 30, roll: 0, yaw: 0, lift: 0,
     joints: {
@@ -111,15 +208,79 @@ function climbing(cases: HumanCases): void {
       leftLowerLeg: [100, 0, 0], rightLowerLeg: [100, 0, 0],
     },
   };
-  const ascent = {
-    grips, feet: { left: world(0.14, 2, 0.34), right: world(-0.14, 2, 0.34) },
-    pull: 0.5, step: 0.25, follow: 0.25, transfer: 0.25, settle: 0.25,
-    pressPose: press, stepPose: crouch, transferPose: crouch,
-  };
-  stage(cases, act("mantle", { ...ascent, lead: "left", finishPose: crouch }), rail, [mount]);
-  stage(cases, act("climbUp", {
-    ...ascent, lead: "right", finishPose: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} },
-  }), rail, [mount]);
+  for (const [name, fn, lead, finishPose] of [
+    ["mantle", AutoMovieMotionHumanLedge.mantle, "left", crouch],
+    ["climbUp", AutoMovieMotionHumanLedge.climbUp, "right", { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} }],
+  ] as const) {
+    cases.set(name, {
+      motions: [name],
+      actionCount: 1,
+      prepare: () => {
+        const body = PlaygroundBodies.get("m1").body;
+        const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
+          seed: `${name}-entry`,
+          performers: [{
+            subject: "a", body, at: origin.position, yaw: 0,
+            proficiency: { type: "level", level: "trained" },
+          }],
+          composition: { type: "sequence", parts: [] },
+        }));
+        const basePosture = standing.posture("a")(0);
+        const posture: IAutoMovieMotionHumanPosture = {
+          ...basePosture,
+          root: { x: 0, y: 0.1, z: 0 },
+          joints: {
+            leftUpperArm: [155, 5, 0],
+            rightUpperArm: [155, 5, 0],
+            leftLowerArm: [35, 0, 0],
+            rightLowerArm: [35, 0, 0],
+          },
+          limbs: {},
+        };
+        const entryPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
+        const bones = body.poseResolution.resolveMap(entryPose);
+        const atGrip = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetWorld => {
+          const grip = AutoMovieMotionHumanHandFrame.prepareOfPose(body, side, "grip")(entryPose);
+          return {
+            type: "world",
+            transform: {
+              position: grip.point,
+              rotation: AutoMovieEngineMath.rotationBetween(
+                { x: 0, y: 1, z: 0 },
+                AutoMovieEngineVector3.scale(grip.normal, -1),
+              ),
+            },
+          };
+        };
+        const params: AutoMovieMotionHumanLedge.IAscent = {
+          grips: { left: atGrip("left"), right: atGrip("right") },
+          feet: { left: world(0.14, 1.9, 0.34), right: world(-0.14, 1.9, 0.34) },
+          lead,
+          pull: 0.5, step: 0.25, follow: 0.25, transfer: 0.25, settle: 0.25,
+          pressPose: press, stepPose: crouch, transferPose: crouch, finishPose,
+        };
+        const context = directContext({
+          seed: name,
+          body,
+          params,
+          pose: entryPose,
+          posture,
+          base: { kind: "hanging" },
+          feet: { left: footAt(bones, "left", false), right: footAt(bones, "right", false) },
+          supports: [
+            { part: "leftHand", kind: "grip", support: { kind: "ground", height: 1.9 } },
+            { part: "rightHand", kind: "grip", support: { kind: "ground", height: 1.9 } },
+          ],
+        });
+        const plan = admitted(fn(context));
+        const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+        return {
+          duration: plan.end,
+          read: (time: number) => evaluate(time, [], undefined, posture),
+        };
+      },
+    });
+  }
   stage(cases, act("monkeyTraverse", { rope: "rope", line: "line", along: 0.75 }), () => {
     const body = PlaygroundBodies.get("m1").body.measure;
     return [support("rope", [{
