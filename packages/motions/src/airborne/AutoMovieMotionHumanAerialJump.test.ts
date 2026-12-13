@@ -283,4 +283,25 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
       `stands at (${floor(end).x - floor(0).x}, ${floor(end).z - floor(0).z}) m`,
     );
   });
+
+  test("relaxes takeoff toe dorsiflexion back to neutral on flat standing landing", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-tall");
+    const landed: AutoMovieMotionHumanPerformance = perform(
+      body,
+      "jump",
+      AutoMovieMotionHumanAerial.jump,
+      { apex: 0.4, push: 0.4 },
+    );
+    assert.deepEqual(landed.errors, []);
+    const [, stood] = landed.segments("j");
+    assert.ok(stood !== undefined);
+    const terminal = landed.posture("j")(stood.offset + stood.motion.end);
+    for (const bone of ["leftToes", "rightToes"] as const) {
+      const angles = terminal.joints[bone] ?? [0, 0, 0];
+      assert.ok(
+        Math.abs(angles[0]) < 1e-6 && Math.abs(angles[1]) < 1e-6 && Math.abs(angles[2]) < 1e-6,
+        `${bone} should return to neutral on landing recovery, got [${angles.join(", ")}]`,
+      );
+    }
+  });
 });

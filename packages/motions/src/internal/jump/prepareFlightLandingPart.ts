@@ -142,19 +142,44 @@ export function prepareFlightLandingPart(
       humanPostureHeading(posture),
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
+  // Takeoff's ball pivot dorsiflexes the toes while pushing off. Relax any
+  // carried toe angles back to flat neutral over the heel-roll window so flat
+  // standing recovery hands neutral soles to subsequent ground actions.
+  const leftToes: readonly [number, number, number] | undefined = posture.joints.leftToes;
+  const rightToes: readonly [number, number, number] | undefined = posture.joints.rightToes;
+  const relaxToes: boolean =
+    (leftToes !== undefined && (leftToes[0] !== 0 || leftToes[1] !== 0 || leftToes[2] !== 0)) ||
+    (rightToes !== undefined && (rightToes[0] !== 0 || rightToes[1] !== 0 || rightToes[2] !== 0));
+  const neutralToes: readonly [number, number, number] = [0, 0, 0];
   function read(t: number): IAutoMovieMotionHumanPosture {
     const ascending: boolean = t >= lowest;
     const up: number = ascending ? share((t - lowest) * ascentRate) : 0;
     const u: number = ascending ? 1 : (t - start) * compressionRate;
     const drop: number = speed === 0 ? share(u) : 1 - (1 - u) ** 3;
+    const rolled: boolean = t < start + roll;
+    let joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
+    if (relaxToes) {
+      const keep: number = rolled ? 1 - share((t - start) * rollRate) : 0;
+      joints = {
+        ...posture.joints,
+        leftToes:
+          keep === 0 || leftToes === undefined
+            ? neutralToes
+            : [leftToes[0] * keep, leftToes[1] * keep, leftToes[2] * keep],
+        rightToes:
+          keep === 0 || rightToes === undefined
+            ? neutralToes
+            : [rightToes[0] * keep, rightToes[1] * keep, rightToes[2] * keep],
+      };
+    }
     const posed: IAutoMovieMotionHumanPosture = {
       ...posture,
+      joints,
       ...humanPostureHeadingAngles(heading(up)),
       root: ascending
         ? AutoMovieEngineVector3.addScaled(down, rise, up)
         : { ...posture.root, y: posture.root.y - sink * drop },
     };
-    const rolled: boolean = t < start + roll;
     return {
       ...posed,
       limbs: {

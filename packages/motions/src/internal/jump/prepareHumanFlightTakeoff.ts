@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,12 +26,10 @@ import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { fixedFlightSurface } from "../flight/fixedFlightSurface";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanLegReader } from "../limb-swivel/prepareHumanLegReader";
-import { prepareHumanMaterialContactFloorBones } from "../material-contact/geometry/prepareHumanMaterialContactFloorBones";
 import { SIDES } from "../reference-frames/SIDES";
 import { ZERO } from "../reference-frames/ZERO";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
@@ -165,10 +162,6 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const bottom: number = start + descent;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const entry: IAutoMovieMotionHumanPosture = humanBeneathPosed(context.entry.pose, context.entry.posture);
-  const entryBones: IAutoMovieResolvedBones = preparePoseBones(body, [
-    "leftToes",
-    "rightToes",
-  ])(context.entry.pose);
   const leftReading: ReturnType<typeof prepareFoot> = prepareFoot("left");
   if (!leftReading.success) return leftReading;
   const rightReading: ReturnType<typeof prepareFoot> = prepareFoot("right");
@@ -386,13 +379,9 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       toeJoint?.abduction ?? 0,
       toeJoint?.twist ?? 0,
     ];
-    const toeClearance: number = Math.max(
-      0,
-      prepareHumanMaterialContactFloorBones(body, [toesBone])(
-        entryBones,
-        plane.value,
-      )?.clearance ?? Infinity,
-    );
+    // Keep the ball anchored on its floor plane (`lift = 0`) so takeoff
+    // preserves the lowest bearing point while dorsiflexing the toes flat onto
+    // the support plane.
     const rocker = prepareOneFootRocker(
       body,
       side,
@@ -400,7 +389,7 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
       contact,
       angles,
       JUMP_PUSH_HEEL,
-      toeClearance,
+      Infinity,
     );
     const planted: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,
