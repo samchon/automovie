@@ -386,7 +386,6 @@ export function prepareImplicitRegions(
     const by: number[] = [];
     const invaders: number[] = [];
     const slopeOf: Float64Array = new Float64Array(3);
-    const hitInfo: Float64Array = new Float64Array(4);
     const surfaceReady: Uint8Array = new Uint8Array(regionCount);
     const surfaces: (IRegionSurfaceQuery | null)[] = new Array<
       IRegionSurfaceQuery | null
@@ -685,9 +684,7 @@ export function prepareImplicitRegions(
               positions,
               (qx: number, qy: number, qz: number, out: Float64Array): number =>
                 fieldAt(r, qx, qy, qz, out),
-              hitInfo,
             );
-            const isCapHit: boolean = hitInfo[3]! > 0.5;
             const geoMap: Map<number, number> | null = geodesicToPartner(
               self,
               r,
@@ -728,16 +725,13 @@ export function prepareImplicitRegions(
             const pbdDepth: number = Math.min(clearance, signedRest) - signed;
             if (!(pbdDepth > 0)) continue;
             // Seam-connected regions share joint skinning blends, so a flexed
-            // vertex can drift off its rigid carrier field `f_self`; bound its
-            // Newton march by rest-relative PBD depth, rest-relative partner
-            // implicit interior depth (`f_r >= 0.5`, which also rejects empty
-            // air behind non-planar cut-rim cap lids), and half its rest
-            // geodesic distance to the seam (`0.5 * g_rest`). Disconnected
-            // regions (`geoMap === null`) ride independent carriers where
-            // Vaillant's crease `f_r = f_self` is already bounded on real skin;
-            // gate only synthetic cut-rim cap lids (`isCapHit`) by the
-            // partner's implicit interior depth.
-            const needsFieldBound: boolean = geoMap !== null || isCapHit;
+            // vertex can drift off its rigid carrier field `f_self`; open
+            // joint-cut regions (`surface.open`) also need the partner's
+            // implicit interior (`f_r >= 0.5`) to reject empty space behind
+            // non-planar cut-rim closures. Closed disconnected regions ride
+            // independent carriers where Vaillant's crease `f_r = f_self` is
+            // already bounded on real skin.
+            const needsFieldBound: boolean = geoMap !== null || surface.open;
             let localBudget: number = needsFieldBound ? pbdDepth : Infinity;
             if (needsFieldBound) {
               const fp: number = fieldAt(r, x0, y0, z0, other);

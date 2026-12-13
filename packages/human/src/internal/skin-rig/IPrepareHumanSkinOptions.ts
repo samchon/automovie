@@ -12,22 +12,21 @@ export interface IPrepareHumanSkinOptions {
   /** Skeleton id published in `skeleton.id` (default `"human-realistic"`). */
   skeletonId?: string;
 
-  /** Skinning blend method (`"dual-quaternion"` default, or `"linear"`). */
+  /** Skinning blend method (`"linear"` when `bodyRig` is true, `"dual-quaternion"` otherwise). */
   method?: "linear" | "dual-quaternion";
 
   /** Include shape-scaled joint-driven corrective morph targets (default `true`). */
   correctives?: boolean;
 
   /**
-   * Transfer MPFB2 body weights from HM08 and distribute them among driven
-   * helpers in place of roll joints and bump shapes. Reconstruct the driven
-   * surface before contact using the measured joint cross sections. The skin
-   * must enclose the joints and supply trusted matches for inpainting.
+   * Transfer MPFB2 body weights from HM08 and distribute them across 8-slot
+   * linear-blended driven helpers in place of roll joints and bump shapes.
+   * The skin must enclose the joints and supply trusted matches for inpainting.
    * Default false.
    */
   bodyRig?: boolean;
 
-  /** Bake and resolve skin contact by default. Setting false keeps strain correction. */
+  /** Bake and resolve skin contact by default. */
   contact?: boolean;
 
   /**

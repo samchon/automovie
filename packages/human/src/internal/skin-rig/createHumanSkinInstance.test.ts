@@ -149,6 +149,8 @@ test("contact follows the expressed surface through speech and restore", (): voi
         skin.restBones.findIndex((bone: IAutoMovieResolvedBone): boolean => bone.bone === name)),
       restBones: skin.restBones,
       restPositions: bodyMesh.positions,
+      indices: bodyMesh.indices,
+      restNormals: bodyMesh.normals,
     });
   const raw: IAutoMovieHumanSkinInstance = createHumanSkinInstance(skin, undefined);
   const drawn: IAutoMovieHumanSkinInstance = skin.instantiate();

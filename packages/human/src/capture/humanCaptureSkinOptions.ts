@@ -11,12 +11,11 @@ export function humanCaptureSkinOptions(
 ): Pick<AutoMovieHumanPreparedSkin.IPrepareOptions, "method" | "correctives" | "contact" | "bodyRig"> {
   const linear: boolean = pose === "pose-matrix-lbs";
   const uncorrected: boolean = pose === "pose-matrix-nocorrective";
+  const bodyRig: boolean = !linear && !uncorrected && pose !== "pose-matrix-corrective";
   return {
-    method: linear ? "linear" : "dual-quaternion",
+    method: linear || bodyRig ? "linear" : "dual-quaternion",
     correctives: !uncorrected,
     contact: pose !== "contact-matrix-before",
-    ...(!linear && !uncorrected && pose !== "pose-matrix-corrective"
-      ? { bodyRig: true }
-      : {}),
+    ...(bodyRig ? { bodyRig: true } : {}),
   };
 }

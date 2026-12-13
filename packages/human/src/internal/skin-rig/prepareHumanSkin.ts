@@ -27,7 +27,6 @@ import type {
 
 import type { IHumanBodyRig } from "../body-rig/IHumanBodyRig";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
-import { deriveHumanBodyStrain } from "../body-rig/deriveHumanBodyStrain";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import { humanBodyTransferColumns } from "../body-weights/humanBodyTransferColumns";
@@ -99,7 +98,7 @@ export function prepareHumanSkin(
   const revision: string = options.revision ?? "default";
   const skeletonId: string = options.skeletonId ?? "human-realistic";
   const method: "linear" | "dual-quaternion" =
-    options.method ?? "dual-quaternion";
+    options.method ?? (options.bodyRig === true ? "linear" : "dual-quaternion");
   const includeCorrectives: boolean =
     options.bodyRig !== true && options.correctives !== false;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
@@ -751,15 +750,6 @@ export function prepareHumanSkin(
       bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
     if (implicit.contact !== null) bodyMesh.contact = implicit.contact;
     lap("contact");
-  }
-
-  // Bake each contact in isolation. Reconstruct the whole driven surface
-  // once per pose, including poses with contact disabled.
-  if (body !== undefined) {
-    bodyMesh.skin!.strain = deriveHumanBodyStrain(
-      rig, body, bodyMesh.skin!, positions, indices,
-    );
-    lap("bodyStrain");
   }
 
   const parts: IAutoMovieModelPart[] = [

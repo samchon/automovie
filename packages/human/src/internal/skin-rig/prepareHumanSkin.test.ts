@@ -903,11 +903,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     });
 
   /**
-   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed helper station on open tubes and replaces roll slots on a closed box.
-   * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm with and without contact, resolve every joint index and compare the projected surface before and after decoding.
-   * @evidence contracts/development/testing.md#independent-expectations A normalized binding stays inside its final palette. Each joint has one screening radius. The projection must change the unconstrained blend without relying on contact.
+   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed helper station on open tubes and replaces roll slots on a closed box using 8-slot linear blend skinning.
+   * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm with and without contact, resolve every joint index and compare the posed surface before and after decoding.
+   * @evidence contracts/development/testing.md#independent-expectations A normalized 8-slot linear binding stays inside its final palette without body strain reconstruction, preserves MetaHuman drivers across encode/decode, and moves the arm sample under helper posing.
    */
-  test.each([false, true])("the driven body preserves strain and its joint palette with contact %s", (contact: boolean): void => {
+  test.each([false, true])("the driven body uses 8-slot linear helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
       ...createHumanSkinTubeFace(),
@@ -950,33 +950,29 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     const skin: IAutoMovieMeshSkin = prepared.bodyMesh.skin!;
     assert.deepEqual(skin.rollHelpers, []);
+    assert.equal(skin.method, "linear");
+    assert.equal(skin.influences, 8);
+    assert.equal(skin.strain, undefined);
     if (!contact) assert.equal(prepared.bodyMesh.contact, undefined);
-    assert.ok(skin.strain, "Missing body strain");
-    assert.equal(skin.strain.maximum, 2);
-    assert.equal(skin.strain.radii.length, skin.joints.length);
     assert.ok((prepared.skeleton.drivers?.length ?? 0) > 0);
     const identity: string = AutoMovieHumanPreparedSkin.identity(mesh, frames, options);
     const maximumBytes: number = 64 * 1024 ** 2;
     const bytes: Uint8Array = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
-    const headerSize: number = Number(new DataView(bytes.buffer).getBigUint64(0, true));
-    const header: Record<string, { dtype?: string }> = JSON.parse(
-      new TextDecoder().decode(bytes.subarray(8, 8 + headerSize)),
-    );
-    assert.ok(Object.entries(header).some(
-      ([name, tensor]): boolean => name.startsWith("radii.") && tensor.dtype === "F64",
-    ));
     const restored: IAutoMovieHumanPreparedSkin = AutoMovieHumanPreparedSkin.decode(
       bytes,
       identity,
       maximumBytes,
     );
     assert.deepEqual(restored.skeleton.drivers, prepared.skeleton.drivers);
-    assert.deepEqual(restored.bodyMesh.skin?.strain, skin.strain);
+    assert.equal(restored.bodyMesh.skin?.method, "linear");
+    assert.equal(restored.bodyMesh.skin?.influences, 8);
+    assert.equal(restored.bodyMesh.skin?.strain, undefined);
     const stages: string[] = prepared.stages.map(
       (entry: IAutoMovieHumanSkinPreparationStage): string => entry.stage,
     );
     assert.equal(stages.includes("contact"), contact);
-    assert.deepEqual(stages.slice(-2), ["bodyStrain", "model"]);
+    assert.equal(stages.includes("bodyStrain"), false);
+    assert.equal(stages.at(-1), "model");
     const start: number = stages.indexOf("normals");
     assert.deepEqual(stages.slice(start, start + 3), [
       "normals",
@@ -998,15 +994,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     const loaded: IAutoMovieHumanSkinInstance = restored.instantiate();
-    const blend: IAutoMovieHumanSkinInstance = createHumanSkinInstance(prepared, undefined);
-    for (const pose of [instance, loaded, blend])
+    for (const pose of [instance, loaded])
       assert.ok(pose.patch({
         joints: [{ bone: "leftUpperArm", flexion: 70, abduction: 40, twist: 20 }],
       }).success);
     const positions: Float64Array = instance.positions();
     assert.deepEqual(loaded.positions(), positions);
-    assert.notDeepEqual(blend.positions(), positions);
-    blend.dispose();
     loaded.dispose();
     assert.ok(positions.every(Number.isFinite));
     // The left arm carries its hand sample at vertex 8.

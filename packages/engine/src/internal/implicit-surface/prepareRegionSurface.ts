@@ -1,15 +1,22 @@
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
 /**
- * Prepare a fixed-topology BVH and welded pseudonormal topology for one
- * region's rest surface. Returns `null` when the region has no skin members.
+ * Prepare a fixed-topology BVH and order-2 Fast Winding Number surface query
+ * for one region's rest surface. Returns `null` when the region has no skin
+ * members.
  *
  * Derived from:
- * - Bærentzen & Aanæs (2005), "Signed Distance Computation Using the Angle
- *   Weighted Pseudonormal", IEEE TVCG 11(3):243-253; libigl
- *   `signed_distance.cpp` / `pseudonormal_test.cpp` (MPL 2.0).
+ * - Barill, Dickson, Schmidt, Levin & Jacobson (SIGGRAPH 2018), "Fast Winding
+ *   Numbers for Soups and Clouds", ACM TOG 37(4); SideFX `UT_SolidAngle`
+ *   (MIT License, `libigl/include/igl/FastWindingNumberForSoups.h` L6085-6119,
+ *   L6487-7298), using Van Oosterom & Strackee (1983) exact leaf solid angles
+ *   and order-2 dipole/quadrupole/octupole Taylor expansions (`beta = 2.5`).
+ * - Jacobson, Kavan & Sorkine-Hornung (SIGGRAPH 2013), "Robust Inside-Outside
+ *   Segmentation using Generalized Winding Numbers" (`w = 0.5` harmonic
+ *   minimal-surface closure across open cut rims without synthetic cap faces).
  * - Bullet GImpact `btGImpactBvh.cpp` (zlib) / FCL `BVH_model-inl.h`
  *   (BSD 3-Clause) bottom-up refitted static AABB hierarchy.
+ * - Ericson (2005), *Real-Time Collision Detection* §5.1.5 closest point on triangle.
  */
 export function prepareRegionSurface(
   restPositions: ArrayLike<number>,
@@ -22,8 +29,6 @@ export function prepareRegionSurface(
 ): (() => IRegionSurfaceQuery) | null {
   if (members.length === 0) return null;
 
-  // Build triangle topology when mesh indices are available and this region
-  // owns at least one triangle.
   if (indices !== undefined && indices !== null && indices.length >= 3) {
     const triA: number[] = [];
     const triB: number[] = [];
@@ -191,6 +196,84 @@ function pointBoxDist2(
   return d2;
 }
 
+/**
+ * Signed solid angle of outward-CCW triangle `(a, b, c)` seen from `q`
+ * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
+ */
+function signedSolidAngleTriangle(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  qx: number,
+  qy: number,
+  qz: number,
+): number {
+  let qax: number = ax - qx;
+  let qay: number = ay - qy;
+  let qaz: number = az - qz;
+  let qbx: number = bx - qx;
+  let qby: number = by - qy;
+  let qbz: number = bz - qz;
+  let qcx: number = cx - qx;
+  let qcy: number = cy - qy;
+  let qcz: number = cz - qz;
+  const al: number = Math.hypot(qax, qay, qaz);
+  const bl: number = Math.hypot(qbx, qby, qbz);
+  const cl: number = Math.hypot(qcx, qcy, qcz);
+  if (al === 0 || bl === 0 || cl === 0) return 0;
+  qax /= al;
+  qay /= al;
+  qaz /= al;
+  qbx /= bl;
+  qby /= bl;
+  qbz /= bl;
+  qcx /= cl;
+  qcy /= cl;
+  qcz /= cl;
+  const bax: number = qbx - qax;
+  const bay: number = qby - qay;
+  const baz: number = qbz - qaz;
+  const cax: number = qcx - qax;
+  const cay: number = qcy - qay;
+  const caz: number = qcz - qaz;
+  const num: number =
+    qax * (bay * caz - baz * cay) +
+    qay * (baz * cax - bax * caz) +
+    qaz * (bax * cay - bay * cax);
+  if (num === 0) return 0;
+  const den: number =
+    1 +
+    (qax * qbx + qay * qby + qaz * qbz) +
+    (qax * qcx + qay * qcy + qaz * qcz) +
+    (qbx * qcx + qby * qcy + qbz * qcz);
+  return 2 * Math.atan2(num, den);
+}
+
+/**
+ * Per-node order-2 `UT_SolidAngle` multipole layout (27 doubles):
+ * `[0]` area, `[1..3]` avgP, `[4..6]` N, `[7..9]` Nii (Nxx, Nyy, Nzz),
+ * `[10..15]` Nxy, Nyx, Nyz, Nzy, Nzx, Nxz,
+ * `[16..18]` Niii (Nxxx, Nyyy, Nzzz), `[19]` 2*(Nxyz+Nyzx+Nzxy),
+ * `[20..25]` 2Nxxy+Nyxx, 2Nxxz+Nzxx, 2Nyyz+Nzyy, 2Nyyx+Nxyy, 2Nzzx+Nxzz, 2Nzzy+Nyzz,
+ * `[26]` maxPDist2.
+ */
+const FWN_STRIDE: number = 27;
+
+/** Squared Barnes-Hut opening ratio `beta^2` (`beta = 2.5` -> `maxErr < 1.3e-3` at order 2). */
+const FWN_BETA2: number = 6.25;
+
+/** Exact inverse 4*pi factor converting solid angle (steradians) to winding number. */
+const INV_FOUR_PI: number = 1 / (4 * Math.PI);
+
+/** Exact second central moment factor of a triangle: `int_T (x-P)_i(x-P)_j dA / A`. */
+const TRI_MOMENT_SCALE: number = 1 / 12;
+
 function prepareTriangleSurface(
   restPositions: ArrayLike<number>,
   rawA: readonly number[],
@@ -199,7 +282,7 @@ function prepareTriangleSurface(
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   restNormals?: ArrayLike<number> | null,
 ): () => IRegionSurfaceQuery {
-  const origTriCount: number = rawA.length;
+  const triCount: number = rawA.length;
   // Orient triangle normals consistently outward against rest vertex normals
   // when available (falling back to -grad f of the rest field) so CW and CCW
   // meshes agree.
@@ -209,7 +292,7 @@ function prepareTriangleSurface(
     restNormals !== undefined &&
     restNormals !== null &&
     restNormals.length >= restPositions.length;
-  for (let t: number = 0; t < origTriCount; ++t) {
+  for (let t: number = 0; t < triCount; ++t) {
     const a: number = rawA[t]!;
     const b: number = rawB[t]!;
     const c: number = rawC[t]!;
@@ -227,7 +310,10 @@ function prepareTriangleSurface(
     const nz: number = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
     if (hasNormals) {
       outwardVote +=
-        nx * (restNormals![3 * a]! + restNormals![3 * b]! + restNormals![3 * c]!) +
+        nx *
+          (restNormals![3 * a]! +
+            restNormals![3 * b]! +
+            restNormals![3 * c]!) +
         ny *
           (restNormals![3 * a + 1]! +
             restNormals![3 * b + 1]! +
@@ -251,19 +337,17 @@ function prepareTriangleSurface(
     }
   }
   const orient: number = outwardVote < 0 ? -1 : 1;
-  // Weld coincident rest seam vertices (1 micrometre tolerance) using an
-  // open-addressed integer hash table (zero string allocations) so edge and
-  // corner-angle vertex pseudonormals stay continuous across UV/patch seams.
-  const estVerts: number = Math.max(8, origTriCount);
+
+  // Detect whether this welded region submesh has any open cut-rim boundary
+  // half-edges using zero-string open-addressed integer hashing (1 um weld).
   let pCap: number = 16;
-  while (pCap < estVerts * 2) pCap <<= 1;
+  while (pCap < Math.max(8, triCount) * 2) pCap <<= 1;
   let pMask: number = pCap - 1;
   let pSlots: Int32Array = new Int32Array(pCap).fill(-1);
-  let pCapArr: number = Math.max(16, origTriCount);
+  let pCapArr: number = Math.max(16, triCount);
   let physQX: Int32Array = new Int32Array(pCapArr);
   let physQY: Int32Array = new Int32Array(pCapArr);
   let physQZ: Int32Array = new Int32Array(pCapArr);
-  let physRepArr: Int32Array = new Int32Array(pCapArr);
   let physCount: number = 0;
 
   function hash3(x: number, y: number, z: number): number {
@@ -279,15 +363,12 @@ function prepareTriangleSurface(
     const nqx: Int32Array = new Int32Array(next);
     const nqy: Int32Array = new Int32Array(next);
     const nqz: Int32Array = new Int32Array(next);
-    const nrep: Int32Array = new Int32Array(next);
     nqx.set(physQX);
     nqy.set(physQY);
     nqz.set(physQZ);
-    nrep.set(physRepArr);
     physQX = nqx;
     physQY = nqy;
     physQZ = nqz;
-    physRepArr = nrep;
     pCapArr = next;
   }
 
@@ -317,7 +398,6 @@ function prepareTriangleSurface(
         physQX[nid] = qx;
         physQY[nid] = qy;
         physQZ[nid] = qz;
-        physRepArr[nid] = v;
         pSlots[slot] = nid;
         return nid;
       }
@@ -327,16 +407,11 @@ function prepareTriangleSurface(
     }
   }
 
-  // Open-addressed integer edge table keyed by undirected physical pair
-  // (min(u, v), max(u, v)). Tracks net half-edge balance (+1 for u < v,
-  // -1 for u > v) so open cut-rim boundary half-edges are extracted in O(T)
-  // with zero string allocations, and the same table assigns undirected edge
-  // IDs for Bærentzen & Aanæs edge pseudonormals.
   let eCap: number = 16;
-  while (eCap < origTriCount * 4) eCap <<= 1;
+  while (eCap < triCount * 4) eCap <<= 1;
   let eMask: number = eCap - 1;
   let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
-  let eCapArr: number = Math.max(16, origTriCount * 2);
+  let eCapArr: number = Math.max(16, triCount * 2);
   let edgeU: Int32Array = new Int32Array(eCapArr);
   let edgeV: Int32Array = new Int32Array(eCapArr);
   let edgeBalance: Int32Array = new Int32Array(eCapArr);
@@ -371,10 +446,10 @@ function prepareTriangleSurface(
     }
   }
 
-  function recordHalfEdge(u: number, v: number, delta: number): number {
+  function recordHalfEdge(u: number, v: number): void {
     const lo: number = u < v ? u : v;
     const hi: number = u < v ? v : u;
-    const sign: number = u < v ? delta : -delta;
+    const sign: number = u < v ? 1 : -1;
     if (edgeCount * 2 >= eCap) rehashEdges();
     let slot: number = hash2(lo, hi) & eMask;
     for (;;) {
@@ -386,137 +461,46 @@ function prepareTriangleSurface(
         edgeV[nid] = hi;
         edgeBalance[nid] = sign;
         eSlots[slot] = nid;
-        return nid;
+        return;
       }
       if (edgeU[id] === lo && edgeV[id] === hi) {
         edgeBalance[id] = edgeBalance[id]! + sign;
-        return id;
+        return;
       }
       slot = (slot + 1) & eMask;
     }
   }
 
-  // Build consistently outward-CCW skin triangles and collect boundary half-edges.
-  const triVertList: number[] = [];
-  const triPhysList: number[] = [];
-  const triEdgeList: number[] = [];
-  for (let t: number = 0; t < origTriCount; ++t) {
+  const triVerts: Int32Array = new Int32Array(3 * triCount);
+  const restBounds: Float64Array = new Float64Array(6 * triCount);
+  for (let t: number = 0; t < triCount; ++t) {
     const a: number = rawA[t]!;
     const b: number = orient > 0 ? rawB[t]! : rawC[t]!;
     const c: number = orient > 0 ? rawC[t]! : rawB[t]!;
+    triVerts[3 * t] = a;
+    triVerts[3 * t + 1] = b;
+    triVerts[3 * t + 2] = c;
     const pa: number = physOf(a);
     const pb: number = physOf(b);
     const pc: number = physOf(c);
-    triVertList.push(a, b, c);
-    triPhysList.push(pa, pb, pc);
-    triEdgeList.push(
-      recordHalfEdge(pa, pb, 1),
-      recordHalfEdge(pb, pc, 1),
-      recordHalfEdge(pc, pa, 1),
-    );
-  }
-
-  // Extract unmatched open cut-rim half-edges and close each boundary loop
-  // (length >= 3) with a virtual centroid fan (-1 - loopId) updated on refit,
-  // guaranteeing Bærentzen & Aanæs (2005) Theorem 1 with zero open-rim sign flips.
-  const boundaryU: number[] = [];
-  const boundaryV: number[] = [];
-  const outNext: Map<number, number[]> = new Map();
-  for (let id: number = 0; id < edgeCount; ++id) {
-    const bal: number = edgeBalance[id]!;
-    if (bal === 0) continue;
-    const u: number = bal > 0 ? edgeU[id]! : edgeV[id]!;
-    const v: number = bal > 0 ? edgeV[id]! : edgeU[id]!;
-    const idxEdge: number = boundaryU.length;
-    boundaryU.push(u);
-    boundaryV.push(v);
-    let arr: number[] | undefined = outNext.get(u);
-    if (arr === undefined) {
-      arr = [];
-      outNext.set(u, arr);
-    }
-    arr.push(idxEdge);
-  }
-  const visitedEdge: Uint8Array = new Uint8Array(boundaryU.length);
-  const capLoops: Int32Array[] = [];
-  for (let e0: number = 0; e0 < boundaryU.length; ++e0) {
-    if (visitedEdge[e0]) continue;
-    const vset: Set<number> = new Set();
-    const loopEdgeIds: number[] = [];
-    const walk: number[] = [e0];
-    visitedEdge[e0] = 1;
-    while (walk.length > 0) {
-      const ei: number = walk.pop()!;
-      loopEdgeIds.push(ei);
-      const u: number = boundaryU[ei]!;
-      const v: number = boundaryV[ei]!;
-      vset.add(u);
-      vset.add(v);
-      for (const nextEi of outNext.get(v) ?? []) {
-        if (!visitedEdge[nextEi]) {
-          visitedEdge[nextEi] = 1;
-          walk.push(nextEi);
-        }
-      }
-    }
-    if (loopEdgeIds.length < 3) continue;
-    const loopId: number = capLoops.length;
-    const capPhys: number = physCount++;
-    const capVert: number = -1 - loopId;
-    capLoops.push(
-      Int32Array.from(vset, (pid: number): number => physRepArr[pid]!),
-    );
-    for (const ei of loopEdgeIds) {
-      const u: number = boundaryU[ei]!;
-      const v: number = boundaryV[ei]!;
-      // Skin half-edge is u -> v; cap triangle (v, u, cap) matches outward CCW.
-      triVertList.push(physRepArr[v]!, physRepArr[u]!, capVert);
-      triPhysList.push(v, u, capPhys);
-      triEdgeList.push(
-        recordHalfEdge(v, u, 0),
-        recordHalfEdge(u, capPhys, 0),
-        recordHalfEdge(capPhys, v, 0),
-      );
-    }
-  }
-
-  const triCount: number = triVertList.length / 3;
-  const triVerts: Int32Array = Int32Array.from(triVertList);
-  const triPhys: Int32Array = Int32Array.from(triPhysList);
-  const triEdges: Int32Array = Int32Array.from(triEdgeList);
-
-  const initCapCoords: Float64Array = new Float64Array(3 * capLoops.length);
-  for (let l: number = 0; l < capLoops.length; ++l) {
-    const verts: Int32Array = capLoops[l]!;
-    let sx: number = 0;
-    let sy: number = 0;
-    let sz: number = 0;
-    for (let i: number = 0; i < verts.length; ++i) {
-      const v: number = verts[i]!;
-      sx += restPositions[3 * v]!;
-      sy += restPositions[3 * v + 1]!;
-      sz += restPositions[3 * v + 2]!;
-    }
-    initCapCoords[3 * l] = sx / verts.length;
-    initCapCoords[3 * l + 1] = sy / verts.length;
-    initCapCoords[3 * l + 2] = sz / verts.length;
-  }
-
-  const restBounds: Float64Array = new Float64Array(6 * triCount);
-  for (let t: number = 0; t < triCount; ++t) {
-    const a: number = triVerts[3 * t]!;
-    const b: number = triVerts[3 * t + 1]!;
-    const c: number = triVerts[3 * t + 2]!;
+    recordHalfEdge(pa, pb);
+    recordHalfEdge(pb, pc);
+    recordHalfEdge(pc, pa);
     const o: number = 6 * t;
     for (let k: number = 0; k < 3; ++k) {
-      const va: number =
-        a >= 0 ? restPositions[3 * a + k]! : initCapCoords[3 * (-1 - a) + k]!;
-      const vb: number =
-        b >= 0 ? restPositions[3 * b + k]! : initCapCoords[3 * (-1 - b) + k]!;
-      const vc: number =
-        c >= 0 ? restPositions[3 * c + k]! : initCapCoords[3 * (-1 - c) + k]!;
+      const va: number = restPositions[3 * a + k]!;
+      const vb: number = restPositions[3 * b + k]!;
+      const vc: number = restPositions[3 * c + k]!;
       restBounds[o + k] = Math.min(va, vb, vc);
       restBounds[o + 3 + k] = Math.max(va, vb, vc);
+    }
+  }
+
+  let open: boolean = false;
+  for (let id: number = 0; id < edgeCount; ++id) {
+    if (edgeBalance[id] !== 0) {
+      open = true;
+      break;
     }
   }
 
@@ -524,135 +508,16 @@ function prepareTriangleSurface(
 
   return function instantiate(): IRegionSurfaceQuery {
     const nodeBounds: Float64Array = new Float64Array(6 * bvh.nodeCount);
-    const capCoords: Float64Array = new Float64Array(3 * capLoops.length);
-    const faceNormals: Float64Array = new Float64Array(3 * triCount);
-    const edgeNormals: Float64Array = new Float64Array(3 * edgeCount);
-    const vertNormals: Float64Array = new Float64Array(3 * physCount);
+    const fwn: Float64Array = new Float64Array(FWN_STRIDE * bvh.nodeCount);
     const stack: Int32Array = new Int32Array(64);
-    const closest: Float64Array = new Float64Array(4); // [qx, qy, qz, featureCode]
-    const fallbackGrad: Float64Array = new Float64Array(3);
+    const closest: Float64Array = new Float64Array(4);
 
     function refit(positions: ArrayLike<number>): void {
-      for (let l: number = 0; l < capLoops.length; ++l) {
-        const verts: Int32Array = capLoops[l]!;
-        let sx: number = 0;
-        let sy: number = 0;
-        let sz: number = 0;
-        for (let i: number = 0; i < verts.length; ++i) {
-          const v: number = verts[i]!;
-          sx += positions[3 * v]!;
-          sy += positions[3 * v + 1]!;
-          sz += positions[3 * v + 2]!;
-        }
-        capCoords[3 * l] = sx / verts.length;
-        capCoords[3 * l + 1] = sy / verts.length;
-        capCoords[3 * l + 2] = sz / verts.length;
-      }
-      edgeNormals.fill(0);
-      vertNormals.fill(0);
-      for (let t: number = 0; t < triCount; ++t) {
-        const a: number = triVerts[3 * t]!;
-        const b: number = triVerts[3 * t + 1]!;
-        const c: number = triVerts[3 * t + 2]!;
-        const ax: number =
-          a >= 0 ? positions[3 * a]! : capCoords[3 * (-1 - a)]!;
-        const ay: number =
-          a >= 0 ? positions[3 * a + 1]! : capCoords[3 * (-1 - a) + 1]!;
-        const az: number =
-          a >= 0 ? positions[3 * a + 2]! : capCoords[3 * (-1 - a) + 2]!;
-        const bx: number =
-          b >= 0 ? positions[3 * b]! : capCoords[3 * (-1 - b)]!;
-        const by: number =
-          b >= 0 ? positions[3 * b + 1]! : capCoords[3 * (-1 - b) + 1]!;
-        const bz: number =
-          b >= 0 ? positions[3 * b + 2]! : capCoords[3 * (-1 - b) + 2]!;
-        const cx: number =
-          c >= 0 ? positions[3 * c]! : capCoords[3 * (-1 - c)]!;
-        const cy: number =
-          c >= 0 ? positions[3 * c + 1]! : capCoords[3 * (-1 - c) + 1]!;
-        const cz: number =
-          c >= 0 ? positions[3 * c + 2]! : capCoords[3 * (-1 - c) + 2]!;
-
-        const abx: number = bx - ax;
-        const aby: number = by - ay;
-        const abz: number = bz - az;
-        const acx: number = cx - ax;
-        const acy: number = cy - ay;
-        const acz: number = cz - az;
-        const bcx: number = cx - bx;
-        const bcy: number = cy - by;
-        const bcz: number = cz - bz;
-
-        const nx: number = aby * acz - abz * acy;
-        const ny: number = abz * acx - abx * acz;
-        const nz: number = abx * acy - aby * acx;
-        const nLen: number = Math.hypot(nx, ny, nz);
-        if (nLen <= 1e-18) {
-          faceNormals[3 * t] = 0;
-          faceNormals[3 * t + 1] = 0;
-          faceNormals[3 * t + 2] = 0;
-          continue;
-        }
-        const invN: number = 1 / nLen;
-        const ux: number = nx * invN;
-        const uy: number = ny * invN;
-        const uz: number = nz * invN;
-        faceNormals[3 * t] = ux;
-        faceNormals[3 * t + 1] = uy;
-        faceNormals[3 * t + 2] = uz;
-
-        // Uniform edge pseudonormals (libigl signed_distance.cpp:68-76).
-        for (let e: number = 0; e < 3; ++e) {
-          const eid: number = 3 * triEdges[3 * t + e]!;
-          edgeNormals[eid] = edgeNormals[eid]! + ux;
-          edgeNormals[eid + 1] = edgeNormals[eid + 1]! + uy;
-          edgeNormals[eid + 2] = edgeNormals[eid + 2]! + uz;
-        }
-
-        // Corner-angle weighted vertex pseudonormals (Bærentzen & Aanæs 2005).
-        const lAB: number = Math.hypot(abx, aby, abz);
-        const lAC: number = Math.hypot(acx, acy, acz);
-        const lBC: number = Math.hypot(bcx, bcy, bcz);
-        const angA: number =
-          lAB > 1e-15 && lAC > 1e-15
-            ? Math.acos(
-                Math.max(
-                  -1,
-                  Math.min(1, (abx * acx + aby * acy + abz * acz) / (lAB * lAC)),
-                ),
-              )
-            : 0;
-        const angB: number =
-          lAB > 1e-15 && lBC > 1e-15
-            ? Math.acos(
-                Math.max(
-                  -1,
-                  Math.min(
-                    1,
-                    (-abx * bcx - aby * bcy - abz * bcz) / (lAB * lBC),
-                  ),
-                ),
-              )
-            : 0;
-        const angC: number = Math.max(0, Math.PI - angA - angB);
-
-        const pa: number = 3 * triPhys[3 * t]!;
-        const pb: number = 3 * triPhys[3 * t + 1]!;
-        const pc: number = 3 * triPhys[3 * t + 2]!;
-        vertNormals[pa] = vertNormals[pa]! + angA * ux;
-        vertNormals[pa + 1] = vertNormals[pa + 1]! + angA * uy;
-        vertNormals[pa + 2] = vertNormals[pa + 2]! + angA * uz;
-        vertNormals[pb] = vertNormals[pb]! + angB * ux;
-        vertNormals[pb + 1] = vertNormals[pb + 1]! + angB * uy;
-        vertNormals[pb + 2] = vertNormals[pb + 2]! + angB * uz;
-        vertNormals[pc] = vertNormals[pc]! + angC * ux;
-        vertNormals[pc + 1] = vertNormals[pc + 1]! + angC * uy;
-        vertNormals[pc + 2] = vertNormals[pc + 2]! + angC * uz;
-      }
-
-      // Bottom-up refit in reverse linear preorder (Bullet GImpact).
+      // Bottom-up refit in reverse linear preorder (Bullet GImpact) building
+      // AABB bounds and order-2 UT_SolidAngle multipole moments in one pass.
       for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
-        const o: number = 6 * i;
+        const bo: number = 6 * i;
+        const fo: number = FWN_STRIDE * i;
         const c: number = bvh.count[i]!;
         if (c > 0) {
           let minX: number = Infinity;
@@ -661,42 +526,451 @@ function prepareTriangleSurface(
           let maxX: number = -Infinity;
           let maxY: number = -Infinity;
           let maxZ: number = -Infinity;
+          let areaSum: number = 0;
+          let apx: number = 0;
+          let apy: number = 0;
+          let apz: number = 0;
+          let nxSum: number = 0;
+          let nySum: number = 0;
+          let nzSum: number = 0;
           const s: number = bvh.start[i]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            for (let corner: number = 0; corner < 3; ++corner) {
-              const v: number = triVerts[3 * t + corner]!;
-              const vx: number =
-                v >= 0 ? positions[3 * v]! : capCoords[3 * (-1 - v)]!;
-              const vy: number =
-                v >= 0 ? positions[3 * v + 1]! : capCoords[3 * (-1 - v) + 1]!;
-              const vz: number =
-                v >= 0 ? positions[3 * v + 2]! : capCoords[3 * (-1 - v) + 2]!;
-              if (vx < minX) minX = vx;
-              if (vx > maxX) maxX = vx;
-              if (vy < minY) minY = vy;
-              if (vy > maxY) maxY = vy;
-              if (vz < minZ) minZ = vz;
-              if (vz > maxZ) maxZ = vz;
-            }
+            const a: number = triVerts[3 * t]!;
+            const b: number = triVerts[3 * t + 1]!;
+            const ci: number = triVerts[3 * t + 2]!;
+            const ax: number = positions[3 * a]!;
+            const ay: number = positions[3 * a + 1]!;
+            const az: number = positions[3 * a + 2]!;
+            const bx: number = positions[3 * b]!;
+            const by: number = positions[3 * b + 1]!;
+            const bz: number = positions[3 * b + 2]!;
+            const cx: number = positions[3 * ci]!;
+            const cy: number = positions[3 * ci + 1]!;
+            const cz: number = positions[3 * ci + 2]!;
+            if (ax < minX) minX = ax;
+            if (ax > maxX) maxX = ax;
+            if (bx < minX) minX = bx;
+            if (bx > maxX) maxX = bx;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (ay < minY) minY = ay;
+            if (ay > maxY) maxY = ay;
+            if (by < minY) minY = by;
+            if (by > maxY) maxY = by;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+            if (az < minZ) minZ = az;
+            if (az > maxZ) maxZ = az;
+            if (bz < minZ) minZ = bz;
+            if (bz > maxZ) maxZ = bz;
+            if (cz < minZ) minZ = cz;
+            if (cz > maxZ) maxZ = cz;
+            const nx: number =
+              0.5 * ((by - ay) * (cz - az) - (bz - az) * (cy - ay));
+            const ny: number =
+              0.5 * ((bz - az) * (cx - ax) - (bx - ax) * (cz - az));
+            const nz: number =
+              0.5 * ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+            const area: number = Math.hypot(nx, ny, nz);
+            areaSum += area;
+            apx += (area * (ax + bx + cx)) / 3;
+            apy += (area * (ay + by + cy)) / 3;
+            apz += (area * (az + bz + cz)) / 3;
+            nxSum += nx;
+            nySum += ny;
+            nzSum += nz;
           }
-          nodeBounds[o] = minX;
-          nodeBounds[o + 1] = minY;
-          nodeBounds[o + 2] = minZ;
-          nodeBounds[o + 3] = maxX;
-          nodeBounds[o + 4] = maxY;
-          nodeBounds[o + 5] = maxZ;
+          nodeBounds[bo] = minX;
+          nodeBounds[bo + 1] = minY;
+          nodeBounds[bo + 2] = minZ;
+          nodeBounds[bo + 3] = maxX;
+          nodeBounds[bo + 4] = maxY;
+          nodeBounds[bo + 5] = maxZ;
+          const avgPx: number = areaSum > 0 ? apx / areaSum : 0.5 * (minX + maxX);
+          const avgPy: number = areaSum > 0 ? apy / areaSum : 0.5 * (minY + maxY);
+          const avgPz: number = areaSum > 0 ? apz / areaSum : 0.5 * (minZ + maxZ);
+          let nxx: number = 0;
+          let nyy: number = 0;
+          let nzz: number = 0;
+          let nxy: number = 0;
+          let nyx: number = 0;
+          let nyz: number = 0;
+          let nzy: number = 0;
+          let nzx: number = 0;
+          let nxz: number = 0;
+          let nxxx: number = 0;
+          let nyyy: number = 0;
+          let nzzz: number = 0;
+          let sumP: number = 0;
+          let m2xxy: number = 0;
+          let m2xxz: number = 0;
+          let m2yyz: number = 0;
+          let m2yyx: number = 0;
+          let m2zzx: number = 0;
+          let m2zzy: number = 0;
+          for (let k: number = s; k < s + c; ++k) {
+            const t: number = bvh.order[k]!;
+            const a: number = triVerts[3 * t]!;
+            const b: number = triVerts[3 * t + 1]!;
+            const ci: number = triVerts[3 * t + 2]!;
+            const ax: number = positions[3 * a]!;
+            const ay: number = positions[3 * a + 1]!;
+            const az: number = positions[3 * a + 2]!;
+            const bx: number = positions[3 * b]!;
+            const by: number = positions[3 * b + 1]!;
+            const bz: number = positions[3 * b + 2]!;
+            const cx: number = positions[3 * ci]!;
+            const cy: number = positions[3 * ci + 1]!;
+            const cz: number = positions[3 * ci + 2]!;
+            const nx: number =
+              0.5 * ((by - ay) * (cz - az) - (bz - az) * (cy - ay));
+            const ny: number =
+              0.5 * ((bz - az) * (cx - ax) - (bx - ax) * (cz - az));
+            const nz: number =
+              0.5 * ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+            const px: number = (ax + bx + cx) / 3;
+            const py: number = (ay + by + cy) / 3;
+            const pz: number = (az + bz + cz) / 3;
+            const dax: number = ax - px;
+            const day: number = ay - py;
+            const daz: number = az - pz;
+            const dbx: number = bx - px;
+            const dby: number = by - py;
+            const dbz: number = bz - pz;
+            const dcx: number = cx - px;
+            const dcy: number = cy - py;
+            const dcz: number = cz - pz;
+            const ixx: number =
+              TRI_MOMENT_SCALE * (dax * dax + dbx * dbx + dcx * dcx);
+            const iyy: number =
+              TRI_MOMENT_SCALE * (day * day + dby * dby + dcy * dcy);
+            const izz: number =
+              TRI_MOMENT_SCALE * (daz * daz + dbz * dbz + dcz * dcz);
+            const ixy: number =
+              TRI_MOMENT_SCALE * (dax * day + dbx * dby + dcx * dcy);
+            const iyz: number =
+              TRI_MOMENT_SCALE * (day * daz + dby * dbz + dcy * dcz);
+            const izx: number =
+              TRI_MOMENT_SCALE * (daz * dax + dbz * dbx + dcz * dcx);
+            const dx: number = px - avgPx;
+            const dy: number = py - avgPy;
+            const dz: number = pz - avgPz;
+            nxx += nx * dx;
+            nyy += ny * dy;
+            nzz += nz * dz;
+            nxy += nx * dy;
+            nyx += ny * dx;
+            nyz += ny * dz;
+            nzy += nz * dy;
+            nzx += nz * dx;
+            nxz += nx * dz;
+            const sxx: number = ixx + dx * dx;
+            const syy: number = iyy + dy * dy;
+            const szz: number = izz + dz * dz;
+            const sxy: number = ixy + dx * dy;
+            const syz: number = iyz + dy * dz;
+            const szx: number = izx + dz * dx;
+            nxxx += nx * sxx;
+            nyyy += ny * syy;
+            nzzz += nz * szz;
+            sumP += 2 * (nx * syz + ny * szx + nz * sxy);
+            m2xxy += 2 * nx * sxy + ny * sxx;
+            m2xxz += 2 * nx * szx + nz * sxx;
+            m2yyz += 2 * ny * syz + nz * syy;
+            m2yyx += 2 * ny * sxy + nx * syy;
+            m2zzx += 2 * nz * szx + nx * szz;
+            m2zzy += 2 * nz * syz + ny * szz;
+          }
+          const mdx: number = Math.max(avgPx - minX, maxX - avgPx);
+          const mdy: number = Math.max(avgPy - minY, maxY - avgPy);
+          const mdz: number = Math.max(avgPz - minZ, maxZ - avgPz);
+          fwn[fo] = areaSum;
+          fwn[fo + 1] = avgPx;
+          fwn[fo + 2] = avgPy;
+          fwn[fo + 3] = avgPz;
+          fwn[fo + 4] = nxSum;
+          fwn[fo + 5] = nySum;
+          fwn[fo + 6] = nzSum;
+          fwn[fo + 7] = nxx;
+          fwn[fo + 8] = nyy;
+          fwn[fo + 9] = nzz;
+          fwn[fo + 10] = nxy;
+          fwn[fo + 11] = nyx;
+          fwn[fo + 12] = nyz;
+          fwn[fo + 13] = nzy;
+          fwn[fo + 14] = nzx;
+          fwn[fo + 15] = nxz;
+          fwn[fo + 16] = nxxx;
+          fwn[fo + 17] = nyyy;
+          fwn[fo + 18] = nzzz;
+          fwn[fo + 19] = sumP;
+          fwn[fo + 20] = m2xxy;
+          fwn[fo + 21] = m2xxz;
+          fwn[fo + 22] = m2yyz;
+          fwn[fo + 23] = m2yyx;
+          fwn[fo + 24] = m2zzx;
+          fwn[fo + 25] = m2zzy;
+          fwn[fo + 26] = mdx * mdx + mdy * mdy + mdz * mdz;
         } else {
-          const l: number = 6 * bvh.left[i]!;
-          const r: number = 6 * bvh.right[i]!;
-          nodeBounds[o] = Math.min(nodeBounds[l]!, nodeBounds[r]!);
-          nodeBounds[o + 1] = Math.min(nodeBounds[l + 1]!, nodeBounds[r + 1]!);
-          nodeBounds[o + 2] = Math.min(nodeBounds[l + 2]!, nodeBounds[r + 2]!);
-          nodeBounds[o + 3] = Math.max(nodeBounds[l + 3]!, nodeBounds[r + 3]!);
-          nodeBounds[o + 4] = Math.max(nodeBounds[l + 4]!, nodeBounds[r + 4]!);
-          nodeBounds[o + 5] = Math.max(nodeBounds[l + 5]!, nodeBounds[r + 5]!);
+          const li: number = bvh.left[i]!;
+          const ri: number = bvh.right[i]!;
+          const lb: number = 6 * li;
+          const rb: number = 6 * ri;
+          const minX: number = Math.min(nodeBounds[lb]!, nodeBounds[rb]!);
+          const minY: number = Math.min(nodeBounds[lb + 1]!, nodeBounds[rb + 1]!);
+          const minZ: number = Math.min(nodeBounds[lb + 2]!, nodeBounds[rb + 2]!);
+          const maxX: number = Math.max(nodeBounds[lb + 3]!, nodeBounds[rb + 3]!);
+          const maxY: number = Math.max(nodeBounds[lb + 4]!, nodeBounds[rb + 4]!);
+          const maxZ: number = Math.max(nodeBounds[lb + 5]!, nodeBounds[rb + 5]!);
+          nodeBounds[bo] = minX;
+          nodeBounds[bo + 1] = minY;
+          nodeBounds[bo + 2] = minZ;
+          nodeBounds[bo + 3] = maxX;
+          nodeBounds[bo + 4] = maxY;
+          nodeBounds[bo + 5] = maxZ;
+          const lf: number = FWN_STRIDE * li;
+          const rf: number = FWN_STRIDE * ri;
+          const lA: number = fwn[lf]!;
+          const rA: number = fwn[rf]!;
+          const areaSum: number = lA + rA;
+          const avgPx: number =
+            areaSum > 0
+              ? (lA * fwn[lf + 1]! + rA * fwn[rf + 1]!) / areaSum
+              : 0.5 * (minX + maxX);
+          const avgPy: number =
+            areaSum > 0
+              ? (lA * fwn[lf + 2]! + rA * fwn[rf + 2]!) / areaSum
+              : 0.5 * (minY + maxY);
+          const avgPz: number =
+            areaSum > 0
+              ? (lA * fwn[lf + 3]! + rA * fwn[rf + 3]!) / areaSum
+              : 0.5 * (minZ + maxZ);
+          let nxx: number = fwn[lf + 7]! + fwn[rf + 7]!;
+          let nyy: number = fwn[lf + 8]! + fwn[rf + 8]!;
+          let nzz: number = fwn[lf + 9]! + fwn[rf + 9]!;
+          let nxy: number = 0;
+          let nyx: number = 0;
+          let nyz: number = 0;
+          let nzy: number = 0;
+          let nzx: number = 0;
+          let nxz: number = 0;
+          let nxxx: number = fwn[lf + 16]! + fwn[rf + 16]!;
+          let nyyy: number = fwn[lf + 17]! + fwn[rf + 17]!;
+          let nzzz: number = fwn[lf + 18]! + fwn[rf + 18]!;
+          let sumP: number = fwn[lf + 19]! + fwn[rf + 19]!;
+          let m2xxy: number = fwn[lf + 20]! + fwn[rf + 20]!;
+          let m2xxz: number = fwn[lf + 21]! + fwn[rf + 21]!;
+          let m2yyz: number = fwn[lf + 22]! + fwn[rf + 22]!;
+          let m2yyx: number = fwn[lf + 23]! + fwn[rf + 23]!;
+          let m2zzx: number = fwn[lf + 24]! + fwn[rf + 24]!;
+          let m2zzy: number = fwn[lf + 25]! + fwn[rf + 25]!;
+          // Parallel-axis shift of child multipole moments to parent avgP
+          // (SideFX UT_SolidAngle L7061-7114).
+          for (let ci: number = 0; ci < 2; ++ci) {
+            const cf: number = ci === 0 ? lf : rf;
+            const dx: number = fwn[cf + 1]! - avgPx;
+            const dy: number = fwn[cf + 2]! - avgPy;
+            const dz: number = fwn[cf + 3]! - avgPz;
+            const nx: number = fwn[cf + 4]!;
+            const ny: number = fwn[cf + 5]!;
+            const nz: number = fwn[cf + 6]!;
+            const cxx: number = fwn[cf + 7]!;
+            const cyy: number = fwn[cf + 8]!;
+            const czz: number = fwn[cf + 9]!;
+            const cxy: number = fwn[cf + 10]!;
+            const cyx: number = fwn[cf + 11]!;
+            const cyz: number = fwn[cf + 12]!;
+            const czy: number = fwn[cf + 13]!;
+            const czx: number = fwn[cf + 14]!;
+            const cxz: number = fwn[cf + 15]!;
+            nxx += nx * dx;
+            nyy += ny * dy;
+            nzz += nz * dz;
+            const txy: number = cxy + nx * dy;
+            const tyx: number = cyx + ny * dx;
+            const tyz: number = cyz + ny * dz;
+            const tzy: number = czy + nz * dy;
+            const tzx: number = czx + nz * dx;
+            const txz: number = cxz + nx * dz;
+            nxy += txy;
+            nyx += tyx;
+            nyz += tyz;
+            nzy += tzy;
+            nzx += tzx;
+            nxz += txz;
+            nxxx += 2 * dx * cxx + dx * dx * nx;
+            nyyy += 2 * dy * cyy + dy * dy * ny;
+            nzzz += 2 * dz * czz + dz * dz * nz;
+            sumP +=
+              dx * (cyz + czy + tyz + tzy) +
+              dy * (czx + cxz + tzx + txz) +
+              dz * (cxy + cyx + txy + tyx);
+            m2xxy +=
+              2 * (dy * cxx + dx * cxy + nx * dx * dy) +
+              2 * cyx * dx +
+              ny * dx * dx;
+            m2xxz +=
+              2 * (dz * cxx + dx * cxz + nx * dx * dz) +
+              2 * czx * dx +
+              nz * dx * dx;
+            m2yyz +=
+              2 * (dz * cyy + dy * cyz + ny * dy * dz) +
+              2 * czy * dy +
+              nz * dy * dy;
+            m2yyx +=
+              2 * (dx * cyy + dy * cyx + ny * dy * dx) +
+              2 * cxy * dy +
+              nx * dy * dy;
+            m2zzx +=
+              2 * (dx * czz + dz * czx + nz * dz * dx) +
+              2 * cxz * dz +
+              nx * dz * dz;
+            m2zzy +=
+              2 * (dy * czz + dz * czy + nz * dz * dy) +
+              2 * cyz * dz +
+              ny * dz * dz;
+          }
+          const mdx: number = Math.max(avgPx - minX, maxX - avgPx);
+          const mdy: number = Math.max(avgPy - minY, maxY - avgPy);
+          const mdz: number = Math.max(avgPz - minZ, maxZ - avgPz);
+          fwn[fo] = areaSum;
+          fwn[fo + 1] = avgPx;
+          fwn[fo + 2] = avgPy;
+          fwn[fo + 3] = avgPz;
+          fwn[fo + 4] = fwn[lf + 4]! + fwn[rf + 4]!;
+          fwn[fo + 5] = fwn[lf + 5]! + fwn[rf + 5]!;
+          fwn[fo + 6] = fwn[lf + 6]! + fwn[rf + 6]!;
+          fwn[fo + 7] = nxx;
+          fwn[fo + 8] = nyy;
+          fwn[fo + 9] = nzz;
+          fwn[fo + 10] = nxy;
+          fwn[fo + 11] = nyx;
+          fwn[fo + 12] = nyz;
+          fwn[fo + 13] = nzy;
+          fwn[fo + 14] = nzx;
+          fwn[fo + 15] = nxz;
+          fwn[fo + 16] = nxxx;
+          fwn[fo + 17] = nyyy;
+          fwn[fo + 18] = nzzz;
+          fwn[fo + 19] = sumP;
+          fwn[fo + 20] = m2xxy;
+          fwn[fo + 21] = m2xxz;
+          fwn[fo + 22] = m2yyz;
+          fwn[fo + 23] = m2yyx;
+          fwn[fo + 24] = m2zzx;
+          fwn[fo + 25] = m2zzy;
+          fwn[fo + 26] = mdx * mdx + mdy * mdy + mdz * mdz;
         }
       }
+    }
+
+    function windingNumber(
+      px: number,
+      py: number,
+      pz: number,
+      positions: ArrayLike<number>,
+    ): number {
+      let omega: number = 0;
+      let sp: number = 0;
+      stack[sp++] = 0;
+      while (sp > 0) {
+        const node: number = stack[--sp]!;
+        const fo: number = FWN_STRIDE * node;
+        const qx: number = px - fwn[fo + 1]!;
+        const qy: number = py - fwn[fo + 2]!;
+        const qz: number = pz - fwn[fo + 3]!;
+        const q2: number = qx * qx + qy * qy + qz * qz;
+        if (q2 > FWN_BETA2 * fwn[fo + 26]!) {
+          const iq2: number = 1 / q2;
+          const iq: number = Math.sqrt(iq2);
+          const rx: number = qx * iq;
+          const ry: number = qy * iq;
+          const rz: number = qz * iq;
+          const r2x: number = rx * rx;
+          const r2y: number = ry * ry;
+          const r2z: number = rz * rz;
+          const w0: number =
+            -iq2 *
+            (rx * fwn[fo + 4]! + ry * fwn[fo + 5]! + rz * fwn[fo + 6]!);
+          const nxx: number = fwn[fo + 7]!;
+          const nyy: number = fwn[fo + 8]!;
+          const nzz: number = fwn[fo + 9]!;
+          const w1: number =
+            iq2 *
+            iq *
+            (nxx +
+              nyy +
+              nzz -
+              3 *
+                (r2x * nxx +
+                  r2y * nyy +
+                  r2z * nzz +
+                  rx * ry * (fwn[fo + 10]! + fwn[fo + 11]!) +
+                  ry * rz * (fwn[fo + 12]! + fwn[fo + 13]!) +
+                  rz * rx * (fwn[fo + 14]! + fwn[fo + 15]!)));
+          const nxxx: number = fwn[fo + 16]!;
+          const nyyy: number = fwn[fo + 17]!;
+          const nzzz: number = fwn[fo + 18]!;
+          const m2xxy: number = fwn[fo + 20]!;
+          const m2xxz: number = fwn[fo + 21]!;
+          const m2yyz: number = fwn[fo + 22]!;
+          const m2yyx: number = fwn[fo + 23]!;
+          const m2zzx: number = fwn[fo + 24]!;
+          const m2zzy: number = fwn[fo + 25]!;
+          const t0x: number = 3 * nxxx + m2yyx + m2zzx;
+          const t0y: number = 3 * nyyy + m2zzy + m2xxy;
+          const t0z: number = 3 * nzzz + m2xxz + m2yyz;
+          const t1x: number = ry * m2xxy + rz * m2xxz;
+          const t1y: number = rz * m2yyz + rx * m2yyx;
+          const t1z: number = rx * m2zzx + ry * m2zzy;
+          const w2: number =
+            iq2 *
+            iq2 *
+            (1.5 * (rx * t0x + ry * t0y + rz * t0z) -
+              7.5 *
+                (r2x * rx * nxxx +
+                  r2y * ry * nyyy +
+                  r2z * rz * nzzz +
+                  rx * ry * rz * fwn[fo + 19]! +
+                  r2x * t1x +
+                  r2y * t1y +
+                  r2z * t1z));
+          const contrib: number = w0 + w1 + w2;
+          if (Number.isFinite(contrib)) {
+            omega += contrib;
+            continue;
+          }
+        }
+        const c: number = bvh.count[node]!;
+        if (c > 0) {
+          const s: number = bvh.start[node]!;
+          for (let k: number = s; k < s + c; ++k) {
+            const t: number = bvh.order[k]!;
+            const a: number = triVerts[3 * t]!;
+            const b: number = triVerts[3 * t + 1]!;
+            const ci: number = triVerts[3 * t + 2]!;
+            omega += signedSolidAngleTriangle(
+              positions[3 * a]!,
+              positions[3 * a + 1]!,
+              positions[3 * a + 2]!,
+              positions[3 * b]!,
+              positions[3 * b + 1]!,
+              positions[3 * b + 2]!,
+              positions[3 * ci]!,
+              positions[3 * ci + 1]!,
+              positions[3 * ci + 2]!,
+              px,
+              py,
+              pz,
+            );
+          }
+        } else {
+          stack[sp++] = bvh.right[node]!;
+          stack[sp++] = bvh.left[node]!;
+        }
+      }
+      return omega * INV_FOUR_PI;
     }
 
     function signedDistance(
@@ -704,21 +978,8 @@ function prepareTriangleSurface(
       py: number,
       pz: number,
       positions: ArrayLike<number>,
-      fieldGrad?: (
-        x: number,
-        y: number,
-        z: number,
-        out: Float64Array,
-      ) => number,
-      hit?: Float64Array,
     ): number {
       let bestDist2: number = Infinity;
-      let bestTri: number = -1;
-      let bestFeature: number = 0; // 0: face, 1: eAB, 2: eBC, 3: eCA, 4: vA, 5: vB, 6: vC
-      let bestQx: number = 0;
-      let bestQy: number = 0;
-      let bestQz: number = 0;
-
       let sp: number = 0;
       stack[sp++] = 0;
       while (sp > 0) {
@@ -736,25 +997,18 @@ function prepareTriangleSurface(
               px,
               py,
               pz,
-              a >= 0 ? positions[3 * a]! : capCoords[3 * (-1 - a)]!,
-              a >= 0 ? positions[3 * a + 1]! : capCoords[3 * (-1 - a) + 1]!,
-              a >= 0 ? positions[3 * a + 2]! : capCoords[3 * (-1 - a) + 2]!,
-              b >= 0 ? positions[3 * b]! : capCoords[3 * (-1 - b)]!,
-              b >= 0 ? positions[3 * b + 1]! : capCoords[3 * (-1 - b) + 1]!,
-              b >= 0 ? positions[3 * b + 2]! : capCoords[3 * (-1 - b) + 2]!,
-              ci >= 0 ? positions[3 * ci]! : capCoords[3 * (-1 - ci)]!,
-              ci >= 0 ? positions[3 * ci + 1]! : capCoords[3 * (-1 - ci) + 1]!,
-              ci >= 0 ? positions[3 * ci + 2]! : capCoords[3 * (-1 - ci) + 2]!,
+              positions[3 * a]!,
+              positions[3 * a + 1]!,
+              positions[3 * a + 2]!,
+              positions[3 * b]!,
+              positions[3 * b + 1]!,
+              positions[3 * b + 2]!,
+              positions[3 * ci]!,
+              positions[3 * ci + 1]!,
+              positions[3 * ci + 2]!,
               closest,
             );
-            if (d2 < bestDist2) {
-              bestDist2 = d2;
-              bestTri = t;
-              bestQx = closest[0]!;
-              bestQy = closest[1]!;
-              bestQz = closest[2]!;
-              bestFeature = closest[3]!;
-            }
+            if (d2 < bestDist2) bestDist2 = d2;
           }
         } else {
           const l: number = bvh.left[node]!;
@@ -771,61 +1025,15 @@ function prepareTriangleSurface(
         }
       }
 
-      if (bestTri < 0) {
-        if (hit !== undefined) {
-          hit[0] = 0;
-          hit[1] = 0;
-          hit[2] = 0;
-          hit[3] = 0;
-        }
-        return Infinity;
-      }
-      let nx: number;
-      let ny: number;
-      let nz: number;
-      if (bestFeature === 0) {
-        nx = faceNormals[3 * bestTri]!;
-        ny = faceNormals[3 * bestTri + 1]!;
-        nz = faceNormals[3 * bestTri + 2]!;
-      } else if (bestFeature <= 3) {
-        const eid: number = 3 * triEdges[3 * bestTri + (bestFeature - 1)]!;
-        nx = edgeNormals[eid]!;
-        ny = edgeNormals[eid + 1]!;
-        nz = edgeNormals[eid + 2]!;
-      } else {
-        const pid: number = 3 * triPhys[3 * bestTri + (bestFeature - 4)]!;
-        nx = vertNormals[pid]!;
-        ny = vertNormals[pid + 1]!;
-        nz = vertNormals[pid + 2]!;
-      }
-      if (nx === 0 && ny === 0 && nz === 0 && fieldGrad !== undefined) {
-        fieldGrad(bestQx, bestQy, bestQz, fallbackGrad);
-        nx = -fallbackGrad[0]!;
-        ny = -fallbackGrad[1]!;
-        nz = -fallbackGrad[2]!;
-      }
-      if (hit !== undefined) {
-        const nLen: number = Math.hypot(nx, ny, nz);
-        if (nLen > 1e-12) {
-          hit[0] = nx / nLen;
-          hit[1] = ny / nLen;
-          hit[2] = nz / nLen;
-        } else {
-          hit[0] = 0;
-          hit[1] = 0;
-          hit[2] = 0;
-        }
-        hit[3] = bestTri >= origTriCount ? 1 : 0;
-      }
-      const dx: number = px - bestQx;
-      const dy: number = py - bestQy;
-      const dz: number = pz - bestQz;
-      const dot: number = dx * nx + dy * ny + dz * nz;
+      if (!(bestDist2 < Infinity)) return Infinity;
       const dist: number = Math.sqrt(bestDist2);
-      return dot < 0 ? -dist : dist;
+      if (dist <= 1e-12) return 0;
+      const w: number = windingNumber(px, py, pz, positions);
+      const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
+      return scale * dist;
     }
 
-    return { refit, signedDistance };
+    return { open, refit, signedDistance };
   };
 }
 
@@ -1028,7 +1236,6 @@ function preparePointSurface(
         z: number,
         out: Float64Array,
       ) => number,
-      hit?: Float64Array,
     ): number {
       let bestDist2: number = Infinity;
       let bestV: number = -1;
@@ -1065,44 +1272,19 @@ function preparePointSurface(
           }
         }
       }
-      if (bestV < 0 || fieldGrad === undefined) {
-        if (hit !== undefined) {
-          hit[0] = 0;
-          hit[1] = 0;
-          hit[2] = 0;
-          hit[3] = 0;
-        }
-        return Math.sqrt(bestDist2);
-      }
+      if (bestV < 0 || fieldGrad === undefined) return Math.sqrt(bestDist2);
       const ux: number = positions[3 * bestV]!;
       const uy: number = positions[3 * bestV + 1]!;
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
       const gLen: number = Math.hypot(grad[0]!, grad[1]!, grad[2]!);
-      if (!(gLen > 1e-12)) {
-        if (hit !== undefined) {
-          hit[0] = 0;
-          hit[1] = 0;
-          hit[2] = 0;
-          hit[3] = 0;
-        }
-        return Math.sqrt(bestDist2);
-      }
-      // Field increases inward, so `-grad / |grad|` is the outward normal.
-      // Return signed height along the outward normal so points over the
-      // interior of a coarse face are not falsely rejected by tangential offset.
+      if (!(gLen > 1e-12)) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;
-      if (hit !== undefined) {
-        hit[0] = nx;
-        hit[1] = ny;
-        hit[2] = nz;
-        hit[3] = 0;
-      }
       return (px - ux) * nx + (py - uy) * ny + (pz - uz) * nz;
     }
 
-    return { refit, signedDistance };
+    return { open: false, refit, signedDistance };
   };
 }

@@ -622,4 +622,97 @@ describe("prepareImplicitContact", () => {
       }
     }
   });
+
+  test("order-2 Fast Winding Number matches exact signed distance on a closed sphere and stays continuous across a taco-folded open cut rim", (): void => {
+    // 1. Closed sphere of radius R = 0.08 m: signedDistance must agree with |q| - R within 1%.
+    const R: number = 0.08;
+    const rings: number = 16;
+    const segs: number = 32;
+    const sPos: number[] = [];
+    const sNorm: number[] = [];
+    const sIdx: number[] = [];
+    for (let i: number = 0; i <= rings; ++i) {
+      const th: number = (Math.PI * i) / rings;
+      for (let j: number = 0; j < segs; ++j) {
+        const ph: number = (2 * Math.PI * j) / segs;
+        const nx: number = Math.sin(th) * Math.cos(ph);
+        const ny: number = Math.cos(th);
+        const nz: number = Math.sin(th) * Math.sin(ph);
+        sPos.push(R * nx, R * ny, R * nz);
+        sNorm.push(nx, ny, nz);
+      }
+    }
+    for (let i: number = 0; i < rings; ++i) {
+      for (let j: number = 0; j < segs; ++j) {
+        const jn: number = (j + 1) % segs;
+        const a: number = i * segs + j;
+        const b: number = (i + 1) * segs + j;
+        const c: number = (i + 1) * segs + jn;
+        const d: number = i * segs + jn;
+        if (i > 0) sIdx.push(a, d, c);
+        if (i < rings - 1) sIdx.push(a, c, b);
+      }
+    }
+    const sMembers: Int32Array = Int32Array.from({ length: sPos.length / 3 }, (_, k) => k);
+    const sVR: Int32Array = new Int32Array(sPos.length / 3);
+    const noopGrad = (_x: number, _y: number, _z: number, out: Float64Array): number => {
+      out[0] = 0; out[1] = 0; out[2] = 0; return 0.5;
+    };
+    const closedSurf = prepareRegionSurface(sPos, sMembers, sVR, 0, noopGrad, sIdx, sNorm)!();
+    assert.equal(closedSurf.open, false);
+    closedSurf.refit(sPos);
+    for (const [qx, qy, qz, exact] of [
+      [0, 0, 0, -R],
+      [0.03, -0.02, 0.01, Math.hypot(0.03, -0.02, 0.01) - R],
+      [0.12, 0.04, -0.03, Math.hypot(0.12, 0.04, -0.03) - R],
+    ] as const) {
+      const sd: number = closedSurf.signedDistance(qx, qy, qz, sPos);
+      assert.ok(
+        Math.abs(sd - exact) <= 0.002,
+        `sphere (${qx},${qy},${qz}): sd=${sd}, exact=${exact}`,
+      );
+    }
+
+    // 2. Taco-folded open cylinder (models flexed knee cut rim where centroid-fan caps invert):
+    //    bottom rim folded into a non-planar V-trough y = 0.04 * |x / r|.
+    const r: number = 0.05;
+    const h: number = 0.2;
+    const cSegs: number = 24;
+    const cPos: number[] = [];
+    const cNorm: number[] = [];
+    const cIdx: number[] = [];
+    for (let ring: number = 0; ring < 2; ++ring) {
+      for (let j: number = 0; j < cSegs; ++j) {
+        const a: number = (2 * Math.PI * j) / cSegs;
+        const x: number = r * Math.cos(a);
+        const z: number = r * Math.sin(a);
+        const y: number = ring === 0 ? 0.04 * Math.abs(x / r) : h;
+        cPos.push(x, y, z);
+        cNorm.push(Math.cos(a), 0, Math.sin(a));
+      }
+    }
+    for (let j: number = 0; j < cSegs; ++j) {
+      const next: number = (j + 1) % cSegs;
+      cIdx.push(j, j + cSegs, next, next, j + cSegs, next + cSegs);
+    }
+    const cMembers: Int32Array = Int32Array.from({ length: 2 * cSegs }, (_, k) => k);
+    const cVR: Int32Array = new Int32Array(2 * cSegs);
+    const openSurf = prepareRegionSurface(cPos, cMembers, cVR, 0, noopGrad, cIdx, cNorm)!();
+    assert.equal(openSurf.open, true);
+    openSurf.refit(cPos);
+    assert.ok(openSurf.signedDistance(0, 0.08, 0, cPos) < -0.02, "deep inside taco cylinder must be negative");
+    assert.ok(openSurf.signedDistance(0, -0.02, 0, cPos) > 0.02, "outside taco cylinder must be positive");
+    // Traverse straight through the folded cut rim in 2 mm steps: signedDistance must be
+    // C0-continuous with zero sign-flip cliff (bounded well below 5 mm per 2 mm step).
+    let prev: number = openSurf.signedDistance(0, -0.02, 0, cPos);
+    for (let step: number = 1; step <= 50; ++step) {
+      const y: number = -0.02 + 0.002 * step;
+      const cur: number = openSurf.signedDistance(0, y, 0, cPos);
+      assert.ok(
+        Math.abs(cur - prev) < 0.005,
+        `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
+      );
+      prev = cur;
+    }
+  });
 });
