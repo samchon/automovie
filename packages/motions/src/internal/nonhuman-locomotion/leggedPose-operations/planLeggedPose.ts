@@ -1180,26 +1180,66 @@ export function planLeggedPose<
         const limb: ILeggedPoseLimb<Link> = limbs[k]!;
         const side: IAutoMovieVector3 = limb.side!;
         const { keys, swings }: ILeggedPoseArticulationPlan = plan;
+        const fold: ILeggedSwingFoldBound | null = limb.fold ??
+          (limb.exact && limb.chain.length >= 4 ? bindLeggedSwingFold(limb.chain, {
+            link: limb.chain[limb.chain.length - 2]!.link, direction: 1,
+          }) : null);
+        // On a 4-link chain (`upper = 0`), `folded` solves all four joints in
+        // closed form without reading FABRIK's seed unless it falls back on a
+        // degenerate target; skip the unused FABRIK reach on those swing keys.
+        const swingDegrees: Map<number, number> | null =
+          fold !== null && limb.chain.length === 4 ? new Map() : null;
+        const keyAt: ((t: number) => number) | null =
+          fold === null
+            ? null
+            : AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+                keys.length,
+                (index: number): number => keys[index]!.time,
+              );
+        if (swingDegrees !== null && keyAt !== null) {
+          for (const swing of swings) {
+            const gait: ILeggedPoseGait = swingOf(limb, swing.stance);
+            const peak: number = limb.fold === null ? 0 :
+              going(gait.minimum, carriedKey(swing.peak).speed) *
+              gait.fold[limb.pair];
+            for (const key of swing.keys) {
+              const at: number = keyAt(key.time);
+              if (keys[at]!.rate === "both")
+                swingDegrees.set(at, peak * key.ratio);
+            }
+          }
+        }
+        const folded: ReturnType<typeof prepareLeggedFoldedSwing> | null =
+          fold === null
+            ? null
+            : prepareLeggedFoldedSwing(fold, limb.chain, limb.advances);
         const solved: (readonly IAutoMovieQuaternion[])[] = keys.map(
-          ({ time }: ILeggedPoseArticulationKey): readonly IAutoMovieQuaternion[] =>
-            reach(carriedKey(time), k),
+          ({ time }: ILeggedPoseArticulationKey, at: number): readonly IAutoMovieQuaternion[] => {
+            if (swingDegrees !== null && folded !== null) {
+              const degrees: number | undefined = swingDegrees.get(at);
+              if (degrees !== undefined) {
+                const context: ILeggedPoseCarried<Link> = carriedKey(time);
+                const goal: ILeggedPoseGoal = context.goals[k]!;
+                const closed: readonly IAutoMovieQuaternion[] = folded(
+                  context.body.links[limb.parent]!,
+                  base[k]!,
+                  goal.tip,
+                  goal.rotation,
+                  degrees,
+                  side,
+                );
+                if (closed !== base[k]!) return closed;
+                return reach(context, k);
+              }
+            }
+            return reach(carriedKey(time), k);
+          },
         );
         // The fold shapes each swing key, so a stance's keys and rates never
         // see it.
         // A limb with no requested bend keeps the distal joint at its
         // neutral flexion whenever the same two-link reach admits it.
-        const fold: ILeggedSwingFoldBound | null = limb.fold ??
-          (limb.exact && limb.chain.length >= 4 ? bindLeggedSwingFold(limb.chain, {
-            link: limb.chain[limb.chain.length - 2]!.link, direction: 1,
-          }) : null);
-        if (fold !== null) {
-          const folded: ReturnType<typeof prepareLeggedFoldedSwing> =
-            prepareLeggedFoldedSwing(fold, limb.chain, limb.advances);
-          const keyAt: (t: number) => number =
-            AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-              keys.length,
-              (index: number): number => keys[index]!.time,
-            );
+        if (folded !== null && keyAt !== null && swingDegrees === null) {
           swings.forEach(
             (swing: ILeggedPoseSwingKeys): void => {
               const gait: ILeggedPoseGait = swingOf(limb, swing.stance);

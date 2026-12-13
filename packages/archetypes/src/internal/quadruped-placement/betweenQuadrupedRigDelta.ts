@@ -50,6 +50,22 @@ export function betweenQuadrupedRigDelta(
     }
     rigidQuadrupedRigDelta(old, bone);
     rigidQuadrupedRigDelta(now, bone);
+    if (
+      old.rotation.x === now.rotation.x &&
+      old.rotation.y === now.rotation.y &&
+      old.rotation.z === now.rotation.z &&
+      old.rotation.w === now.rotation.w
+    ) {
+      deltas.push({
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        translation: {
+          x: now.translation.x - old.translation.x,
+          y: now.translation.y - old.translation.y,
+          z: now.translation.z - old.translation.z,
+        },
+      });
+      continue;
+    }
     const rotation: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
         now.rotation,

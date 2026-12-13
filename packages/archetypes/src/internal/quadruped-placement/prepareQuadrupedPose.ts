@@ -274,29 +274,59 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       return lowest;
     }
     let current: IAutoMovieModelPart[] = selected.map(
-      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart =>
-        binding.bone === undefined
-          ? binding.part
-          : {
-              ...binding.part,
-              transform: moveQuadrupedRigDelta(
-                binding.part.transform ?? uprightOrigin,
-                binding.bone,
-                deltas,
-                binding.part.id,
-              ),
-            },
+      (binding: IPrepareQuadrupedPoseBinding): IAutoMovieModelPart => {
+        if (binding.bone === undefined) return binding.part;
+        const slot: number = QUADRUPED_SKELETON_INDEX[binding.bone];
+        const delta: AutoMovieArchetypeFrame.IMotion | undefined = deltas[slot];
+        if (
+          delta !== undefined &&
+          binding.part.transform !== null &&
+          delta.rotation.x === 0 &&
+          delta.rotation.y === 0 &&
+          delta.rotation.z === 0 &&
+          delta.rotation.w === 1 &&
+          delta.translation.x === 0 &&
+          delta.translation.y === 0 &&
+          delta.translation.z === 0
+        )
+          return binding.part;
+        return {
+          ...binding.part,
+          transform: moveQuadrupedRigDelta(
+            binding.part.transform ?? uprightOrigin,
+            binding.bone,
+            deltas,
+            binding.part.id,
+          ),
+        };
+      },
     );
     const affordances: IAutoMovieAffordance[] = source.affordances.map(
-      (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => ({
-        ...contact,
-        frame: moveQuadrupedRigDelta(
-          contact.frame,
-          contactCarriers[place]!,
-          deltas,
-          contact.id,
-        ),
-      }),
+      (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => {
+        const bone: AutoMovieArchetypeQuadrupedBody.Bone = contactCarriers[place]!;
+        const delta: AutoMovieArchetypeFrame.IMotion | undefined =
+          deltas[QUADRUPED_SKELETON_INDEX[bone]];
+        if (
+          delta !== undefined &&
+          delta.rotation.x === 0 &&
+          delta.rotation.y === 0 &&
+          delta.rotation.z === 0 &&
+          delta.rotation.w === 1 &&
+          delta.translation.x === 0 &&
+          delta.translation.y === 0 &&
+          delta.translation.z === 0
+        )
+          return contact;
+        return {
+          ...contact,
+          frame: moveQuadrupedRigDelta(
+            contact.frame,
+            bone,
+            deltas,
+            contact.id,
+          ),
+        };
+      },
     );
     current = readArchetypeOperation(lay(
       current,

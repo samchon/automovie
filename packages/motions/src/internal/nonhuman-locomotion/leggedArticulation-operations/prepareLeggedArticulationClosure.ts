@@ -71,10 +71,11 @@ export function prepareLeggedArticulationClosure(
     rotation: IAutoMovieQuaternion,
     guide?: ILeggedArticulationClosureGuide,
   ): IAutoMovieQuaternion[] => {
-    const rotations: IAutoMovieQuaternion[] = guides.map(
-      (value: IAutoMovieQuaternion, index: number): IAutoMovieQuaternion =>
-        project[index]!(value),
-    );
+    // Skip projecting guides[n - 1]: the terminal joint is always recomputed
+    // from the requested sole attitude below and never read from guides.
+    const rotations: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(n);
+    for (let j: number = 0; j <= bent; ++j)
+      rotations[j] = project[j]!(guides[j]!);
     const frames: IAutoMovieRigidTransform[] = [];
     let frame: IAutoMovieRigidTransform = parent;
     for (let j: number = 0; j <= bent; ++j) {

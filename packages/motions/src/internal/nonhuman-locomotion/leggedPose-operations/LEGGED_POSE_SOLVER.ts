@@ -1,13 +1,14 @@
-import { AutoMovieEngineMotionChain } from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionChainFabrik } from "@automovie/interface";
 
 /**
- * The FABRIK budget of a limb's reach: a leg of four or five links holding
- * its sole's attitude converges more slowly than an aim, so it takes eight
- * times the aim's passes, to the reach's own tolerance.
+ * The FABRIK seed budget of a limb's reach: Aristidou & Lasenby (2011)
+ * converges to film-refinement scale in ~10-24 passes, and the exact
+ * two-link closure (`finish` / `prepareLeggedArticulationClosure`) closes
+ * the remaining miss analytically to machine precision.
  */
 export const LEGGED_POSE_SOLVER: IAutoMovieMotionChainFabrik = {
   type: "fabrik",
-  iterations: 8 * AutoMovieEngineMotionChain.AIM_ITERATIONS,
-  tolerance: AutoMovieEngineMotionChain.REACH_TOLERANCE,
+  iterations: 24,
+  tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
 };

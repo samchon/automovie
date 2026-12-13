@@ -278,7 +278,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
         const baseFloor: number = settled.floor;
         const travel: IQuadrupedForeRootFit<Pick<IQuadrupedRidePoseSelection, "settled" | "root">> | undefined = nearestQuadrupedForeRoot(
           0, { minimum, maximum }, cutsQuadrupedForeTravel(circles),
-          256 * Number.EPSILON * settled.coordinateScale,
+          Math.max(1e-6, 256 * Number.EPSILON * settled.coordinateScale),
           (z: number): Pick<IQuadrupedRidePoseSelection, "settled" | "root"> | undefined => {
             let trial: IQuadrupedRidePoseTypesSettled;
             try {
@@ -627,11 +627,12 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       (constraints.leftHind.load ?? 1) < 1 || (constraints.rightHind.load ?? 1) < 1
         ? boundsQuadrupedRootRange(constraints, floor, undefined, true)
         : range;
+    const searchTolerance: number = Math.max(1e-6, roundoff);
     const exact: IQuadrupedForeRootFit<Fits> | undefined = nearestQuadrupedForeRoot(
       height,
       jointRange,
       fore.flatMap(({ input }): number[] => cutsQuadrupedForeRoot(input)),
-      roundoff,
+      searchTolerance,
       (y: number): Fits | undefined => complete(y, false),
     );
     if (exact !== undefined) return exact;
@@ -653,7 +654,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
       fore.flatMap(({ target, input }): number[] => cutsQuadrupedForeRoot(
         input, target.adjustSwing ? "free-swing" : undefined,
       )),
-      roundoff,
+      searchTolerance,
       (y: number): Fits | undefined => complete(y, true),
     ) ?? { height, fit: adjusted };
 
@@ -675,7 +676,7 @@ export function prepareQuadrupedRidePose<Id extends string, Dimension extends st
             input.target.z,
             { minimum: middle - span, maximum: middle + span },
             cutsQuadrupedForeRoot(input, y),
-            input.margin,
+            Math.max(1e-6, input.margin),
             (position: number): IQuadrupedForeSolution | undefined => fit(y, position),
           );
           if (swung !== undefined) fitted.set(target, swung.fit);

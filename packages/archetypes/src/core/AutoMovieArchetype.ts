@@ -479,10 +479,19 @@ export class AutoMovieArchetype<
     parts: IAutoMovieModelPart[],
     frames?: readonly IAutoMovieTransform[],
   ): AutoMovieArchetype<Id, Dimension, Physical> {
+    const reposedProps = reposeArchetype(this.#rest, parts, frames);
+    const sameOrder: boolean =
+      this.#pose.spans !== undefined &&
+      parts.length === this.#rest.parts.length &&
+      parts.every(
+        (part: IAutoMovieModelPart, index: number): boolean =>
+          part.id === this.#rest.parts[index]!.id,
+      );
     return new AutoMovieArchetype<Id, Dimension, Physical>(
-      reposeArchetype(this.#rest, parts, frames),
+      reposedProps,
       {},
       this.#readShapes,
+      sameOrder ? preparePoseArchetype(reposedProps, this.#pose.spans) : undefined,
     );
   }
 

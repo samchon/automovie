@@ -23,6 +23,7 @@ export function preparePoseArchetype<Id extends string>(
     IAutoMovieArchetypeProps<Id, string>,
     "archetype" | "parts" | "affordances" | "spans"
   >,
+  reusedSpans?: AutoMovieArchetypeSpan.Pose,
 ): IPreparedArchetypePose<Id> {
   const articulate: AutoMovieArchetypeArticulation.IPreparedPose =
     preparePoseArticulationArchetype(props.archetype, {
@@ -31,7 +32,7 @@ export function preparePoseArchetype<Id extends string>(
     });
   const hasSpans: boolean = props.spans.length !== 0;
   const poseSpans = hasSpans
-    ? preparePoseSpanArchetype(props.archetype, props.spans, props.parts)
+    ? (reusedSpans ?? preparePoseSpanArchetype(props.archetype, props.spans, props.parts))
     : undefined;
   const pose = (travels: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArchetypePose<Id>> => {
     const result = articulate(travels);
@@ -61,5 +62,8 @@ export function preparePoseArchetype<Id extends string>(
     };
     return { success: true, value };
   };
-  return Object.assign(pose, { project: articulate.project });
+  return Object.assign(pose, {
+    project: articulate.project,
+    ...(poseSpans === undefined ? {} : { spans: poseSpans }),
+  });
 }
