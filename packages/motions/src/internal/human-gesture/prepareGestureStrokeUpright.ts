@@ -4,20 +4,17 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { palmExtent } from "../ball-sport/plan-ball-sport/palmExtent";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanHandDirection } from "../hand-kinematics/prepareHumanHandDirection";
 import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { prepareHumanFrameWorld } from "../reference-frames/prepareHumanFrameWorld";
 import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
 import { CHEER_PUMP } from "./CHEER_PUMP";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
@@ -40,6 +37,7 @@ import { prepareGestureTouch } from "./prepareGestureTouch";
  * @param body The body.
  * @param side The hand.
  * @param cycles The stroke's repetitions over its progress.
+ * @param region The region a face touch follows.
  * @returns For the stroke's progress, 0 to 1, and the stroke input (its base
  * posture, the extent and the variation of a named place), the hand's goal.
  * @throws {Error} For a gesture that moves no hand.
@@ -49,10 +47,22 @@ export function prepareGestureStrokeUpright(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   cycles: number,
+  region: IAutoMovieMotionHumanGestureStroke.FaceRegion = "forehead",
 ): (
   u: number,
   input: IGestureStrokeInput,
 ) => IAutoMovieMotionHumanGestureStroke.IHand {
+  if (kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead") {
+    const touch: ReturnType<typeof prepareGestureTouch> =
+      prepareGestureTouch(kind, body, side, cycles, region);
+    return (u: number, input: IGestureStrokeInput): IAutoMovieMotionHumanGestureStroke.IHand =>
+      touch(input, u);
+  }
+  if (kind === "point") {
+    const point: ReturnType<typeof prepareGesturePoint> = prepareGesturePoint(body, side);
+    return (_u: number, input: IGestureStrokeInput): IAutoMovieMotionHumanGestureStroke.IHand =>
+      point(input);
+  }
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
@@ -67,23 +77,57 @@ export function prepareGestureStrokeUpright(
     kind === "clap" || kind === "rubHands" || kind === "palmsTogether"
       ? Math.max(0, palmExtent(body, side) - HUMAN_ARM_TRAJECTORY_DEPTH / 2) / L
       : 0;
-  const oscillation: ReturnType<typeof prepareOscillation> =
-    prepareOscillation(cycles);
-  const curl: ReturnType<typeof prepareGestureCurl> =
-    prepareGestureCurl(kind, cycles);
-  const turn: number = 2 * Math.PI * cycles;
-  const pointing: ReturnType<typeof prepareGesturePoint> | undefined =
-    kind === "point" ? prepareGesturePoint(body, side) : undefined;
-  const touching: ReturnType<typeof prepareGestureTouch> | undefined =
-    kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead"
-      ? prepareGestureTouch(kind, body, side, cycles)
+  const oscillation: ReturnType<typeof prepareOscillation> | undefined =
+    kind === "wave" || kind === "fistPump" || kind === "cheer" || kind === "rubHands"
+      ? prepareOscillation(cycles)
       : undefined;
+  const curl: ReturnType<typeof prepareGestureCurl> | undefined =
+    kind === "beckon" ? prepareGestureCurl(kind, cycles) : undefined;
+  const turn: number = 2 * Math.PI * cycles;
+  const facing: ReturnType<typeof humanHandPrepareFacing> | undefined = prepareFacing();
+  function prepareFacing(): ReturnType<typeof humanHandPrepareFacing> | undefined {
+    switch (kind) {
+      case "raiseHand":
+      case "cheer":
+      case "stopPalm":
+        return humanHandPrepareFacing(side, { fingers: "up", palm: "forward" });
+      case "fistPump":
+        return humanHandPrepareFacing(side, { fingers: "up", palm: "in" });
+      case "palmsUp":
+      case "shrug":
+        return humanHandPrepareFacing(side, {
+          fingers: { between: ["forward", "out"], share: 0.25 }, palm: "up",
+        });
+      case "beckon":
+        return humanHandPrepareFacing(side, { fingers: "forward", palm: "up" });
+      case "clap":
+      case "rubHands":
+      case "palmsTogether":
+        return humanHandPrepareFacing(side, {
+          fingers: { explicit: PRAYER, source: "provisional: everyday-gesture-clap" },
+          palm: "in",
+        });
+      case "wave":
+      case "thumbsDown":
+      case "point":
+      case "touchFace":
+      case "pushGlasses":
+      case "scratchHead":
+      case "nod":
+      case "shakeHead":
+      case "bow":
+      case "chinLift":
+      case "squareShoulders":
+      case "slump":
+        return undefined;
+    }
+  }
   const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
     preparePlaceHumanTargetGrid(body, side);
-  const rotation: ReturnType<typeof prepareRotation> =
-    prepareRotation(side);
-  const forwardAt: ReturnType<ReturnType<typeof prepareHumanHandDirection>> =
-    prepareHumanHandDirection(side)("forward");
+  const rotation: ReturnType<typeof prepareRotation> | undefined =
+    kind === "wave" || kind === "thumbsDown" ? prepareRotation(side) : undefined;
+  const forwardAt: ReturnType<ReturnType<typeof prepareHumanHandDirection>> | undefined =
+    kind === "wave" ? prepareHumanHandDirection(side)("forward") : undefined;
   return (
     u: number,
     input: IGestureStrokeInput,
@@ -92,15 +136,14 @@ export function prepareGestureStrokeUpright(
       origin: input.base.root,
       yaw: input.base.yaw,
     };
-    const transform: IHumanFramePrepared = prepareHumanFrame({
-      origin: { x: 0, y: 0, z: 0 },
-      yaw: frame.yaw,
-    });
+    const yaw: number = (frame.yaw * Math.PI) / 180;
+    const world: ReturnType<typeof prepareHumanFrameWorld> =
+      prepareHumanFrameWorld(Math.cos(yaw), Math.sin(yaw));
     function at(x: number, y: number, z: number): IAutoMovieVector3 {
-      return transform.point({ x, y, z }, frame.origin);
+      return world(frame.origin, { x, y, z });
     }
     function dir(x: number, y: number, z: number): IAutoMovieVector3 {
-      return transform.direction({ x, y, z });
+      return world({ x: 0, y: 0, z: 0 }, { x, y, z });
     }
   // A place of the air by its names, in the performer's own frame: the
   // shares times the stature, the half shoulder width and the arm, ahead
@@ -129,13 +172,7 @@ export function prepareGestureStrokeUpright(
         (shares.range + offset("range")) * L * reach,
       );
     }
-    function facing(
-    fingers: IAutoMovieMotionHumanHand.Direction,
-    palm: IAutoMovieMotionHumanHand.Direction,
-  ): IAutoMovieQuaternion {
-      return humanHandPrepareFacing(side, { fingers, palm })(frame.yaw);
-    }
-    const wave: number = oscillation(u);
+    const wave: number = oscillation?.(u) ?? 0;
     const e: number = input.extent;
     switch (kind) {
       case "wave": {
@@ -148,9 +185,9 @@ export function prepareGestureStrokeUpright(
           surface: "palm",
           shape: "flat",
           point: put({ at: WAVE_PLACE, nudge: { out: -swing } }, 1, WAVE_PLACE),
-          rotation: rotation({
+          rotation: rotation!({
             fingers: dir(-sign * Math.sin(tilt), Math.cos(tilt), 0),
-            palm: forwardAt(frame.yaw),
+            palm: forwardAt!(frame.yaw),
           }),
           out: 0.3,
         };
@@ -185,7 +222,7 @@ export function prepareGestureStrokeUpright(
             },
             source: "the raised hand over the crown",
           }),
-          rotation: facing("up", "forward"),
+          rotation: facing!(frame.yaw),
           out: 0.2,
         };
       }
@@ -202,7 +239,7 @@ export function prepareGestureStrokeUpright(
             ...held,
             y: held.y - pump.drop * L * e * Math.max(0, -wave),
           },
-          rotation: facing("up", "in"),
+          rotation: facing!(frame.yaw),
           out: 0,
         };
       }
@@ -215,7 +252,7 @@ export function prepareGestureStrokeUpright(
             Math.min(1, e),
             STOP_PLACE,
           ),
-          rotation: facing("up", "forward"),
+          rotation: facing!(frame.yaw),
           out: 0,
         };
       case "thumbsDown":
@@ -234,15 +271,13 @@ export function prepareGestureStrokeUpright(
             { height: "chest", lateral: "shoulder", distance: "mid" },
             Math.min(1, e),
           ),
-          rotation: rotation({
+          rotation: rotation!({
             fingers: dir(0, -Math.SQRT1_2, Math.SQRT1_2),
             palm: dir(sign, 0, 0),
           }),
           out: 0,
           elbow: { out: 0.9, up: 0, forward: 0.3 },
         };
-      case "point":
-        return pointing!(input);
       case "palmsUp":
       case "shrug":
         return {
@@ -256,7 +291,7 @@ export function prepareGestureStrokeUpright(
               forward: 0.15,
             },
           }),
-          rotation: facing({ between: ["forward", "out"], share: 0.25 }, "up"),
+          rotation: facing!(frame.yaw),
           out: 0.2,
         };
       case "beckon":
@@ -267,9 +302,9 @@ export function prepareGestureStrokeUpright(
             at: { height: "chest", lateral: "inside", distance: "mid" },
             nudge: { up: -0.05, forward: -0.05 },
           }),
-          rotation: facing("forward", "up"),
+          rotation: facing!(frame.yaw),
           out: 0,
-          curl: curl(u, e),
+          curl: curl!(u, e),
         };
       case "clap":
       case "rubHands":
@@ -291,17 +326,10 @@ export function prepareGestureStrokeUpright(
               forward: 0.17 + PRAYER.forward * slide,
             },
           }),
-          rotation: facing(
-            { explicit: PRAYER, source: "provisional: everyday-gesture-clap" },
-            "in",
-          ),
+          rotation: facing!(frame.yaw),
           out: 0.1,
         };
       }
-      case "touchFace":
-      case "pushGlasses":
-      case "scratchHead":
-        return touching!(input, u);
       case "nod":
       case "shakeHead":
       case "bow":

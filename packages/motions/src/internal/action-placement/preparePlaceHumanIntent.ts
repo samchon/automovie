@@ -200,7 +200,7 @@ export function preparePlaceHumanIntent(
               ...context,
               ...(over || (entered.from !== undefined && entered.from.share < 1)
                 ? {}
-                : { [HUMAN_PLACEMENT_BASIS]: prepareHumanPlacementBasis(person) }),
+                : { [HUMAN_PLACEMENT_BASIS]: prepareHumanPlacementBasis(self, person) }),
               notice: (finding): void => {
                 (notices ??= new Set()).add(finding);
               },

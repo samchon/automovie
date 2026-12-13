@@ -338,6 +338,20 @@ export function prepareWalkReachSwing(
     const low: number = lowest({ ankle: joined, rotation: turned });
     if (low < target) joined = { ...joined, y: joined.y + target - low };
 
+    // A runner's pelvis travels beyond the departing foot. Fold the leg
+    // at its extension bound, fading only the excess of the entered pose.
+    // Do this before restoring the sole anchor: a horizontal correction
+    // after it would drag the toe while the foot is still bearing.
+    if (leaving !== undefined && ratio < 0.5) {
+      joined = AutoMovieEngineVector3.subtract(
+        reachOf(joined),
+        AutoMovieEngineVector3.scale(leaving, 1 - held),
+      );
+      turned = ankleRange(h, joined, asked);
+      const under: number = lowest({ ankle: joined, rotation: turned });
+      if (under < target) joined = { ...joined, y: joined.y + target - under };
+    }
+
     // The ankle's range turns the foot about the ankle, which moves the
     // sole point the swing holds at its departure (`walkFoot`'s anchor, its
     // lowest socket): while the reach ranges come in, and while that point
@@ -354,9 +368,11 @@ export function prepareWalkReachSwing(
         ),
       ),
     );
-    // Only the departure half holds it: a landing joins the stance the reach
-    // settled, not the swing's scheduled sole.
-    const anchored: number = Math.max(1 - held, ratio < 0.5 ? 1 - risen : 0);
+    // A walking swing already settles into its landing. A running
+    // swing holds the bearing point at both ends of its flight.
+    const anchored: number = leaving === undefined
+      ? Math.max(1 - held, ratio < 0.5 ? 1 - risen : 0)
+      : 1 - risen;
     if (anchored > 0) {
       // The sole socket lowest in the placement, the heel winning a tie.
       let sole: (
@@ -381,28 +397,7 @@ export function prepareWalkReachSwing(
         z: joined.z + (scheduled.z - reached.z) * anchored,
       };
     }
-    // Given the departing stance's own excess outside the reach (its reach
-    // less its ankle), the departure half holds the reach from the toe-off
-    // and fades out only that excess, an offset decaying from the departure
-    // where the reach equals the stance it leaves: a stance left inside the
-    // reach (a sprint's trailing foot at its thigh's extension) is never
-    // left behind it while the hip runs on; the ankle's range then turns the
-    // foot where the ankle stands. The range is read at that ankle whether or
-    // not the reach moved it: near the leg's full extension the shank's lean
-    // turns steeply with the ankle, so a range read at the ankle before the
-    // anchor's shift differs from the one at the ankle the leg is given (a
-    // sprint's trailing foot read 5.8 degrees apart there), and choosing
-    // between the two by whether the reach moved the ankle at all flipped
-    // the foot on a rounding.
-    if (leaving !== undefined && ratio < 0.5) {
-      joined = AutoMovieEngineVector3.subtract(
-        reachOf(joined),
-        AutoMovieEngineVector3.scale(leaving, 1 - held),
-      );
-      turned = ankleRange(h, joined, asked);
-      const under: number = lowest({ ankle: joined, rotation: turned });
-      if (under < target) joined = { ...joined, y: joined.y + target - under };
-    } else if (leaving === undefined) {
+    if (leaving === undefined) {
       // The sole-anchor blend can pull the ankle beyond the leg's length as
       // the pelvis recedes from a backward step. Keep the boundary at full
       // extension, bringing in the swing's knee limit with its reach weight.

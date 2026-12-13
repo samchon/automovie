@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
+import type { IHumanPlacementBasis } from "../frame-composition/IHumanPlacementBasis";
 import type { IHumanActionEventPlacement } from "../performance-cues/IHumanActionEventPlacement";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";
 
@@ -31,4 +32,7 @@ export interface IHumanPerformanceState
    * resolving; cleared before resolution returns.
    */
   placement?: IHumanPlacementSession;
+
+  /** Independent tracks of active fits, removed as each placement unwinds. */
+  basis?: IHumanPlacementBasis;
 }

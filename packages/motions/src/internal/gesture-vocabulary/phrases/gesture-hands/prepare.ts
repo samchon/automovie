@@ -44,7 +44,7 @@ import type { PrepareStroke } from "./PrepareStroke";
  * aimed.
  * @param elbow The Effort's elbow modifier, a share of the upper arm added to
  * the goal's outward elbow hint.
- * @param stroke The stroke's hand surface and shape, which its kind fixes.
+ * @param stroke The hand surface, shape and elbow hint fixed by the kind.
  * @returns The hand and finger readers; an optional caller-owned joint record
  * receives the fingers and is returned.
  */
@@ -90,6 +90,10 @@ export function prepare(
   // the stroke is read with the finger table and the request reader prepared
   // here, once.
   const strokeFingers: readonly IGestureHandsFinger[] = table(stroke.shape);
+  const bendAt: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    stroke.elbow === undefined
+      ? AutoMovieMotionHumanBend.prepareHang(body, side, stroke.out + elbow)
+      : AutoMovieMotionHumanBend.prepareArm(body, side, stroke.elbow, stroke.out + elbow);
   const emit: ReturnType<typeof prepareHumanArmTargetSidedTarget> =
     prepareHumanArmTargetSidedTarget(body, side, stroke.surface, stroke.shape);
   const fingers: IGestureHandsPrepared["fingers"] = (
@@ -136,19 +140,7 @@ export function prepare(
       const point: IAutoMovieVector3 = goal.point;
       const rotation: IAutoMovieQuaternion =
         aimed === undefined ? turned : aimed(turned);
-      const bend: IAutoMovieVector3 =
-        goal.elbow === undefined
-          ? AutoMovieMotionHumanBend.prepareHang(
-              body,
-              side,
-              goal.out + elbow,
-            )(posture)
-          : AutoMovieMotionHumanBend.prepareArm(
-              body,
-              side,
-              goal.elbow,
-              goal.out + elbow,
-            )(posture);
+      const bend: IAutoMovieVector3 = bendAt(posture);
       return {
         request: emit({ point, rotation, bend }),
         fingers: fingers(goal, envelope, output),

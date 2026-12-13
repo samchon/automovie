@@ -14,6 +14,7 @@ import type {
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
@@ -42,13 +43,18 @@ export function prepareWalkFootSwing(
 ): (ratio: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
   const stiff: boolean = props.stiff === true;
 
-  // Terminal swing: the travel ends where the lift, `sin²(π u)` of its
-  // height, has fallen to the floor's contact height, and the foot then
-  // sets down at rest over its landing.
+  // The raised-cosine lift reaches the bearing height at this share.
+  // A running foot still leaves a stationary toe even when it will
+  // land moving. Only the landing depends on the next stance.
   const height: number =
     (stiff ? WALK_FOOT_STIFF : 1) * props.lift * body.measure.hipHeight;
-  const settle: number =
-    props.settles === false ||
+  // A runner folds the knee high past the supporting thigh. Open the
+  // knee's plane by one standing toe-out through flight, returning to the
+  // authored footprint at contact. The knee follows the foot heading.
+  const opening: number = props.impact === false && !stiff
+    ? (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT)
+    : 0;
+  const release: number =
     height <= HUMAN_FOOT_BEARING
       ? 0
       : Math.asin(
@@ -82,17 +88,22 @@ export function prepareWalkFootSwing(
     toAngles.pitch > 0 &&
     !stiff;
   const landing: number =
-    heelImpact && settle > 0
+    props.settles === false ? 0 : heelImpact && release > 0
       ? (1 -
           Math.sqrt(1 - HUMAN_FOOT_BEARING / height)) /
         2
-      : settle;
+      : release;
   const { end }: IWalkFootSwing = props;
   const carriedTime: number = (1 - landing) * end;
   const turnTime: number = (stiff ? WALK_FOOT_LEVEL : 0.5) * end;
   const levelTime: number = WALK_FOOT_LEVEL * end;
-  const departure: IWalkFootTakeoffDeparture | undefined =
-    settle > 0 ? prepareWalkFootTakeoff(body, side)(props.from) : undefined;
+  const lowest: ReturnType<typeof prepareWalkFootTakeoff> | undefined =
+    release > 0 ? prepareWalkFootTakeoff(body, side) : undefined;
+  const departure: IWalkFootTakeoffDeparture | undefined = lowest?.(props.from);
+  const arrival: IWalkFootTakeoffDeparture | undefined =
+    props.settles === false ? lowest?.(props.to) : undefined;
+  const landingSole: ReturnType<typeof prepareHumanFootPoint> | undefined =
+    arrival === undefined ? undefined : prepareHumanFootPoint(body, side, arrival.socket);
   const sole: ReturnType<typeof prepareHumanFootPoint> | undefined =
     departure === undefined
       ? undefined
@@ -138,7 +149,7 @@ export function prepareWalkFootSwing(
         velocity.z * carried +
         bowZ * bowed,
     };
-    const heading: number = leaving + headingDelta * s;
+    const heading: number = leaving + headingDelta * s + opening * bump;
     const turning: number = turnRate(u * end);
     const toes: number =
       fromToes * (1 - share(Math.min(1, 2 * u))) +
@@ -161,7 +172,7 @@ export function prepareWalkFootSwing(
     // takes over, then keeps that clearance through mid-swing: the toe,
     // which the pitch and the relaxing toes turn down after toe-off, stays
     // over the floor's contact height from the share the travel is
-    // released at (`settle`, where the lift reaches that height), so no
+    // released at (`release`, where the lift reaches that height), so no
     // sole is on the floor while it travels.
     const clearance: number = Math.max(
       least * bump,
@@ -171,12 +182,20 @@ export function prepareWalkFootSwing(
     if (
       departure !== undefined &&
       sole !== undefined &&
-      u < settle + settle
+      u < release + release
     ) {
       const point: IAutoMovieVector3 = sole(toes)(placement);
-      const released: number = share(Math.max(0, (u - settle) / settle));
+      const released: number = share(Math.max(0, (u - release) / release));
       ankle.x += (departure.point.x - point.x) * (1 - released);
       ankle.z += (departure.point.z - point.z) * (1 - released);
+    }
+    // A running ankle continues moving as the forefoot lands. Match
+    // the sole's horizontal position before it reaches bearing height.
+    if (arrival !== undefined && landingSole !== undefined && 1 - u < release + release) {
+      const point: IAutoMovieVector3 = landingSole(toes)(placement);
+      const remaining: number = share(Math.max(0, (1 - u - release) / release));
+      ankle.x += (arrival.point.x - point.x) * (1 - remaining);
+      ankle.z += (arrival.point.z - point.z) * (1 - remaining);
     }
     return { placement, toes };
   };

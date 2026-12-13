@@ -48,7 +48,7 @@ export function prepareHumanPerformancePerformer(
     return result.value;
   }
   const placedBasis: HumanPerformanceFrameReader = (t, channels) =>
-    (self.resolving ? readHumanPlacementBasis(person, t) : undefined) ?? frame(t, channels);
+    (self.resolving ? readHumanPlacementBasis(self, person, t) : undefined) ?? frame(t, channels);
   return {
     body,
     dominance: person.dominance,

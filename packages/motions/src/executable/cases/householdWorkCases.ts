@@ -55,13 +55,14 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * motion). Each held prop's path is drawn as a trail (green).
  * Parameter who: The body.
  * Parameter suffix: The case names' suffix.
+ * Parameter only: Select by full case name before preparing the performance.
  * Returns: The cases.
  */
-export function householdWorkCases(
+export function* householdWorkCases(
   who: FamilyCaseKit.IBody,
   suffix: string,
-): IMotionCaptureCase[] {
-  const out: IMotionCaptureCase[] = [];
+  only?: (name: string) => boolean,
+): Iterable<IMotionCaptureCase> {
   const m = who.body.measure;
   const bench: number = m.shoulderHeight - m.upperArm - 0.15;
   const right: IAutoMovieVector3 = { x: -0.25, y: bench, z: 0.3 };
@@ -384,10 +385,12 @@ export function householdWorkCases(
   ];
   for (const { row, props, chain } of rows) {
     const name: string = `household-${row}${suffix}`;
+    if (only !== undefined && !only(name)) continue;
+    const refusals: IMotionCaptureCase[] = [];
     const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(
-      out,
+      refusals,
       name,
-      () =>
+      (): IAutoMovieMotionHumanPerformance.IView =>
         FamilyCaseKit.perform(
           "household",
           [{ subject: "a", body: who.body }],
@@ -395,8 +398,11 @@ export function householdWorkCases(
           props,
         ),
     );
-    if (performance === null) continue;
-    out.push({
+    if (performance === null) {
+      yield* refusals;
+      continue;
+    }
+    yield {
       name,
       times: FamilyCaseKit.times(performance, 0.25, []),
       performers: [FamilyCaseKit.figure(performance, who.man)],
@@ -416,92 +422,109 @@ export function householdWorkCases(
         ...(row === "hoe" ? hoeVerdicts(performance, hoe, raised) : []),
         ...(row === "knit" ? needleVerdicts(performance, resting, working, crossing) : []),
       ],
-    });
+    };
   }
   // Two people carry a plank by its ends.
   {
     const name: string = `household-plank${suffix}`;
-    const ahead: number = 1.3;
-    const height: number = m.shoulderHeight - m.upperArm - m.forearm + 0.05;
-    const plank: IAutoMovieMotionHumanProp = slim(
-      "plank",
-      { x: 0, y: height, z: ahead / 2 },
-      ahead - 0.3,
-      0.03,
-      "base",
-      ALONG,
-    );
+    if (only !== undefined && !only(name)) return;
+    const distance: number = 0.6;
+    // Carry abreast with the inside hand at each end. Each grip lies
+    // straight ahead of its shoulder, midway between waist and shoulder,
+    // and the palms oppose one another along the plank's long axis.
+    const half: number = 0.5;
+    const radius: number = 0.03;
+    const grip: number = half - 0.05;
+    const station: number = grip + m.shoulderHalfWidth;
+    const departure: IAutoMovieRigidTransform = {
+      position: {
+        x: 0,
+        y: (m.waistHeight + m.shoulderHeight) / 2,
+        z: 0.36,
+      },
+      rotation: IDENTITY,
+    };
     const ends: IAutoMovieMotionHumanProp = {
-      ...plank,
+      subject: "plank",
+      frame: departure,
+      points: {},
+      shapes: [{
+        id: "body",
+        material: "wood",
+        kind: "capsule",
+        radius,
+        halfLength: half - radius,
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        },
+      }],
       affordances: [
-        ...(plank.affordances ?? []),
         toolCaseContact(
-          "front",
-          "handle",
-          { x: 0, y: ahead / 2 - 0.2, z: 0 },
-          { x: 0, y: 0, z: -1 },
-          { x: 0, y: 1, z: 0 },
-          { grip: "power", aperture: 0.06, length: 0.1 },
+          "left", "bar", { x: grip, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 }, { x: -1, y: 0, z: 0 },
+          { aperture: 2 * radius, symmetry: "round" },
         ),
         toolCaseContact(
-          "rear",
-          "handle",
-          { x: 0, y: -(ahead / 2 - 0.2), z: 0 },
-          { x: 0, y: 0, z: -1 },
-          { x: 0, y: 1, z: 0 },
-          { grip: "power", aperture: 0.06, length: 0.1 },
+          "right", "bar", { x: -grip, y: 0, z: 0 },
+          { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 },
+          { aperture: 2 * radius, symmetry: "round" },
         ),
       ],
     };
-    const departure: IAutoMovieRigidTransform = ends.frame;
-    const params = {
-      load: "plank",
-      frame: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } } satisfies IAutoMovieMotionFrameTargetWorld,
+    const params: AutoMovieMotionHumanTasks.ICarryWorkLoad = {
+      load: ends.subject,
+      frame: level(0, 0, 0),
       departure,
       arrival: {
         ...departure,
-        position: { ...departure.position, z: departure.position.z + 0.6 },
+        position: { ...departure.position, z: departure.position.z + distance },
       },
       holders: [
-        { subject: "a", side: "right", site: "rear", start: "start" },
-        { subject: "b", side: "right", site: "front", start: "start" },
+        { subject: "a", side: "left", site: "right", start: "start" },
+        { subject: "b", side: "right", site: "left", start: "start" },
       ],
       travelSeconds: 1.6,
       settleSeconds: 0.4,
-    } satisfies AutoMovieMotionHumanTasks.ICarryWorkLoad;
-    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(out, name, () =>
+    };
+    const carriers: readonly [string, number][] = [["a", -station], ["b", station]];
+    const refusals: IMotionCaptureCase[] = [];
+    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(refusals, name, (): IAutoMovieMotionHumanPerformance.IView =>
       FamilyCaseKit.perform(
         "household",
-        [
-          { subject: "a", body: who.body },
-          { subject: "b", body: who.body, at: { x: 0, y: 0, z: ahead }, yaw: 180 },
-        ],
+        carriers.map(([subject, x]: [string, number]): Parameters<typeof FamilyCaseKit.perform>[1][number] =>
+          ({ subject, body: who.body, at: { x, y: 0, z: 0 } }),
+        ),
         {
           type: "parallel",
-          parts: ["a", "b"].map(
-            (subject: string) =>
+          parts: carriers.map(
+            ([subject, x]: [string, number]): AutoMovieMotionHumanChain["node"] =>
               AutoMovieMotionHumanChain.subject(subject).play({
                 name: "carryWorkLoad",
                 template: AutoMovieMotionHumanTasks.carryWorkLoad,
-                params,
+                params: {
+                  ...params,
+                  route: { target: level(x, 0, distance), pace: "slow" },
+                },
               }).node,
           ),
         },
         [ends],
       ),
     );
-    if (performance !== null)
-      out.push({
+    if (performance === null) yield* refusals;
+    else
+      yield {
         name,
         times: FamilyCaseKit.times(performance, 0.25, []),
         performers: ["a", "b"].map((id) => FamilyCaseKit.figure(performance, who.man, id)),
+        solids: [FamilyCaseKit.solid(performance, ends, 0xb57020)],
         verdicts: [
           ...everydayVerdicts.standard(performance, "a", who.body),
           ...everydayVerdicts.standard(performance, "b", who.body),
         ],
-      });
+      };
   }
-  return out;
 }
 
 /** Measure the blade at each beat and along each segment, including the entry blend. */
@@ -514,7 +537,7 @@ function hoeVerdicts(
   const blade: IAutoMovieVector3 = near(hoe, { x: 0, y: 0, z: 0 });
   // Pickup also publishes "lifted". Read only the working stroke's clock.
   const segment: ReturnType<typeof performance.segments>[number] = performance.segments("a").at(-1)!;
-  const clock: Parameters<typeof FamilyCaseKit.event>[0] = { segments: () => [segment] };
+  const clock: Parameters<typeof FamilyCaseKit.event>[0] = { segments: (): (typeof segment)[] => [segment] };
   const marks: readonly (readonly [number, IAutoMovieVector3])[] = [
     [segment.offset, raised],
     [FamilyCaseKit.event(clock, "bite"), { x: -0.15, y: 0, z: 1 }],
@@ -558,7 +581,8 @@ function needleVerdicts(
   const right: IAutoMovieVector3 = near(working, origin);
   const start: number = performance.segments("a").at(-1)!.offset;
   let slip: number = 0;
-  for (let frame: number = 0; frame <= Math.ceil((performance.end - start) * 24); ++frame) {
+  const frames: number = Math.ceil((performance.end - start) * 24);
+  for (let frame: number = 0; frame <= frames; ++frame) {
     const time: number = Math.min(start + frame / 24, performance.end);
     const shown: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(support(time))(left);
     slip = Math.max(slip, AutoMovieEngineVector3.distance(shown, crossing));

@@ -1,12 +1,15 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDance,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -31,8 +34,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  *
  * - `dance-bounce`: the hips' lowest point of each beat within one frame of it;
  * - `dance-sway`: the hips' sideways extremes within one frame of beats;
- * - `dance-stepTouch`: each footfall (the first instant the ankle is within 2 mm
- *   of where it comes to rest) within one frame of its beat, and a footfall on
+ * - `dance-stepTouch`: each footfall (the ankle and ball come to rest after
+ *   the ball moved) within one frame of its beat, and a footfall on
  *   every beat;
  * - `dance-boxStep`: the same two readings of its footfalls.
  *
@@ -94,7 +97,7 @@ export function* danceCases(
       const landings: number[] = [];
       for (let k: number = 1; k <= TURN_BEATS; k++)
         landings.push(TouchVerdicts.event(performance, "a", `step${k}`));
-      const falls: number[] = footfalls(performance, ["leftFoot"]);
+      const falls: number[] = footfalls(performance, body, ["leftFoot"]);
       const bones = performance.bones("a");
       // A bone's forward yaw, degrees, positive toward the performer's left.
       function yaw(t: number, bone: number): number {
@@ -264,7 +267,7 @@ export function* danceCases(
         }
         case "stepTouch":
         case "boxStep": {
-          const falls: number[] = footfalls(performance, [
+          const falls: number[] = footfalls(performance, body, [
             "leftFoot",
             "rightFoot",
           ]);
@@ -322,39 +325,46 @@ function figure(
 
 /*
  * The film seconds at which each named foot comes to rest, on a 96 Hz grid:
- * the first sample after a move of more than 1 mm per sample at which it moves
- * no more.
+ * the first sample after the ball has moved more than 1 mm per sample
+ * at which both it and the ankle are still. A heel rising around the
+ * planted ball has no intervening flight and cannot land a second time.
  * Parameter performance: The performed take.
+ * Parameter body: The dancer's displayed sole geometry.
  * Parameter feet: The feet read.
- * Returns: Every footfall of those feet, foot by foot.
+ * Returns: Every footfall of those feet, in time order.
  */
 function footfalls(
   performance: IAutoMovieMotionHumanPerformance.IView,
-  feet: readonly AutoMovieHumanoidBone[],
+  body: IAutoMovieMotionHumanBody,
+  feet: readonly ("leftFoot" | "rightFoot")[],
 ): number[] {
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
-  const grid: number[] = [];
-  for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
-    grid.push(t);
   const falls: number[] = [];
-  for (const foot of feet) {
-    const pos: IAutoMovieVector3[] = grid.map(
-      (t: number): IAutoMovieVector3 =>
-        bonesOf(t)[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
-    );
-    let moving: boolean = false;
-    for (let i: number = 1; i < pos.length; i++) {
-      const step: number = Math.hypot(
-        pos[i]!.x - pos[i - 1]!.x,
-        pos[i]!.y - pos[i - 1]!.y,
-        pos[i]!.z - pos[i - 1]!.z,
+  const readers: ((bones: IAutoMovieResolvedBones, t: number) => void)[] = feet.map((foot: "leftFoot" | "rightFoot") => {
+    const index: number = AutoMovieEngineBoneIndex[foot];
+    const ball: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        body.surfaces.sockets[foot === "leftFoot" ? "ballLeft" : "ballRight"],
       );
-      if (step > 0.001) moving = true;
-      else if (moving) {
-        falls.push(grid[i]!);
+    let moving: boolean = false;
+    let prior: IAutoMovieVector3 | undefined;
+    let ankle: IAutoMovieVector3 | undefined;
+    return (bones: IAutoMovieResolvedBones, t: number): void => {
+      const point: IAutoMovieVector3 = ball(bones[index]!);
+      const joint: IAutoMovieVector3 = bones[index]!.worldPosition;
+      if (prior !== undefined && AutoMovieEngineVector3.distance(prior, point) > 0.001)
+        moving = true;
+      else if (moving && ankle !== undefined && AutoMovieEngineVector3.distance(ankle, joint) <= 0.001) {
+        falls.push(t);
         moving = false;
       }
-    }
+      prior = point;
+      ankle = joint;
+    };
+  });
+  for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96) {
+    const bones: IAutoMovieResolvedBones = bonesOf(t);
+    for (const read of readers) read(bones, t);
   }
   return falls;
 }

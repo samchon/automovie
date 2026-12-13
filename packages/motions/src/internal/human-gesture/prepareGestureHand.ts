@@ -16,6 +16,7 @@ import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
  * @param body The body.
  * @param side The hand.
  * @param cycles Stroke cycles.
+ * @param region The authored face contact for the entire stroke.
  * @returns For the stroke share in [0, 1], 0 being the goal the preparation
  * reaches, and the instant's inputs, the goal.
  * @throws {Error} For a gesture that moves no hand, or `point` without a
@@ -26,12 +27,13 @@ export function prepareGestureHand(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   cycles: number,
+  region: IAutoMovieMotionHumanGestureStroke.FaceRegion,
 ): (
   u: number,
   input: IGestureStrokeInput,
 ) => IAutoMovieMotionHumanGestureStroke.IHand {
   const upright: ReturnType<typeof prepareGestureStrokeUpright> =
-    prepareGestureStrokeUpright(kind, body, side, cycles);
+    prepareGestureStrokeUpright(kind, body, side, cycles, region);
   const posed: boolean = TRUNK_POSED.includes(kind);
   return (
     u: number,

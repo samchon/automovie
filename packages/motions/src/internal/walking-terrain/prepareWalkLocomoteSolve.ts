@@ -118,6 +118,9 @@ export function prepareWalkLocomoteSolve(
         // under the turning body, where those ranges and the stance's rockers
         // disagree: it fades both, so it lands on the stance it reaches.
         fades:
+          // A runner transfers from a folded flight leg to the landing
+          // rocker. Let the stance own the endpoint before its sole bears.
+          gait.swing > 1 ||
           steps.inPlace === true ||
           steps.stances.some(
             (stance: IAutoMovieMotionHumanWalkSteps.IStance): boolean =>

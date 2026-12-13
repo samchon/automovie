@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -25,10 +26,11 @@ import {
 test("simultaneous fits see the other carrier through their shared window in either declaration order", async () => {
   const body = await humanFixtureBody("m-average");
   const interval = 0.6;
-  const samples = [0.15, 0.3, 0.45];
+  const samples: readonly number[] = [0.15, 0.3, 0.45, 0.45, 0.15, 0.3];
   const head = AutoMovieEngineBoneIndex.head;
   for (const names of [["a", "b"], ["b", "a"]] as const) {
     const observations: Map<string, IAutoMovieQuaternion[]> = new Map();
+    let repeatedOrigins: number = 0;
     function chain(subject: string, other: string, degrees: number): AutoMovieMotionHumanChain {
       const stand: IAutoMovieMotionHumanPlaying = {
         name: "stand",
@@ -55,8 +57,19 @@ test("simultaneous fits see the other carrier through their shared window in eit
           const reader = context.performer(other).prepareBones(["head"]);
           reader(context.offset);
           const carrier = AutoMovieMotionHumanAuthoring.over(context, [base, turn]);
-          return context[HUMAN_PLACEMENT_BASIS]!(carrier, phases.end, () => {
-            observations.set(other, samples.map((time) => reader(context.offset + time)[head]!.worldRotation));
+          let fitting: boolean = false;
+          const measured: IAutoMovieMotionHumanActionContext = {
+            ...carrier,
+            get offset(): number {
+              if (fitting) ++repeatedOrigins;
+              return carrier.offset;
+            },
+          };
+          return context[HUMAN_PLACEMENT_BASIS]!(measured, phases.end, (): IAutoMovieMotionHumanPrepared => {
+            fitting = true;
+            observations.set(other, samples.map((time: number): IAutoMovieQuaternion =>
+              reader(context.offset + time)[head]!.worldRotation));
+            fitting = false;
             return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [turn] }));
           });
         },
@@ -73,6 +86,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
       )),
     });
     assert.ok(performance.success);
+    assert.equal(repeatedOrigins, 0, "a sampled carrier reread its fixed time origin");
     for (const subject of names) {
       const observed = observations.get(subject)!;
       const actual = performance.value.bones(subject);

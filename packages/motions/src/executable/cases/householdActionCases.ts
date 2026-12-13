@@ -53,13 +53,14 @@ import { toolCaseContact } from "./internal/toolCaseContact";
  * trail (green).
  * Parameter who: The body.
  * Parameter suffix: The case names' suffix.
+ * Parameter only: Select by full case name before preparing the prop and action.
  * Returns: The cases.
  */
-export function householdActionCases(
+export function* householdActionCases(
   who: FamilyCaseKit.IBody,
   suffix: string,
-): IMotionCaptureCase[] {
-  const out: IMotionCaptureCase[] = [];
+  only?: (name: string) => boolean,
+): Iterable<IMotionCaptureCase> {
   const m = who.body.measure;
   const bench: number = m.shoulderHeight - m.upperArm - 0.15;
   const counter: number = m.shoulderHeight - m.upperArm - 0.225;
@@ -77,7 +78,7 @@ export function householdActionCases(
   const rows: IHouseholdRow[] = [
     {
       row: "laundry",
-      prop: AutoMovieMotionHumanObject.prop(
+      prop: (): IAutoMovieMotionHumanProp => AutoMovieMotionHumanObject.prop(
         "item",
         requireArchetypeFixture(AutoMovieArchetypeCleaning.create({ kind: "cloth" })),
         { at: shelf, yaw: 0 },
@@ -115,7 +116,7 @@ export function householdActionCases(
     },
     {
       row: "dish",
-      prop: AutoMovieMotionHumanObject.prop(
+      prop: (): IAutoMovieMotionHumanProp => AutoMovieMotionHumanObject.prop(
         "item",
         requireArchetypeFixture(AutoMovieArchetypeCleaning.create({ kind: "sponge" })),
         { at: shelf, yaw: 0 },
@@ -149,7 +150,7 @@ export function householdActionCases(
     },
     {
       row: "chop",
-      prop: held("item", shelf, 0.28, 0.012, LAID),
+      prop: (): IAutoMovieMotionHumanProp => held("item", shelf, 0.28, 0.012, LAID),
       handle: "grip",
       decisive: "cut",
       plan: () => {
@@ -178,7 +179,7 @@ export function householdActionCases(
     },
     {
       row: "medicine",
-      prop: cup(),
+      prop: cup,
       handle: "body",
       decisive: "tipped",
       plan: (prop) => {
@@ -210,7 +211,7 @@ export function householdActionCases(
     },
     {
       row: "inhaler",
-      prop: held("item", shelf, 0.09, 0.015, IDENTITY),
+      prop: (): IAutoMovieMotionHumanProp => held("item", shelf, 0.09, 0.015, IDENTITY),
       handle: "grip",
       decisive: "actuated",
       plan: (prop) => {
@@ -239,7 +240,7 @@ export function householdActionCases(
     },
     {
       row: "drop",
-      prop: cup(),
+      prop: cup,
       handle: "body",
       decisive: "dropped",
       plan: () => ({
@@ -254,14 +255,14 @@ export function householdActionCases(
     },
   ];
   const region = who.body.surfaces.regions.mouth;
-  const mouthAt: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      region,
-    );
-  for (const { row, prop, handle, decisive, plan } of rows) {
+  let mouthAt: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> | undefined;
+  for (const { row, prop: create, handle, decisive, plan } of rows) {
     const name: string = `household-${row}${suffix}`;
+    if (only !== undefined && !only(name)) continue;
+    const prop: IAutoMovieMotionHumanProp = create();
     const planned: IHouseholdPlanned = plan(prop);
-    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(out, name, () =>
+    const refusals: IMotionCaptureCase[] = [];
+    const performance: IAutoMovieMotionHumanPerformance.IView | null = FamilyCaseKit.attempt(refusals, name, (): IAutoMovieMotionHumanPerformance.IView =>
       FamilyCaseKit.perform(
         "household",
         [{ subject: "a", body: who.body }],
@@ -277,7 +278,10 @@ export function householdActionCases(
         [prop],
       ),
     );
-    if (performance === null) continue;
+    if (performance === null) {
+      yield* refusals;
+      continue;
+    }
     const frameOf = performance.prop("item");
     const path: IAutoMovieVector3[] = [];
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) path.push(frameOf(t).position);
@@ -296,6 +300,7 @@ export function householdActionCases(
         ),
       );
     else if (check?.kind === "mouth") {
+      mouthAt ??= AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
       const frame: IAutoMovieRigidTransform = frameOf(time);
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         frame.position,
@@ -313,10 +318,11 @@ export function householdActionCases(
         ),
       );
     }
-    out.push({
+    yield {
       name,
       times: FamilyCaseKit.times(performance, 0.25, [[time, decisive]]),
       performers: [FamilyCaseKit.figure(performance, who.man)],
+      solids: [FamilyCaseKit.solid(performance, prop, 0xb57020)],
       trails: [{ color: 0x40a040, points: path }],
       boxes: [
         {
@@ -326,9 +332,8 @@ export function householdActionCases(
         },
       ],
       verdicts,
-    });
+    };
   }
-  return out;
 }
 
 /*
@@ -337,7 +342,7 @@ export function householdActionCases(
  */
 interface IHouseholdRow {
   row: string;
-  prop: IAutoMovieMotionHumanProp;
+  prop: () => IAutoMovieMotionHumanProp;
   handle: string;
   decisive: string;
   plan: (prop: IAutoMovieMotionHumanProp) => IHouseholdPlanned;

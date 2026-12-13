@@ -226,7 +226,6 @@ export function prepareStroke(
         body,
         base,
         side,
-        region: p.region ?? "forehead",
         extent,
         ...(bent === undefined ? {} : { bend: bent }),
         ...(point === undefined ? {} : { target: point }),
@@ -321,7 +320,7 @@ export function prepareStroke(
             )(humanHandEmblem(side, p.shape))
           : undefined;
       const stroke: ReturnType<typeof prepareGestureHand> =
-        prepareGestureHand(p.kind, body, side, cycles);
+        prepareGestureHand(p.kind, body, side, cycles, p.region ?? "forehead");
       const first: IAutoMovieMotionHumanGestureStroke.IHand = stroke(
         0,
         named(at0, side),
@@ -399,7 +398,13 @@ export function prepareStroke(
   const back: number = p.kind === "bow"
     ? (timed * HUMAN_GESTURE_STROKE_BOW_DOWN) / HUMAN_GESTURE_STROKE_BOW_UP
     : timed;
-  const retract: number = transportScale * Math.max(back, arcs(1, "rest"));
+  // The waving hand returns over the shoulder along a radial sweep.
+  // A circular arc up to a half turn spans at most π/2 times its chord.
+  // Minimum-jerk progress peaks at 15/8 of its mean speed.
+  const sweep: number = p.kind === "wave"
+    ? (transport * Math.PI * 15) / (16 * HUMAN_GESTURE_STROKE_TRANSPORT_SPEED)
+    : 0;
+  const retract: number = transportScale * Math.max(back, sweep, arcs(1, "rest"));
   const prepare: number = transportScale * Math.max(
     prepareHumanVariationDuration(source, "prepare")(timed),
     arcs(0, "begin"),

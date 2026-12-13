@@ -177,7 +177,9 @@ export function prepareWalkFootStance(
         return {
           placement: aboutMtp(degrees),
           toes: -degrees,
-          ...(forefoot ? { forefoot: true } : {}),
+          // This stance stays on the articulated pad even for a run
+          // whose final stance will switch to heel-first contact.
+          forefoot: true,
         };
       };
     return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {

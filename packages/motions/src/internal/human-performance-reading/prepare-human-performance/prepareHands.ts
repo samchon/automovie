@@ -49,9 +49,10 @@ export function prepareHands(
   const exact: boolean[] = [];
   // A transfer can move the trunk and hence both wrists. A hand carrying
   // another prop needs the displayed frame at the opposite hand's transfer.
-  const transfers = new Map<string, { left: number[]; right: number[] }>();
+  type TransferTimes = Record<IHandSpan["side"], number[]>;
+  const transfers: Map<string, TransferTimes> = new Map();
   for (const { subject, side, start, end } of spans) {
-    let times = transfers.get(subject);
+    let times: TransferTimes | undefined = transfers.get(subject);
     if (times === undefined) {
       times = { left: [], right: [] };
       transfers.set(subject, times);
