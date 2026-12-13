@@ -6,6 +6,7 @@ import type {
 import { captureJointPose } from "./captureJointPose";
 import { humanCaptureDialoguePoses } from "./humanCaptureDialoguePoses";
 import { curlHumanCaptureFinger } from "./curlHumanCaptureFinger";
+import { HUMAN_CAPTURE_GIRDLE_ELEVATION } from "./HUMAN_CAPTURE_GIRDLE_ELEVATION";
 import { HUMAN_CAPTURE_RIGHT_FINGERS } from "./HUMAN_CAPTURE_RIGHT_FINGERS";
 import { HUMAN_CAPTURE_RIGHT_THUMB_CURL } from "./HUMAN_CAPTURE_RIGHT_THUMB_CURL";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
@@ -40,8 +41,10 @@ export function listHumanCaptureBodyCombinations(
     dialogue.overhead,
     {
       name: "arm-overhead-flexion",
+      // The girdle's abduction turns about an axis across the flexion
+      // plane, so on a vertical arm it leans the humerus over the head.
       joints: [
-        captureJointPose("rightShoulder", 10, 25, 0),
+        captureJointPose("rightShoulder", 10, 0, 0),
         captureJointPose(
           "rightUpperArm",
           limit("rightUpperArm", "flexion", "max"),
@@ -78,18 +81,20 @@ export function listHumanCaptureBodyCombinations(
     {
       name: "arms-overhead-twisted",
       joints: [
-        captureJointPose("leftShoulder", 0, 30, 0),
-        captureJointPose("rightShoulder", 0, 30, 0),
+        captureJointPose("leftShoulder", 0, HUMAN_CAPTURE_GIRDLE_ELEVATION, 0),
+        captureJointPose("rightShoulder", 0, HUMAN_CAPTURE_GIRDLE_ELEVATION, 0),
         captureJointPose(
           "leftUpperArm",
           0,
-          limit("leftUpperArm", "abduction", "max"),
+          limit("leftUpperArm", "abduction", "max") -
+            HUMAN_CAPTURE_GIRDLE_ELEVATION,
           60,
         ),
         captureJointPose(
           "rightUpperArm",
           0,
-          limit("rightUpperArm", "abduction", "max"),
+          limit("rightUpperArm", "abduction", "max") -
+            HUMAN_CAPTURE_GIRDLE_ELEVATION,
           -60,
         ),
       ],

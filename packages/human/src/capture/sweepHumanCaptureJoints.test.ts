@@ -8,7 +8,7 @@ import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 /**
  * @evidence contracts/development/common.md#meaningful-documentation The original one-sided sweep keeps its seek order as the pelvis and opposite arm join it.
  * @evidence contracts/development/testing.md#behavioral-verification Exercise a paired limb, an unpaired left bone and the root in one skeleton.
- * @evidence contracts/development/testing.md#independent-expectations Zero to forty gives twenty and forty. A strictly negative range contributes its two bounds and their midpoint.
+ * @evidence contracts/development/testing.md#independent-expectations Zero to forty gives twenty and forty. A strictly negative range contributes its two bounds and their midpoint. The other axes hold an explicit zero only where their range admits it: flexion from zero to forty does, while the absent abduction and the twist from minus twenty to minus ten stay null.
  */
 test("the sweep keeps only distinct nonzero angles and covers the root and mirrored side", (): void => {
   const rest: IAutoMovieTransform = {
@@ -56,7 +56,11 @@ test("the sweep keeps only distinct nonzero angles and covers the root and mirro
   const turn: IHumanCapturePoseEntry = entries[3]!;
   assert.equal(turn.joints.length, 1);
   assert.equal(turn.joints[0]!.bone, "rightUpperArm");
-  assert.equal(turn.joints[0]!.flexion, null);
+  assert.equal(turn.joints[0]!.flexion, 0);
   assert.equal(turn.joints[0]!.abduction, null);
   assert.ok(Math.abs(turn.joints[0]!.twist! + 15) < 1e-12);
+  const bend: IHumanCapturePoseEntry = entries[0]!;
+  assert.equal(bend.joints[0]!.flexion, 20);
+  assert.equal(bend.joints[0]!.abduction, null);
+  assert.equal(bend.joints[0]!.twist, null);
 });

@@ -1,10 +1,13 @@
 import { captureJointPose } from "./captureJointPose";
+import { HUMAN_CAPTURE_GIRDLE_ELEVATION } from "./HUMAN_CAPTURE_GIRDLE_ELEVATION";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import type { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 
 /**
  * Stage the body poses that also carry a facial action or a spoken line.
- * Each survey supplies its own rig's prepared clinical endpoint reader.
+ * Each survey supplies its own rig's prepared clinical endpoint reader. The
+ * overhead arm reaches the clinical abduction endpoint with the girdle's
+ * share inside it, not on top of it.
  */
 export function humanCaptureDialoguePoses(
   limit: ReturnType<typeof prepareHumanCaptureLimit>,
@@ -13,11 +16,12 @@ export function humanCaptureDialoguePoses(
     overhead: {
       name: "arm-overhead-abduction",
       joints: [
-        captureJointPose("rightShoulder", 0, 30, 0),
+        captureJointPose("rightShoulder", 0, HUMAN_CAPTURE_GIRDLE_ELEVATION, 0),
         captureJointPose(
           "rightUpperArm",
           0,
-          limit("rightUpperArm", "abduction", "max"),
+          limit("rightUpperArm", "abduction", "max") -
+            HUMAN_CAPTURE_GIRDLE_ELEVATION,
           0,
         ),
       ],

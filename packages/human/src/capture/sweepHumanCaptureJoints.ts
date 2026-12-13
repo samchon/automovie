@@ -15,7 +15,9 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
  * Sample each constrained axis at both limits and halfway from neutral to
  * each limit. If zero lies outside the interval, use the midpoint of the
  * interval instead. Omit zero and repeated angles. The
- * ranges are the skeleton's own. Append the pelvis and paired left
+ * ranges are the skeleton's own. Hold the joint's other axes at clinical zero
+ * by an explicit `0` wherever their range admits it, because a `null` leaves
+ * a rest offset such as an A-pose arm's abduction in place. Append the pelvis and paired left
  * joints after the original sweep to keep historical seek times stable.
  * A reflected rig can have asymmetric limits and different skin weights.
  *
@@ -52,6 +54,10 @@ export function sweepHumanCaptureJoints(
         (angle: number, index: number, all: number[]): boolean =>
           angle !== 0 && all.indexOf(angle) === index,
       );
+      const held = (other: AutoMovieClinicalAxis): number | null => {
+        const range: IAutoMovieAngleRange | null = bone.constraint![other];
+        return range !== null && range.min <= 0 && range.max >= 0 ? 0 : null;
+      };
       for (const angle of angles)
         (supplemental ? added : entries).push({
           ...(supplemental ? { supplemental } : {}),
@@ -59,9 +65,9 @@ export function sweepHumanCaptureJoints(
           joints: [
             {
               bone: bone.bone,
-              flexion: axis === "flexion" ? angle : null,
-              abduction: axis === "abduction" ? angle : null,
-              twist: axis === "twist" ? angle : null,
+              flexion: axis === "flexion" ? angle : held("flexion"),
+              abduction: axis === "abduction" ? angle : held("abduction"),
+              twist: axis === "twist" ? angle : held("twist"),
             },
           ],
         });

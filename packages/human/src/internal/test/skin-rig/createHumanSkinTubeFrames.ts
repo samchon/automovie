@@ -1,9 +1,19 @@
-import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
+
+import { humanSegmentFrameHumerus } from "../../kinematics/segment-frame/humanSegmentFrameHumerus";
 
 /**
  * Build closed-form anatomical segment frames (millimetres, `+X` forward,
  * `+Y` up, `+Z` right) for a synthetic standing Human scaled by `scale`, the
  * skeleton {@link createHumanSkinTubeMesh} lofts its tubes along.
+ *
+ * The humerus takes the frame production builds, Wu et al. 2005 2.3.4 option
+ * 1, with `Y` along its own shoulder-to-elbow line, so the engine twists the
+ * arm about its length. Its epicondyles stand 30 mm either side of the elbow,
+ * across that line in the frontal plane.
  */
 export function createHumanSkinTubeFrames(
   scale: number = 1,
@@ -20,13 +30,30 @@ export function createHumanSkinTubeFrames(
       [0, 0, 1],
     ],
   });
+  const forearm: IAutoMovieHumanSegmentFrame = frame(0, 1100, 290);
+  const shoulder: AutoMovieVector3Tuple = frame(0, 1340, 150).origin;
+  const elbow: AutoMovieVector3Tuple = forearm.origin;
+  const across: AutoMovieVector3Tuple = [
+    0,
+    elbow[2] - shoulder[2],
+    shoulder[1] - elbow[1],
+  ];
+  const reach: number = (30 * scale) / Math.hypot(across[1], across[2]);
+  const epicondyle = (sign: 1 | -1): AutoMovieVector3Tuple => [
+    elbow[0],
+    elbow[1] + sign * reach * across[1],
+    elbow[2] + sign * reach * across[2],
+  ];
   return new Map<string, IAutoMovieHumanSegmentFrame>([
     ["pelvis", frame(0, 900, 0)],
     ["thorax", frame(0, 1400, 0)],
     ["head", frame(0, 1550, 0)],
     ["eye", frame(80, 1580, 32)],
-    ["humerus", frame(0, 1340, 150)],
-    ["forearm", frame(0, 1100, 290)],
+    [
+      "humerus",
+      humanSegmentFrameHumerus(shoulder, epicondyle(1), epicondyle(-1)),
+    ],
+    ["forearm", forearm],
     ["hand", frame(120, 960, 410)],
     ["thumb.metacarpal", frame(145, 950, 405)],
     ["thumb.proximal", frame(175, 935, 405)],

@@ -41,6 +41,20 @@ function box(x: number, y: number, z: number): number[] {
 interface IBody {
   rig: IHumanDerivedSkinRig;
   body: IHumanBodyRig;
+  restBones: IAutoMovieResolvedBone[];
+}
+
+/** A helper's rest offset turned from its parent bone's frame into the figure's. */
+function restOffset(
+  restBones: IAutoMovieResolvedBone[],
+  helper: IAutoMovieHelperBone,
+): Vector3 {
+  const parent: IAutoMovieResolvedBone = restBones.find(
+    (bone: IAutoMovieResolvedBone): boolean => bone.bone === helper.parent,
+  )!;
+  const { x, y, z, w }: IAutoMovieQuaternion = parent.worldRotation;
+  const { x: tx, y: ty, z: tz }: IAutoMovieVector3 = helper.rest.translation;
+  return new Vector3(tx, ty, tz).applyQuaternion(new Quaternion(x, y, z, w));
 }
 
 function build(
@@ -64,6 +78,7 @@ function build(
   )({ skeleton: rig.skeleton.id, root: null, joints: [] });
   return {
     rig,
+    restBones,
     body: deriveHumanBodyRig({
       bones: rig.skeleton.bones,
       restBones,
@@ -120,10 +135,10 @@ test("the arm station follows bone length and the radial offset follows skin dep
     axes: [1, 0, 0, 0, 1, 0], twistSwing: null,
   };
   for (const width of [0.25, 0.5]) {
-    const { body } = build(1, width, law);
+    const { body, restBones }: IBody = build(1, width, law);
     for (const helper of body.helpers) {
-      const offset: IAutoMovieVector3 = helper.rest.translation;
-      // From (0,1.34,±0.15) to (0,1.10,±0.29), in an identity rest frame.
+      const offset: Vector3 = restOffset(restBones, helper);
+      // From (0,1.34,±0.15) to (0,1.10,±0.29), in the figure's axes.
       assert.ok(Math.abs(offset.x - width / 2) < 1e-12);
       assert.ok(Math.abs(offset.y + 0.12) < 1e-12);
       assert.ok(Math.abs(offset.z - (helper.bone === "leftUpperArmFront" ? -0.07 : 0.07)) < 1e-12);
@@ -143,9 +158,9 @@ test("a proximal helper uses the part of the reflected segment inside the skin",
     axes: [1, 0, 0, 0, 1, 0], twistSwing: null,
   };
   for (const [height, fraction] of [[2, 1], [1.46, 0.5]] as const) {
-    const { body }: IBody = build(1, 0.5, law, height);
+    const { body, restBones }: IBody = build(1, 0.5, law, height);
     for (const helper of body.helpers) {
-      const p: IAutoMovieVector3 = helper.rest.translation;
+      const p: Vector3 = restOffset(restBones, helper);
       const sign: number = helper.bone === "leftUpperArmFront" ? 1 : -1;
       assert.ok(Math.abs(p.x - 0.25) < 1e-12);
       assert.ok(Math.abs(p.y - 0.18 * fraction) < 1e-12, `rise ${p.y} m`);
