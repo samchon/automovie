@@ -27,6 +27,42 @@ The first two observations had matching root-height sums of 28.43399 and 29.6381
 
 The 22:15 diagnostic trace on `9dc346ed4b` found 8,156 signed residual reads in one failed side plank recovery at `lift3Via2`. A later probe found a toe pad about 1.14 mm below the floor while the lowest rigid toe witness lay about 0.25 mm above it at one push-up key. Check that the goal and the floor reader agree on the material point before spending more iterations. At 22:19 the low-table scramble ended with the left ball at 0.424964 m against a 0.425 m top, yet the next gesture reported 12 mm of forearm overlap. Preserve the downstream check. In the 22:26–22:27 working tree, the standing lean reached the wall fixture but missed the counter by 128.0 mm. The brace-to-sit check recorded the spine overlapping the right forearm by 10.028 mm at 2.975 s at 240 Hz. These remain reproduction cases for the checkpoint.
 
+## Matched local probes after the handoff
+
+The Windows host ran Node 24.18.0. These probes use in-memory esbuild bundles and exclude compilation. They measure individual actions or isolated stages. None establishes a whole-take speedup.
+
+### Support actions
+
+The first support pass compared the sources at `041b1bd5c3` against a working tree based on `374d13ee55` with uncommitted changes. Both used the `m-average` body. The sample time includes copying the result of each read. Times are milliseconds.
+
+| Action | Prepare before | Prepare after | 121 reads before | 121 reads after |
+| --- | ---: | ---: | ---: | ---: |
+| Side plank, left, hold 2 s | 15,778.47 | 4,825.99 | 109.84 | 98.78 |
+| Wide push-up, count 2 | 9,482.66 | 3,456.17 | 53.43 | 72.85 |
+
+For each action, the 121 poses at seconds `i / 12` matched their copies on reverse and shuffled reads, with the shuffle taking indices `(37 * i + 19) % 121`. That checks order independence. The push-up reads took longer. Both preparations remain above 100 ms.
+
+### SDK placement and settlement
+
+At 00:03 KST on December 14 the SDK probe compared `041b1bd5c3` with the working tree based on `e6b794cc72`. Use a trained `m-average` performer and the seed `timing`. Each action made two callbacks. Read the bones at 300 permuted shares `(73 * i % 300) / 299`. The first pose replayed exactly after the reads. The table includes concurrent support changes, so only the settlement column isolates that stage. Times are milliseconds.
+
+| SDK action | Total preparation | Placement | Settlement | 300 reads |
+| --- | ---: | ---: | ---: | ---: |
+| Side plank, right, hold 1 s | 34,386.40 → 4,937.12 | 17,698.31 → 4,726.58 | 16,508.11 → 0.89 | 207.24 → 225.05 |
+| Wide push-up, count 1 | 17,995.47 → 3,380.94 | 8,435.88 → 3,285.86 | 9,491.80 → 0.50 | 131.08 → 189.39 |
+
+The separate two-metre walk took 68.58 → 71.12 ms to place and 54.83 → 0.224 ms to settle. Thigh overlap at one second fell from 10.403 to 8.158 mm and remains a defect. The SDK run and composition modules passed the local probe. Their preparation times increased from 434 to 435 ms and 2,598 to 2,842 ms. Their 88 and 440 reads took 28 → 38 and 61 → 70 ms respectively.
+
+### Relational goals and retargeted pins
+
+The [engine change](https://github.com/samchon/automovie/commit/374d13ee55) passed 14 focused tests on December 13 at 23:35 KST. The comparison used the prior sources at `6e5eef9ea8` and a working tree based on `691393d415` with the engine edits. These are medians in milliseconds from seven alternating runs after two warm-ups on a shared machine.
+
+| Probe | Bind before → after | Work before → after | Repeated work and accuracy |
+| --- | ---: | ---: | --- |
+| Seven bones, 61 keys at 30 Hz, 122 displaced bilateral pins | 0.091 → 1.187 | 57.456 → 31.629 for key correction | Binding read the rest rig 14 → 116 times. The correction pass made 5,124 → 0 rest reads. Maximum residual stayed at 2.297 × 10⁻¹⁶ m. The pass prepares keys and has no playback reader. |
+| Frozen stickman target, 24 shuffled active reads | 0.019 → 0.032 | 30.705 → 23.983 for all reads | Target calls moved from playback to binding, one call in total. All 24 active fits remained. Maximum residual was 2.715 × 10⁻⁵ m. |
+| Tracked target, same reads | 0.0069 → 0.0066 | 24.523 → 24.677 for all reads | The target still needed 24 calls. Maximum residual was 8.879 × 10⁻⁵ m. |
+
 ## Historical December 10 measurements
 
 The following record predates the checkpoint. Item numbers refer to the [archived solver plan](https://github.com/samchon/automovie/blob/6e5eef9ea8/.wiki/optimization/plan.md). Use [remaining work](remaining.md) for current decisions.

@@ -46,6 +46,27 @@ Count each candidate once by the operation under consideration. Several can run 
 
 Start with support keys and count settlement requests around them. Profile recovery after removing redundant fits. The [checkpoint probes](../performance/motion-cost-candidates.md#partner-target-and-time-probes) also found 1,800 perception reads for 60 seconds with no corrections and zero new meeting requests on four high-five reads. Check how often those branches occur before pricing them.
 
+### First implementation pass
+
+The following source review covers the working tree based on `e6b794cc72`. It records what each path now computes. The [matched probes](rebaseline.md#matched-local-probes-after-the-handoff) separate the checks from the code changes. Unmeasured paths have no speed claim.
+
+| Candidate | Work moved or removed | Remaining work |
+| --- | --- | --- |
+| 1 | Reuse the last admitted support for the same authored shape and placement. | Recheck contact rows, heel directions and clearance. Both support actions still take seconds. |
+| 2 | Carry accepted derivatives and exploit sparse products in the descent. | Coupled residual evaluation and recovery remain. |
+| 3 | Bind the fixed forearm geometry when the limb solver has no external obstacles. | Check the changed obstacle and attachment paths separately. |
+| 4 | Reuse an effector workspace across unmirrored seeded contacts. | Moving goals can still need a refit. |
+| 5 | Reuse the admitted action during settlement when its dependencies agree. | A changed entry or partner can invalidate the first placement. |
+| 6 | Compare feasible uniform dilation with the path-dependent timing solution. Preserve the prescribed meeting. | Dense checks still apply. Verify sparse repair separately. |
+| 7 | Stop scoring a hull when its upper bound excludes contact. | Rest and grip regressions remain under review. |
+| 8 | Reject an unreachable fixed wrist from the trunk before assembling planted legs. Share station observations across partner checks. | Keep the full checks for the feasible survivors. |
+| 9 | Return zero for identical tracked and perceived inputs. Trim the constant prefix while keeping the interpolation boundary. | Feedback after divergence depends on actual state. |
+| 10 | Read the two bearing sets without copying them and retain the original history for unchanged hand slots. | Real rewinds can still restart integration. |
+| 11 | Compress the constant interior of a rotation hold while keeping the knots used by boundary derivatives. | Check the changing shape and transition stencils. |
+| 12 | Bind a frozen target at the start of its active window. | A tracked target and active pose fits remain live. |
+| 13 | Bind the pinned chains and their rest geometry before correcting the keys. | Check all coupled pins after correction. |
+| 14 | Solve feasible hip turns geometrically and reuse the fixed foot triangle. | Joint branches, moving trunk and shared support height still constrain the pose. |
+
 ## How much time could this save?
 
 At `6e5eef9ea8`, [one local profile per action](../performance/motion-cost-candidates.md#preparation-of-successful-supports) measured 14.962 s preparing a side plank and 8.428 s preparing two wide push-ups. Body fitting accounted for 7,692 of 8,233 and 3,521 of 3,782 CPU samples. If that work alone runs twice as fast, [the preparation model](../performance/motion-cost-plan.md#limits-on-possible-savings) gives 1.88× and 1.87× respectively. It assumes proportional samples and unchanged validation cost. Recovery is inside that work. Adding its savings again would overstate the gain.

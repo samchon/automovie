@@ -1,5 +1,44 @@
 # Acceptance of PR #5016
 
+## Recheck at 6e5eef9ea8
+
+On December 13, 2026 at 23:28 KST, 153 of the 205 [indexed issues](#issue-index) were open. The other 52 were closed. The 32 open Human issues remain outside this count. [#5081](https://github.com/samchon/automovie/issues/5081#issuecomment-7674205042) closed after this inventory. The syntax-tree check found explicit types on 1,273 initialized declarations in CLI and 46 in Template. [Build](https://github.com/samchon/automovie/actions/runs/49115520530) passed, as did 415 CLI and 23 Template tests.
+
+I compared both paths in every index row against the tree and the diff from `d583548049` to `6e5eef9ea8`. Of 205 rows, 32 changed only the selected implementation, 19 only the selected check, 20 both and 134 neither. One removed workflow accounts for all three rows with a missing path. [a895dc2f75](https://github.com/samchon/automovie/commit/a895dc2f75) retired the startup job selected by #5019, #5069 and #5033. The other 202 rows still have both paths. These counts include shared files and do not establish behavior.
+
+### Integrated checks
+
+[Test 49115520632](https://github.com/samchon/automovie/actions/runs/49115520632/job/151084898347) passed 25,063 unit tests and failed 111 in 68 files. The four integration scenarios passed, including the ordinary prop exchange and public name checks. [Test build](https://github.com/samchon/automovie/actions/runs/49115520523) passed. The [installed SDK](https://github.com/samchon/automovie/actions/runs/49115520547) still failed two cases. Keep the [website profile](../ci/motion-profiles.md) separate from unit test timing.
+
+| Package | Failed tests | Files with failures |
+| --- | ---: | ---: |
+| Motions | 83 | 45 |
+| Engine | 15 | 14 |
+| Archetypes | 7 | 6 |
+| Gallery | 4 | 1 |
+| Recovery | 1 | 1 |
+| Viewer | 1 | 1 |
+
+The [motion test artifact](https://github.com/samchon/automovie/actions/runs/49115520632/artifacts/16679840235) records 7,334 assertions in 2,564 files, with 7,251 passing, 83 failing and none pending or marked todo. Of the passing cases, 385 exceeded one second and 71 exceeded ten seconds. Successful examples include climbing a tree (89.247 s), push-up variants (87.221 s), threading footwear (68.134 s) and a side plank (65.286 s). The longest failing assertion ran for 1,014.780 s. Each duration covers the test body, which can prepare more than one action and inspect many samples. Use the [phase measurements](../optimization/rebaseline.md) to separate preparation from playback.
+
+### Failures in the indexed checks
+
+Joining all 205 selected check paths to the unit failures gives 36 rows in 22 distinct files. A failing file identifies a regression to inspect. Check the failing case before attributing it to an issue. The 169 remaining rows include checks outside the unit run and cases that depend on failing callers.
+
+| Files | Issues sharing those files |
+| --- | --- |
+| Reach and Meeting | #4867, #4970, #4973, #4979, #4900 |
+| Mat, Stretching and GymMachine | #4994, #5009, #4927, #4928, #4892, #4920, #4929, #4926 |
+| NonContactCuts, Everyday and Household | #5114, #4997, #4918 |
+| HumanAidWalk, humanCoupledSupportWalk and Gait | #4966, #4976, #5111 |
+| Hostage, prepareHumanStrikeDefend, Grappling, StageFight and Fencing | #4002, #4881, #4908, #4937, #4942, #4936, #4938, #4939, #4943 |
+| Gymnastics, Throwing, Sport, AquaticCrew and Court | #4969, #4915, #4921, #4932, #4934, #4954, #4986 |
+| PopulationRuntime | #5036 |
+
+[691393d415](https://github.com/samchon/automovie/pull/5016#pullrequestreview-6320439585) records local checks of 22 of the 111 failures. The population failure concerned the refusal from a formation query. Its check now verifies the affected field and reason. The compiled [slot](../../packages/interface/src/production/IAutoMovieInstanceSlot.ts) and [set](../../packages/interface/src/production/IAutoMovieCompiledInstanceSet.ts) require the placement fields and prototype inventory. The old scheduling entry point and production deliverable left in `430f955c22` and `969f2e7d33`. Review the surviving consumers on integrated CI.
+
+The [59 command issues](dependencies.md#tracker-acceptance) still require their own scenarios. In particular, an SDK fixture for an entity law cannot verify the Gallery composition, site playback or missing-stage explanation in #5099 and #5100. A passing unit test cannot replace the [master-only checks](dependencies.md#tracker-acceptance) for #5002 and #5013.
+
 ## Recheck at d583548049
 
 On 2026-12-13 KST, GitHub listed 237 open issues. All 205 in the [issue index](#issue-index) were open. The other 32 matched the [Human exclusions](dependencies.md#scope-at-the-december-13-intake). No new issue entered this PR. Count the 24 closed aliases under their surviving issues and retain the 28 [unnumbered requests](#requests-without-an-issue-number) as cases.
@@ -73,7 +112,7 @@ Eleven commits separate the hosted and local revisions. Seven of the 132 files w
 ## Implementation findings
 
 - [Gallery](../../gallery/src/scenes/data/SCENES_PLANNED.ts#L411) calls [planned](../../gallery/src/scenes/data/SceneBuild.ts) seven times. Each returns an empty cast, a null composition and no takes. The six affected rows are #4949, #4950, #4951, #4952, #4955 and #4956. The shared `siege` entry counts once. [Grappling](../../gallery/src/scenes/data/SCENES_PLANNED.ts#L1213) now calls the mutual action twice despite retaining #4942 in `needs`. All four grappling takes expired before dispatch on CI.
-- [Campaign startup](../../.github/workflows/campaign-cli-startup.yml) and the `campaign/performance` cancellation exceptions in build, E2E, test-build, test-run and website remain under #5033. The campaign capture workflow is absent.
+- [Campaign startup](https://github.com/samchon/automovie/blob/d583548049/.github/workflows/campaign-cli-startup.yml) and the `campaign/performance` cancellation exceptions in build, E2E, test-build, test-run and website remain under #5033. The campaign capture workflow is absent.
 - The [dance step](../../packages/motions/src/internal/dance-choreography/WORKOUT_DANCE_STEP.ts) still ties its provisional value to the ankle limit in #5003. [Walking](../../packages/motions/src/internal/walk-step-schedule/prepareHumanWalkFootTracks.test.ts#L21) now tests the velocity on both sides of toe-off. The remaining [minimum knee angle](../../packages/motions/src/internal/walk-step-schedule/prepare-human-walk/LEAST.ts) also serves root height. Check its callers before treating a name match as the original #5000 clamp.
 - [Stairs](../../packages/motions/src/executable/cases/stairsCases.ts#L248) record a separate refusal per flight. The adjacent box test cannot establish #4991's sweep. The six legacy filenames named for deletion in #5080 are absent. Eight of #4994's ten named files had 29 failing cases on CI. Reconcile case names because other cases in those files can fail too.
 - For #5108, #5113 and #5114, the [walk transition table](../../packages/motions/src/internal/locomotion/walkCuts.ts), [kneel yields](../../packages/motions/src/internal/everyday/everydayKneel.ts#L30) and [look exits](../../packages/motions/src/internal/everyday/everydayLook.ts#L50) exist. Check them with seat, foot and hand bearing through the join. The three linked test files below all failed on CI.
@@ -148,13 +187,13 @@ The inherited column maps each closed duplicate to its surviving issue. Keep #37
 | [#5040](https://github.com/samchon/automovie/issues/5040) | [package.json](../../packages/ingest/package.json) | [module_identity](../../test/src/fixtures/e2e-template-sdk/test_sdk_module_identity.ts) | – | `01728717a0` | – | Confirm one interface instance in render |
 | [#5058](https://github.com/samchon/automovie/issues/5058) | [rolldown.config](../../config/rolldown.config.ts) | [module_identity](../../test/src/fixtures/e2e-template-sdk/test_sdk_module_identity.ts) | – | – | – | Measure transforms on the installed page |
 | [#5063](https://github.com/samchon/automovie/issues/5063) | [rolldown.config](../../config/rolldown.config.ts) | [build.yml](../../.github/workflows/build.yml) | – | – | – | Confirm the TypeScript transform path |
-| [#5069](https://github.com/samchon/automovie/issues/5069) | [rolldown.config](../../config/rolldown.config.ts) | [campaign-cli-startup.yml](../../.github/workflows/campaign-cli-startup.yml) | – | `038f45a667` | – | Inspect the published file count per entry |
+| [#5069](https://github.com/samchon/automovie/issues/5069) | [rolldown.config](../../config/rolldown.config.ts) | [campaign-cli-startup.yml](https://github.com/samchon/automovie/blob/d583548049/.github/workflows/campaign-cli-startup.yml) | – | `038f45a667` | – | Inspect the published file count per entry |
 
 ### H. Host and command lifecycle
 
 | Issue | Source | Check | CI | Commit | Inherited | Remaining check |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#5019](https://github.com/samchon/automovie/issues/5019) | [runCliCommand](../../packages/cli/src/internal/command/runCliCommand.ts) | [campaign-cli-startup.yml](../../.github/workflows/campaign-cli-startup.yml) | – | `21bfd7290f` | – | Compare cold and warm command startup |
+| [#5019](https://github.com/samchon/automovie/issues/5019) | [runCliCommand](../../packages/cli/src/internal/command/runCliCommand.ts) | [campaign-cli-startup.yml](https://github.com/samchon/automovie/blob/d583548049/.github/workflows/campaign-cli-startup.yml) | – | `21bfd7290f` | – | Compare cold and warm command startup |
 | [#5020](https://github.com/samchon/automovie/issues/5020) | [describeCliError](../../packages/cli/src/internal/command/describeCliError.ts) | [describeCliError](../../packages/cli/src/internal/command/describeCliError.test.ts) | – | – | – | Check nested errors in installed output |
 | [#5021](https://github.com/samchon/automovie/issues/5021) | [readCliArguments](../../packages/cli/src/internal/command/readCliArguments.ts) | [readCliArguments](../../packages/cli/src/internal/command/readCliArguments.test.ts) | – | – | – | Try help after each subcommand |
 | [#5023](https://github.com/samchon/automovie/issues/5023) | [removeMarkdownReferences](../../packages/template/src/internal/scaffold/removeMarkdownReferences.ts) | [removeMarkdownReferences](../../packages/template/src/internal/scaffold/removeMarkdownReferences.test.ts) | – | – | – | Retain fenced examples while stripping references |
@@ -422,7 +461,7 @@ The inherited column maps each closed duplicate to its surviving issue. Keep #37
 | --- | --- | --- | --- | --- | --- | --- |
 | [#5002](https://github.com/samchon/automovie/issues/5002) | [test-run.yml](../../.github/workflows/test-run.yml) | [build.yml](../../.github/workflows/build.yml) | – | – | – | Check all five workflows on master |
 | [#5013](https://github.com/samchon/automovie/issues/5013) | [test-run.yml](../../.github/workflows/test-run.yml) | [website.yml](../../.github/workflows/website.yml) | – | – | – | Verify children and master workflows |
-| [#5033](https://github.com/samchon/automovie/issues/5033) | [campaign-cli-startup.yml](../../.github/workflows/campaign-cli-startup.yml) | [build.yml](../../.github/workflows/build.yml) | – | `a03c2d022f` | – | Remove campaign jobs and check retained release jobs |
+| [#5033](https://github.com/samchon/automovie/issues/5033) | [campaign-cli-startup.yml](https://github.com/samchon/automovie/blob/d583548049/.github/workflows/campaign-cli-startup.yml) | [build.yml](../../.github/workflows/build.yml) | – | `a03c2d022f` | – | Remove campaign jobs and check retained release jobs |
 | [#5055](https://github.com/samchon/automovie/issues/5055) | [archetypeCaptureCatalog](../../packages/archetypes/src/executable/internal/archetypeCaptureCatalog.ts) | [archetypeCaptureCatalog](../../packages/archetypes/src/executable/internal/archetypeCaptureCatalog.test.ts) | – | `d84b7ec8e8` | – | Compare all archetypes with the rigging standard |
 | [#5101](https://github.com/samchon/automovie/issues/5101) | [test-run.yml](../../.github/workflows/test-run.yml) | [motion_author](../../test/src/fixtures/e2e-template-sdk/test_sdk_motion_author.ts) | – | – | – | Verify all 14 staging children |
 

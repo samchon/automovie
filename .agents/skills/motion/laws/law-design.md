@@ -18,7 +18,11 @@ Give every time its [standard form](time.md#forms).
 
 Give each moment at which fixed inputs become known one stage. Give the last stage every live input and no other. Before returning the next stage, a stage computes every value fixed by then that a later stage needs. Each preparing stage runs once per set of inputs.
 
-A law's preparation plans its events, contacts and constraints. The channels a consumer requests are a fixed input, and `timeFn(t)` evaluates only those.
+Identify the requested channels and the inputs each one needs. For each contact, resolve the target frame and arrival time once and share them across the participants. A template declares the intended contact, timing and any required approach, bend or velocity. A tracked target stays live for as long as the contact follows it.
+
+A shared command resolves the remaining degrees of freedom. Use geometry when it determines a feasible pose. A fixed shoulder, arm lengths, wrist target and elbow direction determine a two-link reach. Check the joint limits and clearance before accepting it. Restrict numerical fitting to the constraints that still interact.
+
+Prepare the event poses, intermediate keys and curve coefficients. Evaluate only the requested channels at `t`, without replaying earlier frames or preparing either participant again. Where a response depends on previous states, integrate only its active interval during preparation and expose a reader that can seek to any second.
 
 The law places keys only at its [events](#events-and-the-decisive-instant) and branch points. It passes each shared command its keys, goals and affected channels, and prepares only the optional parts it uses. The command owns every solve, fit, search and blend within the authored window. [Unreal Motion Warping](https://dev.epicgames.com/documentation/unreal-engine/motion-warping-in-unreal-engine) and [Godot AnimationTree](https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html) divide the work the same way.
 
