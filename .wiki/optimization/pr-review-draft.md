@@ -1,0 +1,51 @@
+# PR #5016 review comment draft (working record)
+
+This working draft collects verified material for the next `COMMENT` review on [PR #5016](https://github.com/samchon/automovie/pull/5016). Do not publish until the second-pass batch, matched local comparisons, CI checks and issue reconciliation are complete. Keep single-action timings separate from full takes, and historical checkpoints separate from current head measurements.
+
+## Revision scope
+
+- Product baseline: `6e5eef9ea8` (CI profile `49115520550`, merge `2c6d358386`).
+- First-pass published head: `22f5fc378e` (CI profile `49131861870`, merge `2d2b4bc94be4`; `build` `49131861746`, `test-build` `49131861797`, `e2e` `49131861731` passed; `test-run` `49131861766` and `website` `49131861773` pending completion).
+- Local handover base: `a8773cb19c`.
+- Second-pass commits: pending owner commits and verification.
+
+## First-pass CI rebaseline (`22f5fc378e` vs `6e5eef9ea8`)
+
+| Metric | `6e5eef9ea8` (49115520550) | `22f5fc378e` (49131861870) | Delta |
+| --- | ---: | ---: | --- |
+| Total rows | 1,038 | 1,030 | -8 (action consolidation) |
+| Measured (within budget) | 439 | 571 | +132 |
+| Slow | 32 | 23 | -9 |
+| Refused | 385 | 394 | +9 (includes 2 former errors) |
+| Timeout | 26 | 25 | -1 |
+| Error | 2 | 0 | -2 (`victory-lap:1/3` now typed reach refusals) |
+| Missing | 154 | 17 | -137 (entity and activity fixtures added) |
+| Matched same-frame timed rows (n = 432) prep | 1,420.75 s | 1,053.39 s | 1.35× (255 faster, 177 slower; digests changed) |
+| Matched same-frame timed rows (n = 432) sample | 64.03 s | 63.86 s | 1.00× |
+
+Notable whole-take preparation reductions in CI: `mat-work:2` 45.60 → 8.99 s (5.07×; all four `mat-work` takes moved from slow to measured), `trial:inchworm` 29.65 → 3.16 s (9.37×), `trial:pushUp` 21.44 → 2.51 s (8.55×), `trial:plank` 16.30 → 1.94 s (8.41×), `trial:sidePlank` 23.48 → 3.00 s (7.83×). `fixture:climbLadderAccess` (`7f1c4e48b6`) passed both type checking and playback (2,281.49 ms prep, 369.09 ms sample, 481 frames, 20 s).
+
+## Second-pass root-cause changes and OSS rationale
+
+Full source citations, applicability conditions and limits live in [audit-and-algorithms.md](../oss/audit-and-algorithms.md). Summary of dispatched root-cause tracks (update with exact commit SHAs as each owner lands):
+
+- Direct floor stance construction and bilateral symmetry (`brace`): rigid pitch/roll support-plane alignment plus two-bone closed-form limb closure (`ozz-animation` `744eb9d99f` `IKTwoBoneJob`, Elias and Wen 2023) before LM/SQP; extend `preparePairedFloorSupport` to symmetric floor stances; pass analytic `stepRows` to recovery in `prepareHumanBodyFitFit.ts:422`. Commit: pending.
+- LM stopping, Cholesky normal equations and CCD cleanup (`engine`): add optional `maxIterations` and `admitted` early exit to `prepareDescendDigitTasks` (`ceres-solver` `70d6efc7c7`), skip unused final Jacobian when caller discards it, replace partial-pivot LU with Cholesky `LL^T` for SPD `G + mu * I`, and remove per-probe array copies in `prepareContactImpactScan`. Commit: pending.
+- Grasp ordering, swivel-escape transport and crouch reach pruning (`limbs`): facing-azimuth sorting and O(1) reach-annulus pre-filter in `prepareHumanGraspSearch` (`wine-toast:2`); duplicate-clamped swivel skipping and single-waypoint normal-offset escape before TrajOpt SQP (`a-bicycle-ride:2`); closed-form 2D shoulder filter in `prepareFixedHumanReachLower`. Commit: pending.
+- Contact-first moving speed bounds and gait/settlement fixes (`timing`): supply certified moving-body speed bounds in `arrest-human-strikes/prepareMeasured.ts` to enable FCL conservative advancement (`fcl` `ae86ecde78`), avoid unnecessary dense carry anchoring in `settleHumanSegments`, and resolve walking thigh overlap on `a.walk#1` without weakening the 10 mm threshold. Commit: pending.
+- Quadruped stride-phase preparation and rest-geometry hoisting (`entities`): hoist `??=` rest solids and affordance lookups in `archetypes`, reuse Z-invariant `bodyFloor` across shift trials, and prepare periodic stride keys once (`Cheetah-Software` `c71c5a138d`, `ozz-animation` `744eb9d99f`). Commit: pending.
+- Fixture repair (`website`): restore reachable strike targets for `fixture:palmHeel`, `fixture:leadKnee` and `fixture:rearKnee` in `website/build/profileFixtures.ts` while preserving the 10 fixed strike fixtures from `241225b2a8`. Commit: pending.
+
+## Matched before/after local measurements
+
+Pending quiet paired local rebaseline (`22f5fc378e` vs `6e5eef9ea8`) and post-2nd-pass matched runs from `verification`. All rows will record single actions separately from composite takes, exclusive/inclusive stage breakdown, forward/reverse/shuffled seek invariance, and cold/warm medians.
+
+## Accuracy, regression checks and unresolved defects
+
+- Confirmed first-pass regressions to track to resolution:
+  - Six `measured → slow`: `talking-hands:0/1`, `charades:0/1`, `picnic:0`, `saloon-gunfight:0`.
+  - Three `refused → timeout`: `wardrobe-change:0/1`, `chokehold:0`.
+  - One `slow → refused`: `car-trip:2`.
+  - Three `measured → refused`: `fixture:palmHeel`, `fixture:leadKnee`, `fixture:rearKnee` (confirmed fixture-target change in `241225b2a8`).
+- Still-slow takes requiring second-pass verification: `wine-toast:2` (15.48 s), `a-bicycle-ride:2` (28.10 s), `cardio-corner:0..3` (19.1–32.9 s), `trial:sidePlank` (3.00 s), `trial:pushUp` (2.51 s), `trial:plank` (1.94 s), `trial:inchworm` (3.16 s).
+- Issue backlog reconciliation against [dossier.md](../issues/dossier.md): pending completed `test-run` `49131861766`, `website` `49131861773` and final second-pass CI head.

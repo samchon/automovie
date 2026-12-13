@@ -4,7 +4,7 @@ Compare the checkout with [PR #5016](https://github.com/samchon/automovie/pull/5
 
 ## Publication and CI
 
-[Review 6320802697](https://github.com/samchon/automovie/pull/5016#pullrequestreview-6320802697) confirms publication through `22f5fc378e`. At 01:15 KST on December 14, [build](https://github.com/samchon/automovie/actions/runs/49131861746), [test-build](https://github.com/samchon/automovie/actions/runs/49131861797) and [e2e](https://github.com/samchon/automovie/actions/runs/49131861731) had passed. [Test](https://github.com/samchon/automovie/actions/runs/49131861766), [Website](https://github.com/samchon/automovie/actions/runs/49131861773) and [profile](https://github.com/samchon/automovie/actions/runs/49131861870) were running. Refresh all six results against the actual head.
+[Review 6320802697](https://github.com/samchon/automovie/pull/5016#pullrequestreview-6320802697) confirms publication through `22f5fc378e`. On `22f5fc378e`, [build](https://github.com/samchon/automovie/actions/runs/49131861746), [test-build](https://github.com/samchon/automovie/actions/runs/49131861797) and [e2e](https://github.com/samchon/automovie/actions/runs/49131861731) passed, and [profile](https://github.com/samchon/automovie/actions/runs/49131861870) completed with [artifact 16684338096](../ci/motion-profiles.md#verified-first-pass-ci-run-on-22f5fc378e) (571 measured, 23 slow, 394 refused, 25 timeout, 0 error, 17 missing across 1,030 rows). [Test](https://github.com/samchon/automovie/actions/runs/49131861766) and [Website](https://github.com/samchon/automovie/actions/runs/49131861773) remained running; keep second-pass commits local until `49131861766` finishes and its log is inspected.
 
 ## What changed
 

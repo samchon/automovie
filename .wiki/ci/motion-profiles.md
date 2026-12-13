@@ -1,8 +1,45 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) identifies later revisions and their build failures. Use the complete run below as the pre-change baseline. Prioritize preparation. The data support investigating repeated target searches. They do not identify which solver ran, count its iterations or show that a moving partner caused recursion.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified first-pass CI run on `22f5fc378e` below to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8` and the earlier `b8e97626e7` run strictly separated as historical checkpoints.
 
-## Complete run on December 13, 2026
+## Verified first-pass CI run on 22f5fc378e
+
+[Motion profile 49131861870](https://github.com/samchon/automovie/actions/runs/49131861870) ran on merge `2d2b4bc94be4` for head `22f5fc378e` and produced [combined artifact 16684338096](https://github.com/samchon/automovie/actions/runs/49131861870/artifacts/16684338096). Compare it against baseline [run 49115520550](https://github.com/samchon/automovie/actions/runs/49115520550) (head `6e5eef9ea8`, merge `2c6d358386`, artifact `16677665607`). On `22f5fc378e`, [build 49131861746](https://github.com/samchon/automovie/actions/runs/49131861746), [test-build 49131861797](https://github.com/samchon/automovie/actions/runs/49131861797) and [e2e 49131861731](https://github.com/samchon/automovie/actions/runs/49131861731) passed; `test-run` `49131861766` and `website` `49131861773` remained running when this record was written.
+
+| Metric | Baseline `6e5eef9ea8` (49115520550) | First pass `22f5fc378e` (49131861870) | Notes |
+| --- | ---: | ---: | --- |
+| Total rows | 1,038 | 1,030 | Reflects public action consolidation (`b6340e02ea`, `b6861d8a5e`) |
+| Measured (within budget) | 439 | 571 | +132 passing rows |
+| Slow | 32 | 23 | -9 slow rows |
+| Refused | 385 | 394 | Includes two former errors now returning typed reach refusals |
+| Timeout | 26 | 25 | Still censored at 120 s deadline |
+| Error | 2 | 0 | `victory-lap:1` and `victory-lap:3` now return typed reach refusals |
+| Missing | 154 | 17 | Direct SDK entity/activity fixtures closed 137 coverage gaps |
+| Timed rows (measured + slow) | 471 | 594 | Preparation 1,631.67 → 1,427.31 s; sampling 72.10 → 77.61 s; pack 2.70 → 3.01 s |
+| Preparation < 10 ms / < 100 ms / ≥ 5 s | 33 / 104 / 110 | 67 / 174 / 92 | Whole-take counts, not per-action latencies |
+
+Across 432 matched same-frame timed rows between `6e5eef9ea8` and `22f5fc378e`, aggregate preparation fell from 1,420.75 s to 1,053.39 s (1.35×; 255 faster, 177 slower) and sampling stayed flat at 64.03 → 63.86 s (1.00×). Every matched row changed `compositionDigest` due to code and digest updates, so treat cross-run CI ratios as directional until confirmed on one pinned host.
+
+| Take or group | `6e5eef9ea8` | `22f5fc378e` | Status and attribution |
+| --- | --- | --- | --- |
+| `mat-work:0..3` (`mat-work:2` shown) | 45.60 s (slow) | 8.99 s (measured) | All four takes moved from slow to measured (5.07× on `mat-work:2`) |
+| `trial:inchworm` | 29.65 s | 3.16 s | 9.37× faster, still well above 100 ms |
+| `trial:pushUp` | 21.44 s | 2.51 s | 8.55× faster, still above 100 ms |
+| `trial:plank` | 16.30 s | 1.94 s | 8.41× faster, still above 100 ms |
+| `trial:sidePlank` | 23.48 s | 3.00 s | 7.83× faster, still above 100 ms |
+| `scene:wine-toast:2` | 38.84 s (slow) | 15.48 s (slow) | 2.51× faster, still 4.27× film length; pickup grasp search dominates |
+| `scene:a-bicycle-ride:2` | 38.83 s (slow) | 28.10 s (slow) | Still slow; mount arm trajectory repair dominates |
+| `scene:cardio-corner:0..3` | refused | 19.1–32.9 s (3 slow) | Newly completing after seating fix, exposing slow preparation |
+| `fixture:climbLadderAccess` | failed TS2769 on `72ae9f8ed7` | 2,281.49 ms prep (measured) | `7f1c4e48b6` passed compilation and playback (369.09 ms sample, 2.11 ms pack, 481 frames, 20 s) |
+
+Status transitions from `6e5eef9ea8` to `22f5fc378e` include 30 `refused → measured`, 6 `refused → slow`, 21 `slow → measured`, 4 `timeout → refused` and 2 `error → refused`. Regressions requiring investigation in the second pass:
+
+- Six `measured → slow`: `talking-hands:0`, `talking-hands:1`, `charades:0`, `charades:1`, `picnic:0` and `saloon-gunfight:0`.
+- Three `refused → timeout`: `wardrobe-change:0`, `wardrobe-change:1` and `chokehold:0`.
+- One `slow → refused`: `car-trip:2`.
+- Three `measured → refused`: `fixture:palmHeel`, `fixture:leadKnee` and `fixture:rearKnee`. Verified against `git diff 6e5eef9ea8..22f5fc378e -- website/build/profileFixtures.ts`: commit `241225b2a8` moved strike fixture targets from `(0, 0.9, 0.5)` to `upper = (0, 1.6, 0.5)` for `palmHeel` and `trunk = (0, 1.0, 0.8)` for `leadKnee` and `rearKnee`, which repaired 10 other strike fixtures while placing those three targets out of range. These three are fixture regressions, not product regressions.
+
+## Complete baseline run on December 13, 2026 (`6e5eef9ea8`)
 
 [Report 151089605972](https://github.com/samchon/automovie/actions/runs/49115520550/job/151089605972) ran on merge `2c6d358386` for head `6e5eef9ea8`. All 16 shards reached the [combined artifact](https://github.com/samchon/automovie/actions/runs/49115520550/artifacts/16677665607). The [report](../../website/build/profileReport.mts) requires every row to be measured within budget. It exited 1 with 1,038 distinct IDs and 439 passes. This result supersedes the five-shard snapshot below.
 
