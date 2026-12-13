@@ -11,6 +11,27 @@ import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { stroke } from "./stroke";
 
 describe("stroke", () => {
+  test("announces departure and arrival only on request, preserving follower motion and refusals", () => {
+    for (const entity of [mounted("engine", CRANK), mounted("wheel", GONDOLA, AXLE)] as const) {
+      const props = { entity, placement: ORIGIN, motor: "spindle" as const, stroke: DRIVE };
+      const plain = run(stroke(props)).value;
+      const marked = run(stroke({ ...props, announce: true })).value;
+      assert.deepEqual(plain.instants, []);
+      assert.deepEqual(marked.instants, [
+        { name: "depart", time: plain.start },
+        { name: "arrive", time: plain.end },
+      ]);
+      for (const t of [plain.end, plain.start, (plain.start + plain.end) / 2, plain.end])
+        assert.deepEqual(marked.pose(t), plain.pose(t));
+    }
+    const rejected = stroke({
+      entity: fixtureEntities.door(), placement: ORIGIN, motor: "leaf",
+      stroke: { ...DRIVE, to: 111 }, announce: true,
+    });
+    assert.ok(!rejected.success);
+    assert.equal(rejected.errors[0]!.axis, "tracks");
+  });
+
   test("drives the motor on a jerk-limited profile from rest, holding before the start and at the stop after", () => {
     const { value: plan } = run(stroke({ entity: fixtureEntities.door(), placement: ORIGIN, motor: "leaf", stroke: DRIVE }));
     assert.equal(plan.start, 2);

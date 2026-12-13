@@ -6,6 +6,8 @@ Owner: `tests-ci`. Started 2026-12-10 19:39 KST by tests-ci `619e9bbb`, during t
 
 ## Implementation after the handover
 
+The public function count at `96d3765c47` was 74 in `entity` and 16 in `legged`. Consolidating four machine names leaves 70 and 16. The [machine fixtures](../../website/build/profile-entities/machines.ts) still exercise all four rigs. The profiler records the public law in `motions` and appends the rig to the case ID, as in `entity:AutoMovieMotionMachine.stroke:bridge`. The 37 direct cases now cover 33 [unstaged laws](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts) and the staged motor stroke.
+
 `130d3a2997` adds serializable entity studies and actorless take preparation. The gallery reads rigid channels, cloth and water on the same film clock. It stores each dynamic surface's topology once. The [scene roster](../../gallery/src/scenes/data/SCENES_ENTITY.ts) covers both #5099 and #5100. Its [inventory test](../../gallery/src/scenes/data/SCENES_ENTITY.test.ts) checks each published law and reads the [stock binding gaps](../../gallery/src/scenes/data/UNSTAGED_ENTITY_LAWS.ts).
 
 The selected local bake staged 42 entity takes. The other four refused in the dog sit and stand contact chain, the horse-cart scapula limit and the pigeon gait row. The run spans shared source changes. The pigeon row now describes its intended duty factor in seconds in `959ed4f283`. The corrected catalog still needs a complete bake, static playback and still review. [Diagnostic and CI record](inventory.md#gallery-verification-follow-up)
@@ -43,7 +45,7 @@ A law is composed when it returns an entity plan (or one frame plan per member) 
 | Snake | `serpentinePose`: Snake (chain hinges) | `serpentine`: a wave with no entity, played by `serpentinePose` |
 | Flock | `swarm` (Insect), `birds` (Bird), `school` (Fish), `plan` | none |
 | Prop | `vegetationPose` (Flower), `vegetationSiblingPose` (open: a stock entity with sibling hinges), `roll`, `slide`, `spinDown`, `flutter`, `flutterInWind`, `articulate` (open: their stock props); `sheathe` and `hang` already in the gallery | `vegetation` (a bend with no entity); `toppled`, `pocketed`, `goals` (score readers that move nothing); `bake`, `fracture*` (open) |
-| Machine | `stroke`: SiegeEngine (`arm`, with `counterweight` and `winch` following by ratio) | `drawbridge`, `crankSlider`, `ferrisWheel`, `clock`, `pickAndPlace`, `crane`: no stock rig |
+| Machine | `stroke` drives the SiegeEngine arm and its followers. Set `announce: true` for departure and arrival on a bridge, crank or wheel. | `clock` and `pickAndPlace` need a clock or payload rig. A crane uses the hook as the payload holder. |
 | Fixture | `elevator`: Elevator (open: its car slider's id) | `hammock`, `pogo`: no stock entity; `conveyor`: the escalator and walkway carry no band link; `swing`, `seesaw`, `turntable`: the swing, seesaw and roundabout carry no hanger, beam or spindle link |
 | Rail | `train`, `tram`: RailCarriage | `cableCar`: no stock cable car |
 | Spacecraft | `launch`, `land`, `slew`, `dock`, `orbit`, `orbitFromState`: Spacecraft (open: orbital scale) | none |

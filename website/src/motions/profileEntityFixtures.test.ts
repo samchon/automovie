@@ -13,7 +13,14 @@ function channels(value: unknown): number[] {
 
 const fixtures = profileEntityFixtures();
 
-for (const name of Object.keys(UNSTAGED_ENTITY_LAWS))
+for (const name of new Set([
+  ...Object.keys(UNSTAGED_ENTITY_LAWS),
+  ...fixtures.keys(),
+  "AutoMovieMotionMachine.stroke:piston",
+  "AutoMovieMotionMachine.stroke:bridge",
+  "AutoMovieMotionMachine.stroke:wheel",
+  "AutoMovieMotionMachine.pickAndPlace:crane",
+]))
   test(name + " produces motion and replays after out-of-order seeks", async () => {
     const prepare = fixtures.get(name);
     assert.ok(prepare, "Missing native input for " + name);

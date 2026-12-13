@@ -1,8 +1,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
-import { wormUndulation } from "./wormUndulation";
+import { AutoMovieMotionInvertebrate } from "./AutoMovieMotionInvertebrate";
 
 /** Three 0.15 mm links under a 0.9 mm serpenoid wave at 2 Hz. */
 const WAVE: AutoMovieMotionInvertebrate.IWormUndulation = {
@@ -15,7 +14,7 @@ const WAVE: AutoMovieMotionInvertebrate.IWormUndulation = {
 
 describe("wormUndulation", () => {
   test("bends the body sideways, reversing half a period later, its head fixed", () => {
-    const result = wormUndulation(WAVE);
+    const result = AutoMovieMotionInvertebrate.wormUndulation(WAVE);
     assert.ok(result.success);
     const first = result.value.at(0);
     const opposite = result.value.at(0.25);
@@ -30,11 +29,11 @@ describe("wormUndulation", () => {
   });
 
   test("lies straight behind the head with no winding and refuses a negative one", () => {
-    const flat = wormUndulation({ ...WAVE, winding: 0 });
+    const flat = AutoMovieMotionInvertebrate.wormUndulation({ ...WAVE, winding: 0 });
     assert.ok(flat.success);
     const tail = flat.value.at(0.125)[2]!.position;
     assert.ok(Math.hypot(tail.x, tail.y, tail.z + 0.0003) <= 1e-12);
-    const refused = wormUndulation({ ...WAVE, winding: -0.001 });
+    const refused = AutoMovieMotionInvertebrate.wormUndulation({ ...WAVE, winding: -0.001 });
     assert.ok(!refused.success);
     const error = refused.errors[0];
     assert.ok(error);

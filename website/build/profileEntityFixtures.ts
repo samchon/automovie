@@ -5,7 +5,7 @@ import type { ProfileEntityFactory } from "./profile-entities/plan";
 
 export { ProfileEntityRefusal, type IProfileEntityPlan } from "./profile-entities/plan";
 
-/** SDK studies for laws without a standalone Gallery composition. */
+/** SDK studies keyed by public law, with an optional colon and rig identifier. */
 export function profileEntityFixtures(): ReadonlyMap<string, ProfileEntityFactory> {
   const fixtures: Map<string, ProfileEntityFactory> = new Map();
   for (const group of [animalFixtures, machineFixtures, propFixtures])

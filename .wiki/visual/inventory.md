@@ -197,7 +197,7 @@ Lesson: a moving case needs follow views framed on the figure (`--views 'right@f
 | `AutoMovieMotionHumanWeapon` | 1 | feint |
 | `AutoMovieMotionInvertebrate` | 5 | insectTripod, insectWings, myriapodTravel, spiderTetrapod, wormUndulation |
 | `AutoMovieMotionLegged` | 2 | imprint, plan |
-| `AutoMovieMotionMachine` | 7 | clock, crane, crankSlider, drawbridge, ferrisWheel, pickAndPlace, stroke |
+| `AutoMovieMotionMachine` | 3 | clock, pickAndPlace, stroke |
 | `AutoMovieMotionProp` | 19 | articulate, bake, flutter, flutterInWind, fracture, fractureFall, fractureSeparate, fractureSettle, goals, hang, pocketed, roll, sheathe, slide, spinDown, toppled, vegetation, vegetationPose, vegetationSiblingPose |
 | `AutoMovieMotionQuadruped` | 4 | attend, shake, sit, stand |
 | `AutoMovieMotionRail` | 3 | cableCar, train, tram |

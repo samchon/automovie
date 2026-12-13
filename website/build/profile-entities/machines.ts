@@ -37,7 +37,7 @@ function pendulum(id: string, length: number) {
 
 /** Two gantry sizes with an approach, lift, traverse, set-down and retreat. */
 function handle(kind: "crane" | "pickAndPlace", span: number): IProfileEntityPlan {
-  const { machine, load } = admitted(AutoMovieMotionMachine[kind]({
+  const { machine, load } = admitted(AutoMovieMotionMachine.pickAndPlace({
     entity: rig(kind, {
       bone: "trolley", parent: "base", rest: rest(), joint: slide(xAxis, span),
     }, {
@@ -142,9 +142,10 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     placement: origin, motor: "shaft",
     ticks: [{ start: 0, end: 0.1, from: 0, to: 6 }, { start: 1, end: 1.1, from: 6, to: 12 }],
   }))),
-  "AutoMovieMotionMachine.crane": () => handle("crane", 2),
+  "AutoMovieMotionMachine.pickAndPlace:crane": () => handle("crane", 2),
   "AutoMovieMotionMachine.pickAndPlace": () => handle("pickAndPlace", 0.4),
-  "AutoMovieMotionMachine.crankSlider": () => posed(admitted(AutoMovieMotionMachine.crankSlider({
+  "AutoMovieMotionMachine.stroke:piston": () => posed(admitted(AutoMovieMotionMachine.stroke({
+    announce: true,
     entity: rig("piston", shaft(xAxis), {
       bone: "slider", parent: "base", rest: rest({ x: 0, y: 0, z: 1.2 }),
       joint: {
@@ -154,7 +155,8 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     }),
     placement: origin, motor: "shaft", stroke: { ...stroke, to: 360, rate: 180 },
   }))),
-  "AutoMovieMotionMachine.drawbridge": () => posed(admitted(AutoMovieMotionMachine.drawbridge({
+  "AutoMovieMotionMachine.stroke:bridge": () => posed(admitted(AutoMovieMotionMachine.stroke({
+    announce: true,
     entity: rig("bridge", {
       bone: "leaf", parent: "base", rest: rest(),
       joint: { type: "revolute", axis: xAxis, limit: { type: "range", min: 0, max: 80 } },
@@ -164,7 +166,8 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     }),
     placement: origin, motor: "leaf", stroke,
   }))),
-  "AutoMovieMotionMachine.ferrisWheel": () => posed(admitted(AutoMovieMotionMachine.ferrisWheel({
+  "AutoMovieMotionMachine.stroke:wheel": () => posed(admitted(AutoMovieMotionMachine.stroke({
+    announce: true,
     entity: rig("wheel", shaft(xAxis), {
       bone: "gondola", parent: "shaft", rest: rest({ x: 0, y: 0, z: 2 }),
       joint: { type: "continuous", axis: xAxis, coupling: { type: "ratio", leader: "shaft", ratio: -1 } },

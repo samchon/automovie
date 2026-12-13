@@ -90,7 +90,7 @@ A suffix gives the first alternate reference found in this order. H points to in
 | [entity/AutoMovieMotionFixture.ts](../../packages/motions/src/entity/AutoMovieMotionFixture.ts) | `hammock`, `pogo`, `conveyor`, `swing`, `seesaw`, `turntable` |
 | [entity/AutoMovieMotionFlock.ts](../../packages/motions/src/entity/AutoMovieMotionFlock.ts) | `plan`, `birds`, `school` |
 | [entity/AutoMovieMotionJellyfish.ts](../../packages/motions/src/entity/AutoMovieMotionJellyfish.ts) | `pulse` |
-| [entity/AutoMovieMotionMachine.ts](../../packages/motions/src/entity/AutoMovieMotionMachine.ts) | `stroke`, `drawbridge`, `crankSlider`, `ferrisWheel`, `clock`, `pickAndPlace`, `crane` |
+| [entity/AutoMovieMotionMachine.ts](../../packages/motions/src/entity/AutoMovieMotionMachine.ts) | `stroke` (plain and announced), `clock`, `pickAndPlace` (gripper and hook) |
 | [entity/AutoMovieMotionProp.ts](../../packages/motions/src/entity/AutoMovieMotionProp.ts) | `fracture`, `fractureFall`, `fractureSeparate`, `fractureSettle`, `roll`, `slide`, `spinDown`, `flutter`, `flutterInWind`, `bake`, `toppled`, `pocketed`, `goals`, `hang` |
 | [entity/AutoMovieMotionRail.ts](../../packages/motions/src/entity/AutoMovieMotionRail.ts) | `train`, `tram`, `cableCar` |
 | [entity/AutoMovieMotionRotorcraft.ts](../../packages/motions/src/entity/AutoMovieMotionRotorcraft.ts) | `flight` |

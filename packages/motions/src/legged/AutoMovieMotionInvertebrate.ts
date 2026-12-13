@@ -11,13 +11,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  insectTripod as insectTripodImplementation,
-  insectWings as insectWingsImplementation,
-  myriapodTravel as myriapodTravelImplementation,
-  spiderTetrapod as spiderTetrapodImplementation,
-  wormUndulation as wormUndulationImplementation,
-} from "../internal/nonhuman-locomotion/invertebrate";
+import { insectWings as insectWingsImplementation } from "../internal/nonhuman-locomotion/invertebrate-motion/insectWings";
+import { myriapodTravel as myriapodTravelImplementation } from "../internal/nonhuman-locomotion/invertebrate-motion/myriapodTravel";
+import { prepareAlternatingStride } from "../internal/nonhuman-locomotion/invertebrate-motion/prepareAlternatingStride";
+import { serpentine } from "../internal/nonhuman-propulsion/snake-motion/serpentine";
 
 /** Action templates for invertebrate footfalls, body motion and wing poses. */
 export namespace AutoMovieMotionInvertebrate {
@@ -150,7 +147,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.078139 | Wosnitza et al. on tripod coordination in Drosophila}
    */
   export function insectTripod(props: ITripod): IStrideResult {
-    return insectTripodImplementation(props);
+    return prepareAlternatingStride(props);
   }
 
   /**
@@ -167,7 +164,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.128.1.427 | Shultz on terrestrial spider footfalls}
    */
   export function spiderTetrapod(props: ITetrapod): IStrideResult {
-    return spiderTetrapodImplementation(props);
+    return prepareAlternatingStride(props);
   }
 
   /**
@@ -241,6 +238,6 @@ export namespace AutoMovieMotionInvertebrate {
   export function wormUndulation(
     props: IWormUndulation,
   ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
-    return wormUndulationImplementation(props);
+    return serpentine(props);
   }
 }

@@ -116,9 +116,10 @@ function inventory(): IJob[] {
       for (const motion of motions) covered.add(motion);
       jobs.push({ id: "human:" + name, motions, actionCount, fps: FILM_FPS, composition: null, prepare });
     }
-  for (const [name, prepare] of profileEntityFixtures()) {
+  for (const [id, prepare] of profileEntityFixtures()) {
+    const name: string = id.split(":", 1)[0]!;
     covered.add(name);
-    jobs.push({ id: "entity:" + name, motions: [name], fps: FILM_FPS, composition: null, prepare });
+    jobs.push({ id: "entity:" + id, motions: [name], fps: FILM_FPS, composition: null, prepare });
   }
   for (const name of [
     ...MotionInventory.templates.keys(),

@@ -10,11 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { clock as clockImplementation } from "../internal/entity-interaction/machine-motion/clock";
-import { crane as craneImplementation } from "../internal/entity-interaction/machine-motion/crane";
-import { crankSlider as crankSliderImplementation } from "../internal/entity-interaction/machine-motion/crankSlider";
-import { drawbridge as drawbridgeImplementation } from "../internal/entity-interaction/machine-motion/drawbridge";
-import { ferrisWheel as ferrisWheelImplementation } from "../internal/entity-interaction/machine-motion/ferrisWheel";
-import { pickAndPlace as pickAndPlaceImplementation } from "../internal/entity-interaction/machine-motion/pickAndPlace";
+import { moveLoad } from "../internal/entity-interaction/machine-motion/moveLoad";
 import { stroke as strokeImplementation } from "../internal/entity-interaction/machine-motion/stroke";
 
 /** Motor-driven actions on authored machine rigs. */
@@ -28,12 +24,18 @@ export namespace AutoMovieMotionMachine {
 
     /** Rest-to-rest travel and drive limits in the motor joint's units. */
     stroke: Omit<IAutoMovieMotionProfileJerkLimited, "type">;
+
+    /** Publish the motor's start and stop as `depart` and `arrive`. */
+    announce?: boolean;
   }
 
   /**
    * Move a drawbridge hinge, engine crank or straight-rail carriage between
    * stops. The placed rig supplies the hinge or slide axis and each follower's
-   * coupling. Only the motor receives a track.
+   * coupling. Only the motor receives a track. A counterweight or Ferris
+   * wheel gondola can follow by an opposing gear ratio. A piston uses the
+   * rig's `crankSlider` coupling, as in MuJoCo `da8449a`,
+   * `model/slider_crank/slider_crank.xml`.
    *
    * @param props Placed machine, motor link and jerk-limited stroke.
    * @returns The articulation plan or its joint admission failure.
@@ -45,62 +47,10 @@ export namespace AutoMovieMotionMachine {
     return strokeImplementation<Link>(props);
   }
 
-  /**
-   * Move a drawbridge leaf and its counterweight between stops.
-   *
-   * Use the leaf hinge as `motor`. Put the counterweight and any paired leaf
-   * on the rig as its followers. The plan holds both end poses and publishes
-   * `depart` and `arrive`. A reverse stroke closes the bridge.
-   *
-   * @param props The placed bridge and hinge stroke in degrees.
-   * @returns The bridge plan or the stroke's joint admission failure.
-   * @throws {Error} When the profile refuses the stroke's limits.
-   */
-  export function drawbridge<Link extends string>(
-    props: IStroke<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return drawbridgeImplementation<Link>(props);
-  }
-
-  /**
-   * Run a crank-slider engine or pump through an authored angular stroke.
-   *
-   * Use the crank as `motor`. Give the piston a `crankSlider` coupling in
-   * the rig, as in MuJoCo `da8449a`, `model/slider_crank/slider_crank.xml`.
-   * An unwrapped continuous crank can make several turns in either direction.
-   * The plan holds both end poses and publishes `depart` and `arrive`.
-   *
-   * @param props The placed engine and crank stroke in degrees.
-   * @returns The engine plan or the stroke's joint admission failure.
-   * @throws {Error} When the profile refuses the stroke's limits.
-   */
-  export function crankSlider<Link extends string>(
-    props: IStroke<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return crankSliderImplementation<Link>(props);
-  }
-
-  /**
-   * Index a Ferris wheel to a boarding stop or run it through a turn.
-   *
-   * Use the axle as `motor`. A gondola parented to the axle can keep its
-   * authored attitude with an opposing ratio on a parallel hinge. The plan
-   * publishes `depart` and `arrive` and holds at the supplied stop angle.
-   *
-   * @param props The placed wheel and axle stroke in unwrapped degrees.
-   * @returns The wheel plan or the stroke's joint admission failure.
-   * @throws {Error} When the profile refuses the stroke's limits.
-   */
-  export function ferrisWheel<Link extends string>(
-    props: IStroke<Link>,
-  ): IAutoMovieMotionProp.IArticulateResult<Link> {
-    return ferrisWheelImplementation<Link>(props);
-  }
-
   /** A ticking clock driven at its first gear. */
   export interface IClock<
     Link extends string,
-  > extends Omit<IStroke<Link>, "stroke"> {
+  > extends Omit<IStroke<Link>, "stroke" | "announce"> {
     /** Successive rest-to-rest steps in degrees, in film-second order. */
     ticks: readonly [ITick, ...ITick[]];
   }
@@ -183,40 +133,22 @@ export namespace AutoMovieMotionMachine {
   }
 
   /**
-   * Pick up, carry and place a payload using authored robot joint keys.
+   * Pick up, carry and place a payload with a robot gripper or crane hook.
    *
-   * Stage the gripper against the load by the approach's end. Each group of
+   * Stage the holder against the load by the approach's end. Each group of
    * joint moves ends together at rest. The load keeps its grip-time offset
-   * until release, then holds its release pose as the arm retracts. Supply
+   * until release, then holds its release pose as the machine retracts. Supply
    * reachable joint keys, jaw motion, and clearance at the two supports.
    *
-   * @param props The arm, holder, load and ordered phases.
-   * @returns The arm and load plans or the first articulation refusal.
-   * @throws {Error} For a phase of nonpositive duration, an inadmissible arm
+   * @param props The machine, holder, load and ordered phases.
+   * @returns The machine and load plans or the first articulation refusal.
+   * @throws {Error} For a phase of nonpositive duration, an inadmissible machine
    *   rig or a holder absent from that rig.
    */
   export function pickAndPlace<Machine extends string, Load extends string>(
     props: IHandling<Machine, Load>,
   ): IHandlingResult<Machine, Load> {
-    return pickAndPlaceImplementation<Machine, Load>(props);
-  }
-
-  /**
-   * Lift, transfer and set down a load on a crane's authored route.
-   *
-   * Give the carry its lift, traverse and lowering keys in order. Stage the
-   * hook on the load at the approach end and use the rig for reeving and
-   * follower joints. The load is rigidly held at the hook through the carry.
-   *
-   * @param props The placed crane, hook link, load and movement keys.
-   * @returns The crane and load plans or the first articulation refusal.
-   * @throws {Error} For a phase of nonpositive duration, an inadmissible crane
-   *   rig or a hook absent from that rig.
-   */
-  export function crane<Machine extends string, Load extends string>(
-    props: IHandling<Machine, Load>,
-  ): IHandlingResult<Machine, Load> {
-    return craneImplementation<Machine, Load>(props);
+    return moveLoad(props);
   }
 
   /** The handling plans or the articulation and attachment constraints. */

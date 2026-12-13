@@ -2,6 +2,7 @@ import type { IAutoMovieMotionProp } from "@automovie/interface";
 
 import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
 import { articulate } from "../prop-motion/articulate";
+import { announceStroke } from "./announceStroke";
 
 /**
  * Move a drawbridge hinge, engine crank or straight-rail carriage between
@@ -13,7 +14,7 @@ import { articulate } from "../prop-motion/articulate";
 export function stroke<Link extends string>(
   props: AutoMovieMotionMachine.IStroke<Link>,
 ): IAutoMovieMotionProp.IArticulateResult<Link> {
-  return articulate({
+  const result: IAutoMovieMotionProp.IArticulateResult<Link> = articulate({
     entity: props.entity,
     placement: props.placement,
     tracks: [
@@ -23,4 +24,5 @@ export function stroke<Link extends string>(
       },
     ],
   });
+  return props.announce ? announceStroke(result) : result;
 }
