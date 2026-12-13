@@ -580,9 +580,10 @@ function evaluateCanonicalRight(
     return out;
   }
 
-  // 2. Cranial appendages (ear/auricle, nose, eyelid pocket) ride head rigidly.
+  // 2. Cranial appendages (auricle, nose, eyelid pocket) ride head rigidly.
+  // `auricle` names the ear's surfaces; a bare `ear` would also match
+  // `forearm`, `near` or `shear`.
   if (
-    low.includes("ear") ||
     low.includes("auricle") ||
     low.includes("nose") ||
     low.includes("nostril") ||
