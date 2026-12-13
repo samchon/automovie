@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPreparedLimbGeometryReader } from "./IPreparedLimbGeometryReader";
 import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 
 /**
@@ -22,14 +23,7 @@ export function preparePreparedLimbGeometry(
   body: IAutoMovieMotionHumanBody,
   constants: IAutoMoviePrepareChainConstants.IConstants,
   preferred: number = 0,
-): {
-  (
-    parent: IAutoMovieRigidTransform,
-    target: IAutoMovieVector3,
-    twist: number,
-  ): IAutoMovieHingedChainGeometry;
-  reference: Pick<IAutoMovieHingedChainGeometry, "midOffset" | "midRest" | "endOffset" | "hinge">;
-} {
+): IPreparedLimbGeometryReader {
   const lower: AutoMovieHumanoidBone = constants.chain.lower;
   const axes: IAutoMovieJointAxes | undefined =
     body.poseResolution.jointAxes[lower];

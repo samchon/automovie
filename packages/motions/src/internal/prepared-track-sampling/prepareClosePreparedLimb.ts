@@ -6,22 +6,20 @@ import type {
   IAutoMoviePrepareChainConstants,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IClinicalLimbGoal } from "./IClinicalLimbGoal";
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
 import { prepareBendPreparedLimb } from "./prepareBendPreparedLimb";
 import { prepareClampPreparedJoint } from "./prepareClampPreparedJoint";
 import { preparePreparedLimbMiddle } from "./preparePreparedLimbMiddle";
 
-type ClosureGoal = IPreparedLimbGoal | (
-  Pick<IPreparedLimbGoal, "position" | "swivel" | "twist"> & { wrist: IAutoMovieVector3; rotation?: never }
-);
+type IClosureGoal = IPreparedLimbGoal | IClinicalLimbGoal;
 
 type ClosePreparedLimb = (
   parent: IAutoMovieRigidTransform,
-  goal: ClosureGoal,
+  goal: IClosureGoal,
 ) => IPreparedLimbJoints;
 
 interface IBodyCloseLimbCache {
@@ -99,7 +97,7 @@ export function prepareClosePreparedLimb(
   return reader;
 
   function finish(
-    goal: ClosureGoal,
+    goal: IClosureGoal,
     frame: IAutoMovieQuaternion,
     upper: IAutoMovieJointPose,
     projected: IAutoMovieJointPose | undefined,

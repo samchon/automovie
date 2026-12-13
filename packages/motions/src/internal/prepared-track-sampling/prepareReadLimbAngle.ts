@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
+import type { IPreparedLimbAngle } from "./IPreparedLimbAngle";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 
 /**
@@ -9,7 +10,7 @@ import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
  */
 export function prepareReadLimbAngle(
   curve: IAutoMovieMotionHumanPreparedCurve,
-): { read: (t: number) => number; constant?: number } {
+): IPreparedLimbAngle {
   const { coefficients, stops, degree }: IAutoMovieMotionHumanPreparedCurve = curve;
   const value: number | undefined = (stops ?? coefficients)[0];
   const terms: number = degree + 1;

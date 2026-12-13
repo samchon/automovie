@@ -17,6 +17,7 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { prepareAimHumanArms } from "../arm-targeting/prepareAimHumanArms";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IHumanArmPlanConstants } from "./IHumanArmPlanConstants";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
@@ -378,11 +379,7 @@ export function motionHumanArmPlannedReads(
 /**
  * Rig-only readers shared by the written goals and every family trial.
  */
-interface IPreparedArmReads {
-  /** Present only when the same prefix is certified over the entire span. */
-  prefix?: IAutoMovieMotionHumanPosture;
-  /** The one arm has a time-independent goal and a stationary base. */
-  steady?: true;
+interface IPreparedArmReads extends IHumanArmPlanConstants {
   /** Shared prefix and authored goals. Trial-specific fits remain separate. */
   index?: Map<number, IHumanArmPlannedReadEntry>;
   resolve: ReturnType<typeof prepareResolveHumanPosture>;

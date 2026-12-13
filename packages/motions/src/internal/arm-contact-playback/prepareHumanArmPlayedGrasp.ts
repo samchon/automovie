@@ -9,6 +9,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IHumanArmPlannedAtResult } from "../arm-pose-planning/IHumanArmPlannedAtResult";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
@@ -45,7 +46,7 @@ import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
 export function prepareHumanArmPlayedGrasp(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  fixed?: { posture: IAutoMovieMotionHumanPosture; pose: IAutoMoviePose },
+  fixed?: Pick<IHumanArmPlannedAtResult, "posture" | "pose">,
 ): (
   pose: IAutoMoviePose,
   posture: IAutoMovieMotionHumanPosture,

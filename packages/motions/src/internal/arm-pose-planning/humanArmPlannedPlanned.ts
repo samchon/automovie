@@ -1,3 +1,4 @@
+import type { IHumanArmPlanConstants } from "./IHumanArmPlanConstants";
 import type { IHumanArmPreparationAbort } from "./IHumanArmPreparationAbort";
 import type {
   IAutoMovieMotionError,
@@ -97,7 +98,7 @@ export function humanArmPlannedPlanned(
   plan?: Pick<
     IAutoMovieMotionHumanArmPlanned.ITogether,
     "warm" | "last" | "stretches" | "tempo" | "ordinal"
-  > & IHumanArmPreparationAbort & { prefix?: IAutoMovieMotionHumanPosture; steady?: true },
+  > & IHumanArmPreparationAbort & IHumanArmPlanConstants,
   inheritedPace?: (t: number) => number,
   still?: boolean,
   decision?: IHumanArmPlannedDecision,
