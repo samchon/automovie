@@ -23,13 +23,22 @@ export function fitHumanSegment(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> {
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
+  let hasGoals: boolean = false;
+  for (const track of motion.tracks) {
+    if (track.type === "goals") {
+      hasGoals = true;
+      break;
+    }
+  }
+  if (!hasGoals) return { success: true, value: motion };
   // The temporary opening leaves other actors, carried holds and overlays out.
-  // Retain cold reads where its own writers can still observe a live placement.
+  // Driven props and prop supports are already bound before limb fitting, so
+  // their opened posture reader is pure over the grid. Retain cold reads only
+  // where a writer can observe a live input, launch, carrier, anchor, stop, or
+  // follower.
   let share: boolean =
     motion.inputs.length === 0 &&
-    motion.drives.length === 0 &&
     motion.launches.length === 0 &&
-    motion.contacts.every(({ support }) => support.kind === "ground") &&
     segment.context.carrier === undefined &&
     segment.anchors === undefined &&
     segment.stops.length === 0;

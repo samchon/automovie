@@ -19,8 +19,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import {
@@ -44,6 +42,9 @@ import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
 } from "./prepareTrajectoryLimbSwivelKnotsRates";
 import { trajectorySwivelStridesAfter } from "./trajectorySwivelStridesAfter";
+import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
+import { captureSwivelFitSnapshot } from "./captureSwivelFitSnapshot";
+import { sameSwivelFitSnapshot } from "./sameSwivelFitSnapshot";
 
 /*
  * The swivel-and-branch trajectory of a plan's limb goals, read by a display that
@@ -364,7 +365,7 @@ export function trajectoryLimbSwivelsSwivels(
   // only step the held swivel a resolution away and back.
   function readAt(k: number): IRead {
     const posture: IAutoMovieMotionHumanPosture = postureAt(k);
-    return { posture, input: captureHumanArmFitInput(posture) };
+    return { posture, input: captureSwivelFitSnapshot(posture) };
   }
   function laidAt(
     k: number,
@@ -373,7 +374,7 @@ export function trajectoryLimbSwivelsSwivels(
     from: IFit | undefined,
     near: ReturnType<typeof prepareNear>,
   ): IFit {
-    return before !== undefined && sameHumanArmFitInput(input, before.input)
+    return before !== undefined && sameSwivelFitSnapshot(input, before.input)
       ? { ...before, time: times[k]!, input }
       : { ...fit(times[k]!, posture, from, near, undefined, 1), input };
   }
@@ -473,7 +474,7 @@ export function trajectoryLimbSwivelsSwivels(
     )
       return before.refused;
     // A held posture is the dense trajectory's copy, no fit to save.
-    if (sameHumanArmFitInput(now.input, last.knot.input)) return before.refused;
+    if (sameSwivelFitSnapshot(now.input, last.knot.input)) return before.refused;
     const prior: IFitted | undefined = before.fitted.at(-2);
     let limit: number = k;
     while (limit < times.length - 1 && !stops[limit]!) ++limit;
@@ -731,7 +732,7 @@ interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
   /**
    * The prepared posture data, present only where the original fit stands.
    */
-  input?: ReturnType<typeof captureHumanArmFitInput> | undefined;
+  input?: SwivelFitSnapshot | undefined;
 
   /**
    * Each traced limb's seed.
@@ -805,7 +806,7 @@ interface IStrode {
  */
 interface IRead {
   posture: IAutoMovieMotionHumanPosture;
-  input: ReturnType<typeof captureHumanArmFitInput>;
+  input: SwivelFitSnapshot;
 }
 
 /**

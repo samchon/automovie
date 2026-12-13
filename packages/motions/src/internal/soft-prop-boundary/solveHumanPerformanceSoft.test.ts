@@ -76,4 +76,25 @@ describe("solveHumanPerformanceSoft", async () => {
     // Free particle 2 starts at y = 0 and falls under gravity by the final step.
     assert.ok(solved.steps[4]![7]! < 0);
   });
+
+  test("schedules out-of-order prepared grips in ascending film time without restarting", () => {
+    const patchState = state.props.find(({ prop }) => prop.subject === "patch")!;
+    const person = state.people[0]!.performer.subject;
+    const ordered = solveHumanPerformanceSoft(state, {
+      ...patchState,
+      grips: [
+        { subject: person, side: "left", start: 0.5, end: 1.0 },
+        { subject: person, side: "right", start: 1.0, end: 1.5 },
+      ],
+    });
+    const reversed = solveHumanPerformanceSoft(state, {
+      ...patchState,
+      grips: [
+        { subject: person, side: "right", start: 1.0, end: 1.5 },
+        { subject: person, side: "left", start: 0.5, end: 1.0 },
+      ],
+    });
+    assert.ok(ordered.success && reversed.success);
+    assert.deepEqual(reversed.value.steps, ordered.value.steps);
+  });
 });

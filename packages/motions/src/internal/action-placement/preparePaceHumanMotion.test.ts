@@ -177,6 +177,30 @@ describe("preparePaceHumanMotion", () => {
     assert.equal(result.motion.value, 2);
     assert.deepEqual(notices, [[2, { filmTime: 2, point: { x: 0, y: 0, z: 2 } }]]);
   });
+
+  test("stops immediately when a floating-point factor cannot advance tempo", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    let calls: number = 0;
+    const baseTempo: number = Number.MIN_VALUE;
+    const prepare = preparePaceHumanMotion<number, null>(() => {
+      ++calls;
+      return {
+        success: false,
+        value: null,
+        errors: [toHumanMotionError({
+          kind: "reach",
+          axis: "duration",
+          value: 1,
+          feasible: { kind: "range", minimum: 1 + Number.EPSILON, maximum: null, unit: "s" },
+          reason: "the hand cannot arrive in time",
+          fix: "give the action more time",
+        })],
+      };
+    });
+    const result = prepare({ ...motionActionContext(body, {}), tempo: baseTempo }).motion;
+    assert.equal(result.success, false);
+    assert.equal(calls, 1, "unchanged tempo must not trigger identical retries");
+  });
 });
 
 /** Tempos examined and the final result of a pace trial. */

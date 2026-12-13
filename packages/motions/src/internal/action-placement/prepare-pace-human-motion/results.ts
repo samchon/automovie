@@ -8,5 +8,6 @@ export function results(handover: IPreparePaceHumanMotionHandover): IPreparePace
     arms: handover.last,
     seats: stationarySeatAdmissionResults(handover),
     mount: handover.mount,
+    ...(handover.dependent === true ? { dependent: true } : {}),
   };
 }

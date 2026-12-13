@@ -49,8 +49,17 @@ export function preparePlaceDemandedHumanPerformer(
   axis: DemandAxis,
 ): (t: number, meeting: boolean) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { intended, segments }: IAutoMovieMotionHumanSegment.IPerson = person;
+  let cycledLength: number = -1;
+  let cycledDemand: IHumanPerformanceState["demand"];
   return (t: number, meeting: boolean): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const warnings: IAutoMovieMotionError[] = [];
+    if (
+      meeting &&
+      cycledLength === segments.length &&
+      cycledDemand !== undefined &&
+      cycledDemand === self.demand
+    )
+      return { success: true, value: undefined };
     function finding(error: IAutoMovieError.Mapper["schedule" | "motion"]): IAutoMovieMotionError {
       if (error.domain === "motion") return error;
       const diagnosed: IAutoMovieMotionError | undefined =
@@ -93,7 +102,12 @@ export function preparePlaceDemandedHumanPerformer(
       // A partner of the reader's own group whose part is itself waiting on
       // this read (a defence anchored on the strike that reads the defender)
       // is read as placed: the caller holds them at their last placed pose.
-      if (found === "cycle" && !meeting) {
+      if (found === "cycle") {
+        if (meeting) {
+          cycledLength = segments.length;
+          cycledDemand = self.demand;
+          break;
+        }
         const error: IAutoMovieMotionError = toHumanMotionError({
           kind: "participant",
           axis: axis(),

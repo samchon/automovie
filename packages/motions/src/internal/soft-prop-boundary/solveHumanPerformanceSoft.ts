@@ -57,7 +57,9 @@ export function solveHumanPerformanceSoft(
     prepareHumanPerformanceSoftRims(seed);
   const rims: ReadonlyMap<string, readonly number[]> | undefined = boundary.value ?? undefined;
 
-  // Keep the authored order and bind each closure against its solved prefix.
+  // Sort grip closures in ascending film time (preserving authored order on
+  // ties) so each closure binds against the already-integrated prefix without
+  // rewinding or restarting.
   const windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = (
     prepared ?? collectHumanGrips(state, subject, prop)
   )
@@ -77,6 +79,12 @@ export function solveHumanPerformanceSoft(
     .filter(
       (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
         g.end >= g.start,
+    )
+    .sort(
+      (
+        a: IAutoMovieMotionHumanPerformanceState.IGrip,
+        b: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): number => a.start - b.start,
     );
   const transfer =
     "lattice" in seed || seed.cuffHandoff === undefined

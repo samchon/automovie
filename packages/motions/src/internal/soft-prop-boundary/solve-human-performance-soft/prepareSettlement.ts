@@ -81,7 +81,6 @@ export function prepareSettlement(
   }
 
   function advance(target: number, keepPrevious: boolean): void {
-    if (target < steps.length - 1) restart();
     if (target < steps.length) return;
     const boundary: ReturnType<typeof prepareBoundary> = bound;
     if (initial === undefined) {
@@ -160,15 +159,18 @@ export function prepareSettlement(
         restart();
         return;
       }
+      if (steps.length === 0) return;
       const time: number = (steps.length - 1) * dt;
-      if (grip.start <= time && time < grip.end) {
-        if (run === undefined) restart();
-        else {
-          // Rounding can put a close at an already observed step. Re-solve
+      if (grip.start <= time) {
+        const prevTime: number = (steps.length - 2) * dt;
+        if (run !== undefined && grip.start > prevTime && time < grip.end) {
+          // Rounding can put a close at the just-observed step. Re-solve only
           // that step with the new owner before the next observation.
           run.rewind();
           steps.pop();
           loads.pop();
+        } else {
+          restart();
         }
       }
     },

@@ -173,7 +173,6 @@ function prepareFrame(
     prepareHumanArmTrajectoryContext(body, [carry.side]);
   const moved: ReturnType<typeof prepareHumanArmObservationMoved> =
     prepareHumanArmObservationMoved(body, carry);
-  const travel: ReturnType<typeof prepareTravel> = prepareTravel(setup);
   const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
     setup,
     false,
@@ -190,13 +189,19 @@ function prepareFrame(
   // The plan's own pace: its fastest probe's travel over a frame of the
   // span, read once, on the base of the first frame that steps; the
   // correction keeps within it.
-  function paceOver(frame: IAutoMovieMotionHumanArmGeometry.IFrame): number {
+  function paceOver(
+    at: ReturnType<ReturnType<typeof preparePlaceHumanArm>>,
+  ): number {
     let most: number = 0;
-    let last: number[] = planned(start);
+    let lastPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced = at(
+      planned(start),
+    );
     for (let t: number = start + STEP; t < end + STEP / 2; t += STEP) {
-      const next: number[] = planned(Math.min(t, end));
-      most = Math.max(most, travel(frame, last, next));
-      last = next;
+      const nextPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced = at(
+        planned(Math.min(t, end)),
+      );
+      most = Math.max(most, probeTravel(lastPlaced, nextPlaced));
+      lastPlaced = nextPlaced;
     }
     return most;
   }
@@ -218,7 +223,9 @@ function prepareFrame(
     if (
       read !== undefined &&
       still(previous) &&
-      AutoMovieEngineVector3.length(read.error) === 0
+      read.error.x === 0 &&
+      read.error.y === 0 &&
+      read.error.z === 0
     )
       return {
         ...previousFrame,
@@ -243,6 +250,8 @@ function prepareFrame(
       place(frame);
     const invalid = prepareHumanArmTrajectoryInvalid(context)(0).hold;
     const current: number[] = add(here, previous);
+    const placedCurrent: IAutoMovieMotionHumanArmGeometry.IPlaced =
+      placed(current);
     // The goal's fastest travel over a frame so far, and the motion it asks
     // of the correction at this one.
     let tracked: number = previousFrame.tracked;
@@ -253,7 +262,7 @@ function prepareFrame(
     if (read === undefined) step = previous.map((v: number): number => -v);
     else {
       const made: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        contact(placed(current), read.contact),
+        contact(placedCurrent, read.contact),
         contact(placed(here), read.contact),
       );
       // On the reach the goal's motion counts by the ratio of the reach made,
@@ -278,7 +287,7 @@ function prepareFrame(
         );
       aimed = target;
     }
-    const pace: number = previousFrame.pace ?? paceOver(frame);
+    const pace: number = previousFrame.pace ?? paceOver(placed);
     // The correction moves no faster in a frame than the person it follows
     // moved in their fastest frame so far, so it keeps the person's pace as
     // a hand's online correction toward a moving target does (Brenner and
@@ -290,9 +299,10 @@ function prepareFrame(
     // lines 87-93), so a lag is closed over frames, not in one.
     const room: number = Math.max(
       0,
-      Math.max(pace, tracked) - travel(frame, add(there, previous), current),
+      Math.max(pace, tracked) -
+        probeTravel(placed(add(there, previous)), placedCurrent),
     );
-    const extra: number = travel(frame, current, add(current, step));
+    const extra: number = probeTravel(placedCurrent, placed(add(current, step)));
     if (extra > room)
       step = step.map((v: number): number => (v * room) / extra);
 
@@ -339,38 +349,21 @@ function prepareFrame(
 }
 
 /**
- * The fastest probe's travel between two configurations on one frame.
+ * The fastest probe's travel between two already placed arm configurations.
  */
-function prepareTravel(
-  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-): (
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-  a: readonly number[],
-  b: readonly number[],
-) => number {
-  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
-    setup,
-    false,
-  );
-  return (
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-    a: readonly number[],
-    b: readonly number[],
-  ): number => {
-    const at: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
-      place(frame);
-    const p: IAutoMovieMotionHumanArmGeometry.IPlaced = at(a);
-    const q: IAutoMovieMotionHumanArmGeometry.IPlaced = at(b);
-    let most: number = 0;
-    for (const i of PROBES)
-      most = Math.max(
-        most,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
-        ),
-      );
-    return most;
-  };
+function probeTravel(
+  p: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  q: IAutoMovieMotionHumanArmGeometry.IPlaced,
+): number {
+  let most: number = 0;
+  for (const i of PROBES)
+    most = Math.max(
+      most,
+      AutoMovieEngineVector3.length(
+        AutoMovieEngineVector3.subtract(p.probes[i]![0], q.probes[i]![0]),
+      ),
+    );
+  return most;
 }
 
 /**

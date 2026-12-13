@@ -18,15 +18,11 @@ export function joinHumanParts(
   let flights: number = 0;
   let wields: IAutoMovieMotionHumanPreparedPart["wields"];
   let ends: IAutoMovieMotionHumanPreparedPart["ends"];
-  // Keep first insertion order as in Gaffer's indexed TweakPlug::applyElementwiseTweak
-  // (904ac737). A part with no live references needs no name index.
+  // Collect live track and other part fields before indexing input names so
+  // any live track getter mutations are reflected in the joined input table
+  // (Gaffer's indexed TweakPlug::applyElementwiseTweak, 904ac737). Read each
+  // `input.name` once per input.
   for (const part of parts) {
-    for (const input of part.inputs) {
-      names ??= new Set();
-      if (names.has(input.name)) continue;
-      names.add(input.name);
-      joined.inputs.push(input);
-    }
     append(joined.tracks, part.tracks);
     append(joined.events, part.events);
     append(joined.contacts, part.contacts);
@@ -46,6 +42,15 @@ export function joinHumanParts(
     flights += part.flights;
     wields ??= part.wields;
     ends = part.ends ?? ends;
+  }
+  for (const part of parts) {
+    for (const input of part.inputs) {
+      const name: string = input.name;
+      names ??= new Set();
+      if (names.has(name)) continue;
+      names.add(name);
+      joined.inputs.push(input);
+    }
   }
   return {
     ...joined,

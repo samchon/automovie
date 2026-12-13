@@ -42,6 +42,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
   prepare: (
     context: IAutoMovieMotionHumanActionContext,
   ) => IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback>,
+  placing: boolean = false,
 ): (
   context: IAutoMovieMotionHumanActionContext,
   previous?: IPreparePaceHumanMotionResults,
@@ -66,6 +67,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
           (group: string, error: unknown, stretches?: boolean): void => {
             refused = { group, error, stretches };
           },
+          placing,
         );
       let notices: IAutoMovieMotionError[] | undefined;
       const motion: Outcome = prepare({
@@ -115,17 +117,20 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       }
       // Ask for at most the extrapolation of two measured factor steps.
       const measured: number = tempo * factor;
-      if (!Number.isFinite(measured)) return finish(motion);
+      if (!Number.isFinite(measured) || measured <= tempo) return finish(motion);
       const grown: number =
         last === undefined || tempo <= last.tempo ? 0 : read.had - last.had;
       const secant: number =
         grown > 0
           ? tempo + ((read.needs - read.had) * (tempo - last!.tempo)) / grown
           : 0;
-      return attempt(
+      const nextTempo: number =
         Number.isFinite(secant) && secant > measured && secant / measured <= factor
           ? secant
-          : measured,
+          : measured;
+      if (!Number.isFinite(nextTempo) || nextTempo <= tempo) return finish(motion);
+      return attempt(
+        nextTempo,
         [
           ...sources.filter((source: ISource): boolean => source !== last),
           { group, replans: replans + 1, tempo, had: read.had },

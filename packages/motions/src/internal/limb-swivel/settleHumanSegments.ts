@@ -79,24 +79,31 @@ export function settleHumanSegments(
   const placed: IPlacedAction[] = [];
   for (const person of people) {
     const begun: boolean[] = [];
+    const changed: boolean[] = [];
+    const noStops: boolean = person.segments.every(
+      ({ stops }: IAutoMovieMotionHumanSegment): boolean => stops.length === 0,
+    );
     const entered: (t: number) => IAutoMovieMotionHumanSegment | undefined =
       person.entered ?? prepareFindEnteredHumanSegment(person.segments);
     person.ready = (t: number): void => {
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-      if (shown !== undefined) solve(self, person, begun, shown.index, strikes);
+      if (shown !== undefined)
+        solve(self, person, begun, changed, noStops, shown.index, strikes);
     };
-    for (const segment of person.segments) placed.push({ person, segment, begun });
+    for (const segment of person.segments)
+      placed.push({ person, segment, begun, changed, noStops });
   }
   placed.sort(
     (a: IPlacedAction, b: IPlacedAction): number =>
       a.segment.entryTime - b.segment.entryTime ||
       a.segment.entry - b.segment.entry,
   );
-  for (const { person, segment, begun } of placed)
-    solve(self, person, begun, segment.index, strikes);
+  for (const { person, segment, begun, changed, noStops } of placed)
+    solve(self, person, begun, changed, noStops, segment.index, strikes);
   for (const person of people) {
     person.ready = undefined;
-    composeHumanPerson(person);
+    if (person.holds.length !== 0 || person.overlays.length !== 0)
+      composeHumanPerson(person);
   }
   for (const state of self.props) {
     const result: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.settle();
@@ -111,6 +118,8 @@ interface IPlacedAction {
   person: IAutoMovieMotionHumanSegment.IPerson;
   segment: IAutoMovieMotionHumanSegment;
   begun: boolean[];
+  changed: boolean[];
+  noStops: boolean;
 }
 
 /**
@@ -124,20 +133,53 @@ function solve(
   self: Pick<IHumanPerformanceState, "props" | "index" | "diagnostics">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
+  changed: boolean[],
+  noStops: boolean,
   index: number,
   strikes: ReadonlyMap<IAutoMovieMotionHumanSegment, readonly Strike[]> | undefined,
 ): void {
   if (begun[index] === true) return;
   begun[index] = true;
-  if (index > 0) solve(self, person, begun, index - 1, strikes);
+  if (index > 0) solve(self, person, begun, changed, noStops, index - 1, strikes);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   let placedInstance: number | undefined;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
+  const beforeMotion: IAutoMovieMotionHumanPrepared = segment.motion;
+  const beforeAttempted: boolean | undefined = segment.attempted;
   segment.motion = prepareWriter(segment);
+  let overlayChanged: boolean = false;
   for (const overlay of person.overlays)
     if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
+      const beforeOverlay: IAutoMovieMotionHumanPrepared = overlay.motion;
       overlay.motion = prepareWriter(overlay);
+      if (overlay.motion !== beforeOverlay) overlayChanged = true;
     }
+  const hasPreparePlaced: boolean = segment.motion.tracks.some(
+    (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      track.type === "posture" && track.preparePlaced !== undefined,
+  );
+  const transitionSourceUnchanged: boolean =
+    segment.transition === undefined ||
+    segment.transition.kind === "redirect" ||
+    segment.transition.duration === 0 ||
+    (segment.transition.source.index < index &&
+      changed[segment.transition.source.index] !== true);
+  if (
+    segment.motion === beforeMotion &&
+    segment.attempted === beforeAttempted &&
+    !overlayChanged &&
+    noStops &&
+    person.holds.length === 0 &&
+    person.overlays.length === 0 &&
+    segment.motion.inputs.length === 0 &&
+    !hasPreparePlaced &&
+    transitionSourceUnchanged &&
+    segment.composed !== undefined
+  ) {
+    changed[index] = false;
+    return;
+  }
+  changed[index] = true;
   // The person and the action as placed are prepared once. New anchors or a
   // new transition re-run only the last stage, and an installed placement only
   // the stages from its tracks on (`prepareComposeHumanSegment`, after
@@ -265,14 +307,21 @@ function solve(
         action.attempted = true;
         for (const error of prepared.errors) recordHumanMotionFinding(self, error);
       }
-      const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, action, previous);
-      for (const warning of placement.warnings ?? []) recordHumanMotionFinding(self, warning);
-      if (!placement.success) {
-        for (const finding of placement.errors) recordHumanMotionFinding(self, finding);
-        action.attempted = true;
-        action.motion = previewHumanMotion(action.motion);
-        clearHumanDrivenProps(self, action, previous);
-        return action.motion;
+      const skipProps: boolean =
+        prepared.success &&
+        prepared.value === previousMotion &&
+        action.attempted !== true &&
+        !previous.some((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop");
+      if (!skipProps) {
+        const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(self, action, previous);
+        for (const warning of placement.warnings ?? []) recordHumanMotionFinding(self, warning);
+        if (!placement.success) {
+          for (const finding of placement.errors) recordHumanMotionFinding(self, finding);
+          action.attempted = true;
+          action.motion = previewHumanMotion(action.motion);
+          clearHumanDrivenProps(self, action, previous);
+          return action.motion;
+        }
       }
       const fitted: ReturnType<typeof fitHumanSegment> = fitHumanSegment(person, action);
       for (const warning of fitted.warnings ?? []) record(warning, action);
@@ -342,21 +391,48 @@ function anchored(
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieResult<NonNullable<IAutoMovieMotionHumanSegment["anchors"]>, IAutoMovieMotionError, IAutoMovieMotionHumanSegment["anchors"]> | undefined {
-  if (person.holds.every(({ carry }) => carry === undefined)) return undefined;
-  const { body } = person.performer;
   const { offset: start }: IAutoMovieMotionHumanSegment = segment;
   const { end, events } = segment.motion;
-  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
-  const last: number = Math.ceil(end / spacing - 1e-9);
-  const times: readonly number[] = Array.from(
-    { length: last + 1 },
-    (_: unknown, i: number): number =>
-      start + Math.min(end, i * spacing),
-  );
+  const finish: number = start + end;
+  if (
+    !person.holds.some(
+      (held: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+        held.carry !== undefined &&
+        held.source?.entry !== segment.entry &&
+        held.start <= finish,
+    )
+  )
+    return undefined;
+  const { body } = person.performer;
   const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
     person.holds,
     segment,
   );
+  const constantPose: boolean =
+    segment.composed.representative(finish) <= start &&
+    person.holds.every((held: IAutoMovieMotionHumanSegment.IHeld): boolean => {
+      const captured: number =
+        held.source === undefined
+          ? -Infinity
+          : Math.max(held.start, held.source.end);
+      return (
+        !(held.start > start && held.start <= finish) &&
+        !(held.end > start && held.end <= finish) &&
+        !(captured > start && captured <= finish)
+      );
+    });
+  let times: readonly number[];
+  if (constantPose) {
+    times = end === 0 ? [start] : [start, finish];
+  } else {
+    const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
+    const last: number = Math.ceil(end / spacing - 1e-9);
+    times = Array.from(
+      { length: last + 1 },
+      (_: unknown, i: number): number =>
+        start + Math.min(end, i * spacing),
+    );
+  }
   if (
     !times.some((t: number): boolean =>
       borne(t).some(

@@ -9,4 +9,5 @@ export interface IResults {
   arms: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
   seats: StationarySeatAdmissionResults | undefined;
   mount?: IMountAdmission | undefined;
+  dependent?: boolean;
 }

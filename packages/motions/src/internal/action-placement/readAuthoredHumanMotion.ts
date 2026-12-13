@@ -14,6 +14,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 export function readAuthoredHumanMotion(
   context: IAutoMovieMotionHumanActionContext,
   template: IAutoMovieMotionHumanTemplate,
+  onSettledRead?: () => void,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   let failures: IAutoMovieMotionError[] | undefined;
   let warnings: IAutoMovieMotionError[] | undefined;
@@ -27,7 +28,18 @@ export function readAuthoredHumanMotion(
   }
   let value: IAutoMovieMotionHumanPrepared | null;
   try {
-    const authored = template({ ...context, notice });
+    const callContext: IAutoMovieMotionHumanActionContext = { ...context, notice };
+    if (onSettledRead !== undefined && callContext.settled !== true) {
+      Object.defineProperty(callContext, "settled", {
+        configurable: true,
+        enumerable: false,
+        get(): undefined {
+          onSettledRead();
+          return undefined;
+        },
+      });
+    }
+    const authored = template(callContext);
     if ("success" in authored) {
       value = authored.value;
       for (const warning of authored.warnings ?? []) notice(warning);

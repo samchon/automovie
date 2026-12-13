@@ -34,6 +34,7 @@ interface IDirectFrameLayout {
   readonly rowCount: number;
   readonly rowSettled: Uint8Array;
   readonly standardProjection: boolean;
+  readonly projectJoint: IAutoMovieClampPose.IJoints;
   readonly projectValues: IAutoMovieClampPose.IJoints["values"];
   readonly zeroF: Float64Array;
   readonly zeroA: Float64Array;
@@ -166,6 +167,7 @@ export function prepareDirectHumanFrame(
     rowCount,
     rowSettled,
     standardProjection,
+    projectJoint,
     projectValues,
     zeroF,
     zeroA,
@@ -238,6 +240,18 @@ export function prepareDirectHumanFrame(
         const twist: number = angles[2];
         if (rowSettled[i] === 1) {
           joints[i] = { bone, flexion, abduction, twist };
+        } else if (standardProjection) {
+          const entry: IAutoMovieJointPose = { bone, flexion, abduction, twist };
+          const clamped: IAutoMovieJointPose = projectJoint(entry);
+          joints[i] =
+            clamped === entry
+              ? entry
+              : {
+                  bone,
+                  flexion: clamped.flexion ?? 0,
+                  abduction: clamped.abduction ?? 0,
+                  twist: clamped.twist ?? 0,
+                };
         } else {
           const clamped: IAutoMovieJointPose = projectValues(
             bone,
@@ -255,7 +269,7 @@ export function prepareDirectHumanFrame(
       }
       return {
         skeleton: skeletonId,
-        root: AutoMovieEngineTransform.of(posture.root, rotation),
+        root: AutoMovieEngineTransform.of({ ...posture.root }, rotation),
         joints,
       };
     } finally {
@@ -342,6 +356,7 @@ function readDirectFrameLayout(
     rowCount,
     rowSettled,
     standardProjection,
+    projectJoint: body.projection.joints,
     projectValues,
     zeroF,
     zeroA,

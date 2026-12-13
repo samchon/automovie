@@ -226,5 +226,39 @@ describe("fitHumanSegment", () => {
     fit([]);
     assert.ok(reads.length !== 0 && reads.every(([, channels]) => channels === undefined), "an action without follows reads the whole posture");
     verifyOpenedSample(person, segment);
+
+    // A driven prop ride with prop contacts keeps a pure opening and shares the grid.
+    reads.length = 0;
+    requireMotionValue(fitHumanSegment(person, {
+      ...segment,
+      end: 1,
+      motion: {
+        ...preparedMotion.of([
+          {
+            type: "posture",
+            name: "ride",
+            slot: 0,
+            over: false,
+            start: 0,
+            end: 1,
+            channels: ["root", "leftArm", "rightArm"],
+            driven: ["root", "leftArm", "rightArm"],
+            read: (t: number): IAutoMovieMotionHumanPosture => {
+              reads.push([t, undefined]);
+              return posture;
+            },
+          },
+          { type: "goals", of: "ride", slot: 0, start: 0, end: 1 },
+        ]),
+        end: 1,
+        contacts: [{ part: "leftFoot", kind: "bear", start: 0, end: 1, support: { kind: "prop", subject: "bike" } }],
+        drives: [{ prop: "bike", articulation: "crank", travel: { times: [0, 1], width: 1, degree: 0, coefficients: [0] } }],
+      },
+    }));
+    assert.equal(
+      reads.filter(([time]) => time === 0).length,
+      1,
+      "prop-contact driven rides should share the sampled posture grid",
+    );
   });
 });

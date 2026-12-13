@@ -49,6 +49,8 @@ import { preparePlaced } from "./preparePlaced";
 import { prepareStandSwing } from "./prepareStandSwing";
 import { written } from "./written";
 
+const EMPTY_HELD: readonly IAutoMovieMotionHumanSegment.IHeld[] = [];
+
 /**
  * The display of an action on one body, staged as its inputs become known.
  *
@@ -100,14 +102,10 @@ export function prepareDisplay(
     preparePlantPreparedPosture(body, refit);
   const holding: boolean = person.holds.length !== 0;
   const unoverlaid: boolean = person.overlays.length === 0;
-  const { stops, transition: placedTransition }: ISegment = segment;
+  const { stops }: ISegment = segment;
   const swing: ReturnType<typeof prepareStandSwing> = prepareStandSwing(body, segment);
-  const bearing: ReturnType<typeof prepareBearingFootPlants> =
-    placedTransition === undefined ||
-    placedTransition.kind === "redirect" ||
-    placedTransition.offset === undefined
-      ? undefined
-      : prepareBearingFootPlants(body, segment.motion, segment.offset);
+  let bearing: ReturnType<typeof prepareBearingFootPlants> | undefined;
+  let bearingPrepared: boolean = false;
 
   return (base, motion, tracks) => {
     const evaluate: Evaluate = prepareEvaluation(source, body, motion, beneath);
@@ -143,6 +141,10 @@ export function prepareDisplay(
     return (transition, anchors) => {
       const offset: IAutoMovieMotionHumanSegment.ITransition["offset"] =
         transition?.kind === "redirect" ? undefined : transition?.offset;
+      if (offset !== undefined && !bearingPrepared) {
+        bearing = prepareBearingFootPlants(body, segment.motion, segment.offset);
+        bearingPrepared = true;
+      }
       const readFootPlant: ReturnType<typeof prepareBearingFootPlants> =
         offset === undefined ? undefined : bearing;
 
@@ -153,7 +155,9 @@ export function prepareDisplay(
         near: IAutoMovieMotionHumanComposed.INear | undefined,
         entering: number | undefined,
       ): ILaid {
-        const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = borne(t);
+        const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = holding
+          ? borne(t)
+          : EMPTY_HELD;
         const built: IBuilt = build(
           t,
           carried,
@@ -235,13 +239,22 @@ export function prepareDisplay(
           const closedList: readonly IPreparedPostureClosed[] = built.closed;
           const closedCount: number = closedList.length;
           let allOwn: boolean = true;
-          const shown: Partial<
+          let shown: Partial<
             Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
-          > = {};
-          for (let i: number = 0; i < closedCount; ++i) {
-            const closed: IPreparedPostureClosed = closedList[i]!;
-            if (closed.slot >= slots) allOwn = false;
-            Object.assign(shown, closed.seeds);
+          >;
+          if (closedCount === 0) {
+            shown = {};
+          } else if (closedCount === 1) {
+            const singleClosed: IPreparedPostureClosed = closedList[0]!;
+            allOwn = singleClosed.slot < slots;
+            shown = singleClosed.seeds;
+          } else {
+            shown = {};
+            for (let i: number = 0; i < closedCount; ++i) {
+              const closed: IPreparedPostureClosed = closedList[i]!;
+              if (closed.slot >= slots) allOwn = false;
+              Object.assign(shown, closed.seeds);
+            }
           }
           let own: readonly IPreparedPostureClosed[];
           if (allOwn) {
@@ -316,7 +329,9 @@ export function prepareDisplay(
               ? extra
               : added
                 ? { ...plantedOf(own), ...extra }
-                : plantedOf(own);
+                : own.length === 1 && !moved
+                  ? own[0]!.plants
+                  : plantedOf(own);
           if (moved) {
             const before: IAutoMoviePose = posed(posture);
             if (readFootPlant !== undefined)

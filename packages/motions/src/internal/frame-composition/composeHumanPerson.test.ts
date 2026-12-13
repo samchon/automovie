@@ -54,6 +54,54 @@ test("recomposes every segment when placement keeps no record", async () => {
   assert.equal(first.composed.motion.end, 1);
 });
 
+test("binds a new successor on a self-contained layered performer without rebuilding earlier segments", async () => {
+  const { state } = await standingPerformanceState();
+  const owner: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const template: IAutoMovieMotionHumanSegment = owner.segments[0]!;
+  const person: IAutoMovieMotionHumanSegment.IPerson = {
+    ...owner,
+    segments: [],
+    overlays: [],
+    holds: [],
+    layers: [
+      {
+        layer: {
+          name: "breathing",
+          prepare: () => ({ ...template.motion, inputs: [], tracks: [] }),
+        },
+        start: -Infinity,
+        end: Infinity,
+        fade: 0,
+        part: { ...template.motion, inputs: [], tracks: [] },
+      },
+    ],
+  };
+  const prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix> =
+    new Map();
+  function append(): IAutoMovieMotionHumanSegment {
+    const index: number = person.segments.length;
+    const segment: IAutoMovieMotionHumanSegment = {
+      ...template,
+      index,
+      entry: index,
+      offset: index,
+      entryTime: index,
+      end: index + 1,
+      motion: { ...template.motion, inputs: [], tracks: [] },
+    };
+    person.segments.push(segment);
+    composeHumanPerson(person, true, prefixes);
+    return segment;
+  }
+  const first: IAutoMovieMotionHumanSegment = append();
+  const second: IAutoMovieMotionHumanSegment = append();
+  const earlier: IAutoMovieMotionHumanSegment["composed"] = first.composed;
+  const previous: IAutoMovieMotionHumanSegment["composed"] = second.composed;
+  append();
+  assert.equal(first.composed, earlier);
+  assert.notEqual(second.composed, previous);
+});
+
 /** Appends one placed action and composes its person. */
 interface IPlacedSegments {
   append(

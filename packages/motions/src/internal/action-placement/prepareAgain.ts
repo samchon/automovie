@@ -32,11 +32,41 @@ export function prepareAgain(
   locateFinding: (finding: IAutoMovieMotionError) => IAutoMovieMotionError,
   startTime: number,
   endTime: number,
+  canSkip?: () => boolean,
+  locatedMotion?: IAutoMovieMotionHumanPrepared,
+  originalWarnings?: readonly IAutoMovieMotionError[],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
+  function filterWarnings(
+    list: readonly IAutoMovieMotionError[] | undefined,
+  ): Pick<IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>, "warnings"> {
+    const warnings: IAutoMovieMotionError[] = [];
+    for (const warning of list ?? []) {
+      const locatedWarning: IAutoMovieMotionError = locateFinding(warning);
+      const time: number | undefined = locatedWarning.location?.filmTime;
+      if (time === undefined || (time >= startTime && time <= endTime))
+        warnings.push(locatedWarning);
+    }
+    return warnings.length === 0 ? {} : { warnings };
+  }
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError> => {
+    if (
+      stops.length === 0 &&
+      !attempted &&
+      locatedMotion !== undefined &&
+      canSkip?.() === true
+    ) {
+      fixed = undefined;
+      seats = undefined;
+      mount = undefined;
+      return {
+        success: true,
+        value: locatedMotion,
+        ...filterWarnings(originalWarnings),
+      };
+    }
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
     const { notice: _notice, ...settled } = settle(context);
@@ -64,14 +94,7 @@ export function prepareAgain(
     mount = undefined;
     handover.mount = undefined;
     stationarySeatAdmissionRelease(handover);
-    const warnings: IAutoMovieMotionError[] = [];
-    for (const warning of prepared.warnings ?? []) {
-      const locatedWarning: IAutoMovieMotionError = locateFinding(warning);
-      const time: number | undefined = locatedWarning.location?.filmTime;
-      if (time === undefined || (time >= startTime && time <= endTime))
-        warnings.push(locatedWarning);
-    }
-    const metadata: Pick<typeof prepared, "warnings"> = warnings.length === 0 ? {} : { warnings };
+    const metadata: Pick<typeof prepared, "warnings"> = filterWarnings(prepared.warnings);
     return prepared.success
       ? { success: true, value: motion, ...metadata }
       : { success: false, value: motion, errors: prepared.errors.map(locateFinding), ...metadata };

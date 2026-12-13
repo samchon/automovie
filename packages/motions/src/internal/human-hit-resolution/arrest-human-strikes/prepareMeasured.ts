@@ -14,8 +14,10 @@ import type { INearest } from "./INearest";
 import type { IStriking } from "./IStriking";
 import type { Measured } from "./Measured";
 import { computeBodyReach } from "./computeBodyReach";
+import { computeDistalReach } from "./computeDistalReach";
 import { limbOf } from "./limbOf";
 import { prepareBodyBounds } from "./prepareBodyBounds";
+import { prepareBodySpeed } from "./prepareBodySpeed";
 import { prepareStill } from "./prepareStill";
 import { stopped } from "./stopped";
 
@@ -40,6 +42,7 @@ export function prepareMeasured(
   const segmentOf: ReturnType<typeof prepareHumanColliderDistanceBody> =
     prepareHumanColliderDistanceBody(body);
   const bodyReach: number = computeBodyReach(body);
+  const distalReach: Float64Array = computeDistalReach(body);
   return (stops: IAutoMovieResolveContactEvents.IStops): Measured => {
     const segments: readonly IAutoMovieMotionHumanSegment[] = stopped(
       person,
@@ -66,6 +69,13 @@ export function prepareMeasured(
       segments,
       still,
       bodyReach,
+    );
+    const speedBound: IAutoMovieResolveContactEvents.Speed = prepareBodySpeed(
+      person,
+      segments,
+      still,
+      bodyReach,
+      distalReach,
     );
     const free: readonly IStriking[] = own.filter(
       ({ swept }: IStriking): boolean =>
@@ -100,10 +110,7 @@ export function prepareMeasured(
         _stops: IAutoMovieResolveContactEvents.IStops,
         taper?: readonly [number, number],
       ): number => segmentOf(bones(t))(a, b, taper).distance,
-      speed:
-        (): IAutoMovieResolveContactEvents.Speed =>
-        (from: number, to: number): number | undefined =>
-          still(from, to) ? 0 : undefined,
+      speed: (): IAutoMovieResolveContactEvents.Speed => speedBound,
       carried: (
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,

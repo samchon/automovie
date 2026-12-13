@@ -21,6 +21,7 @@ test("holds a group partner at the last placed end when placement cycles", async
     prepareAvailableHumanReadTime(state, person, () => "partner", 2);
   assert.equal(requireMotionValue(read(7)), 4);
   assert.equal(requireMotionValue(read(3)), 3);
+  assert.equal(requireMotionValue(read(7)), 4);
   assert.deepEqual(demanded, ["actor"]);
 });
 

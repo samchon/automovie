@@ -83,9 +83,15 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       if (!direct) continue;
       const { composed } = segment;
       const projected: ReturnType<typeof prepareDirectHumanFrame> =
-        requested === undefined
-          ? undefined
-          : prepareDirectHumanFrame(body, composed.motion, requested);
+        requested !== undefined
+          ? prepareDirectHumanFrame(body, composed.motion, requested)
+          : body.topology.reachableBones.length === body.skeleton.bones.length
+            ? prepareDirectHumanFrame(
+                body,
+                composed.motion,
+                body.topology.reachableBones,
+              )
+            : undefined;
       const sample = (t: number): Sample =>
         project(
           projected === undefined

@@ -11,6 +11,7 @@ import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
 export function handover(
   previous: IPreparePaceHumanMotionResults | undefined,
   refuse?: IPreparePaceHumanMotionHandover[typeof HUMAN_ARM_PREPARATION_ABORT],
+  placing?: boolean,
 ): IPreparePaceHumanMotionHandover {
   let ordinal: number = 0;
   const warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[] =
@@ -24,6 +25,7 @@ export function handover(
     warm,
     last: [...warm],
     next: (): number => ordinal++,
+    ...(placing === true ? { placing: true } : {}),
     ...(refuse === undefined ? {} : { [HUMAN_ARM_PREPARATION_ABORT]: refuse }),
   };
 }
