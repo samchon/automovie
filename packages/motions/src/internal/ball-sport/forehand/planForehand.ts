@@ -226,7 +226,18 @@ export function planForehand(
       time: "stroke",
       end: "end",
     });
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
+  // The stroke directs the face. Keep the pickup's grip throughout the
+  // swing and return the racket to the same hand at the finish.
+  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
+    motion,
+    AutoMovieMotionHumanCustody.prepareCarry(context, {
+      phases,
+      prop: p.tool,
+      sides: [side],
+      start: "start",
+      end: "end",
+    }),
+  ];
   if (motion.success && p.speed !== undefined)
     parts.push(
       AutoMovieMotionHumanCustody.strike(context, {

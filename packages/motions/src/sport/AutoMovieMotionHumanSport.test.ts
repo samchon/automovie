@@ -524,6 +524,14 @@ describe("AutoMovieMotionHumanSport", () => {
         ),
       );
     const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(swing({ speed: 9 }));
+    assert.ok(
+      prepared.contacts.some(({ part, kind, support, start, end }) =>
+        part === "rightHand" && kind === "grip" &&
+        support.kind === "prop" && support.subject === "racket" &&
+        start === 0 && end === 1,
+      ),
+      "the racket hand keeps its grip through the finish",
+    );
     const beats: [string, number][] = [
       ["ready", 0],
       ["strokeStart", 0.24],

@@ -1,4 +1,8 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -11,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -130,13 +135,31 @@ export function planKickBall(
     },
     axes: "world",
   });
-  // The back of the ball at its centre's height, its +Y pointing back along
-  // the line, so the strike drives the instep through it along the line.
-  const contact: IAutoMovieMotionFrameTarget = {
+  // The line fixes the contact and velocity. The foot's long axis points
+  // down and in at impact, independent of the ball's own spin.
+  const surface: IAutoMovieMotionFrameTarget = {
     type: "aimed",
     at: behind(shape.radius),
     toward: behind(2 * shape.radius),
     roll: UPRIGHT,
+  };
+  // Undo the line frame's quarter turn, turn the target to oppose the
+  // instep and incline it inward (Asai et al., WCSF 2023, O114, 50 degrees).
+  // The nominal toe-down pitch uses the 30-degree setup of Sasadai et al.
+  // (P-239, Table 1) as a pose guide. The study measured ankle flexion.
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    AutoMovieEngineQuaternion.prepareFromEuler()({
+      order: "ZXY",
+      z: 180 + (foot === "right" ? 50 : -50),
+      x: -30,
+      y: 0,
+    }),
+  );
+  const contact: IAutoMovieMotionFrameTarget = {
+    type: "offset",
+    of: surface,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation },
   };
 
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
@@ -199,6 +222,10 @@ export function planKickBall(
       effector,
       target: contact,
       outcome: { type: "land" },
+      through: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(rotation),
+        { x: 0, y: -1, z: 0 },
+      ),
       peak: KICK_FOOT_PEAK,
       impact: KICK_IMPACT,
       start: "start",
