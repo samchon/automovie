@@ -8,8 +8,9 @@ import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 
 /**
  * Select the moving poses by region, preserving the original pose indices.
- * Append neutral and oblique views after the moving sweep so existing seek
- * times remain stable. Reject unknown camera names before returning frames.
+ * Append neutral and oblique views, then the front and rear axilla
+ * diagonals, after the moving sweep so existing seek times remain stable.
+ * Reject unknown camera names before returning frames.
  *
  * @param entries Poses in whole-body seek order.
  * @param regions Camera groups and the bones that move each one.
@@ -22,6 +23,7 @@ export function listHumanBodyCloseups(
   const neutral: IHumanCaptureBodyFrame[] = [];
   const appended: IHumanCaptureBodyFrame[] = [];
   const oblique: IHumanCaptureBodyFrame[] = [];
+  const folds: IHumanCaptureBodyFrame[] = [];
   const frames: IHumanCaptureBodyFrame[] = regions.flatMap((region: IHumanCaptureBodyRegion): IHumanCaptureBodyFrame[] => {
     function resolve(name: string): IHumanCaptureBodyView {
       const view: IHumanCaptureBodyView | undefined =
@@ -52,6 +54,17 @@ export function listHumanBodyCloseups(
               up: [0, 1, 0],
             }
           : undefined;
+    // Looking up along the arm can hide the armpit behind the elbow.
+    // Look past it from both sides of the plane of the raised arm.
+    const corners: IHumanCaptureBodyView[] = [];
+    if (name === "axilla") {
+      const unit: number = 1 / Math.sqrt(3);
+      const x: number = left ? unit : -unit;
+      corners.push(
+        { name: `below-front-${side}`, direction: [x, -unit, unit], up: [0, 1, 0] },
+        { name: `below-back-${side}`, direction: [x, -unit, -unit], up: [0, 1, 0] },
+      );
+    }
     const sweep: IHumanCaptureBodyFrame[] = [];
     for (const [entryIndex, entry] of entries.entries()) {
       const rest: boolean = entry.joints.length === 0;
@@ -61,8 +74,9 @@ export function listHumanBodyCloseups(
       for (const view of views) group.push({ entry, entryIndex, view, region });
       if (extra !== undefined)
         (later ? appended : oblique).push({ entry, entryIndex, view: extra, region });
+      for (const view of corners) folds.push({ entry, entryIndex, view, region });
     }
     return sweep;
   });
-  return [...frames, ...neutral, ...oblique, ...appended];
+  return [...frames, ...neutral, ...oblique, ...appended, ...folds];
 }

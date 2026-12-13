@@ -97,7 +97,7 @@ export function buildHumanCaptureActionMatrix(
       ? humanCaptureSphereDistance(size / 2)
       : humanCaptureBodyDistance(prepared, sweep, root.worldToLocal(centre.clone()), size);
   const aim: THREE.Vector3 = new THREE.Vector3();
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
   let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
   return {
@@ -149,7 +149,7 @@ export function buildHumanCaptureActionMatrix(
         aim.copy(framing.centre);
         range = framing.distance;
       }
-      place(aim, range, view, typeof focus === "string" ? undefined : action);
+      place(aim, range, view, typeof focus === "string" ? undefined : distance);
     },
     dispose: input.dispose,
   };

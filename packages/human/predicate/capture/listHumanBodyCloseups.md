@@ -6,7 +6,7 @@ The function documents the ordering of both inputs and the resulting frames. It 
 
 ## @evidence contracts/development/implementation.md#principled-implementation
 
-A pose selects a region when any posed joint belongs to that region. A second matching joint cannot select the same region twice. The frame retains the pose's original index so the whole-body and regional subjects seek the same articulation. A camera lookup that fails names the region and the missing view. The elbow and knee receive a rear three-quarter check, the axilla a view from below and the foot a view from above. These views and neutral frames follow the existing moving views to preserve their seek times.
+A pose selects a region when any posed joint belongs to that region. A second matching joint cannot select the same region twice. The frame retains the pose's original index so the whole-body and regional subjects seek the same articulation. A camera lookup that fails names the region and the missing view. The elbow and knee receive a rear three-quarter check, the axilla a view from below and the foot a view from above. Each axilla also receives a front and a rear diagonal below the arm, because the axial view from below can show only the elbow. These views and neutral frames follow the existing moving views, and the diagonals follow all earlier slots, to preserve their seek times.
 
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 

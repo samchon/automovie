@@ -227,6 +227,32 @@ test("both reaches speak the same line without an intervening camera cut", async
 });
 
 /**
+ * @evidence contracts/development/common.md#meaningful-documentation A narrow field used for a regional comparison can crop the next face or body view.
+ * @evidence contracts/development/testing.md#behavioral-verification Visit the two armpit folds, returning to a speech portrait and a whole-body shot after zooming in.
+ * @evidence contracts/development/testing.md#independent-expectations The portrait and full figure use the original 35 degree field. A marker at half that angle on the camera's right must project onto its right edge. A regional view must magnify the same marker beyond the edge.
+ */
+test("combined views reset the projection after each regional zoom", async (): Promise<void> => {
+  const { matrix, seek }: IActionView = createView("combined-matrix");
+  const { camera }: IHumanCaptureActionScene = matrix;
+  const marker: THREE.Vector3 = new THREE.Vector3();
+  const half: number = Math.tan(35 * Math.PI / 360);
+  try {
+    for (const [view, regional] of [
+      ["axilla | below-front-right", true],
+      ["face | front", false],
+      ["axilla | below-back-right", true],
+      ["body | front", false],
+    ] as const) {
+      await seek("arm-overhead-abduction phrase 0 | " + view);
+      marker.set(half, 0, -1).applyMatrix4(camera.matrixWorld).project(camera);
+      assert.ok(regional ? marker.x > 1 : Math.abs(marker.x - 1) < 1e-9, view);
+    }
+  } finally {
+    matrix.dispose();
+  }
+});
+
+/**
  * @evidence contracts/development/common.md#meaningful-documentation A joint comparison must retain every requested angle in both the whole figure and the face close-up.
  * @evidence contracts/development/testing.md#behavioral-verification Visit every isolated head, eye and jaw frame, comparing the rendered local bone with its neutral orientation. Return to the first such frame after the complete sweep.
  * @evidence contracts/development/testing.md#independent-expectations A turn on a single clinical axis changes the local orientation by the magnitude of the angle, independently of the axis convention. Allow one microradian for quaternion round-off.
@@ -327,8 +353,8 @@ test("the mouth viewer keeps lip closure independent of jaw rotation", async ():
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation A close-up's field at the joint and the lens position are independent.
- * @evidence contracts/development/testing.md#behavioral-verification Seek axial and oblique close-ups on both sides, then return to a lateral view. Project a marker on the focus plane and measure the depth of the drawn tube.
- * @evidence contracts/development/testing.md#independent-expectations A camera above the foot cannot cut the calf. A camera below the shoulder cannot enter the trunk. The ankle and toe joints span the foot. A focus-plane marker halfway to the original image edge must stay at half width, including after the lens moves.
+ * @evidence contracts/development/testing.md#behavioral-verification Seek axial and oblique close-ups on both sides, then return to a lateral view. Project the same marker on the focus plane and at the front of the drawn tube.
+ * @evidence contracts/development/testing.md#independent-expectations A camera above the foot cannot cut the calf. A camera below the shoulder cannot enter the trunk. The ankle and toe joints span the foot. A focus-plane marker halfway to the original image edge must stay at half width, including after the lens moves. At the foremost surface of these tubes it must still lie inside the frame.
  */
 test("the close-up viewer keeps the lens outside the posed surface at constant focal scale", async (): Promise<void> => {
   const { matrix, instance, seek }: IActionView = createView("closeups");
@@ -343,6 +369,8 @@ test("the close-up viewer keeps the lens outside the posed surface at constant f
         ["foot", `${side}Foot`, `above-${side}`, 0.5],
         ["axilla", `${side}UpperArm`, "below", 0.55],
         ["axilla", `${side}UpperArm`, `below-${side}`, 0.55],
+        ["axilla", `${side}UpperArm`, `below-front-${side}`, 0.55],
+        ["axilla", `${side}UpperArm`, `below-back-${side}`, 0.55],
         ["foot", `${side}Foot`, side, 0.5],
       ] as const) {
         const label: string = `neutral | ${prefix}${region} | ${view}`;
@@ -365,6 +393,12 @@ test("the close-up viewer keeps the lens outside the posed surface at constant f
           }
         });
         if (!(closest >= camera.near - 1e-9)) cuts.push(label + " at " + closest);
+        // A near-safe camera can still magnify the foreground enough
+        // for a foot to fill the entire view of the shoulder.
+        const foreground: THREE.Vector3 = point.set(offset, 0, -closest)
+          .applyMatrix4(camera.matrixWorld).project(camera);
+        if (!(Math.abs(foreground.x) < 1))
+          cuts.push(label + " foreground " + foreground.x);
       }
     }
     assert.deepEqual(cuts, []);

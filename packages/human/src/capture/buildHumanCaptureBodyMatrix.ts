@@ -10,6 +10,7 @@ import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
 import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
+import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
@@ -55,12 +56,12 @@ export function buildHumanCaptureBodyMatrix(
     frames.push({ action, view });
   }
   // Fit one sphere for all orientations and raised hands. Each regional
-  // close-up instead has its own distance from the posed bone.
-  const fullDistance: number | undefined = kind === "matrix"
+  // close-up zooms in from the neutral whole-figure range.
+  const fullDistance: number = kind === "matrix"
     ? humanCaptureBodyDistance(prepared, source, root.worldToLocal(centre.clone()), size)
-    : undefined;
+    : humanCaptureSphereDistance(size / 2);
   const aim: THREE.Vector3 = new THREE.Vector3();
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
   let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
   return {
@@ -89,14 +90,14 @@ export function buildHumanCaptureBodyMatrix(
       let distance: number;
       if (region === null) {
         aim.copy(centre);
-        distance = fullDistance!;
+        distance = fullDistance;
       } else {
         frameRegion ??= prepareHumanCaptureRegion();
         const framing: IHumanCaptureFraming = frameRegion(instance.model.bones, action, region);
         aim.copy(framing.centre);
         distance = framing.distance;
       }
-      place(aim, distance, view, region === null ? undefined : action);
+      place(aim, distance, view, region === null ? undefined : fullDistance);
     },
     dispose: input.dispose,
   };

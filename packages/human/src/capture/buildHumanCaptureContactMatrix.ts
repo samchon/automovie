@@ -237,7 +237,7 @@ export function buildHumanCaptureContactMatrix(input: {
   }
 
   const frameRegion: ReturnType<typeof prepareHumanCaptureRegion> = prepareHumanCaptureRegion();
-  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera, root);
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(camera);
   return {
     frames,
     samples,
@@ -427,7 +427,7 @@ export function buildHumanCaptureContactMatrix(input: {
         const framing: IHumanCaptureFraming = frameRegion(
           instance.model.bones, frame.action, pose.closeup,
         );
-        place(framing.centre, framing.distance, frame.view);
+        place(framing.centre, framing.distance, frame.view, input.neutralDistance);
       }
     },
     dispose: (): void => {
