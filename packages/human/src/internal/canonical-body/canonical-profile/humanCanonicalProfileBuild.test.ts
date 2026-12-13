@@ -7,6 +7,7 @@ import {
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -388,6 +389,19 @@ test("drives each hip with its measured abduction and rotation strength per kilo
       assert(Math.abs((axis.reverseTorque ?? 0) - 50 * leg) >= 1, axis.channel);
     }
   }
+});
+
+test("canonical profile hulls match centroid-frame builds without world-space cancellation drift", () => {
+  for (const s of profile.segments)
+    for (const shape of s.shapes) {
+      if (shape.kind !== "hull" || shape.hull === undefined) continue;
+      const rebuilt = AutoMovieEnginePhysicalHullFaces.build(shape.points);
+      assert.equal(shape.hull.faces.length, rebuilt.faces.length, shape.id);
+      assert.equal(shape.hull.vertices.length, rebuilt.vertices.length, shape.id);
+      assert.deepEqual(shape.hull.centre, rebuilt.centre, shape.id);
+      assert.equal(shape.hull.radius, rebuilt.radius, shape.id);
+      assert.equal(shape.hull.depth, rebuilt.depth, shape.id);
+    }
 });
 
 /** One provider mass share and the rig bones it spreads over. */

@@ -136,7 +136,7 @@ export function humanCanonicalSolidsBuild(
         id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
         carrier,
         centre: solid.centerOfMass,
-        // Store the points and shifted hull in the centroid frame of the computed solid.
+        // Store the points in the centroid frame of the computed solid.
         points: AutoMovieEnginePhysicalHullFaces.shift(
           points,
           solid.centerOfMass,
@@ -144,10 +144,6 @@ export function humanCanonicalSolidsBuild(
         volume: solid.volume,
         inertia: solid.inertia,
         inertiaRotation: solid.inertiaRotation,
-        hull: AutoMovieEnginePhysicalHullFaces.shiftHull(
-          built,
-          solid.centerOfMass,
-        ),
       });
     });
   }

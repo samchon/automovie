@@ -91,4 +91,24 @@ describe("prepareSolveProjection", (): void => {
     assert.equal(overTwisted.projection, undefined);
     assert.ok(Math.abs(overTwisted.joint.twist! - 80) <= 1e-4, `clamped twist ${overTwisted.joint.twist}`);
   });
+
+  test("unit-normalizes the inverse of above*lower matching AutoMovieEngineQuaternion.inverse", (): void => {
+    const solvePaired = distalTwistPrepareWithProjection(body);
+    const target = multiply(ABOUT_Z(35), ABOUT_X(25));
+    const unitRes = solvePaired({
+      joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 0 },
+      effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+      above: IDENTITY,
+      rotation: target,
+    });
+    const scaledAbove = { x: 0, y: 0, z: 0, w: 2 };
+    const scaledRes = solvePaired({
+      joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 0 },
+      effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+      above: scaledAbove,
+      rotation: target,
+    });
+    assert.ok(Math.abs(scaledRes.joint.twist! - unitRes.joint.twist!) <= 1e-12);
+    assert.ok(Math.abs(scaledRes.projection.joint.flexion! - unitRes.projection.joint.flexion!) <= 1e-12);
+  });
 });

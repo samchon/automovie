@@ -85,7 +85,6 @@ export function humanCanonicalProfileBuild(
           (): IAutoMovieVector3 => origin(solid.carrier),
         ),
         solid.points,
-        solid.hull,
       ),
       volume: solid.volume,
       inertia: solid.inertia,

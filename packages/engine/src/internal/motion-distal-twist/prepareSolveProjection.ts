@@ -259,8 +259,8 @@ export function prepareSolveProjection(
     function multiplyInvAboveLowerRot(
       low: IAutoMovieQuaternion,
     ): IAutoMovieQuaternion {
-      // Inline inverse(above * low) * reqRot: since both above and low are unit
-      // rotations, inverse(p) = conj(p) / |p|^2.
+      // Inline inverse(above * low) * reqRot: AutoMovieEngineQuaternion.inverse
+      // returns the unit-normalized conjugate `conj(p) / |p|`.
       const lx: number = low.x;
       const ly: number = low.y;
       const lz: number = low.z;
@@ -270,11 +270,28 @@ export function prepareSolveProjection(
       const pz: number = abw * lz + abx * ly - aby * lx + abz * lw;
       const pw: number = abw * lw - abx * lx - aby * ly - abz * lz;
       const pSq: number = px * px + py * py + pz * pz + pw * pw;
-      const invSq: number = pSq > 0 ? 1 / pSq : 1;
-      const ix: number = -px * invSq;
-      const iy: number = -py * invSq;
-      const iz: number = -pz * invSq;
-      const iw: number = pw * invSq;
+      let ix: number;
+      let iy: number;
+      let iz: number;
+      let iw: number;
+      if (pSq > 1e-300 && pSq < 1e300) {
+        const invLen: number = 1 / Math.sqrt(pSq);
+        ix = -px * invLen;
+        iy = -py * invLen;
+        iz = -pz * invLen;
+        iw = pw * invLen;
+      } else {
+        const invQ: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse({
+          x: px,
+          y: py,
+          z: pz,
+          w: pw,
+        });
+        ix = invQ.x;
+        iy = invQ.y;
+        iz = invQ.z;
+        iw = invQ.w;
+      }
       return {
         x: iw * rtx + ix * rtw + iy * rtz - iz * rty,
         y: iw * rty - ix * rtz + iy * rtw + iz * rtx,
@@ -314,11 +331,28 @@ export function prepareSolveProjection(
         const pz: number = abw * lz + abx * ly - aby * lx + abz * lw;
         const pw: number = abw * lw - abx * lx - aby * ly - abz * lz;
         const pSq: number = px * px + py * py + pz * pz + pw * pw;
-        const invSq: number = pSq > 0 ? 1 / pSq : 1;
-        const ix: number = -px * invSq;
-        const iy: number = -py * invSq;
-        const iz: number = -pz * invSq;
-        const iw: number = pw * invSq;
+        let ix: number;
+        let iy: number;
+        let iz: number;
+        let iw: number;
+        if (pSq > 1e-300 && pSq < 1e300) {
+          const invLen: number = 1 / Math.sqrt(pSq);
+          ix = -px * invLen;
+          iy = -py * invLen;
+          iz = -pz * invLen;
+          iw = pw * invLen;
+        } else {
+          const invQ: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse({
+            x: px,
+            y: py,
+            z: pz,
+            w: pw,
+          });
+          ix = invQ.x;
+          iy = invQ.y;
+          iz = invQ.z;
+          iw = invQ.w;
+        }
         cx = iw * rtx + ix * rtw + iy * rtz - iz * rty;
         cy = iw * rty - ix * rtz + iy * rtw + iz * rtx;
         cz = iw * rtz + ix * rty - iy * rtx + iz * rtw;
