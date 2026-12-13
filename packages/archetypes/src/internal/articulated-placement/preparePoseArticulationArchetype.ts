@@ -24,6 +24,34 @@ export function preparePoseArticulationArchetype(
     (contact: IAutoMovieAffordance): boolean =>
       AutoMovieArchetypeArticulation.KINDS.includes(contact.kind),
   );
+  const zero = (n: number): number => (n === 0 ? 0 : n);
+  const canonicalAffordances = (
+    list: readonly IAutoMovieAffordance[],
+  ): IAutoMovieAffordance[] =>
+    list.map((a: IAutoMovieAffordance): IAutoMovieAffordance => {
+      const f: IAutoMovieTransform = a.frame;
+      return {
+        ...a,
+        frame: {
+          translation: {
+            x: zero(f.translation.x),
+            y: zero(f.translation.y),
+            z: zero(f.translation.z),
+          },
+          rotation: {
+            x: zero(f.rotation.x),
+            y: zero(f.rotation.y),
+            z: zero(f.rotation.z),
+            w: zero(f.rotation.w),
+          },
+          scale: {
+            x: zero(f.scale.x),
+            y: zero(f.scale.y),
+            z: zero(f.scale.z),
+          },
+        },
+      };
+    });
   if (!hasArticulations) {
     const pose = (
       state: ReadonlyMap<string, number>,
@@ -36,7 +64,7 @@ export function preparePoseArticulationArchetype(
         success: true,
         value: {
           parts: [...rest.parts],
-          affordances: [...rest.affordances],
+          affordances: canonicalAffordances(rest.affordances),
           travels: EMPTY_TRAVELS,
         },
       };
@@ -106,7 +134,7 @@ export function preparePoseArticulationArchetype(
         success: true,
         value: {
           parts: [...rest.parts],
-          affordances: [...rest.affordances],
+          affordances: canonicalAffordances(rest.affordances),
           travels: restTravels,
         },
       };
