@@ -1,5 +1,34 @@
 # Motion measurements and comparison limits
 
+## Conquest Batch verified benchmark (`3a07d1d2c3` / `e23c112407`)
+
+### Conquest Part 1: body setup, SDK performances, basketball and legged (`22f5fc378e` → `9c6db1a6d5` → `3a07d1d2c3`)
+
+Measured by `verification` on `3a07d1d2c3` / `e23c112407` with one warm-up plus 3 trials (`concurrent = 3` disclosed), `orderDiff = 0`, `replayDiff = 0`, `errors = 0`, CLEAN verdicts across all 17 measured SDK cases.
+
+- Body setup (`m-average`): `72.7 ms` median (`94.4 ms` worst).
+- `Legged.imprint`: `53.3 ms` median (`67.3 ms` worst).
+
+| SDK case | `22f5fc378e` med ms | `9c6db1a6d5` med ms | `3a07d1d2c3` med ms | Speedup vs Pass 1 / Pass 2 (vs prod `6e5eef9ea8`) | 300 shuf ms (`3a07d1d2c3`) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| `sdk_walk_2m` | 138.6 | 80.7 | 48.7 | 2.85× / 1.66× (2.82× vs 137.4 ms) | 8.7 |
+| `sdk_run` | 149.2 | 73.8 | 104.6 | 1.43× / 0.71× (`concurrent = 3`) | 107.9 |
+| `sdk_plank_4` | 2,417.3 | 383.3 | 169.3 | 14.28× / 2.26× | 44.2 |
+| `sdk_pushUp_W1` | 2,388.7 | 585.7 | 151.9 | 15.72× / 3.86× (~126× vs 19.22 s) | 75.0 |
+| `sdk_pushUp_W2` | 2,664.8 | 502.1 | 170.1 | 15.67× / 2.95× | 79.4 |
+| `sdk_sidePlank_R1` | 3,071.2 | 455.2 | 154.0 | 19.94× / 2.96× (~229× vs 35.24 s) | 43.7 |
+| `sdk_sidePlank_L2` | 3,105.8 | 623.2 | 172.9 | 17.96× / 3.60× | 54.1 |
+| `sdk_crawl_1` | 31,860.1 | 919.4 | 335.0 | 95.10× / 2.74× | 186.5 |
+| `sdk_bearCrawl_1` | 4,114.0 | 625.8 | 352.0 | 11.69× / 1.78× | 290.3 |
+| `sdk_inchworm_1` | n/a | n/a | 321.8 | CLEAN | 128.9 |
+| `sdk_gesture_stopPalm` | 997.2 | 367.4 | 297.8 | 3.35× / 1.23× | 148.7 |
+| `sdk_gesture_clap` | 12,881.6 | 4,646.8 | 1,854.4 | 6.95× / 2.51× | 118.0 |
+| `sdk_compose` | 1,914.0 | 817.4 | 363.0 | 5.27× / 2.25× (7.51× vs 2.73 s) | 96.6 |
+| `#4986` `boxOut` | n/a | n/a | 27.3 | CLEAN | n/a |
+| `#4986` `rebound` | n/a | n/a | 75.5 | CLEAN | n/a |
+| `#4986` `layup` (incl. `pickUp`) | n/a | n/a | 466.5 | CLEAN | n/a |
+| `#4986` `jumpShot` (incl. `pickUp`) | n/a | n/a | 494.6 | CLEAN | n/a |
+
 ## Final uncontended quiet-CPU second-pass benchmark (`22f5fc378e` vs `9c6db1a6d5` / `a4d0fae56b`)
 
 Measured by `verification` with 0 concurrent processes (`start = 0, end = 0`), alternating paired runs, one warm-up plus repeats, `keepNames: false`. Every SDK case recorded `orderDiff = 0`, `replayDiff = 0` and `readRecomp = 0` across forward, reverse and shuffled reads. Part 1 covers body setup and 14 SDK performances (`9c6db1a6d5`); Part 2 composite takes (`a4d0fae56b`) follow below.
