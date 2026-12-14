@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,6 +24,7 @@ import {
   prepareHumanTrunkRemainingFlexion,
 } from "../internal/trunk-authoring/prepareHumanTrunkRemainingFlexion";
 import { prepareHumanTrunkWithinReach } from "../internal/trunk-clearance/prepareHumanTrunkWithinReach";
+import { fitHumanTrunkCrouch } from "../internal/trunk-crouch/fitHumanTrunkCrouch";
 import { prepareAuthoredHumanTrunkCrouch } from "../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
 
 /**
@@ -333,6 +336,21 @@ export namespace AutoMovieMotionHumanTrunk {
     props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
   ): ReturnType<typeof prepareAuthoredHumanTrunkCrouch<Instant>> {
     return prepareAuthoredHumanTrunkCrouch<Instant>(context, props);
+  }
+
+  /**
+   * Fit a planted action by varying its crouch depth in metres.
+   *
+   * Try the entered stance first. On a reach refusal, use the reported
+   * upper bounds to guide the fit through `maximum`. The callback must
+   * check every contact at each depth. Keep the original refusal if no
+   * trial succeeds. A nonpositive maximum permits only the entered stance.
+   */
+  export function fitCrouch<T, Fallback>(
+    maximum: number,
+    prepare: (depth?: number) => IAutoMovieResult<T, IAutoMovieMotionError, Fallback>,
+  ): IAutoMovieResult<T, IAutoMovieMotionError, Fallback> {
+    return fitHumanTrunkCrouch(maximum, prepare);
   }
 
   /**

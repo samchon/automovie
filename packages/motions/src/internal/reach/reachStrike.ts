@@ -465,6 +465,13 @@ export function reachStrike<Instant extends string>(
     start: trajectoryStart,
     ready: windup,
     relax: through,
+    // A rigidly aimed face needs the wrist attitude as well as its point.
+    // Keep the velocity key and both sides of the drive free to move.
+    ...(arm && props.goal.effector.type === "held" &&
+        props.goal.effector.axis === undefined && props.goal.align === "frame" &&
+        props.goal.freedom?.type === "fixed"
+      ? { fixedWristKeys: new Set([time]) }
+      : {}),
     ...(carryEntry ? {} : { end }),
     // The drive's last stretch is keyed at the finest step a recording
     // resolves, so the displayed effector meets the contact at the drive's

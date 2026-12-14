@@ -282,6 +282,10 @@ export function act(
     (partner?.region === "chestLeft" || partner?.region === "chestRight");
   const crownGrip: boolean = partnerContact && kind === "squeeze" &&
     p.effector === "fingertips" && partner?.region === "crown";
+  const pointing: boolean = partnerContact && p.effector === "forefinger";
+  const backhand: boolean = partner !== undefined && p.prop === undefined &&
+    p.other === undefined && p.effector === "handBack" &&
+    (p.tangent === "across" || p.clear !== undefined);
   const normalApproach: boolean = restingPalm || chestPress || crownGrip;
   const liftedPalm: boolean = shoulderPalm && form.lift > 0;
   const clearance: number = AutoMovieMotionHumanFrame.distance(
@@ -313,7 +317,7 @@ export function act(
     // Keep the partner's surface normal, but orient the fingers from
     // the reaching body. Following a facing partner's tangent can put
     // the wrist across the shoulder or the palm through the upper arm.
-    if (restingPalm || crownGrip || liftedPalm || (armPalm && kind === "squeeze")) {
+    if (restingPalm || liftedPalm || (armPalm && kind === "squeeze")) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -329,8 +333,7 @@ export function act(
     // A bare back-of-hand strike on a facing partner's lateral region follows
     // the performer's forward direction so the wrist stays on the performer's
     // side of the cheek instead of pulling the forearm through the head.
-    if (partner !== undefined && p.prop === undefined && p.other === undefined &&
-        p.effector === "handBack" && (p.tangent === "across" || p.clear !== undefined)) {
+    if (backhand) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -363,20 +366,24 @@ export function act(
         from: 0,
         to: 45,
       };
-    } else if (partnerContact && p.effector === "forefinger") {
-      // The fingertip's forward axis is its palm normal. Guide it down
-      // while the finger approaches from its own shoulder. A fixed lateral
-      // offset in the partner's frame can put the wrist across the chest.
+    } else if (pointing || crownGrip) {
+      // A tip's +Z is the palm normal. The palm faces down for a poke,
+      // back toward the performer as the fingers curl over the crown.
+      // Keep +Y on the receiving surface for the stroke and withdrawal.
       goal.target = {
         type: "aimed",
         at: on,
-        toward: { type: "link", link: `${side}UpperArm` },
+        toward: {
+          type: "offset",
+          of: on,
+          transform: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY },
+        },
         roll: {
           type: "offset",
           of: { type: "root" },
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: {
+            rotation: partner?.region === "crown" ? { x: 0, y: 1, z: 0, w: 0 } : {
               x: Math.SQRT1_2,
               y: 0,
               z: 0,
@@ -386,7 +393,7 @@ export function act(
         },
       };
       goal.track = "live";
-      goal.freedom = {
+      if (pointing) goal.freedom = {
         type: "cone",
         axis: AutoMovieCoreVector3.normalize(
           humanHandPrepareOffset(context.body, side, "indexTip", "point")()
@@ -502,7 +509,8 @@ export function act(
   // Enter and leave a stationary bearing along the receiving normal.
   // A lateral stroke uses the same half-hand clearance on its outer leg.
   const lateralPartner: boolean =
-    liftedPalm || normalApproach || (partnerContact && p.tangent === "across");
+    liftedPalm || normalApproach || pointing || backhand ||
+    (partnerContact && p.tangent === "across");
   const approachHeight: number = lateralPartner
     ? Math.max(lift, context.body.measure.hand / 2)
     : lift;
@@ -513,7 +521,7 @@ export function act(
   const journey: number =
     travel + (normalApproach ? 2 * approachHeight : approachHeight);
   const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
-    partnerContact && lift > 0 && stroke?.type === "between"
+    (partnerContact || backhand) && lift > 0 && stroke?.type === "between"
       ? lateralPartner
         ? {
             ...stroke.to,
@@ -648,9 +656,13 @@ export function act(
         : {}),
       elbow: p.elbow === "level"
         ? { type: "level" }
-        : folded
-          ? { type: "preset", preset: "forward" }
-          : { type: "strain" },
+        : p.elbow === "natural"
+          ? { type: "strain" }
+          : crownGrip
+            ? { type: "preset", preset: "raised" }
+            : folded || pointing || backhand || (partnerContact && p.tangent === "across")
+              ? { type: "preset", preset: "forward" }
+              : { type: "strain" },
     };
     if (p.prop === undefined || side !== first)
       arm.shape =

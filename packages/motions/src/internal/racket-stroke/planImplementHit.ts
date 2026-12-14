@@ -120,7 +120,7 @@ export function planImplementHit(
       phases,
       side: lead,
       limb: `${lead}Arm`,
-      goal: { effector, target: p.target, align: "frame" },
+      goal: { effector, target: p.target, align: "frame", freedom: { type: "fixed" } },
       through: UP,
       drive: { type: "speed", speed: p.speed },
       follow: p.follow,

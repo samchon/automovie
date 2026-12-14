@@ -77,7 +77,9 @@ export function fitHumanMeetingLinkHand(
       frame,
       // The fitted hand may pivot about the held point as the partner moves.
       // Keep the opening bearing's authored wrist strict.
-      ...(index > 0 || hand.kind === "grip" ? { retainFittedWrist: true } : {}),
+      ...(index > 0 || hand.kind === "grip"
+        ? { retainFittedWrist: true, refineContact: true }
+        : {}),
       goal: {
         point,
         rotation,
@@ -93,6 +95,7 @@ export function fitHumanMeetingLinkHand(
     preparePoseBones(context.body, [hand.bone]);
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const maxRecenter: number = 16;
+  const priorGaps: number[] = [];
   for (let attempt: number = 0; ; ++attempt) {
     const prepared: IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> =
       prepareHumanLimbTrackResult({
@@ -137,7 +140,8 @@ export function fitHumanMeetingLinkHand(
       if (gap <= touch) continue;
       if (worst === undefined || gap > worst.gap)
         worst = { time, gap, point: surfacePoint };
-      if ((index > 0 || hand.kind === "grip") && attempt < maxRecenter) {
+      if (fitted[index]!.refineContact && attempt < maxRecenter &&
+          gap < (priorGaps[index] ?? Infinity)) {
         // When wrist ROM clamps the requested hand attitude on a wrapped grip
         // or a later walking key, recenter the wrist goal on the ROM-admitted
         // world attitude so the contact surface stays pinned to the partner's
@@ -153,6 +157,7 @@ export function fitHumanMeetingLinkHand(
         const target: IAutoMovieVector3 =
           AutoMovieCoreRigidTransform.preparePoint(frame)(admittedPoint);
         if (AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <= reach) {
+          priorGaps[index] = gap;
           const priorKey: IHumanLimbKey = fitted[index]!;
           fitted[index] = {
             ...priorKey,

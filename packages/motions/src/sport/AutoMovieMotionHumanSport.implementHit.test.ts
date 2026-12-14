@@ -50,6 +50,8 @@ test("places club and bat faces on the same clock as their ball contact", async 
     assert.equal(plan.phases.events().find(({ name }) => name === "impact")?.time, 0.375);
     assert.equal(plan.ball.time, "impact");
     assert.deepEqual(plan.reach.goal.effector, { type: "held", prop: "tool", site });
+    assert.equal(plan.reach.goal.align, "frame");
+    assert.equal(plan.reach.goal.freedom?.type, "fixed");
     assert.equal(plan.grip.side, "left");
     assert.equal(plan.grip.time, "ready");
     assert.equal(plan.ball.contact, "sphere");

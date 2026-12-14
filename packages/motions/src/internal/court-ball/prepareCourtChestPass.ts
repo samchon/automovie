@@ -182,8 +182,10 @@ export function prepareCourtChestPass(
       const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(crouched, {
         phases,
         side,
-        // Fit the bilateral chest-level push with each elbow outside its palm.
-        elbow: { type: "forearmLevel" },
+        // Each hand reads its own attachment to the same ball frame.
+        // Hint the elbows outward, leaving the two-bone fit free to clear
+        // the torso when a horizontal forearm would violate a joint limit.
+        elbow: { type: "preset", preset: "akimbo" },
         stages: [
           {
             type: "goal",

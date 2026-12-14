@@ -63,6 +63,10 @@ export function prepareTabletopArmWrestle(
   pads: Readonly<Record<IAutoMovieMotionHumanArmWrestle.Role, IAutoMovieMotionHumanArmWrestle.IParamsPad>>,
 ): NonNullable<IAutoMovieMotionMeetingKind["tabletop"]> {
   type Placement = IAutoMovieResult<IArmWrestleElbowPlacement, IAutoMovieMotionError, null>;
+  interface ITurnMiss {
+    ratio: number;
+    error: IAutoMovieMotionError;
+  }
   type Direction = "reflected" | "shoulder" | "palm";
   type Pad = IAutoMovieMotionHumanArmWrestle.IParamsPad;
   type Opening = (point: string) => IHumanPreparedMaterialContactSite | undefined;
@@ -173,14 +177,50 @@ export function prepareTabletopArmWrestle(
     const firstTurn = prepareTurn(loser);
     const secondTurn = prepareTurn(winner);
     let rejected: IAutoMovieMotionError[] | undefined;
+    let nearest: ITurnMiss | undefined;
+    let accepted: IAutoMovieResult.ISuccess<IArmWrestleTabletop, IAutoMovieMotionError> | undefined;
     // Both forearms start above their pads. Try the elevation of the pin,
     // its complement and the vertical reach limit. At each height the
     // wrist-centred elbow circle has a shoulder and a palm meridian.
-    for (const elevation of new Set([rise, Math.cos(props.pin * Math.PI / 180), 1])) {
-      const lift: number = Math.min(
-        firstBase + loser.body.measure.forearm * elevation,
-        secondBase + winner.body.measure.forearm * elevation,
+    const heights: number[] = Array.from(new Set(
+      [rise, Math.cos(props.pin * Math.PI / 180), 1].map(
+        (elevation: number): number => Math.min(
+          firstBase + loser.body.measure.forearm * elevation,
+          secondBase + winner.body.measure.forearm * elevation,
+        ),
+      ),
+    ));
+    const scores: Map<number, number> = new Map();
+    for (const height of heights) {
+      scores.set(height, trial(height));
+      if (accepted !== undefined) return accepted;
+    }
+    // Between the geometric landmarks, minimize the worse of the two
+    // players' normalized turn errors (Brent 1973, chapter 5). A pose
+    // without both bearings is infeasible. Keep only a fully admitted pair.
+    heights.sort((x: number, y: number): number => x - y);
+    const intervals = heights.slice(1).map((high: number, index: number) => ({
+      low: heights[index]!,
+      high,
+      score: Math.min(scores.get(heights[index]!)!, scores.get(high)!),
+    }));
+    intervals.sort((x, y): number => x.score - y.score);
+    for (const { low, high } of intervals) {
+      if (high - low <= AutoMovieCoreFilmTolerance.REFINEMENT) continue;
+      AutoMovieCoreMath.bracketedMinimum(
+        trial, low, high, AutoMovieCoreFilmTolerance.REFINEMENT,
       );
+      if (accepted !== undefined) return accepted;
+    }
+    return withContactWarnings({
+      success: false, value: null,
+      errors: nearest !== undefined ? [nearest.error] :
+        rejected ?? [...refuse("clasp", props.table, "the elbow supports do not define a turn axis", instants.stroke).errors],
+    }, ...openings);
+
+    function trial(lift: number): number {
+      if (accepted !== undefined) return 0;
+      let best: number = Infinity;
       const position: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(centre, UP, lift);
       type Placed = Extract<Placement, { success: true }>;
       const losers: Placed[] = [];
@@ -202,12 +242,19 @@ export function prepareTabletopArmWrestle(
           if (AutoMovieCoreVector3.length(axis) <= AutoMovieCoreFilmTolerance.SITE)
             continue;
           const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
-          const failure = firstTurn(one, rotate, angles) ?? secondTurn(two, rotate, angles);
+          const firstMiss: ITurnMiss | undefined = firstTurn(one, rotate, angles);
+          if (firstMiss !== undefined && best < Infinity && firstMiss.ratio >= best) continue;
+          const secondMiss: ITurnMiss | undefined = secondTurn(two, rotate, angles);
+          const failure: ITurnMiss | undefined =
+            secondMiss === undefined || (firstMiss !== undefined && firstMiss.ratio >= secondMiss.ratio)
+              ? firstMiss : secondMiss;
           if (failure !== undefined) {
-            rejected = [failure];
+            best = Math.min(best, failure.ratio);
+            if (nearest === undefined || failure.ratio < nearest.ratio)
+              nearest = failure;
             continue;
           }
-          return withContactWarnings({
+          accepted = withContactWarnings({
             success: true,
             value: {
               frames: { loser: palm(position, normal), winner: palm(position, reverse) },
@@ -217,13 +264,11 @@ export function prepareTabletopArmWrestle(
               bearings: { loser: one.bearing, winner: two.bearing },
             },
           }, ...openings, challenger, champion);
+          return 0;
         }
       }
+      return best;
     }
-    return withContactWarnings({
-      success: false, value: null,
-      errors: rejected ?? [...refuse("clasp", props.table, "the elbow supports do not define a turn axis", instants.stroke).errors],
-    }, ...openings);
 
     function palm(position: IAutoMovieVector3, outward: IAutoMovieVector3): IAutoMovieRigidTransform {
       return {
@@ -246,10 +291,11 @@ export function prepareTabletopArmWrestle(
       placed: IArmWrestleElbowPlacement,
       rotate: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>,
       angles: ReadonlyMap<number, number>,
-    ): IAutoMovieMotionError | undefined => {
+    ): ITurnMiss | undefined => {
       const set = lean(role.entry!.posture, { pitch: placed.pitch, roll: 0 });
       const wrist = read(placed.pose)[AutoMovieCoreBoneIndex.rightHand]!;
       const offset = AutoMovieCoreVector3.subtract(wrist.worldPosition, placed.elbow);
+      let worst: ITurnMiss | undefined;
       for (const [angle, time] of angles) {
         const spin = rotate(angle);
         const point = AutoMovieCoreVector3.add(placed.elbow, AutoMovieCoreQuaternion.rotateVector(spin, offset));
@@ -266,15 +312,25 @@ export function prepareTabletopArmWrestle(
         const bearing = placed.bearing.read(bones);
         const distance = AutoMovieCoreVector3.distance(hand.worldPosition, point);
         const attitude = AutoMovieCoreQuaternion.angle(hand.worldRotation, rotation) * 180 / Math.PI;
-        if (AutoMovieCoreVector3.distance(elbow, placed.elbow) > AutoMovieCoreFilmTolerance.SITE ||
-            bearing === undefined || bearing.clearance > AutoMovieCoreFilmTolerance.SITE ||
-            bearing.clearance < -AutoMovieCoreFilmTolerance.RIGID)
-          return refuse("pin", angle, "the turn breaks the elbow bearing", time, role.subject, elbow).errors[0];
-        if (distance > AutoMovieCoreFilmTolerance.SITE || attitude > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
-          return refuse("clasp", angle, `the wrist misses the ${angle} degree turn by ${distance} m and ${attitude} degrees`,
-            time, role.subject, hand.worldPosition).errors[0];
+        const support: number = bearing === undefined ? Infinity : Math.max(
+          AutoMovieCoreVector3.distance(elbow, placed.elbow) / AutoMovieCoreFilmTolerance.SITE,
+          bearing.clearance / AutoMovieCoreFilmTolerance.SITE,
+          -bearing.clearance / AutoMovieCoreFilmTolerance.RIGID,
+        );
+        const ratio: number = Math.max(support,
+          distance / AutoMovieCoreFilmTolerance.SITE,
+          attitude / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+        );
+        if (ratio > (worst?.ratio ?? 1))
+          worst = {
+            ratio,
+            error: support === ratio
+              ? refuse("pin", angle, "the turn breaks the elbow bearing", time, role.subject, elbow).errors[0]!
+              : refuse("clasp", angle, `the wrist misses the ${angle} degree turn by ${distance} m and ${attitude} degrees`,
+                  time, role.subject, hand.worldPosition).errors[0]!,
+          };
       }
-      return undefined;
+      return worst;
     };
   }
 
