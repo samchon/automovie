@@ -30,11 +30,17 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
+import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
+import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
 import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
+import { HUMAN_F1_CHORD_TABLE } from "../internal/native-body/f1/HUMAN_F1_CHORD_TABLE";
 import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
+import { HUMAN_F1_MASTER_LOD } from "../internal/native-body/f1/HUMAN_F1_MASTER_LOD";
+import type { IHumanMasterLodMouthProfile } from "../internal/native-body/master-lod/IHumanMasterLodMouthProfile";
+import type { IHumanMasterLodProfile } from "../internal/native-body/master-lod/IHumanMasterLodProfile";
 import { createHumanNeutralTarget } from "../internal/native-body/placement/createHumanNeutralTarget";
 import type { IHumanTrunkChartPoint } from "../internal/native-body/port-loop/IHumanTrunkChartPoint";
 import { buildHumanPortLoopFromOutline } from "../internal/native-body/port-loop/buildHumanPortLoopFromOutline";
@@ -1151,7 +1157,8 @@ export namespace AutoMovieHumanF1 {
     params: IHumanBodyConstructionParams = PARAMS,
     profile?: IHumanConstructionProfile,
   ): IAutoMovieHumanF1.IConstruction {
-    const stageStart: number = performance.now();
+    const stageStart: number =
+      profile === undefined ? 0 : performance.now();
     const { sampling, bands, nostril: nostrilParams, crotch }: IHumanBodyConstructionParams =
       params;
     const sources: Map<string, IAutoMovieViewPart> = new Map();
@@ -1573,8 +1580,8 @@ export namespace AutoMovieHumanF1 {
           AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
         along: true,
         mirrored: side < 0,
-        columns: AutoMovieHumanF1ArmRoot.columns,
-        rows: AutoMovieHumanF1ArmRoot.rows,
+        columns: bands.armRoot?.columns ?? AutoMovieHumanF1ArmRoot.columns,
+        rows: bands.armRoot?.rows ?? AutoMovieHumanF1ArmRoot.rows,
       });
       return {
         ...shoulder,
@@ -1635,6 +1642,12 @@ export namespace AutoMovieHumanF1 {
         };
         const part: IAutoMovieHumanConicLoft.IFamily =
           side > 0 ? own : twin(own);
+        const digitBand:
+          | { readonly columns: number; readonly rows: number }
+          | undefined =
+          which === "arm"
+            ? bands.digitRoot?.finger
+            : bands.digitRoot?.toe;
         node = AutoMovieHumanRootMerge.merge({
           name: "root." + part.name,
           host: node,
@@ -1648,6 +1661,9 @@ export namespace AutoMovieHumanF1 {
           ...(which === "arm" ? { share: sampling.fingerBlendShare } : {}),
           along: places !== undefined,
           mirrored: side < 0,
+          ...(digitBand === undefined
+            ? {}
+            : { columns: digitBand.columns, rows: digitBand.rows }),
         });
       }
       if (which === "leg") return { node, face: family.name };
@@ -1877,8 +1893,34 @@ export namespace AutoMovieHumanF1 {
       root,
       trunk,
       sources,
+      bands.mouthPort === undefined
+        ? HUMAN_F1_MOUTH_PARAMS
+        : {
+            ...HUMAN_F1_MOUTH_PARAMS,
+            partStepMm: bands.mouthPort.rowStepMm,
+            port: {
+              ...HUMAN_F1_MOUTH_PARAMS.port,
+              columns: bands.mouthPort.columns,
+              collarMm: bands.mouthPort.collarMm,
+            },
+          },
     );
-    root = AutoMovieHumanF1EyeConstruction.cut(placed, mouth.node, trunk, sources);
+    root = AutoMovieHumanF1EyeConstruction.cut(
+      placed,
+      mouth.node,
+      trunk,
+      sources,
+      bands.eyelidPort === undefined
+        ? HUMAN_F1_EYE_PARAMS
+        : {
+            ...HUMAN_F1_EYE_PARAMS,
+            eyelidPort: {
+              ...HUMAN_F1_EYE_PARAMS.eyelidPort,
+              columns: bands.eyelidPort.columns,
+              rows: bands.eyelidPort.rows,
+            },
+          },
+    );
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = buildHumanBreastFanFill(
       bands.breastFanFill,
@@ -1904,6 +1946,23 @@ export namespace AutoMovieHumanF1 {
   }
 
   /**
+   * F1's per-face chord override table (`#5146-C`, metres) for un-decimated
+   * chord-adaptive realization.
+   */
+  export function chordTable(): ReadonlyMap<string, number> {
+    return HUMAN_F1_CHORD_TABLE;
+  }
+
+  /**
+   * F1's 40k–80k fixed-topology master LOD profile (`#5146`, `#5152`, `#5154`),
+   * pairing right-sized operator bands, per-face chords and decoupled display
+   * grids for body, eye globes and oral pieces.
+   */
+  export function masterLod(): IHumanMasterLodProfile {
+    return HUMAN_F1_MASTER_LOD;
+  }
+
+  /**
    * Generate both dental arches with shared cervical seams, then separate
    * each material for skinning alongside the tongue.
    *
@@ -1913,6 +1972,8 @@ export namespace AutoMovieHumanF1 {
    *
    * @param declared The skin's construction, whose mouth the parts follow.
    * @param profile Instrumentation sink (#5146); absent, nothing is measured.
+   * @param lod Optional mouth realization LOD profile (chord, collar counts and
+   *   per-face display grids).
    * @returns The pieces `mouth.teeth.upper`, `mouth.teeth.lower`,
    *   `mouth.gum.upper`, `mouth.gum.lower` and `mouth.tongue`, or none
    *   without a mouth.
@@ -1920,13 +1981,15 @@ export namespace AutoMovieHumanF1 {
   export function mouthPieces(
     declared: IAutoMovieHumanF1.IConstruction,
     profile?: IHumanConstructionProfile,
+    lod?: IHumanMasterLodMouthProfile,
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
-    const start: number = performance.now();
+    const start: number = profile === undefined ? 0 : performance.now();
     const pieces: IAutoMovieHumanF1.IPiece[] = prepareHumanMouthParts(
       declared.mouth.mouth,
       AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
-      AutoMovieHumanF1MouthConstruction.chord(),
+      lod?.chord ?? AutoMovieHumanF1MouthConstruction.chord(),
+      lod,
     ).assemble();
     if (profile !== undefined) {
       for (const piece of pieces)
@@ -1991,6 +2054,7 @@ export namespace AutoMovieHumanF1 {
     faces: readonly { name: string }[],
     chord: number = 0.001,
     profile?: IHumanConstructionProfile,
+    grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
   ): IAutoMovieHumanF1.IPiece[] {
     const published = new Set(faces.map(({ name }) => name));
     const admitted = ["eye.pocket", "eye.pocket.mirror"].filter(
@@ -1999,7 +2063,7 @@ export namespace AutoMovieHumanF1 {
         published.has("cut." + pocket),
     );
     if (admitted.length === 0) return [];
-    const start: number = performance.now();
+    const start: number = profile === undefined ? 0 : performance.now();
     // The mirrored globe shares the positive one's gaze and profile, seated
     // across the median plane: it is the exact mirror, so realize the
     // positive globe once and reflect the mesh rather than realizing twice.
@@ -2020,7 +2084,11 @@ export namespace AutoMovieHumanF1 {
           name: positive.name,
           root: { type: "source", name: positive.name, source: positive.name },
         },
-        { chord, sources: new Map([[positive.name, positive]]) },
+        {
+          chord,
+          ...(grid === undefined ? {} : { grid }),
+          sources: new Map([[positive.name, positive]]),
+        },
       );
     const piece: IAutoMovieHumanF1.IPiece = {
       name: positive.name,

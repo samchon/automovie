@@ -10,6 +10,7 @@ import type {
 import { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 import type { IHumanMouthAssembly } from "./IHumanMouthAssembly";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
+import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 
 /**
  * Merge the teeth into their arch before separating enamel and gingiva for
@@ -19,6 +20,7 @@ import type { IHumanMouthPiece } from "./IHumanMouthPiece";
  * @param mouth The placed arches.
  * @param parts Their lofts, the two gum sources and the tongue.
  * @param chord Surface chord tolerance in metres.
+ * @param options Optional LOD overrides for collar resolution and display grids.
  * @returns Independent arch builders and the full material assembly. The
  *   latter reuses any arch already read for seam inspection.
  */
@@ -26,6 +28,7 @@ export function prepareHumanMouthParts(
   mouth: IAutoMovieHumanOralAnatomy,
   parts: readonly IAutoMovieViewPart[],
   chord: number,
+  options?: IHumanMouthPreparationOptions,
 ): IHumanMouthAssembly {
   const sources: Map<string, IAutoMovieViewPart> = new Map(
     parts.map((part: IAutoMovieViewPart): [string, IAutoMovieViewPart] => [
@@ -33,13 +36,20 @@ export function prepareHumanMouthParts(
       part,
     ]),
   );
+  const resolvedGrid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
+    buildMouthGrid(mouth, options);
   function leaf(name: string): IAutoMovieConstructionNode {
     return { name, type: "source", source: name };
   }
   function realize(name: string, root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization {
     return AutoMovieCoreConstruction.realize(
       { name, root },
-      { chord, sources },
+      {
+        chord,
+        ...(options?.chords === undefined ? {} : { chords: options.chords }),
+        ...(resolvedGrid === undefined ? {} : { grid: resolvedGrid }),
+        sources,
+      },
     );
   }
   const arches: Partial<Record<"upper" | "lower", [IHumanMouthPiece, IHumanMouthPiece]>> = {};
@@ -55,7 +65,8 @@ export function prepareHumanMouthParts(
         name: `collar.${tooth.name}`, host, hostFace, part: leaf(partFace), partFace,
         chords: [breadth, breadth, breadth, breadth],
         scale: 1, along: false, mirrored: false,
-        columns: sources.get(partFace)!.samples, rows: 4,
+        columns: options?.collarColumns ?? sources.get(partFace)!.samples,
+        rows: options?.collarRows ?? 4,
       });
     }
     const { mesh, diagnostics }: IAutoMovieConstructionRealization.IRealization =
@@ -131,4 +142,34 @@ export function prepareHumanMouthParts(
     return pieces;
   }
   return { arch, assemble };
+}
+
+/** Expand per-category mouth LOD grids onto every tooth, gum and tongue owner name. */
+function buildMouthGrid(
+  mouth: IAutoMovieHumanOralAnatomy,
+  options: IHumanMouthPreparationOptions | undefined,
+): Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined {
+  if (
+    options === undefined ||
+    (options.grid === undefined &&
+      options.crownGrid === undefined &&
+      options.gumGrid === undefined &&
+      options.tongueGrid === undefined)
+  )
+    return undefined;
+  const map: Map<string, IAutoMovieConstructionRealization.IFaceGrid> = new Map();
+  if (options.crownGrid !== undefined) {
+    for (const tooth of mouth.teeth)
+      map.set(`mouth.tooth.${tooth.name}`, options.crownGrid);
+  }
+  if (options.gumGrid !== undefined) {
+    map.set("mouth.gum.upper", options.gumGrid);
+    map.set("mouth.gum.lower", options.gumGrid);
+  }
+  if (options.tongueGrid !== undefined)
+    map.set("mouth.tongue", options.tongueGrid);
+  if (options.grid !== undefined) {
+    for (const [name, spec] of options.grid) map.set(name, spec);
+  }
+  return map;
 }
