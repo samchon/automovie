@@ -162,10 +162,19 @@ export function flinch(
                   y: context.body.measure.forearmRadius + off,
                   z: 0,
                 },
-                rotation: { x: 0, y: 0, z: 0, w: 1 },
+                // Rotate 180 deg around the outward +Y normal so HUMAN_REACH_OPPOSED
+                // faces the palm toward the face with fingers pointing UP (wrist below
+                // the palm) rather than inverted fingers-down above the forehead.
+                rotation: { x: 0, y: 1, z: 0, w: 0 },
               },
             },
             align: "contact",
+            freedom: {
+              type: "slab",
+              normal: { x: 0, y: 1, z: 0 },
+              of: { type: "site", site: "face" },
+              turn: { from: -60, to: 60 },
+            },
             track: "live",
           },
         },
