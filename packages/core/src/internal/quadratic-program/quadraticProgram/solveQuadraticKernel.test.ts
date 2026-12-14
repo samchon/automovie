@@ -37,4 +37,29 @@ describe("solveQuadraticKernel", () => {
     assert.ok(result.dual.every(Number.isNaN));
     assert.ok(Number.isNaN(result.objective));
   });
+
+  test("reports a negative setup status and leaves the next solve intact", () => {
+    const setup = solveQuadraticKernel({
+      diagonal: [],
+      linear: [],
+      columns: [0],
+      rowIndices: [],
+      values: [],
+      lower: [],
+      upper: [],
+    });
+    assert.ok(setup.status < 0);
+    // The next call starts from fresh memory: min x^2 / 2 is solved at 0.
+    const next = solveQuadraticKernel({
+      diagonal: [1],
+      linear: [0],
+      columns: [0, 0],
+      rowIndices: [],
+      values: [],
+      lower: [],
+      upper: [],
+    });
+    assert.equal(next.status, 1);
+    assert.ok(Math.abs(next.primal[0]!) < 1e-6);
+  });
 });

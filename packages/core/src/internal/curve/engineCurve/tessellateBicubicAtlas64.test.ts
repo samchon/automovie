@@ -40,6 +40,22 @@ describe("tessellateBicubicAtlas64", () => {
     assert.deepEqual(kept[0]!.gridMm[3]![2], [2, 0, 3]);
   });
 
+  test("certifies an affine patch without diagnostics and reports an overflowing derivative estimate", () => {
+    const sheet = (x: number): IAutoMovieBicubicAtlasTessellation64.IInput => ({
+      ...input,
+      controlsMm: ids.map((id: number): AutoMovieVector3Tuple => [x, Math.floor(id / 4), id % 4]),
+      patches: [{ id: "plane", controlIds: ids }],
+      maxCells: 1,
+    });
+    assert.deepEqual(drain(sheet(0)).summary.diagnostics, []);
+    assert.ok(drain(sheet(2 ** 1023)).summary.diagnostics.some((message: string): boolean => message.includes("overflowed tensor derivative estimate")));
+  });
+
+  test("refuses a nonpositive tolerance, cell budget, chunk size or vertex offset", () => {
+    for (const policy of [{ toleranceMm: 0 }, { maxCells: 0 }, { maxVerticesPerChunk: 2 }, { vertexOffset: -1 }])
+      assert.throws(() => drain({ ...input, ...policy }), /positive tolerance and atlas budgets/);
+  });
+
   test("refuses an out-of-range patch address before the first chunk", () => {
     const invalid: IAutoMovieBicubicAtlasTessellation64.IInput = {
       ...input,

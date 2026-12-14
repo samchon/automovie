@@ -7,7 +7,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
 
@@ -130,11 +130,9 @@ describe("deriveConstructionSplitCompose", (): void => {
 
   test("refuses a plane without a normal and a host ring farther from the outline than the rail", (): void => {
     assert.equal(
-      readGeometryFailureReason(derive(host(17, FORK_Y), { frame: "tree", plane: { point: [0, 0, -0.03], normal: [0, 0, 0] } })),
+      readGeometryRefusal(derive(host(17, FORK_Y), { frame: "tree", plane: { point: [0, 0, -0.03], normal: [0, 0, 0] } })),
       "the composed end's plane has no normal",
     );
-    const roomy = derive(host(34, 16));
-    assert.ok(!roomy.success);
-    assert.match(readGeometryFailureReason(roomy), /from the composed outline in the end plane, more than the band's length 6 mm/);
+    assert.match(readGeometryRefusal(derive(host(34, 16))),/from the composed outline in the end plane, more than the band's length 6 mm/);
   });
 });

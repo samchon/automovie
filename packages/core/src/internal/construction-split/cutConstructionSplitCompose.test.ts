@@ -6,7 +6,7 @@ import type {
   IAutoMovieConstructionSplitCompose,
 } from "@automovie/interface";
 
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
 
@@ -74,7 +74,7 @@ describe("cutConstructionSplitCompose", (): void => {
 
   test("refuses a declared plane without a normal by the child's name", (): void => {
     assert.equal(
-      readGeometryFailureReason(cutConstructionSplitCompose({ frame: "part", planes: [{ point: [0, 0, 0.018], normal: [0, 0, 0] }] }, HOST, CHILD, 8)),
+      readGeometryRefusal(cutConstructionSplitCompose({ frame: "part", planes: [{ point: [0, 0, 0.018], normal: [0, 0, 0] }] }, HOST, CHILD, 8)),
       "the child face f.1's cut has a plane without a normal",
     );
   });

@@ -39,6 +39,11 @@ describe("measureCubicCurveLength64", () => {
     assert.ok(measured.differenceMm < 1e-12);
   });
 
+  test("measures a uniformly parameterized unit span with a single subdivision", () => {
+    const line = curve([[[0, 0, 0], [1 / 3, 0, 0], [2 / 3, 0, 0], [1, 0, 0]]]);
+    assert.ok(Math.abs(measureCubicCurveLength64(line, 1).lengthMm - 1) <= 1e-12);
+  });
+
   test("refuses subdivisions outside [1, 1024]", () => {
     const line = curve([
       [

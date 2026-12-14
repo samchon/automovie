@@ -26,6 +26,47 @@ describe("integrateRadialField", () => {
     assert.ok(close(far.integral, (2 * Math.PI) / 3));
   });
 
+  test("matches the polynomial moments of a centred square for both powers, with no gradient", () => {
+    // (1 - r^2)^p over the unit square about its centre: 127/180 for p = 2 and
+    // 509/840 for p = 3.
+    const square: IAutoMovieIntegrateRadialField.IProps = {
+      polygon: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      sites: [{ x: 0.5, y: 0.5, z: 0 }],
+      radius: 1,
+      power: 2,
+    };
+    for (const [power, integral] of [[2, 127 / 180], [3, 509 / 840]] as const) {
+      const result: IAutoMovieIntegrateRadialField.IOutput = integrateRadialField({ ...square, power });
+      assert.ok(Math.abs(result.integral - integral) <= 1e-12, `p ${power}: ${result.integral}`);
+      assert.equal(result.area, 1);
+      assert.ok(result.gradient.every((component: number): boolean => Math.abs(component) <= 1e-12));
+    }
+    assert.deepEqual(integrateRadialField({ ...square, sites: [] }), { integral: 0, gradient: [0, 0], area: 1 });
+  });
+
+  test("scales a half disk's integral, gradient and area with the radius alone", () => {
+    for (const r of [1, 1e-90, 1e100]) {
+      const half: IAutoMovieIntegrateRadialField.IOutput = integrateRadialField({
+        polygon: [[0, -2 * r], [2 * r, -2 * r], [2 * r, 2 * r], [0, 2 * r]],
+        sites: [{ x: 0, y: 0, z: 0 }],
+        radius: r,
+        power: 2,
+      });
+      assert.ok(Math.abs(half.integral / (r * r) - Math.PI / 6) <= 1e-12, `r ${r} integral`);
+      assert.ok(Math.abs(half.gradient[0] / r + 16 / 15) <= 1e-12 && Math.abs(half.gradient[1] / r) <= 1e-12, `r ${r} gradient`);
+      assert.ok(Math.abs(half.area / (r * r) - 8) <= 1e-12, `r ${r} area`);
+    }
+  });
+
+  test("refuses a squared radius outside binary64 and site clipping past finite arithmetic", () => {
+    const square: IAutoMovieIntegrateRadialField.IProps = { polygon: [[0, 0], [1, 0], [1, 1], [0, 1]], sites: [{ x: 0.5, y: 0.5, z: 0 }], radius: 1, power: 2 };
+    for (const radius of [Number.MIN_VALUE, 1e200]) assert.throws(() => integrateRadialField({ ...square, radius }), /squared-coordinate range/);
+    assert.throws(
+      () => integrateRadialField({ ...square, polygon: [[-1e300, -1], [1e300, -1], [1e300, 1], [-1e300, 1]], sites: [{ x: -1e120, y: 0, z: 0 }, { x: 1e120, y: 0, z: 0 }] }),
+      /site clipping exceeds finite arithmetic/,
+    );
+  });
+
   test("ignores spheres that do not reach the plane and refuses a nonpositive radius or too many sites", () => {
     assert.deepEqual(integrateRadialField(props(HALF, [{ x: 0, y: 0, z: 1 }])), { integral: 0, gradient: [0, 0], area: 8 });
     assert.throws(() => integrateRadialField(props(HALF, [], 0)), /positive radius/);

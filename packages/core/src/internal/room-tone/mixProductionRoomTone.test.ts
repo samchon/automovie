@@ -8,7 +8,7 @@ import type {
 import { mixProductionRoomTone } from "./mixProductionRoomTone";
 
 /** The contract's fixed PCM rate. */
-const RATE: number = 48_000;
+const RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
 /** Half a second of film at 24 fps. */
 const FRAMES: number = 12;
 
