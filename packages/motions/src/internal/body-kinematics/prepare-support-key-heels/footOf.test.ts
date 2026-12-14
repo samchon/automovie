@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { footOf } from "./footOf";
@@ -17,8 +17,8 @@ describe("footOf", async () => {
     assert.equal(foot.ball, sockets.ballLeft);
     assert.equal(foot.toe, sockets.toeLeft);
     assert.deepEqual(foot.bones, [sockets.heelLeft.bone, "leftToes"]);
-    assert.equal(foot.heelIndex, AutoMovieEngineBoneIndex[sockets.heelLeft.bone]);
-    assert.equal(foot.toesIndex, AutoMovieEngineBoneIndex.leftToes);
+    assert.equal(foot.heelIndex, AutoMovieCoreBoneIndex[sockets.heelLeft.bone]);
+    assert.equal(foot.toesIndex, AutoMovieCoreBoneIndex.leftToes);
   });
 
   test("reads the right foot from the right sockets", () => {
@@ -28,7 +28,7 @@ describe("footOf", async () => {
     assert.equal(foot.ball, sockets.ballRight);
     assert.equal(foot.toe, sockets.toeRight);
     assert.deepEqual(foot.bones, [sockets.heelRight.bone, "rightToes"]);
-    assert.equal(foot.toesIndex, AutoMovieEngineBoneIndex.rightToes);
+    assert.equal(foot.toesIndex, AutoMovieCoreBoneIndex.rightToes);
   });
 
   test("has no foot where the body has no heel socket", () => {

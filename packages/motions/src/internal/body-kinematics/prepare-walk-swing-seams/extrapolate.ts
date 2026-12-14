@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import type { IFoot } from "./IFoot";
 
@@ -10,19 +10,19 @@ import type { IFoot } from "./IFoot";
  */
 export function extrapolate(last: IFoot, previous: IFoot): IFoot {
   return {
-    ankle: AutoMovieEngineVector3.add(
+    ankle: AutoMovieCoreVector3.add(
       last.ankle,
-      AutoMovieEngineVector3.subtract(last.ankle, previous.ankle),
+      AutoMovieCoreVector3.subtract(last.ankle, previous.ankle),
     ),
-    knee: AutoMovieEngineVector3.add(
+    knee: AutoMovieCoreVector3.add(
       last.knee,
-      AutoMovieEngineVector3.subtract(last.knee, previous.knee),
+      AutoMovieCoreVector3.subtract(last.knee, previous.knee),
     ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           last.rotation,
-          AutoMovieEngineQuaternion.inverse(previous.rotation),
+          AutoMovieCoreQuaternion.inverse(previous.rotation),
         ),
         last.rotation,
       ),

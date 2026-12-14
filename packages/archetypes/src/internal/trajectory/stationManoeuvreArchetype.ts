@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -20,7 +20,7 @@ export function stationManoeuvreArchetype(
     const state: AutoMovieArchetypeTrajectory.IState = plan.at(
       from + (to - from) * u,
     );
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       state.placement.rotation,
       offset,
     );

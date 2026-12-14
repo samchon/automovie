@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
@@ -49,7 +49,7 @@ export function measureHumanAuditPlantedTravel(
       surface.kind === "ground" ? (surface.height ?? 0) : 0;
     const ground: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
       surface.kind === "ground" && surface.frame !== undefined
-        ? AutoMovieEngineRigidTransform.prepareLocalPoint(
+        ? AutoMovieCoreRigidTransform.prepareLocalPoint(
             prepareHumanGroundFrame(surface),
           )
         : undefined;
@@ -91,9 +91,9 @@ export function measureHumanAuditPlantedTravel(
         const local: IAutoMovieVector3 =
           carrier === null
             ? (fixed ?? contact.point)
-            : AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(carrier.rotation),
-                AutoMovieEngineVector3.subtract(
+            : AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.inverse(carrier.rotation),
+                AutoMovieCoreVector3.subtract(
                   contact.point,
                   carrier.position,
                 ),
@@ -120,9 +120,9 @@ export function measureHumanAuditPlantedTravel(
         const stood: IAutoMovieVector3 =
           carrier === null
             ? anchor
-            : AutoMovieEngineVector3.add(
+            : AutoMovieCoreVector3.add(
                 carrier.position,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   carrier.rotation,
                   anchor,
                 ),

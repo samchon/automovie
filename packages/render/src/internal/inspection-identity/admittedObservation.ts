@@ -1,4 +1,4 @@
-import { AutoMovieEngineCollision } from "@automovie/engine";
+import { AutoMovieCoreCollision } from "@automovie/core";
 import type {
   IAutoMoviePlacedContinuity,
   IAutoMovieTransform,
@@ -16,7 +16,7 @@ export function admittedObservation(
 ): IAutoMovieTransform | undefined {
   if (observation?.kind !== "present") return undefined;
   const result: IAutoMoviePlacedContinuity.IResult =
-    AutoMovieEngineCollision.measurePlacedContinuity({
+    AutoMovieCoreCollision.measurePlacedContinuity({
       kind: "transform",
       path,
       observation,

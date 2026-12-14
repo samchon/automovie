@@ -1,9 +1,9 @@
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -84,7 +84,7 @@ test.each([
       if (t < 0.3) {
         const ankle: number = displayed.joints.find(({ bone }) => bone === `${side}Foot`)?.flexion ?? 0;
         assert.ok(
-          ankle <= AutoMovieEngineAnkleDorsiflexion.unloaded + AutoMovieEngineFilmTolerance.RANGE,
+          ankle <= AutoMovieCoreAnkleDorsiflexion.unloaded + AutoMovieCoreFilmTolerance.RANGE,
           `unloaded ankle at ${t} s: ${ankle} degrees`,
         );
       }
@@ -107,11 +107,11 @@ test.each([
       const shown: IAutoMovieResolvedBones = bones(t);
       const bearingPoint: IAutoMovieMotionHumanFoot.ISocket =
         stance(shown).find(({ socket }) => socket === anchor.socket)!;
-      assert.ok(AutoMovieEngineVector3.distance(anchor.point, bearingPoint.point) <= AutoMovieEngineFilmTolerance.SLIP);
+      assert.ok(AutoMovieCoreVector3.distance(anchor.point, bearingPoint.point) <= AutoMovieCoreFilmTolerance.SLIP);
       for (const [i, foot] of sockets(shown).entries()) {
-        assert.ok(foot.point.y >= -AutoMovieEngineFilmTolerance.RIGID, `${foot.socket} at ${t} s: ${foot.point.y} m`);
+        assert.ok(foot.point.y >= -AutoMovieCoreFilmTolerance.RIGID, `${foot.socket} at ${t} s: ${foot.point.y} m`);
         if (t >= 0.3)
-          assert.ok(AutoMovieEngineVector3.distance(landed[i]!.point, foot.point) <= AutoMovieEngineFilmTolerance.SLIP);
+          assert.ok(AutoMovieCoreVector3.distance(landed[i]!.point, foot.point) <= AutoMovieCoreFilmTolerance.SLIP);
       }
     }
   },

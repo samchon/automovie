@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -81,8 +81,8 @@ export function motionHumanLongTool(
   );
   if (!working.success) return working;
   const face: IAutoMovieMotionHumanHeld.IPointResult = working.value;
-  const length: number = AutoMovieEngineVector3.length(face.point);
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const length: number = AutoMovieCoreVector3.length(face.point);
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     face.point,
     1 / length,
   );
@@ -101,11 +101,11 @@ export function motionHumanLongTool(
     "rightUpperArm",
   ])(entry.pose);
   const hips: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const leftShoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
   const rightShoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   const trailShoulder: IAutoMovieVector3 =
     trail === "left" ? leftShoulder : rightShoulder;
   const leadShoulder: IAutoMovieVector3 =
@@ -117,7 +117,7 @@ export function motionHumanLongTool(
     length,
     forward: axes({ x: 0, y: 0, z: 1 }),
     leadward: axes({ x: lead === "left" ? 1 : -1, y: 0, z: 0 }),
-    chest: bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
+    chest: bones[AutoMovieCoreBoneIndex.chest]!.worldPosition,
     hips,
     trail: trailShoulder,
     lead: leadShoulder,
@@ -131,21 +131,21 @@ export function motionHumanLongTool(
     0,
     Math.min(1, (hips.y - params.at.y) / body.measure.hipHeight),
   );
-  const bowed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const bowed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hips,
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.cross(
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.cross(
             { x: 0, y: 1, z: 0 },
             axes({ x: 0, y: 0, z: 1 }),
           ),
         ),
       )(BOW * down),
-      AutoMovieEngineVector3.subtract(trailShoulder, hips),
+      AutoMovieCoreVector3.subtract(trailShoulder, hips),
     ),
   );
-  const far: number = AutoMovieEngineVector3.distance(stroke.contact, bowed);
+  const far: number = AutoMovieCoreVector3.distance(stroke.contact, bowed);
   if (far > REACH_LIMIT * arm)
     return humanValidationFailure(context, [{
       kind: "reach",
@@ -262,9 +262,9 @@ export function motionHumanLongTool(
       forward: pose.facing,
     });
     const trailArm: IAutoMovieHumanLimbGoal = {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         pose.grip,
-        AutoMovieEngineQuaternion.rotateVector(rotation, trailGrip.point),
+        AutoMovieCoreQuaternion.rotateVector(rotation, trailGrip.point),
       ),
       rotation,
       contact: trailGrip.point,
@@ -272,9 +272,9 @@ export function motionHumanLongTool(
     };
     // The lead hand closes on the line at its slide, from the body's side.
     const leadArm: IAutoMovieHumanLimbGoal = closed(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         pose.grip,
-        AutoMovieEngineVector3.scale(pose.line, pose.slide),
+        AutoMovieCoreVector3.scale(pose.line, pose.slide),
       ),
       pose.line,
     );

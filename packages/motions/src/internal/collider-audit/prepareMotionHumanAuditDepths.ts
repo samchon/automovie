@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -46,7 +46,7 @@ export function prepareMotionHumanAuditDepths(
   }: IHumanAuditPreparedShapes = prepareMotionHumanAuditShapes(shapes);
   const shapeCount: number = shapes.length;
   return ({ pose }: IAutoMovieMotionHumanColliders.IPlaced) => {
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       pose.rotation,
     );
     return (
@@ -54,13 +54,13 @@ export function prepareMotionHumanAuditDepths(
       a: IAutoMovieMotionHumanColliders.IPlaced,
       room?: Float64Array,
     ): Float64Array => {
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         inverse,
         a.pose.rotation,
       );
-      const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const position: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(a.pose.position, pose.position),
+        AutoMovieCoreVector3.subtract(a.pose.position, pose.position),
       );
       const out: Float64Array = new Float64Array(probes.length);
       const rx: number = rotation.x;
@@ -119,13 +119,13 @@ export function prepareMotionHumanAuditDepths(
           if (!wantRoom && ordinary && squared >= ball.outsideSquared) continue;
           const apart: number = ordinary
             ? Math.sqrt(squared)
-            : AutoMovieEngineVector3.distance(
+            : AutoMovieCoreVector3.distance(
                 (local ??= { x: lx, y: ly, z: lz }),
                 ball.centre,
               );
           if (wantRoom) roomy = Math.max(roomy, ball.radius - apart);
           if (apart >= ball.radius) continue;
-          const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+          const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
             distances[s];
           if (distance !== undefined) {
             const point: IAutoMovieVector3 = (local ??= { x: lx, y: ly, z: lz });

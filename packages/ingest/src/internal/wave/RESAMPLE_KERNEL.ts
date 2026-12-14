@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
@@ -16,14 +16,14 @@ export const RESAMPLE_KERNEL: Float64Array = ((): Float64Array => {
   const beta: number = 0.1102 * (stopbandDb - 8.7);
   const entries: number = RESAMPLE_ZERO_CROSSINGS * density;
   const table: Float64Array = new Float64Array(entries + 1);
-  const norm: number = AutoMovieEngineMath.kaiserBesselI0(beta);
+  const norm: number = AutoMovieCoreMath.kaiserBesselI0(beta);
   for (let index: number = 0; index <= entries; ++index) {
     const u: number = index / density;
     const sinc: number = u === 0 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u);
     const ratio: number = u / RESAMPLE_ZERO_CROSSINGS;
     table[index] =
       (sinc *
-        AutoMovieEngineMath.kaiserBesselI0(
+        AutoMovieCoreMath.kaiserBesselI0(
           beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)),
         )) /
       norm;

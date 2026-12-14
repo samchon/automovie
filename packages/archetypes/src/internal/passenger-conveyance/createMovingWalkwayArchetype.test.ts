@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
@@ -32,7 +32,7 @@ test("runs a handrail the band's length on each side, outside its edge at the ha
     const handrail = walkway.affordances.find((contact) => contact.id === id);
     assert.ok(handrail !== undefined && handrail.kind === "handle");
     near(handrail.frame.translation, { x: side * rail, y: 1, z: 20 }, id);
-    near(AutoMovieEngineQuaternion.rotateVector(handrail.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 }, `${id} line`);
+    near(AutoMovieCoreQuaternion.rotateVector(handrail.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 }, `${id} line`);
     assert.equal(handrail.length, 40);
   }
 });

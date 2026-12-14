@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -52,25 +52,25 @@ export function createSpinningRodArchetype(
   builder.rod(
     "rod",
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     { color: "#2c2f33" },
   );
   // The reel under the rod just above the grip, its axis across the rod.
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     SPINNING_ROD_GRIP + 0.05,
     -0.07,
   );
-  builder.box("reel", AutoMovieEngineVector3.create(0.045, 0.05, 0.06), axis, {
+  builder.box("reel", AutoMovieCoreVector3.create(0.045, 0.05, 0.06), axis, {
     color: "#7d8288",
   });
-  const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const hub: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     -0.03,
     axis.y,
     axis.z,
   );
-  const knob: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const knob: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     -0.03,
     axis.y - d.crank,
     axis.z,
@@ -80,7 +80,7 @@ export function createSpinningRodArchetype(
     "knob",
     0.008,
     knob,
-    AutoMovieEngineVector3.create(-0.055, knob.y, knob.z),
+    AutoMovieCoreVector3.create(-0.055, knob.y, knob.z),
     {
       color: "#1d1f22",
     },
@@ -90,9 +90,9 @@ export function createSpinningRodArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, SPINNING_ROD_GRIP / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, SPINNING_ROD_GRIP / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -104,7 +104,7 @@ export function createSpinningRodArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.length, 0),
+      AutoMovieCoreVector3.create(0, d.length, 0),
     ),
     extent: null,
   });
@@ -115,8 +115,8 @@ export function createSpinningRodArchetype(
     parts: ["arm", "knob"],
     frame: AutoMovieArchetypeFrame.facing(
       hub,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
   });
   builder.affordance({
@@ -124,9 +124,9 @@ export function createSpinningRodArchetype(
     kind: "handle",
     rides: "crank",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-0.045, knob.y, knob.z),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(-0.045, knob.y, knob.z),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",

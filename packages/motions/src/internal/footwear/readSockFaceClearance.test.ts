@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -18,10 +18,10 @@ import type { ISockFaceScreen } from "./ISockFaceScreen";
 import type { ISockObservedSolid } from "./ISockObservedSolid";
 import { readSockFaceClearance } from "./readSockFaceClearance";
 
-const rigid: number = AutoMovieEngineFilmTolerance.RIGID;
-const queries: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries =
-  AutoMovieEnginePhysics.preparePhysicalShapeGjkAdmitted(
-    AutoMovieEngineFilmTolerance.REFINEMENT,
+const rigid: number = AutoMovieCoreFilmTolerance.RIGID;
+const queries: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries =
+  AutoMovieCorePhysics.preparePhysicalShapeGjkAdmitted(
+    AutoMovieCoreFilmTolerance.REFINEMENT,
   );
 const identity: IAutoMovieRigidTransform = {
   position: point(0, 0, 0),
@@ -123,7 +123,7 @@ function read(
   probes: readonly ISockFaceProbe[],
   observed: readonly (readonly ISockObservedSolid[])[],
 ): ReturnType<typeof readSockFaceClearance> {
-  const solids: (AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined)[][] =
+  const solids: (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[][] =
     observed.map((row) =>
       row.map((limb, probe) =>
         queries.admit(probes[probe]!.placeSolid(limb.pose)),
@@ -142,7 +142,7 @@ function screen(
   return {
     face: 0,
     endpoints,
-    position: AutoMovieEngineVector3.mean(endpoints),
+    position: AutoMovieCoreVector3.mean(endpoints),
     pairs: pairs.map(([probe, observation]) => ({ probe, observation })),
   };
 }
@@ -167,11 +167,11 @@ function sphere(): ITestProbe {
 
 function bind(shape: IAutoMoviePhysicalShape): ITestProbe {
   const geometry: ISockFaceProbe["geometry"] =
-    AutoMovieEnginePhysics.prepareShapeContact(shape);
+    AutoMovieCorePhysics.prepareShapeContact(shape);
   return {
     probe: {
       geometry,
-      placeSolid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
+      placeSolid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape),
     },
     at(position, rotation = identity.rotation): ISockObservedSolid {
       const pose: IAutoMovieRigidTransform = { position, rotation };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMaterial } from "@automovie/engine";
+import { AutoMovieCoreMaterial } from "@automovie/core";
 import type { IAutoMovieProceduralSurface, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -47,7 +47,7 @@ describe("applyProceduralSurfaceShading", (): void => {
   test("orients the pattern by the engine's frame of the authored axis", (): void => {
     const axis: IAutoMovieVector3 = { x: 0, y: 0.6, z: 0.8 };
     const [, shader] = compile({ ...surface, axis });
-    const frame: ReturnType<typeof AutoMovieEngineMaterial.proceduralFrame> = AutoMovieEngineMaterial.proceduralFrame(axis);
+    const frame: ReturnType<typeof AutoMovieCoreMaterial.proceduralFrame> = AutoMovieCoreMaterial.proceduralFrame(axis);
     assert.deepEqual(shader.uniforms.uProceduralAlong?.value.toArray(), [...frame.along]);
     assert.deepEqual(shader.uniforms.uProceduralNormal?.value.toArray(), [...frame.normal]);
   });
@@ -82,7 +82,7 @@ describe("applyProceduralSurfaceShading", (): void => {
     const [, module] = compile({ ...surface, piece: { ...piece, sheet: "module" } });
     assert.deepEqual(
       module.uniforms.uProceduralPieceOffset?.value.toArray(),
-      AutoMovieEngineMaterial.proceduralPieceOffset(3, "panel", 0.2),
+      AutoMovieCoreMaterial.proceduralPieceOffset(3, "panel", 0.2),
     );
   });
 });

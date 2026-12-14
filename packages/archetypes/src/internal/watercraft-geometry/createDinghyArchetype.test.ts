@@ -1,6 +1,6 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -51,8 +51,8 @@ describe("createDinghyArchetype", (): void => {
     const trimmed = requireArchetypeFixture(dinghy.articulate(sheet));
     const grip = trimmed.affordance("mainSheet").frame;
     const block = trimmed.affordance("sheetBlock").frame.translation;
-    const axis = AutoMovieEngineQuaternion.rotateVector(grip.rotation, { x: 1, y: 0, z: 0 });
-    const line = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(grip.translation, block));
-    assert.ok(Math.abs(AutoMovieEngineVector3.dot(axis, line)) >= 1 - ROUNDING);
+    const axis = AutoMovieCoreQuaternion.rotateVector(grip.rotation, { x: 1, y: 0, z: 0 });
+    const line = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(grip.translation, block));
+    assert.ok(Math.abs(AutoMovieCoreVector3.dot(axis, line)) >= 1 - ROUNDING);
   });
 });

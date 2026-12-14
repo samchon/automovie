@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -51,16 +51,16 @@ export function HumanMountPlace(
   const sign: number = side === "left" ? 1 : -1;
   const heading: number = yaw + sign * STAND_TOE_OUT;
   if (tread !== undefined) {
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       tread,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanFrameTurn(heading),
         prepareHumanFootOffset(body, side, "ball")(),
       ),
     );
     const span: readonly [number, number] = humanMountSpan(body);
-    const d: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(ankle, hip),
+    const d: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(ankle, hip),
     );
     const bend: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: hip,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -46,8 +46,8 @@ export function prepareThighSkin(
     frame.normal,
   );
   return (thigh: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       thigh.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(thigh.worldRotation, skin),
+      AutoMovieCoreQuaternion.rotateVector(thigh.worldRotation, skin),
     );
 }

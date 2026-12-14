@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -10,5 +10,5 @@ import { UP } from "../world-axes/UP";
  * A bar's +Y axis.
  */
 export function axisEquineHeadReach(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(rotation, UP);
+  return AutoMovieCoreQuaternion.rotateVector(rotation, UP);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { AutoMovieCoreEnvelope } from "@automovie/core";
 import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
 
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
@@ -20,7 +20,7 @@ export function humanDigitPalmarSharePrepareShare(
   const dip: number = joints[joints.length - 1]!;
   const pip: number = joints.length > 1 ? joints[joints.length - 2]! : dip;
   const reach: number = HUMAN_DIGIT_PALMAR_SHARE_HANDOVER * (length - dip);
-  const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+  const smooth = AutoMovieCoreEnvelope.prepareSmooth();
   return (s: number): number => {
     const shaft: number =
       shares.proximal +

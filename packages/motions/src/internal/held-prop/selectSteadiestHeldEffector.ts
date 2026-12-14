@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -102,14 +102,14 @@ export function selectSteadiestHeldEffector(
     // rotation to) are one, as the drink's facings read them
     // (`AutoMovieMotionHumanTouchDrink`), so a rounding-sized difference
     // between a hand's fit and its mirror's never chooses another side.
-    if (tilt < least - AutoMovieEngineRomTolerance) {
+    if (tilt < least - AutoMovieCoreRomTolerance) {
       least = tilt;
       best = candidate;
     }
 
     // A tilt is an angle, never below 0, so once the best is within the
     // tolerance of 0 no later side can replace it.
-    if (least <= AutoMovieEngineRomTolerance) break;
+    if (least <= AutoMovieCoreRomTolerance) break;
   }
 
   // A vessel the arm cannot hold level there is not brought tilted, unless

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Locate a closest horizontal witness on its source chord. */
@@ -7,7 +7,7 @@ export function humanTravelChordShare(from: IAutoMovieVector3, to: IAutoMovieVec
   const z: number = to.z - from.z;
   return x === 0 && z === 0
     ? 0
-    : AutoMovieEngineMath.clampUnitInterval(
+    : AutoMovieCoreMath.clampUnitInterval(
         Math.abs(x) >= Math.abs(z)
           ? (point.x - from.x) / x
           : (point.z - from.z) / z,

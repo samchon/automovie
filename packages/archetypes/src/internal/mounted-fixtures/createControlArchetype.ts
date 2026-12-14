@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
@@ -71,8 +71,8 @@ export function createControlArchetype(
     builder.rod(
       "head",
       head / 2,
-      AutoMovieEngineVector3.create(0, y, 0),
-      AutoMovieEngineVector3.create(0, y, proud),
+      AutoMovieCoreVector3.create(0, y, 0),
+      AutoMovieCoreVector3.create(0, y, proud),
       {
         color: black,
       },
@@ -81,9 +81,9 @@ export function createControlArchetype(
       id: "dial",
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, y, proud),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, y, proud),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "precision",
@@ -105,10 +105,10 @@ export function createControlArchetype(
     mass: figures.mass!,
   };
   const rise: number = RISE * AutoMovieArchetypeUnits.DEGREE;
-  const hub: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(0, y, lever.bore / 2);
-  const knob: ReturnType<typeof AutoMovieEngineVector3.create> =
-    AutoMovieEngineVector3.create(
+  const hub: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(0, y, lever.bore / 2);
+  const knob: ReturnType<typeof AutoMovieCoreVector3.create> =
+    AutoMovieCoreVector3.create(
       0,
       y + lever.length * Math.cos(rise),
       lever.bore / 2 + lever.length * Math.sin(rise),
@@ -117,8 +117,8 @@ export function createControlArchetype(
   builder.rod(
     "hub",
     lever.hub / 2,
-    AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineVector3.create(0, y, lever.bore),
+    AutoMovieCoreVector3.create(0, y, 0),
+    AutoMovieCoreVector3.create(0, y, lever.bore),
     {
       color: steel,
     },
@@ -129,9 +129,9 @@ export function createControlArchetype(
     id: "shaft",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, y, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, y, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     parts: ["hub", "arm", "ball"],
@@ -142,8 +142,8 @@ export function createControlArchetype(
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       knob,
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

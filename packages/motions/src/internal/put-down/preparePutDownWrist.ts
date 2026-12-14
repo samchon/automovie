@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -61,7 +61,7 @@ export function preparePutDownWrist(
   const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
   const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[handBone]]!;
+  )[AutoMovieCoreBoneIndex[handBone]]!;
   const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
     context,
     context.params.prop,
@@ -69,20 +69,20 @@ export function preparePutDownWrist(
   if (!binding.success) return binding;
   const reader: IAutoMovieMotionHumanPropReader = binding.value;
   const prop: IAutoMovieRigidTransform = reader.frame(context.offset);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     hand.worldRotation,
   );
   const offset: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineQuaternion.rotateVector(
+    position: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(prop.position, hand.worldPosition),
+      AutoMovieCoreVector3.subtract(prop.position, hand.worldPosition),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, prop.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(inverse, prop.rotation),
   };
 
   // The prop's resting frame, then the hand that holds it there.
   function heading(q: IAutoMovieQuaternion): number {
-    const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, {
+    const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(q, {
       x: 0,
       y: 0,
       z: 1,
@@ -92,25 +92,25 @@ export function preparePutDownWrist(
   // Turn the prop's declared rest attitude to the requested heading.
   const authored: IAutoMovieQuaternion = reader.prop.frame.rotation;
   const declaredHeading: number = heading(authored);
-  const unhold: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unhold: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     offset.rotation,
   );
   const aboutUp: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function holding(yaw: number): IAutoMovieMotionHumanHand.IWrist {
-    const rest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    const rest: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         aboutUp(yaw - declaredHeading),
         authored,
       ),
     );
-    const r: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(rest, unhold),
+    const r: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(rest, unhold),
     );
     return {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         context.params.to!,
-        AutoMovieEngineQuaternion.rotateVector(r, offset.position),
+        AutoMovieCoreQuaternion.rotateVector(r, offset.position),
       ),
       rotation: r,
     };
@@ -135,7 +135,7 @@ export function preparePutDownWrist(
     socket === undefined || rested === undefined
       ? socket
       : {
-          position: AutoMovieEngineVector3.add(socket.position, rested),
+          position: AutoMovieCoreVector3.add(socket.position, rested),
           rotation: socket.rotation,
         };
   if (wearing === undefined && context.params.to === undefined)
@@ -153,16 +153,16 @@ export function preparePutDownWrist(
     wearing === undefined ? context.params.rotation : undefined;
   let choose: Placement;
   if (attitude !== undefined) {
-    const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.normalize(attitude),
+    const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.normalize(attitude),
         unhold,
       ),
     );
     function at(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.subtract(
+      return AutoMovieCoreVector3.subtract(
         context.params.to!,
-        AutoMovieEngineQuaternion.rotateVector(rotation, offset.position),
+        AutoMovieCoreQuaternion.rotateVector(rotation, offset.position),
       );
     }
     if (context.params.yaw !== undefined) {
@@ -190,13 +190,13 @@ export function preparePutDownWrist(
       };
     }
   } else if (wearing !== undefined) {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(wearing.rotation, unhold),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(wearing.rotation, unhold),
     );
     const fixed: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         wearing.position,
-        AutoMovieEngineQuaternion.rotateVector(rotation, offset.position),
+        AutoMovieCoreQuaternion.rotateVector(rotation, offset.position),
       ),
       rotation,
     };

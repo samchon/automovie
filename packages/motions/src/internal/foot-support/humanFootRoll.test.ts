@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanFootRoll } from "./humanFootRoll";
 
 const roll: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 const yaw: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 describe("humanFootRoll", (): void => {
   test("reads back a roll about the forward axis by the lateral axis' rise", (): void => {

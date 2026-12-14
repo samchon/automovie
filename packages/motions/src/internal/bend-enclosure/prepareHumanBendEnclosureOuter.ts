@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
+import { AutoMovieCoreSwingTwistBasis } from "@automovie/core";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
@@ -28,14 +28,14 @@ export function prepareHumanBendEnclosureOuter(
   );
   return (low: number, high: number): IHumanBendEnclosureInterval | null => {
     const centre: number = (low + high) / 2;
-    const width: number = (high - low) / 2 / AutoMovieEngineSwingTwistBasis.DEG;
+    const width: number = (high - low) / 2 / AutoMovieCoreSwingTwistBasis.DEG;
     const vx: number = xAt(centre);
     const vy: number = yAt(centre);
     const reach: number = Math.hypot(vx, vy) - width * slope;
     if (reach < HUMAN_BEND_ENCLOSURE_FLOOR) return null;
-    const angle: number = Math.atan2(vy, vx) * AutoMovieEngineSwingTwistBasis.DEG;
+    const angle: number = Math.atan2(vy, vx) * AutoMovieCoreSwingTwistBasis.DEG;
     const spread: number =
-      Math.min(Math.PI, (width * slope) / reach) * AutoMovieEngineSwingTwistBasis.DEG + HUMAN_BEND_ENCLOSURE_SLACK;
+      Math.min(Math.PI, (width * slope) / reach) * AutoMovieCoreSwingTwistBasis.DEG + HUMAN_BEND_ENCLOSURE_SLACK;
     const ends: IHumanBendEnclosureInterval = [
       turn * (angle - spread),
       turn * (angle + spread),

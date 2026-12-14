@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
@@ -23,8 +23,8 @@ export function prepareFoot(
   const world: IAutoMovieVector3 =
     outward === undefined
       ? { x: 0, y: -1, z: 0 }
-      : AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(outward),
+      : AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize(outward),
           -1,
         );
   return ({ point, floor, axes }) => ({

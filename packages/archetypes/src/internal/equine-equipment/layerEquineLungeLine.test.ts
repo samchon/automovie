@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
@@ -28,7 +28,7 @@ describe("layerEquineLungeLine", (): void => {
   const hand: IEquineLungeLineHand = { height: 1.1, reach: 0.5, spread: 0.2 };
   /** The hand's point for a root and a share of the spread to the starting side. */
   function held(root: IAutoMovieVector3, aside: number): IAutoMovieVector3 {
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({ x: root.x, y: 0, z: root.z });
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ x: root.x, y: 0, z: root.z });
     const across: number = hand.spread * aside;
     return { x: out.x * hand.reach + out.z * across, y: hand.height, z: out.z * hand.reach - out.x * across };
   }
@@ -40,7 +40,7 @@ describe("layerEquineLungeLine", (): void => {
       ["right", -1],
     ] satisfies [AutoMovieArchetypeEquineLunge.Side, number][]) {
       const lined = requireArchetypeFixture(layerEquineLungeLine(lunge, "lead", params.centre, side, hand, 12));
-      for (const t of times) assert.ok(AutoMovieEngineVector3.distance(lined.frame("lead", t).translation, held(lunge.at(t).placement.translation, aside)) <= 1e-9, `${side} at ${t}`);
+      for (const t of times) assert.ok(AutoMovieCoreVector3.distance(lined.frame("lead", t).translation, held(lunge.at(t).placement.translation, aside)) <= 1e-9, `${side} at ${t}`);
     }
   });
 
@@ -53,6 +53,6 @@ describe("layerEquineLungeLine", (): void => {
       [2.75, 0],
       [3.5, -1],
     ] satisfies [number, number][])
-      assert.ok(AutoMovieEngineVector3.distance(lined.frame("lead", t).translation, held(lunge.at(t).placement.translation, aside)) <= 1e-9, `t = ${t}`);
+      assert.ok(AutoMovieCoreVector3.distance(lined.frame("lead", t).translation, held(lunge.at(t).placement.translation, aside)) <= 1e-9, `t = ${t}`);
   });
 });

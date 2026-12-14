@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieErrorRange,
   IAutoMovieMotionError,
@@ -51,11 +51,11 @@ export function custodyToss<Instant extends string>(
   const findings: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
   if (!flight.success) return { ...flight, value: arm, ...findings };
-  const gap: number = AutoMovieEngineVector3.distance(
+  const gap: number = AutoMovieCoreVector3.distance(
     flight.value.launches[0]!.point,
     point,
   );
-  const maximum: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+  const maximum: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   if (!(0 <= gap && gap <= maximum)) {
     const feasible: IAutoMovieErrorRange = {
       kind: "range",

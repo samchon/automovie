@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { prepareNormals } from "./prepareNormals";
 
@@ -15,8 +15,8 @@ test("gives the two bounding planes' normals, each perpendicular to the hip turn
   for (const [k, n] of normals.entries()) {
     const sign = k === 0 ? 1 : -1;
     const turned = { x: -Math.sin((sign * bound * Math.PI) / 180), y: Math.cos((sign * bound * Math.PI) / 180), z: 0 };
-    assert.ok(Math.abs(AutoMovieEngineVector3.dot(n, turned)) < 1e-12, `${k}`);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(n) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.dot(n, turned)) < 1e-12, `${k}`);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(n) - 1) < 1e-12);
     assert.equal(n.z, 0);
   }
 });

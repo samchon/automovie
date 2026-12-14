@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEditorial,
-  AutoMovieEnginePlayback,
-} from "@automovie/engine";
+  AutoMovieCoreEditorial,
+  AutoMovieCorePlayback,
+} from "@automovie/core";
 import type {
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePlaybackLayer,
@@ -21,7 +21,7 @@ export function planPoseKeypointSidecar(
 ): IAutoMoviePoseKeypointSidecar {
   if (props.fps <= 0) throw new Error(`fps must be > 0, but was ${props.fps}`);
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineEditorial.sequenceTimeline(props.sequence, props.shots);
+    AutoMovieCoreEditorial.sequenceTimeline(props.sequence, props.shots);
   const times: number[] = buildEncodedFrameTimes(props.fps, timeline.runtime);
   if (times.length === 0)
     throw new Error(
@@ -43,8 +43,8 @@ export function planPoseKeypointSidecar(
   const frames: IAutoMoviePoseKeypointFrame[] = times.map(
     (t, frame): IAutoMoviePoseKeypointFrame => {
       const sample: IAutoMoviePlaybackLayer =
-        AutoMovieEnginePlayback.playbackShownLayer(
-          AutoMovieEnginePlayback.playbackLayersAt(props.sequence, timeline, t),
+        AutoMovieCorePlayback.playbackShownLayer(
+          AutoMovieCorePlayback.playbackLayersAt(props.sequence, timeline, t),
         );
       return {
         frame,

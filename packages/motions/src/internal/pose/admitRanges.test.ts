@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -14,8 +14,8 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 test("admits a joint at its range end and reports the key outside its override", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const bones: IAutoMovieMotionHumanBody["bones"][number][] = [...body.bones];
-  bones[AutoMovieEngineBoneIndex.head] = {
-    ...bones[AutoMovieEngineBoneIndex.head]!,
+  bones[AutoMovieCoreBoneIndex.head] = {
+    ...bones[AutoMovieCoreBoneIndex.head]!,
     constraint: { flexion: { min: -9, max: 17 }, abduction: null, twist: null },
   };
   const limited: IAutoMovieMotionHumanBody = { ...body, bones };

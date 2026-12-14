@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBend,
@@ -24,7 +24,7 @@ export function prepareHumanBendTrunkPlaced(
     // Keep the first joint record in the pose for each bone.
     const joints: (IAutoMovieJointPose | undefined)[] = [];
     for (const joint of pose.joints) {
-      const index: number = AutoMovieEngineBoneIndex[joint.bone];
+      const index: number = AutoMovieCoreBoneIndex[joint.bone];
       if (joints[index] === undefined) joints[index] = joint;
     }
     return {

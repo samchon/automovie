@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -171,7 +171,7 @@ export function prepareHumanFrameEntity(
         type: "world",
         transform: {
           position: { x: target.under.x, y: 0, z: target.under.z },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       });
     case "held": {

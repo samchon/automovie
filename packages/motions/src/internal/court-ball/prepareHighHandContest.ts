@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -88,7 +88,7 @@ export function prepareHighHandContest(
           type: "world",
           transform: {
             position: at,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
         },
         recruit: "head",
@@ -120,7 +120,7 @@ export function prepareHighHandContest(
                     y: -0.25,
                     z: 0.15,
                   }),
-                  rotation: AutoMovieEngineQuaternion.identity(),
+                  rotation: AutoMovieCoreQuaternion.identity(),
                 },
               },
             },

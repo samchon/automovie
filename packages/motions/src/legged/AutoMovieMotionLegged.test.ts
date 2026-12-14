@@ -8,11 +8,11 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEntity,
@@ -49,11 +49,11 @@ describe("legged postures sit", () => {
   test("A stock dog's seated supports through the published entity plan", () => {
     const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(dog, { pelvis: true });
-    const prepared = AutoMovieEngineEntity.prepare(entity);
+    const prepared = AutoMovieCoreEntity.prepare(entity);
     const rest = prepared.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
@@ -84,13 +84,13 @@ describe("legged postures sit", () => {
 
     const seated: IAutoMovieVector3 = frame(3.75).effectors.haunches!.position;
     assert.ok(rest.effectors.haunches!.position.y > 0.1 &&
-        nclose(seated.y, 0, AutoMovieEngineFilmTolerance.RIGID), "the hindquarters descend from standing to the actual floor");
+        nclose(seated.y, 0, AutoMovieCoreFilmTolerance.RIGID), "the hindquarters descend from standing to the actual floor");
     for (const t of [8.25, 2.25, 5.25, 0.75, 6.75, 4.5, 3.75]) {
       const { effectors } = frame(t);
       for (const id of ["leftHind", "rightHind"] as const)
-        assert.ok(vclose(effectors[id]!.position, rest.effectors[id]!.position, AutoMovieEngineFilmTolerance.RIGID), `hind paw ${id} keeps its source footprint at ${t}`);
+        assert.ok(vclose(effectors[id]!.position, rest.effectors[id]!.position, AutoMovieCoreFilmTolerance.RIGID), `hind paw ${id} keeps its source footprint at ${t}`);
       if (t >= 3.75 && t <= 5.25)
-        assert.ok(vclose(effectors.haunches!.position, seated, AutoMovieEngineFilmTolerance.RIGID), `the haunches hold their bearing point at ${t}`);
+        assert.ok(vclose(effectors.haunches!.position, seated, AutoMovieCoreFilmTolerance.RIGID), `the haunches hold their bearing point at ${t}`);
     }
     const report = AutoMovieMotionEntityVerdicts.read({
       subject: dog.id,
@@ -197,7 +197,7 @@ describe("AutoMovieMotionLegged.plan pair stances", () => {
     follow: { fore: 0, hind: 0.25 },
   });
   function props(): Omit<Parameters<typeof AutoMovieMotionLegged.plan>[0], "table"> {
-    const route = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const route = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 24 }],
       cruise: 3,

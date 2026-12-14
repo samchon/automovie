@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanJacobian,
@@ -58,7 +58,7 @@ export function prepareHumanFitExteriorRow(
       index,
       coef: step.motions.map(
         (motion: IAutoMovieMotionHumanJacobian.IMotion, i: number): number =>
-          -AutoMovieEngineVector3.dot(velocity[i]!(motion, pointA), normal) *
+          -AutoMovieCoreVector3.dot(velocity[i]!(motion, pointA), normal) *
           units[i]! *
           mm,
       ),

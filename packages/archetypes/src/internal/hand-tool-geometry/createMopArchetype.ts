@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -52,9 +52,9 @@ export function createMopArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, MOP_PAD + share * (d.length - MOP_PAD), 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, MOP_PAD + share * (d.length - MOP_PAD), 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",

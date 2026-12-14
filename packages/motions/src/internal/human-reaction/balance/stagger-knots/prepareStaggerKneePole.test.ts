@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { motionHumanBody } from "../../../test/human/motionHumanBody";
@@ -14,7 +14,7 @@ test("sits one metre along the foot's heading from the knee's rest offset", () =
   const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
   for (const side of ["left", "right"] as const) {
     const rest: IAutoMovieVector3 =
-      body.rest[AutoMovieEngineBoneIndex[side === "left" ? "leftLowerLeg" : "rightLowerLeg"]]!;
+      body.rest[AutoMovieCoreBoneIndex[side === "left" ? "leftLowerLeg" : "rightLowerLeg"]]!;
     const pole = prepareStaggerKneePole(body, side);
     const root: IAutoMovieVector3 = { x: 1, y: 0.1, z: -2 };
     assert.ok(close(pole(root, 0, 0), { x: 1 + rest.x, y: 0.1 + rest.y, z: -2 + rest.z + 1 }), side);

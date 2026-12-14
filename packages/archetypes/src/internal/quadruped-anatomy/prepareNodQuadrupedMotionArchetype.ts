@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionStride } from "@automovie/engine";
+import { AutoMovieCoreMotionStride } from "@automovie/core";
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
@@ -22,7 +22,7 @@ export function prepareNodQuadrupedMotionArchetype(
           stride.lead === "left" ? "leftFore" : "rightFore",
           gait.phases,
         );
-  return AutoMovieEngineMotionStride.prepareHeadPitch(
+  return AutoMovieCoreMotionStride.prepareHeadPitch(
     head.timing,
     half,
     reference,

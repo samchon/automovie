@@ -1,4 +1,4 @@
-import { AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieCoreAir } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
@@ -120,7 +120,7 @@ export function fly(
       source,
       published: launch,
       projectile,
-      at: AutoMovieEngineAir.prepareProjectile(projectile),
+      at: AutoMovieCoreAir.prepareProjectile(projectile),
       end: Infinity,
     };
   }

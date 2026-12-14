@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -22,7 +22,7 @@ export function humanTrunkConnectionReplace(
   target: HumanTrunkConnectionScalar,
 ): IAutoMovieViewPart.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(outline, ends);
+    AutoMovieCoreViewOutline.create(outline, ends);
   if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   if (
@@ -32,9 +32,9 @@ export function humanTrunkConnectionReplace(
   )
     throw new Error("Connection is not an existing source partition");
   const span: number =
-    AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[1]) -
-    AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[0]);
-  const inverse: [number, number] | null = AutoMovieEngineViewParameter.inverseJet(
+    AutoMovieCoreViewParameter.at(prepared.parameter, prepared.domain[1]) -
+    AutoMovieCoreViewParameter.at(prepared.parameter, prepared.domain[0]);
+  const inverse: [number, number] | null = AutoMovieCoreViewParameter.inverseJet(
     prepared.parameter,
     at,
   );
@@ -42,7 +42,7 @@ export function humanTrunkConnectionReplace(
     throw new Error("Connection needs a regular source-coordinate transfer");
   const knots: IAutoMovieViewPart.IKnot[] = prepared.knots.map(
     (knot: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
-      const oldResult = AutoMovieEngineViewOutlineRead.at(
+      const oldResult = AutoMovieCoreViewOutlineRead.at(
         prepared,
         knot.station,
       );

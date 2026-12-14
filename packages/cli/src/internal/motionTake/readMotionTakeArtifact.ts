@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionTake } from "@automovie/engine";
+import { AutoMovieCoreMotionTake } from "@automovie/core";
 import type { IAutoMovieMotionTake } from "@automovie/interface";
 import { readFile } from "node:fs/promises";
 
@@ -26,7 +26,7 @@ export async function readMotionTakeArtifact(
     throw new Error(`take-schema: malformed JSON in ${reference}`, { cause });
   }
   return {
-    take: AutoMovieEngineMotionTake.admitMotionTake(raw),
+    take: AutoMovieCoreMotionTake.admitMotionTake(raw),
     sha256: hashBytes(bytes),
   };
 }

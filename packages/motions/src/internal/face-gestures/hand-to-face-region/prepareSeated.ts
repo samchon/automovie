@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -16,7 +16,7 @@ import { ROUNDING } from "./ROUNDING";
 /**
  * The normal a flat face rests on at the region: the region's own turned onto
  * the nearest supporting plane of its collider there
- * (`AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal`). A plane rests
+ * (`AutoMovieCorePhysics.preparePhysicalShapeSupportingNormal`). A plane rests
  * on the collider only where it leaves every shape of it behind; the region's
  * own normal is kept where none does, or the bone carries none.
  *
@@ -27,21 +27,21 @@ export function prepareSeated(
   segment: IAutoMovieMotionHumanColliders.ISegment,
 ): ISeat {
   const supporting: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
+    typeof AutoMovieCorePhysics.preparePhysicalShapeSupportingNormal
   >[] = segment.shapes.map(
     (
       shape: IAutoMoviePhysicalShape,
     ): ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
-    > => AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal(shape),
+      typeof AutoMovieCorePhysics.preparePhysicalShapeSupportingNormal
+    > => AutoMovieCorePhysics.preparePhysicalShapeSupportingNormal(shape),
   );
   const support: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+    typeof AutoMovieCorePhysics.preparePhysicalShapeSupport
   >[] = segment.shapes.map(
     (
       shape: IAutoMoviePhysicalShape,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
-      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
+    ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport> =>
+      AutoMovieCorePhysics.preparePhysicalShapeSupport(shape),
   );
   return (
     place: Place,
@@ -53,16 +53,16 @@ export function prepareSeated(
       const candidate: IAutoMovieVector3 = toward(pose, place.point, normal);
       if (
         (rested === normal ||
-          AutoMovieEngineVector3.dot(candidate, normal) >
-            AutoMovieEngineVector3.dot(rested, normal)) &&
+          AutoMovieCoreVector3.dot(candidate, normal) >
+            AutoMovieCoreVector3.dot(rested, normal)) &&
         support.every(
           (
             other: ReturnType<
-              typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+              typeof AutoMovieCorePhysics.preparePhysicalShapeSupport
             >,
           ): boolean =>
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.subtract(
                 other(pose, candidate),
                 place.point,
               ),

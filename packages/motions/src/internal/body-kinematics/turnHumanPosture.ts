@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -41,17 +41,17 @@ export function turnHumanPosture(
   const rotation: IAutoMovieHumanPostureRotation | undefined = posture.rotation;
   if (rotation === undefined)
     return { position: posture.root, rotation: heading, limbs: posture.limbs };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
     rotation.turn,
   );
   // Bound after narrowing: the hoisted `round` below reads it.
   const about: IAutoMovieVector3 = rotation.about;
   function round(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       about,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(point, about),
+        AutoMovieCoreVector3.subtract(point, about),
       ),
     );
   }
@@ -78,7 +78,7 @@ export function turnHumanPosture(
           ...(goal.rotation === undefined
             ? {}
             : {
-                rotation: AutoMovieEngineQuaternion.multiply(
+                rotation: AutoMovieCoreQuaternion.multiply(
                   turn,
                   goal.rotation,
                 ),
@@ -89,8 +89,8 @@ export function turnHumanPosture(
   );
   return {
     position: round(posture.root),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(turn, heading),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(turn, heading),
     ),
     limbs,
   };

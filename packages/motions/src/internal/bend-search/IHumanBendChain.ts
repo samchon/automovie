@@ -32,7 +32,7 @@ export interface IHumanBendChain {
   /**
    * The hand's joint as the chain's pose holds it, the effector's current
    * articulation the fit's distal twist starts from
-   * (`AutoMovieEngineMotionChainTwist.split`); null angles where the pose
+   * (`AutoMovieCoreMotionChainTwist.split`); null angles where the pose
    * leaves it at rest.
    */
   hand: IAutoMovieJointPose;

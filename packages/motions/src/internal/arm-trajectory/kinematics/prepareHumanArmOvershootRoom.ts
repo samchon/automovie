@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -62,7 +62,7 @@ export function prepareHumanArmOvershootRoom(
       out:
         chest === undefined
           ? { x: 0, y: 0, z: 0 }
-          : AutoMovieEngineQuaternion.rotateVector(chest.pose.rotation, out),
+          : AutoMovieCoreQuaternion.rotateVector(chest.pose.rotation, out),
       present,
       shapes: [...framed(shapes, false, false, readers), ...beside],
     };

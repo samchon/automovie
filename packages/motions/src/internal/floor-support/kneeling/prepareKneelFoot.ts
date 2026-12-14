@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -100,8 +100,8 @@ export function prepareKneelFoot(
   const strike: number = kneelFootArrival(from, to);
   const lift: number = kneelFootDeparture(from, to);
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const timed: boolean = strike < 1 || lift > 0;
   return (ratio: number, linear: number): IPrepareKneelFootResult2 => {
     const l: number = timed

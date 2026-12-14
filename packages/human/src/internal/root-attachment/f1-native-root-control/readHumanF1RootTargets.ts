@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1NativeRoot,
@@ -41,12 +41,12 @@ export function readHumanF1RootTargets(
    */
   function correction(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     if (input.scale[0] === 1 && input.scale[1] === 1) return [0, 0, 0];
-    const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       point,
       anchor,
     );
-    const a: number = (input.scale[0] - 1) * AutoMovieEngineSolidVector.dot(q, input.basis.u);
-    const b: number = (input.scale[1] - 1) * AutoMovieEngineSolidVector.dot(q, input.basis.v);
+    const a: number = (input.scale[0] - 1) * AutoMovieCoreSolidVector.dot(q, input.basis.u);
+    const b: number = (input.scale[1] - 1) * AutoMovieCoreSolidVector.dot(q, input.basis.v);
     return [0, 1, 2].map(
       (k: number): number => a * input.basis.u[k]! + b * input.basis.v[k]!,
     ) as AutoMovieVector3Tuple;
@@ -84,7 +84,7 @@ function sum(
 ): number {
   const accumulator: Float64Array = new Float64Array(2);
   for (const value of values) {
-    AutoMovieEngineMath.addQuadraticProduct(accumulator, 0, value, 1);
+    AutoMovieCoreMath.addQuadraticProduct(accumulator, 0, value, 1);
     if (!(Math.abs(accumulator[0]) !== Infinity && Math.abs(accumulator[1]) !== Infinity))
       throw new Error("native root target twofold accumulation overflowed");
   }

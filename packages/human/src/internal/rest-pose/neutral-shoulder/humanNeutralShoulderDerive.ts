@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanChainRings,
@@ -146,7 +146,7 @@ function armProfile(
   }
   const shoulder: AutoMovieVector3Tuple = at("UpperArm");
   const elbow: AutoMovieVector3Tuple = at("LowerArm");
-  const upper: number = AutoMovieEngineSolidVector.distance(shoulder, elbow);
+  const upper: number = AutoMovieCoreSolidVector.distance(shoulder, elbow);
   const arm: IAutoMovieHumanChainRings | undefined = rings.find(
     (r: IAutoMovieHumanChainRings): boolean => r.chain === `arm.${side}`,
   );
@@ -154,39 +154,39 @@ function armProfile(
     const radius: number = body.byBone.get(`${side}LowerArm`)!.radius;
     return {
       from: upper,
-      to: upper + AutoMovieEngineSolidVector.distance(elbow, at("Hand")),
+      to: upper + AutoMovieCoreSolidVector.distance(elbow, at("Hand")),
       radius: (): number => radius,
     };
   }
   const humerus: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(elbow, shoulder),
+    AutoMovieCoreSolidVector.sub(elbow, shoulder),
   );
   const forearm: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(at("Hand"), elbow),
+    AutoMovieCoreSolidVector.sub(at("Hand"), elbow),
   );
 
   // Each skin point onto the straight arm: station and distance from the
   // nearer bone line within that bone's span.
   function reading(p: AutoMovieVector3Tuple): [number, number] {
-    const a: number = AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, shoulder),
+    const a: number = AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(p, shoulder),
       humerus,
     );
-    const b: number = AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, elbow),
+    const b: number = AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(p, elbow),
       forearm,
     );
-    const da: number = AutoMovieEngineSolidVector.distance(
+    const da: number = AutoMovieCoreSolidVector.distance(
       p,
-      AutoMovieEngineSolidVector.add(shoulder, [
+      AutoMovieCoreSolidVector.add(shoulder, [
         humerus[0] * a,
         humerus[1] * a,
         humerus[2] * a,
       ]),
     );
-    const db: number = AutoMovieEngineSolidVector.distance(
+    const db: number = AutoMovieCoreSolidVector.distance(
       p,
-      AutoMovieEngineSolidVector.add(elbow, [
+      AutoMovieCoreSolidVector.add(elbow, [
         forearm[0] * b,
         forearm[1] * b,
         forearm[2] * b,
@@ -246,14 +246,14 @@ function armProfile(
         chain.points[3 * k + 1]!,
         chain.points[3 * k + 2]!,
       ];
-      const b: number = AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(p, elbow),
+      const b: number = AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(p, elbow),
         forearm,
       );
       const t: number = upper + b;
-      const r: number = AutoMovieEngineSolidVector.distance(
+      const r: number = AutoMovieCoreSolidVector.distance(
         p,
-        AutoMovieEngineSolidVector.add(elbow, [
+        AutoMovieCoreSolidVector.add(elbow, [
           forearm[0] * b,
           forearm[1] * b,
           forearm[2] * b,

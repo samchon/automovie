@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewAxisJet,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewAxisJet,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionOutlineParameter,
@@ -61,7 +61,7 @@ function carried(
   >,
 ): IAutoMovieViewAxis.IAxis {
   const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> =
-    AutoMovieEngineViewAxis.jointed(family.centres, family.halves, family.up);
+    AutoMovieCoreViewAxis.jointed(family.centres, family.halves, family.up);
   if (!madeResult.success) throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;
   if (family.roll === undefined) return made;
@@ -72,9 +72,9 @@ function carried(
       : (
           (spline: IAutoMovieNaturalCubicSpline) =>
           (station: number): [number, number, number] =>
-            AutoMovieEngineNaturalSpline.read(spline, station)
+            AutoMovieCoreNaturalSpline.read(spline, station)
         )(
-          AutoMovieEngineNaturalSpline.create(
+          AutoMovieCoreNaturalSpline.create(
             family.roll.knots,
             family.roll.values,
           ),
@@ -149,7 +149,7 @@ function carried(
                 ) as AutoMovieVector3Tuple,
               },
             };
-            return AutoMovieEngineViewAxisJet.parameter(
+            return AutoMovieCoreViewAxisJet.parameter(
               rolled,
               parameter,
               station,

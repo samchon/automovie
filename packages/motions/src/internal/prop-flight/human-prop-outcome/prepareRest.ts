@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieProjectileContinue,
   IAutoMovieProjectileState,
@@ -15,11 +15,11 @@ export function prepareRest(
   outcome: IAutoMovieProjectileContinue.IOutcome | undefined,
 ): IAutoMovieVector3 {
   if (outcome?.kind !== "stick") return state.position;
-  const speed: number = AutoMovieEngineVector3.length(state.velocity);
+  const speed: number = AutoMovieCoreVector3.length(state.velocity);
   return speed > 0
-    ? AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.add(
         state.position,
-        AutoMovieEngineVector3.scale(state.velocity, outcome.depth / speed),
+        AutoMovieCoreVector3.scale(state.velocity, outcome.depth / speed),
       )
     : state.position;
 }

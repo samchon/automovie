@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { angle } from "./angle";
 
-const ABOUT_Y = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-const ABOUT_TILTED = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 2, z: -2 });
+const ABOUT_Y = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const ABOUT_TILTED = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 2, z: -2 });
 
 describe("angle", () => {
   test("reads the turn between two rotations about one axis", () => {
@@ -36,11 +36,11 @@ describe("angle", () => {
   test("is symmetric and invariant under a common rotation", () => {
     const a = ABOUT_TILTED(20);
     const b = ABOUT_Y(65);
-    const r = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0.3, y: -1, z: 0.4 })(110);
+    const r = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0.3, y: -1, z: 0.4 })(110);
     assert.ok(Math.abs(angle(a, b) - angle(b, a)) < 1e-12);
     assert.ok(
       Math.abs(
-        angle(AutoMovieEngineQuaternion.multiply(r, a), AutoMovieEngineQuaternion.multiply(r, b)) - angle(a, b),
+        angle(AutoMovieCoreQuaternion.multiply(r, a), AutoMovieCoreQuaternion.multiply(r, b)) - angle(a, b),
       ) < 1e-9,
     );
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -10,14 +10,14 @@ export function prepareStrikingRollHandRun(
   aside: IAutoMovieVector3,
 ): (tilt: number, around: number) => IAutoMovieVector3 {
   const turnAbout: ReturnType<
-    typeof AutoMovieEngineQuaternion.prepareAxisAngle
-  > = AutoMovieEngineQuaternion.prepareAxisAngle(along);
+    typeof AutoMovieCoreQuaternion.prepareAxisAngle
+  > = AutoMovieCoreQuaternion.prepareAxisAngle(along);
   const tiltAbout: ReturnType<
-    typeof AutoMovieEngineQuaternion.prepareAxisAngle
-  > = AutoMovieEngineQuaternion.prepareAxisAngle(aside);
+    typeof AutoMovieCoreQuaternion.prepareAxisAngle
+  > = AutoMovieCoreQuaternion.prepareAxisAngle(aside);
   return (tilt: number, around: number): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       turnAbout(around),
-      AutoMovieEngineQuaternion.rotateVector(tiltAbout(tilt), along),
+      AutoMovieCoreQuaternion.rotateVector(tiltAbout(tilt), along),
     );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 
 import type {
@@ -11,7 +11,7 @@ import type {
  */
 export function humanArmJacobianTwistMotion(twist: IAutoMovieMotionHumanJacobian.ITwist): IHumanArmTrajectoryJacobiansMotion {
   return {
-    origin: AutoMovieEngineVector3.scale(twist.linear, 1000),
+    origin: AutoMovieCoreVector3.scale(twist.linear, 1000),
     omega: twist.angular,
   };
 }

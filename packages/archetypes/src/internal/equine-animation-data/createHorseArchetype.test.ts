@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { createHorseArchetype } from "./createHorseArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -8,7 +8,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 test("lays the saddled stirrup's 50 mm tread on its own iron", (): void => {
   const horse = requireArchetypeFixture(createHorseArchetype({ tack: "saddle" }));
   assert.equal(horse.affordance("leftStirrup").materialPart, "stirrup-left");
-  const depth: number = AutoMovieEngineVector3.distance(
+  const depth: number = AutoMovieCoreVector3.distance(
     horse.site("leftStirrup", 0.5, 0).translation,
     horse.site("leftStirrup", 0.5, 1).translation,
   );

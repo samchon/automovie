@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
 import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";
@@ -45,8 +45,8 @@ export function humanSubmovement(
     return strokes[index]!.start;
   }
   const firstAfter: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(strokes.length, startAt);
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(strokes.length, startAt);
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return {
     strokes,
     ratio: (ratio: number): number => {

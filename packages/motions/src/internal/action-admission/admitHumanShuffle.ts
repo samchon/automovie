@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanStep,
@@ -19,7 +19,7 @@ export function admitHumanShuffle<Instant extends string>(
     "count" | "travel" | "turn" | "swap" | "airborne"
   >,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  const moving: boolean = AutoMovieEngineVector3.length(shuffle.travel) > 0;
+  const moving: boolean = AutoMovieCoreVector3.length(shuffle.travel) > 0;
   if (!(Number.isInteger(shuffle.count) && shuffle.count >= 1))
     return refuseHumanMotion({
       kind: "parameter",

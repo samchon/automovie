@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -58,7 +58,7 @@ export function prepareHumanArmTrajectoryLiftTurn(
     // the most any digit can swing below it whatever the turn.
     const reach: number = Math.max(
       ...hand.map((p: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.distance(p, from),
+        AutoMovieCoreVector3.distance(p, from),
       ),
     );
 
@@ -68,9 +68,9 @@ export function prepareHumanArmTrajectoryLiftTurn(
     let shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined;
     for (const s of at.shapes)
       for (const p of hand) {
-        if (AutoMovieEngineVector3.distance(p, s.centre) - s.radius > reach)
+        if (AutoMovieCoreVector3.distance(p, s.centre) - s.radius > reach)
           continue;
-        const gap: number = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose)(
+        const gap: number = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose)(
           p,
           p,
         );
@@ -81,13 +81,13 @@ export function prepareHumanArmTrajectoryLiftTurn(
         }
       }
     if (shape === undefined || point === undefined) return 0;
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCorePhysics.preparePhysicalShapeNormal(shape.shape)(
         shape.pose,
       )(
         point,
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(point, shape.centre),
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(point, shape.centre),
         ),
       ),
     );
@@ -97,15 +97,15 @@ export function prepareHumanArmTrajectoryLiftTurn(
     const extent: number = Math.max(
       0,
       ...hand.map((p: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(from, p),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(from, p),
           normal,
         ),
       ),
     );
     if (nearest > extent) return 0;
-    const rise: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(to, from),
+    const rise: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(to, from),
       normal,
     );
     return rise > extent ? extent / rise : 0;

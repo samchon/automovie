@@ -3,7 +3,7 @@ import type { IAutoMoviePlanarPoint } from "../architecture/IAutoMoviePlanarPoin
 /**
  * The circle one bulged opening edge runs on, in the profile's planar frame.
  *
- * Produced by `AutoMovieEngineDrawing.autoMovieOpeningArc`. The arc starts at
+ * Produced by `AutoMovieCoreDrawing.autoMovieOpeningArc`. The arc starts at
  * the edge's `from` point, at angle `start` about `center`, and turns by the
  * signed `sweep` to reach the edge's `to` point; a negative sweep runs
  * clockwise.

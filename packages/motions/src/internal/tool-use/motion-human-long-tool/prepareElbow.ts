@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -9,12 +9,12 @@ export function prepareElbow(
   shoulder: IAutoMovieVector3,
   leadward: IAutoMovieVector3,
 ): (grip: IAutoMovieVector3) => IAutoMovieVector3 {
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(leadward, -0.15),
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(leadward, -0.15),
     { x: 0, y: -0.15, z: 0 },
   );
   return (grip: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       {
         x: grip.x + (shoulder.x - grip.x) * 0.5,
         y: grip.y + (shoulder.y - grip.y) * 0.5,

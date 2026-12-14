@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -37,19 +37,19 @@ export function panelBoatHull(
     Math.atan2(to.x - from.x, to.z - from.z) / AutoMovieArchetypeUnits.DEGREE;
   builder.box(
     id,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       BOAT_RECIPE_ESTIMATES.plank,
       gunwale - bottom,
       run,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       (from.x + to.x) / 2,
       (gunwale + bottom) / 2,
       (from.z + to.z) / 2,
     ),
     {
       color: BOAT_HULL_PAINT,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
 )(
         yaw,

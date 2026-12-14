@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
@@ -59,7 +59,7 @@ export function digitTracks(
         named.indexOf(digit) === i,
     )
     .flatMap((digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(digit),
+      AutoMovieCoreKinematics.humanoidDigitBones(digit),
     );
   return bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
@@ -72,7 +72,7 @@ export function digitTracks(
           (
             key: IDigitKey,
             i: number,
-          ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const joint: IAutoMovieJointPose | undefined = jointsOf[i]![bone];
             return {
               type: "stop",

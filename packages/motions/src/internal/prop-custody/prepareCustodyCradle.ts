@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -92,15 +92,15 @@ export function prepareCustodyCradle<Instant extends string>(
     `${other}Hand`,
   ])(entry.pose);
   const shoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+    bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
+  const yaw: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
     entry.posture.yaw,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     yaw,
     FORWARD,
   );
-  const toward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     yaw,
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
@@ -109,54 +109,54 @@ export function prepareCustodyCradle<Instant extends string>(
     forward,
     toward,
   );
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(elbow, wrist),
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(elbow, wrist),
   );
   const rotation: IAutoMovieQuaternion = holdInfantBasis(
     line,
-    AutoMovieEngineVector3.add(UP, AutoMovieEngineVector3.scale(forward, -0.25)),
+    AutoMovieCoreVector3.add(UP, AutoMovieCoreVector3.scale(forward, -0.25)),
   );
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     elbow,
-    AutoMovieEngineQuaternion.rotateVector(rotation, nape),
+    AutoMovieCoreQuaternion.rotateVector(rotation, nape),
   );
-  const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const hand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     rotation,
-    AutoMovieEngineQuaternion.inverse(held.frame.rotation),
+    AutoMovieCoreQuaternion.inverse(held.frame.rotation),
   );
   const grip: IAutoMovieMotionHumanHand.IFrame =
     humanHandPrepareOffset(body, side, "grip")();
-  const original: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const original: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     wrist,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       hand,
-      AutoMovieEngineVector3.add(grip.point, held.frame.position),
+      AutoMovieCoreVector3.add(grip.point, held.frame.position),
     ),
   );
-  const reposition: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(hand),
-    AutoMovieEngineVector3.subtract(origin, original),
+  const reposition: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(hand),
+    AutoMovieCoreVector3.subtract(origin, original),
   );
   const back: IAutoMovieVector3 = held.affordances.find(
     (site) => site.id === "back",
-  )?.frame.translation ?? AutoMovieEngineVector3.scale(nape, 0.55);
-  const front: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  )?.frame.translation ?? AutoMovieCoreVector3.scale(nape, 0.55);
+  const front: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     origin,
-    AutoMovieEngineQuaternion.rotateVector(rotation, { ...back, z: -back.z }),
+    AutoMovieCoreQuaternion.rotateVector(rotation, { ...back, z: -back.z }),
   );
   const palm: IAutoMovieMotionHumanHand.IFrame =
     humanHandPrepareOffset(body, other, "palm")();
   const support: IAutoMovieQuaternion = prepareAlignHumanHandSurface(palm)({
-    normal: AutoMovieEngineQuaternion.rotateVector(rotation, {
+    normal: AutoMovieCoreQuaternion.rotateVector(rotation, {
       x: 0,
       y: 0,
       z: -1,
     }),
     forward: line,
   });
-  const supportWrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const supportWrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     front,
-    AutoMovieEngineQuaternion.rotateVector(support, palm.point),
+    AutoMovieCoreQuaternion.rotateVector(support, palm.point),
   );
   const leadGoal: IGoal = {
     point: wrist,
@@ -167,13 +167,13 @@ export function prepareCustodyCradle<Instant extends string>(
   const supportGoal: IGoal = {
     point: supportWrist,
     rotation: support,
-    bend: AutoMovieEngineVector3.add(supportWrist, { x: 0, y: -0.2, z: 0 }),
+    bend: AutoMovieCoreVector3.add(supportWrist, { x: 0, y: -0.2, z: 0 }),
     contact: palm.point,
   };
   const leadIn = prepareApproach(bones, side, leadGoal);
   const supportIn = prepareApproach(bones, other, supportGoal);
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const shoulderToElbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const shoulderToElbow: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     elbow,
     shoulder,
   );
@@ -194,7 +194,7 @@ export function prepareCustodyCradle<Instant extends string>(
   const approach: (t: number) => number = time === 0
     ? (): number => 1
     : (t: number): number => share(t / time);
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   const swayLead = prepareSway(shoulder, leadGoal);
   const swaySupport = prepareSway(shoulder, supportGoal);
 
@@ -223,7 +223,7 @@ export function prepareCustodyCradle<Instant extends string>(
           inHand(ratio: number): IAutoMovieRigidTransform {
             const u: number = approach(ratio * end);
             return {
-              position: AutoMovieEngineVector3.scale(reposition, u),
+              position: AutoMovieCoreVector3.scale(reposition, u),
               rotation: IDENTITY,
             };
           },
@@ -250,17 +250,17 @@ function prepareApproach(
   side: AutoMovieHumanSide,
   goal: IGoal,
 ): (u: number) => IGoal {
-  const wrist = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-  const elbow = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
-  const point = AutoMovieEngineVector3.prepareLerp(
+  const wrist = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+  const elbow = bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!;
+  const point = AutoMovieCoreVector3.prepareLerp(
     wrist.worldPosition,
     goal.point,
   );
-  const bend = AutoMovieEngineVector3.prepareLerp(
+  const bend = AutoMovieCoreVector3.prepareLerp(
     elbow.worldPosition,
     goal.bend,
   );
-  const rotation = AutoMovieEngineQuaternion.prepareSlerp(
+  const rotation = AutoMovieCoreQuaternion.prepareSlerp(
     wrist.worldRotation,
     goal.rotation,
   );
@@ -277,23 +277,23 @@ function prepareSway(
   shoulder: IAutoMovieVector3,
   goal: IGoal,
 ): (rotation: IAutoMovieQuaternion) => IGoal {
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     goal.point,
     shoulder,
   );
-  const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const bend: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     goal.bend,
     shoulder,
   );
   return (rotation: IAutoMovieQuaternion): IGoal => {
-    const at = AutoMovieEngineRigidTransform.preparePoint({
+    const at = AutoMovieCoreRigidTransform.preparePoint({
       position: shoulder,
       rotation,
     });
     return {
       point: at(point),
       bend: at(bend),
-      rotation: AutoMovieEngineQuaternion.multiply(rotation, goal.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(rotation, goal.rotation),
       contact: goal.contact,
     };
   };

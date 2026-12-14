@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -33,8 +33,8 @@ export function createDieArchetype(
   });
   builder.box(
     "cube",
-    AutoMovieEngineVector3.create(DIE.side, DIE.side, DIE.side),
-    AutoMovieEngineVector3.create(0, DIE.side / 2, 0),
+    AutoMovieCoreVector3.create(DIE.side, DIE.side, DIE.side),
+    AutoMovieCoreVector3.create(0, DIE.side / 2, 0),
     { color: "#f2f0ea" },
   );
   contactsTabletopStack(builder, DIE.side, DIE.side);

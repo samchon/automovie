@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { LEG_RISE_HALVINGS } from "./LEG_RISE_HALVINGS";
 import { LEG_RISE_RESOLVED } from "./LEG_RISE_RESOLVED";
@@ -59,11 +59,11 @@ export function prepareWalkLegRise(
   beyond?: (degrees: number) => boolean,
   boundary?: (low: number, high: number) => number | undefined,
 ) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rounded: ((a: number, b: number) => number) | undefined =
     width > 0
-      ? AutoMovieEngineMotionSampling.prepareSmoothMinimum(width)
+      ? AutoMovieCoreMotionSampling.prepareSmoothMinimum(width)
       : undefined;
   return (room, pitch, beyond, boundary) => {
   // An asked pitch the leg cannot stand on is first raised to the least

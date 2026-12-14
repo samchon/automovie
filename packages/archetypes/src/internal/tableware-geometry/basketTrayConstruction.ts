@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -32,12 +32,12 @@ export function basketTrayConstruction(
     builder.rod(
       id,
       TRAY_GRIP / 2,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         d.height,
         sign * (hz - TRAY_WALL / 2),
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         bar,
         sign * (hz - TRAY_WALL / 2),
@@ -47,8 +47,8 @@ export function basketTrayConstruction(
   builder.rod(
     "handle",
     TRAY_GRIP / 2,
-    AutoMovieEngineVector3.create(0, bar, -hz + TRAY_WALL / 2),
-    AutoMovieEngineVector3.create(0, bar, hz - TRAY_WALL / 2),
+    AutoMovieCoreVector3.create(0, bar, -hz + TRAY_WALL / 2),
+    AutoMovieCoreVector3.create(0, bar, hz - TRAY_WALL / 2),
     { color: "#b08d57" },
   );
   builder.affordance({
@@ -56,9 +56,9 @@ export function basketTrayConstruction(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bar, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, bar, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

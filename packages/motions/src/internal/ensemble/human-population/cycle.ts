@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -109,7 +109,7 @@ export function cycle(
   const stride: number = Math.hypot(end.x - origin.x, end.z - origin.z);
   const heading: number =
     stride > 1e-9 ? Math.atan2(end.x - origin.x, end.z - origin.z) : 0;
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )((-heading * 180) / Math.PI);
   const travelled: ReturnType<typeof prepareTravelled> = prepareTravelled(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreMotionSampling } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
@@ -64,9 +64,9 @@ test("keeps the displayed instant and samples its continued fits from either sid
       },
       joints: [],
     });
-    const sample: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSamplePoseVelocity> =
-      AutoMovieEngineMotionSampling.prepareSamplePoseVelocity(
-        AutoMovieEngineKinematics.preparePoseJointCodec(rig), 0.001, side,
+    const sample: ReturnType<typeof AutoMovieCoreMotionSampling.prepareSamplePoseVelocity> =
+      AutoMovieCoreMotionSampling.prepareSamplePoseVelocity(
+        AutoMovieCoreKinematics.preparePoseJointCodec(rig), 0.001, side,
       );
     const { state, samples }: ReturnType<ReturnType<typeof prepareContinueHumanFrame>> =
       prepareContinueHumanFrame(read, posed, side, sample)(1, 0.4);

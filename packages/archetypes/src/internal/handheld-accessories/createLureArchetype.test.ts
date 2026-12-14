@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createLureArchetype } from "./createLureArchetype";
@@ -15,7 +15,7 @@ describe("createLureArchetype", (): void => {
       assert.ok(Math.abs(archetypeExtent(lure, "y").size - z.size / 4) <= 1e-12);
       const eye = lure.affordance("eye");
       assert.ok(Math.abs(eye.frame.translation.z - z.high) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(eye.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(eye.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
     }
   });
 });

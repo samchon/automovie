@@ -63,7 +63,7 @@
     }
   },
   "dependencies": {
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/template": "workspace:^"
   },

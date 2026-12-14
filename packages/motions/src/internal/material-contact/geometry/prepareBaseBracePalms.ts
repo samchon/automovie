@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -224,7 +224,7 @@ export function prepareBaseBracePalms<Instant extends string>(
         reason: "the named pad has no finite receiving face",
         fix: "give the pad a finite outline or positive width and depth",
       }], set), opening);
-    const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       face.frame.rotation,
       HUMAN_MATERIAL_CONTACT_NORMAL,
     );
@@ -237,16 +237,16 @@ export function prepareBaseBracePalms<Instant extends string>(
       (bone: AutoMovieHumanoidBone): boolean =>
         bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
     );
-    const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
-      AutoMovieEngineQuaternion.identity();
+    const identity: ReturnType<typeof AutoMovieCoreQuaternion.identity> =
+      AutoMovieCoreQuaternion.identity();
     const localPalm: IAutoMovieMotionHumanHand.IFrame =
       humanHandPrepareOffset(body, side, "palm", "flat")();
     // Leave room for the palm heel and fingers beyond the anatomical socket.
     const reach: ReturnType<ReturnType<typeof prepareHandReach>> =
       prepareHandReach(body, side, "palm", "flat")(context.entry.posture);
     const standoff: number = Math.max(0, reach(identity, localPalm.normal));
-    const query: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact> =
-      AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+    const query: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact> =
+      AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
         { position: { x: 0, y: 0, z: 0 }, rotation: identity },
         face.outline,
       );
@@ -271,19 +271,19 @@ export function prepareBaseBracePalms<Instant extends string>(
         const hand: IAutoMovieMotionHumanHand.IFrame = palm(shown);
         const bearing: ReturnType<typeof locate> = locate(hand.point);
         const gap: number =
-          bearing === undefined ? Infinity : AutoMovieEngineVector3.length(bearing.point);
-        const opposition: number = AutoMovieEngineVector3.dot(hand.normal, outward);
+          bearing === undefined ? Infinity : AutoMovieCoreVector3.length(bearing.point);
+        const opposition: number = AutoMovieCoreVector3.dot(hand.normal, outward);
         const material: ReturnType<typeof palmContact> =
           palmContact(shown, face.frame);
         const digit: ReturnType<typeof fingerContact> =
           fingerContact(shown, face.frame);
         if (
           material === undefined ||
-          gap > AutoMovieEngineFilmTolerance.SITE ||
+          gap > AutoMovieCoreFilmTolerance.SITE ||
           opposition > BRACE_PALM_OPPOSITION ||
-          material.clearance > AutoMovieEngineFilmTolerance.SITE ||
+          material.clearance > AutoMovieCoreFilmTolerance.SITE ||
           Math.min(material.clearance, digit?.clearance ?? Infinity) <
-            -AutoMovieEngineFilmTolerance.RIGID
+            -AutoMovieCoreFilmTolerance.RIGID
         )
           return humanValidationFailure(context, [{
             kind: "reach",

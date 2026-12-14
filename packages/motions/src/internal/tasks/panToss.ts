@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -188,7 +188,7 @@ function planPanToss(
   // A pose of the pan moved along the frame's axes and its far lip raised
   // (turned about the frame's +X so the far edge, ahead, rises).
   const raiseLip: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function posed(
     ahead: number,
     up: number,
@@ -201,8 +201,8 @@ function planPanToss(
         y: rest.position.y + up,
         z: rest.position.z + ahead,
       },
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(raise, rest.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(raise, rest.rotation),
       ),
     };
   }

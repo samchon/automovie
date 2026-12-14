@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -162,7 +162,7 @@ describe("force", () => {
         resisted(0.1, 10) === null &&
         nclose(
           resisted(0.2)!,
-          100 / (70 * AutoMovieEngineGravity.STANDARD),
+          100 / (70 * AutoMovieCoreGravity.STANDARD),
           1e-12,
         ), "the moment balance's shift");
 

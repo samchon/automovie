@@ -17,8 +17,8 @@ export namespace IAutoMovieHumanCanonicalBody {
   export interface IBody {
     /**
      * The canonical rig at its T-pose rest; consumers read it with
-     * `AutoMovieEngineHumanoidJointAxes` and
-     * `AutoMovieEngineHumanoidRestFrame`.
+     * `AutoMovieCoreHumanoidJointAxes` and
+     * `AutoMovieCoreHumanoidRestFrame`.
      */
     skeleton: IAutoMovieSkeleton;
 

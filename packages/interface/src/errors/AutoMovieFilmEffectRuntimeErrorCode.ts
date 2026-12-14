@@ -10,7 +10,7 @@
  * compile or edit identity mismatch. `film-effect-zone-missing` means a cue
  * names an absent world zone.
  *
- * These values classify the engine's AutoMovieEngineFilmEffectRuntimeError without
+ * These values classify the engine's AutoMovieCoreFilmEffectRuntimeError without
  * parsing its message.
  */
 export type AutoMovieFilmEffectRuntimeErrorCode =

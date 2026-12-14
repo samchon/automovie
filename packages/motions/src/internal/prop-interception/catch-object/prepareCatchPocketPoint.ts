@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -23,8 +23,8 @@ export function prepareCatchPocketPoint(
     back: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       back,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pocket),
+      AutoMovieCoreQuaternion.rotateVector(rotation, pocket),
     );
 }

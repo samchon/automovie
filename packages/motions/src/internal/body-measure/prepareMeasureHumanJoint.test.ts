@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareMeasureHumanJoint } from "./prepareMeasureHumanJoint";
 
 test("binds the captured hips and places them at each root heading", () => {
   const rest: (IAutoMovieVector3 | undefined)[] = [];
-  rest[AutoMovieEngineBoneIndex.hips] = { x: 1, y: 2, z: 3 };
-  rest[AutoMovieEngineBoneIndex.leftUpperArm] = { x: 0.5, y: 1, z: 0 };
+  rest[AutoMovieCoreBoneIndex.hips] = { x: 1, y: 2, z: 3 };
+  rest[AutoMovieCoreBoneIndex.leftUpperArm] = { x: 0.5, y: 1, z: 0 };
   const hips = prepareMeasureHumanJoint({ rest });
   const shoulder = prepareMeasureHumanJoint({ rest }, "leftUpperArm");
 
-  rest[AutoMovieEngineBoneIndex.hips] = { x: 0, y: 0, z: 0 };
+  rest[AutoMovieCoreBoneIndex.hips] = { x: 0, y: 0, z: 0 };
   const root: IAutoMovieVector3 = { x: 4, y: -1, z: 8 };
   assert.deepEqual(hips({ root, yaw: 0, pitch: 0, roll: 0 }), {
     x: 5,

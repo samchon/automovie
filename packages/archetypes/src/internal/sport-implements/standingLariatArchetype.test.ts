@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
@@ -17,7 +17,7 @@ function polyline(points: IAutoMovieVector3[]): number {
   for (let k: number = 1; k < points.length; ++k) {
     const [a, b] = [points[k - 1], points[k]];
     assert(a !== undefined && b !== undefined, `point ${k}`);
-    sum += AutoMovieEngineVector3.distance(a, b);
+    sum += AutoMovieCoreVector3.distance(a, b);
   }
   return sum;
 }
@@ -29,9 +29,9 @@ function point(points: IAutoMovieVector3[], k: number): IAutoMovieVector3 {
 }
 
 describe("standingLariatArchetype", (): void => {
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 1.2, 0);
+  const from: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 1.2, 0);
   // The ends lie 10 m apart at one height.
-  const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(6, 1.2, 8);
+  const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(6, 1.2, 8);
 
   test("keeps the catenary finding when a slack rope would drop below finite coordinates", (): void => {
     const bottom: IAutoMovieVector3 = { x: 0, y: -Number.MAX_VALUE, z: 0 };
@@ -51,8 +51,8 @@ describe("standingLariatArchetype", (): void => {
       assert.equal(standing.sag, 0);
       assert.equal(standing.points.length, 9);
       standing.points.forEach((p: IAutoMovieVector3, k: number): void => {
-        const expected: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(from, to)(k / 8);
-        near(AutoMovieEngineVector3.distance(p, expected), 0, 1e-12, `point ${k} on the line`);
+        const expected: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(from, to)(k / 8);
+        near(AutoMovieCoreVector3.distance(p, expected), 0, 1e-12, `point ${k} on the line`);
       });
     }
   });
@@ -60,11 +60,11 @@ describe("standingLariatArchetype", (): void => {
   test("hangs a longer rope from end to end below the line between them, at equal arc steps", (): void => {
     const standing: AutoMovieArchetypeLariat.IStanding = requireArchetypeFixture(standingLariatArchetype(from, to, 12, 64));
     assert.equal(standing.taut, false);
-    near(AutoMovieEngineVector3.distance(point(standing.points, 0), from), 0, 1e-12, "first end");
-    near(AutoMovieEngineVector3.distance(point(standing.points, 64), to), 0, 1e-12, "far end");
+    near(AutoMovieCoreVector3.distance(point(standing.points, 0), from), 0, 1e-12, "first end");
+    near(AutoMovieCoreVector3.distance(point(standing.points, 64), to), 0, 1e-12, "far end");
     for (let k: number = 1; k < 64; ++k) assert(point(standing.points, k).y < 1.2, `point ${k} below the line`);
     // Equal arc steps along a smooth curve make the chords nearly equal.
-    const steps: number[] = standing.points.slice(1).map((p: IAutoMovieVector3, k: number): number => AutoMovieEngineVector3.distance(point(standing.points, k), p));
+    const steps: number[] = standing.points.slice(1).map((p: IAutoMovieVector3, k: number): number => AutoMovieCoreVector3.distance(point(standing.points, k), p));
     near(Math.max(...steps) - Math.min(...steps), 0, 12 / 64 / 100, "equal steps");
   });
 
@@ -90,12 +90,12 @@ describe("standingLariatArchetype", (): void => {
     const standing: AutoMovieArchetypeLariat.IStanding = requireArchetypeFixture(standingLariatArchetype(from, from, 3, 16));
     assert.equal(standing.taut, false);
     near(standing.sag, 1.5, 1e-12, "sag");
-    near(AutoMovieEngineVector3.distance(point(standing.points, 8), AutoMovieEngineVector3.create(0, 1.2 - 1.5, 0)), 0, 1e-12, "the fold");
+    near(AutoMovieCoreVector3.distance(point(standing.points, 8), AutoMovieCoreVector3.create(0, 1.2 - 1.5, 0)), 0, 1e-12, "the fold");
     near(polyline(standing.points), 3, 1e-12, "the doubled rope's length");
   });
 
   test("hangs a slack rope between ends one above the other doubled, its sag the fold's drop below their middle", (): void => {
-    const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 3.2, 0);
+    const top: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 3.2, 0);
     const standing: AutoMovieArchetypeLariat.IStanding = requireArchetypeFixture(standingLariatArchetype(top, from, 4, 16));
     // 2 m apart with 4 m of rope: the fold hangs (4 − 2) / 2 = 1 m below the lower end, 3 m along the rope from the top: the twelfth of sixteen samples.
     near(point(standing.points, 12).y, 1.2 - 1, 1e-12, "fold");

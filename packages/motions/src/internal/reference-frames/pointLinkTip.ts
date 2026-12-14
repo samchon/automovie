@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -21,10 +21,10 @@ export function pointLinkTip(
   link: AutoMovieHumanoidBone,
   rest: IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(rest);
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(rest);
   const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
-    AutoMovieEngineVector3.scale(along, POINT_LINK_OUTSIDE),
-    AutoMovieEngineVector3.scale(along, -1),
+    AutoMovieCoreVector3.scale(along, POINT_LINK_OUTSIDE),
+    AutoMovieCoreVector3.scale(along, -1),
     POINT_LINK_OUTSIDE,
   );
   if (hit === undefined)

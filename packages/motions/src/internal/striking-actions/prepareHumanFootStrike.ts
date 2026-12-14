@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -187,11 +187,11 @@ export function prepareHumanFootStrike(
               type: "offset",
               of: { type: "root" },
               transform: {
-                position: AutoMovieEngineVector3.add(
+                position: AutoMovieCoreVector3.add(
                   context.body.rest[
                     kicking === "left"
-                      ? AutoMovieEngineBoneIndex.leftUpperLeg
-                      : AutoMovieEngineBoneIndex.rightUpperLeg
+                      ? AutoMovieCoreBoneIndex.leftUpperLeg
+                      : AutoMovieCoreBoneIndex.rightUpperLeg
                   ]!,
                   { x: 0, y: 0, z: context.body.measure.thigh },
                 ),

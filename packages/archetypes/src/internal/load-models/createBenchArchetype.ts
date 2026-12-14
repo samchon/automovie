@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -56,8 +56,8 @@ export function createBenchArchetype(
   });
   builder.box(
     "pad",
-    AutoMovieEngineVector3.create(width, BENCH_PAD, length),
-    AutoMovieEngineVector3.create(0, height - BENCH_PAD / 2, 0),
+    AutoMovieCoreVector3.create(width, BENCH_PAD, length),
+    AutoMovieCoreVector3.create(0, height - BENCH_PAD / 2, 0),
     { color: "#2c2f33" },
   );
   for (const x of [1, -1] as const)
@@ -65,12 +65,12 @@ export function createBenchArchetype(
       builder.rod(
         `leg-${x === 1 ? "left" : "right"}-${z === 1 ? "front" : "back"}`,
         BENCH_LEG,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x * (width / 2 - BENCH_LEG),
           0,
           z * (length / 2 - BENCH_INSET),
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x * (width / 2 - BENCH_LEG),
           height - BENCH_PAD,
           z * (length / 2 - BENCH_INSET),
@@ -81,7 +81,7 @@ export function createBenchArchetype(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width,
@@ -91,7 +91,7 @@ export function createBenchArchetype(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, length / 2 - BENCH_SEAT / 2),
+      AutoMovieCoreVector3.create(0, height, length / 2 - BENCH_SEAT / 2),
     ),
     extent: null,
     depth: BENCH_SEAT,
@@ -101,7 +101,7 @@ export function createBenchArchetype(
     id: "edge",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(width / 2, height, 0),
+      AutoMovieCoreVector3.create(width / 2, height, 0),
     ),
     extent: null,
     depth: length,

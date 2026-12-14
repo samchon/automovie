@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -11,8 +11,8 @@ import { preparePlace } from "./preparePlace";
 describe("preparePlace", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const bones = Array.from({ length: 64 }, () => ({ worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } }));
-  bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition = { x: 0.2, y: 1.4, z: 0 };
-  bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition = { x: -0.2, y: 1.4, z: 0 };
+  bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition = { x: 0.2, y: 1.4, z: 0 };
+  bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition = { x: -0.2, y: 1.4, z: 0 };
   const resolved = bones as unknown as IAutoMovieResolvedBones;
   const left = crossedArm(body, resolved, "left");
   const right = crossedArm(body, resolved, "right");
@@ -32,7 +32,7 @@ describe("preparePlace", async () => {
 
   test("frames the place with its normal out of the arm's front and its fingers round the arm's outside", () => {
     const { frame } = preparePlace(left, right, shoulder, 0)(elbow);
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(frame, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
-    assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(frame, { x: 0, y: 0, z: 1 }), { x: -1, y: 0, z: 0 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(frame, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(frame, { x: 0, y: 0, z: 1 }), { x: -1, y: 0, z: 0 }, 1e-12));
   });
 });

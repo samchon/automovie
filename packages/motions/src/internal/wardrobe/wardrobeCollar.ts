@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -38,11 +38,11 @@ export function wardrobeCollar(
   if (!root.success || !left.success || !right.success)
     return withContactWarnings({ success: false, value: null, errors }, root, left, right);
   const value: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(left.value.position, right.value.position)(
+    position: AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.prepareLerp(left.value.position, right.value.position)(
         0.5,
       ),
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         root.value.rotation,
         COAT_PARTNER_COLLAR,
       ),

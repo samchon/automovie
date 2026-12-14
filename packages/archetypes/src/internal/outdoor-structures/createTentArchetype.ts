@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -55,8 +55,8 @@ export function createTentArchetype(
   const half: number = d.width / 2;
   builder.box(
     "walls",
-    AutoMovieEngineVector3.create(d.width, d.wall, d.ridge),
-    AutoMovieEngineVector3.create(0, d.wall / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.wall, d.ridge),
+    AutoMovieCoreVector3.create(0, d.wall / 2, 0),
     {
       color: canvas,
     },
@@ -71,8 +71,8 @@ export function createTentArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(slope, thick, d.ridge),
-      AutoMovieEngineVector3.create((sign * half) / 2, d.wall + rise / 2, 0),
+      AutoMovieCoreVector3.create(slope, thick, d.ridge),
+      AutoMovieCoreVector3.create((sign * half) / 2, d.wall + rise / 2, 0),
       {
         color: canvas,
         rotation: {
@@ -92,8 +92,8 @@ export function createTentArchetype(
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(d.endWidth, d.door, reach),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(d.endWidth, d.door, reach),
+      AutoMovieCoreVector3.create(
         0,
         d.door / 2,
         sign * (d.ridge / 2 + reach / 2),
@@ -112,7 +112,7 @@ export function createTentArchetype(
       id,
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, z),
+        AutoMovieCoreVector3.create(0, 0, z),
       ),
       extent: null,
       width,

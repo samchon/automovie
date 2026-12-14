@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -55,25 +55,25 @@ export function prepareAnkleRidePedalFootTurn(
   // A foot on a pedal bears on its ball, whether or not its goal says what
   // it turns about.
     const contact: IAutoMovieVector3 = goal.contact ?? footBall;
-    const w: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const w: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       contact,
     );
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, w);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, LEFT),
+    const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(goal.point, w);
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(rotation, LEFT),
     );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, hip);
-    const aw: number = AutoMovieEngineVector3.dot(across, w);
-    const da: number = AutoMovieEngineVector3.dot(d, across);
-    const P: number = AutoMovieEngineVector3.dot(d, w) - da * aw;
-    const Q: number = AutoMovieEngineVector3.dot(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ball, hip);
+    const aw: number = AutoMovieCoreVector3.dot(across, w);
+    const da: number = AutoMovieCoreVector3.dot(d, across);
+    const P: number = AutoMovieCoreVector3.dot(d, w) - da * aw;
+    const Q: number = AutoMovieCoreVector3.dot(
       d,
-      AutoMovieEngineVector3.cross(across, w),
+      AutoMovieCoreVector3.cross(across, w),
     );
     const K: number =
-    AutoMovieEngineVector3.dot(d, d) +
-    AutoMovieEngineVector3.dot(w, w) -
+    AutoMovieCoreVector3.dot(d, d) +
+    AutoMovieCoreVector3.dot(w, w) -
     2 * da * aw;
   // The squared hip-to-ankle distance after a turn of `t` radians toward
   // the shortening side.
@@ -83,8 +83,8 @@ export function prepareAnkleRidePedalFootTurn(
       return K - 2 * (P * Math.cos(t) + q * Math.sin(t));
     }
     function result(degrees: number): IAnkleRidePedalFootTurn {
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(across)(degrees),
+      const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(across)(degrees),
         rotation,
       );
       const distance: number = Math.sqrt(
@@ -93,9 +93,9 @@ export function prepareAnkleRidePedalFootTurn(
       return {
         degrees,
         placement: {
-          point: AutoMovieEngineVector3.subtract(
+          point: AutoMovieCoreVector3.subtract(
             ball,
-            AutoMovieEngineQuaternion.rotateVector(turned, contact),
+            AutoMovieCoreQuaternion.rotateVector(turned, contact),
           ),
           rotation: turned,
           contact,

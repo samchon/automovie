@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFraming,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFraming,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -79,17 +79,17 @@ export function buildingDoor(
   // The door hinges on +X for a right hand, where its axis points up.
   const right: boolean = axis.y > 0;
   const leafFrame: IAutoMovieTransform = {
-    translation: AutoMovieEngineVector3.create(
+    translation: AutoMovieCoreVector3.create(
       hinge.frame.translation.x,
       0,
       hinge.frame.translation.z,
     ),
     rotation: right
-      ? AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.create(0, 1, 0),
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.create(0, 1, 0),
         )(180)
-      : AutoMovieEngineQuaternion.identity(),
-    scale: AutoMovieEngineVector3.create(1, 1, 1),
+      : AutoMovieCoreQuaternion.identity(),
+    scale: AutoMovieCoreVector3.create(1, 1, 1),
   };
   const moving: string[] = [...hingeParts];
   // What an affordance rides, the latest where an id is declared twice.
@@ -132,7 +132,7 @@ export function buildingDoor(
         transform: relativeToFrame(
           part.transform ??
             AutoMovieArchetypeFrame.upright(
-              AutoMovieEngineVector3.create(0, 0, 0),
+              AutoMovieCoreVector3.create(0, 0, 0),
             ),
           leafFrame,
         ),
@@ -161,10 +161,10 @@ export function buildingDoor(
     asset: null,
   };
   const bounds: IAutoMovieComputeModelRestExtent.IResult =
-    AutoMovieEngineFraming.computeModelRestExtent(fixed);
+    AutoMovieCoreFraming.computeModelRestExtent(fixed);
   if (bounds === null) throw new Error(`door "${id}" has no fixed frame`);
   const aperture: IAutoMovieAffordance = door.affordance("aperture");
-  const travel: number = hinge.travel! * AutoMovieEngineQuaternion.DEG2RAD;
+  const travel: number = hinge.travel! * AutoMovieCoreQuaternion.DEG2RAD;
 
   const value: IBuildingDoorDoor = {
     fixed,
@@ -181,22 +181,22 @@ export function buildingDoor(
       height: door.dimensions.height!,
       motion: {
         kind: "revolute",
-        axis: AutoMovieEngineVector3.create(0, right ? 1 : -1, 0),
-        pivot: AutoMovieEngineVector3.create(0, 0, 0),
+        axis: AutoMovieCoreVector3.create(0, right ? 1 : -1, 0),
+        pivot: AutoMovieCoreVector3.create(0, 0, 0),
         min: 0,
         max: travel,
       },
       open:
         swing === undefined
           ? travel
-          : swing.degrees * AutoMovieEngineQuaternion.DEG2RAD,
+          : swing.degrees * AutoMovieCoreQuaternion.DEG2RAD,
     },
     clip: (rotation: IAutoMovieQuaternion): IAutoMovieClip | null => {
       if (swing === undefined) return null;
       const { from, to, degrees } = swing;
-      const last: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const last: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         rotation,
-        AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees),
+        AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees),
       );
       return {
         id: `${id}/swing`,

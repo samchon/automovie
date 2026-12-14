@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchetypeTrajectory";
@@ -19,7 +19,7 @@ export function archetypeTrajectoryPlan(
   end: number = 2,
   speed: number = 2,
 ): AutoMovieArchetypeTrajectory.IPlan {
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const clamp = (seconds: number): number => Math.min(
     end,
     Math.max(0, seconds),

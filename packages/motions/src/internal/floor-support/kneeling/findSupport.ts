@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedContact,
@@ -23,7 +23,7 @@ export function findSupport(
       (contact.support.height ?? 0) === (support.height ?? 0) &&
       (material === undefined ||
         (contact.material !== undefined &&
-          AutoMovieEngineVector3.distance(contact.material.point, material.point) <=
-            AutoMovieEngineFilmTolerance.SITE)),
+          AutoMovieCoreVector3.distance(contact.material.point, material.point) <=
+            AutoMovieCoreFilmTolerance.SITE)),
   );
 }

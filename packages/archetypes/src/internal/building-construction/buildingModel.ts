@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieGeometry, IAutoMovieModel } from "@automovie/interface";
 
 /**
@@ -38,7 +38,7 @@ export function buildingModel(
       {
         id: "finish",
         name: null,
-        baseColor: AutoMovieEngineMath.srgbHexToLinearColor(color),
+        baseColor: AutoMovieCoreMath.srgbHexToLinearColor(color),
         metallic: 0,
         roughness: 1,
         emissive: null,

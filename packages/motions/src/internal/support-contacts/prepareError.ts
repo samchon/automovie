@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
@@ -19,16 +19,16 @@ export function prepareError({
   point,
   goal,
 }: Target): (bones: Frames) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[name];
+  const index: number = AutoMovieCoreBoneIndex[name];
   return (bones) => {
     const bone: IAutoMovieResolvedBone = bones[index]!;
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       goal,
       point === undefined
         ? bone.worldPosition
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
+            AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, point),
           ),
     );
   };

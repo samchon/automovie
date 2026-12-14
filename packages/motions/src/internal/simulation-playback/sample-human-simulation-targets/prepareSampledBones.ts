@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreText,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformance,
@@ -38,7 +38,7 @@ export function prepareSampledBones(
   const whole: number = displayed.body.bones.length;
   const required: AutoMovieHumanoidBone[] = [...names].filter(
     (bone: string): bone is AutoMovieHumanoidBone =>
-      Object.hasOwn(AutoMovieEngineBoneIndex, bone),
+      Object.hasOwn(AutoMovieCoreBoneIndex, bone),
   );
   if (required.length !== names.size || names.size >= whole) {
     const allAt: ReturnType<typeof displayed.prepareBones> = displayed.prepareBones();
@@ -64,7 +64,7 @@ export function prepareSampledBones(
       ? displayed.prepareBones()
       : displayed.prepareBones([
           ...required,
-          ...[...extras].sort(AutoMovieEngineText.compareCodeUnits),
+          ...[...extras].sort(AutoMovieCoreText.compareCodeUnits),
         ]);
   return (step: number): IAutoMovieResolvedBones =>
     (extended[step] === true ? demanded : ordinary)(start + step / rate);

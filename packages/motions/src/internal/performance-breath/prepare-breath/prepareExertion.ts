@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IBout } from "./IBout";
 import type { ICut } from "./ICut";
@@ -21,9 +21,9 @@ export function prepareExertion(
     return cuts[index]!.time;
   }
   const firstAtOrAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(cuts.length, timeAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(cuts.length, timeAt);
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(cuts.length, timeAt);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(cuts.length, timeAt);
   const zero: number = firstAtOrAfter(0);
   for (let i: number = zero + 1; i < cuts.length; ++i)
     cuts[i]!.area = areaTo(cuts[i - 1]!, cuts[i]!.time, cuts[i]!.value);

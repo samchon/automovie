@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieTransform,
@@ -87,7 +87,7 @@ describe("prepareTrackedShoe", () => {
     // da * u + db * v = (0, da + 0.6*db, 0.8*db) => db = 0.5, da = 0.6.
     const pitched: IAutoMovieTransform = {
       translation: { x: 0.5, y: 0.9, z: 0.4 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
       scale: unit,
     };
     const travels: Partial<Record<string, number>> = {};

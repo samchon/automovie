@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
@@ -26,7 +26,7 @@ export function idleEquineComfortArchetype(
 ): AutoMovieArchetypeEquineComfortCue.Act[] {
   const acts: AutoMovieArchetypeEquineComfortCue.Act[] = [];
   const draw = (slot: number, domain: number): number =>
-    AutoMovieEngineMath.seededValue(seed, slot, domain);
+    AutoMovieCoreMath.seededValue(seed, slot, domain);
   let side: AutoMovieArchetypeEquineExpressionCue.Side =
     draw(0, 0) < 0.5 ? "left" : "right";
   let at: number = from;

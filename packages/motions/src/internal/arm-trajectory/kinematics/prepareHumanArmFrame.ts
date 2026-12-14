@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -74,16 +74,16 @@ export function prepareHumanArmFrame(
     bones.upper,
   )!.parent;
   const parentIndex: number =
-    parentBone === null ? -1 : AutoMovieEngineBoneIndex[parentBone];
-  const upperIndex: number = AutoMovieEngineBoneIndex[bones.upper];
-  const lowerIndex: number = AutoMovieEngineBoneIndex[bones.lower];
-  const handIndex: number = AutoMovieEngineBoneIndex[bones.hand];
+    parentBone === null ? -1 : AutoMovieCoreBoneIndex[parentBone];
+  const upperIndex: number = AutoMovieCoreBoneIndex[bones.upper];
+  const lowerIndex: number = AutoMovieCoreBoneIndex[bones.lower];
+  const handIndex: number = AutoMovieCoreBoneIndex[bones.hand];
   // The middle fingertip: the distal phalanx's end, its joint carried by
   // the phalanx's own tip offset (`humanGripChain`), the point the speed
   // bound reads. The distal joint alone stood a phalanx short of it.
   const distalBone: AutoMovieHumanoidBone =
     side === "left" ? "leftMiddleDistal" : "rightMiddleDistal";
-  const distalIndex: number = AutoMovieEngineBoneIndex[distalBone];
+  const distalIndex: number = AutoMovieCoreBoneIndex[distalBone];
   const tipOffset: IAutoMovieVector3 | undefined =
     readHumanBone(body, distalBone) === undefined
       ? undefined
@@ -93,9 +93,9 @@ export function prepareHumanArmFrame(
     distal: IAutoMovieResolvedBone,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       distal.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(distal.worldRotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(distal.worldRotation, offset),
     );
   }
   // The fingertip on another pose's fingers, in that pose's hand's frame.
@@ -103,11 +103,11 @@ export function prepareHumanArmFrame(
     const shaped: IAutoMovieResolvedBones = posed(pose);
     const carrier: IAutoMovieResolvedBone = shaped[handIndex]!;
     const last: IAutoMovieResolvedBone | undefined = shaped[distalIndex];
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(carrier.worldRotation),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(carrier.worldRotation),
       last === undefined || tipOffset === undefined
         ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineVector3.subtract(
+        : AutoMovieCoreVector3.subtract(
             fingertip(last, tipOffset),
             carrier.worldPosition,
           ),
@@ -168,7 +168,7 @@ export function prepareHumanArmFrame(
   const place = prepareHumanColliderPlacementPlace(
     body.colliders.segments,
     ({ bone }): number | undefined =>
-      body.rest[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] === undefined
+      body.rest[AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone]] === undefined
         ? undefined
         : nextPart++,
   );
@@ -189,7 +189,7 @@ export function prepareHumanArmFrame(
       distal === undefined || tipOffset === undefined
         ? hand.worldPosition
         : fingertip(distal, tipOffset);
-    const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       hand.worldRotation,
     );
     // The fingertip the speed bound reads, in the hand's frame: on the fingers
@@ -198,9 +198,9 @@ export function prepareHumanArmFrame(
     // joint makes; the shown fingers' own reach still bounds the corners read.
     const tip: IAutoMovieVector3 =
       base.tip === undefined
-        ? AutoMovieEngineQuaternion.rotateVector(
+        ? AutoMovieCoreQuaternion.rotateVector(
             unturn,
-            AutoMovieEngineVector3.subtract(end, hand.worldPosition),
+            AutoMovieCoreVector3.subtract(end, hand.worldPosition),
           )
         : carried(base.tip);
 
@@ -249,7 +249,7 @@ export function prepareHumanArmFrame(
     const upper: ICarrier = {
       segment: "upper",
       frame: resolved[upperIndex]!,
-      inverse: AutoMovieEngineQuaternion.inverse(
+      inverse: AutoMovieCoreQuaternion.inverse(
         resolved[upperIndex]!.worldRotation,
       ),
       points: [],
@@ -258,7 +258,7 @@ export function prepareHumanArmFrame(
     const lower: ICarrier = {
       segment: "lower",
       frame: resolved[lowerIndex]!,
-      inverse: AutoMovieEngineQuaternion.inverse(
+      inverse: AutoMovieCoreQuaternion.inverse(
         resolved[lowerIndex]!.worldRotation,
       ),
       points: [],
@@ -288,14 +288,14 @@ export function prepareHumanArmFrame(
         const by: ICarrier = carriers[owner];
         const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] = {
           ...segment.pose,
-          position: AutoMovieEngineQuaternion.rotateVector(
+          position: AutoMovieCoreQuaternion.rotateVector(
             by.inverse,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               segment.pose.position,
               by.frame.worldPosition,
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             by.inverse,
             segment.pose.rotation,
           ),
@@ -312,7 +312,7 @@ export function prepareHumanArmFrame(
           const ball: IHumanBall = framing(pose);
           by.far = Math.max(
             by.far,
-            AutoMovieEngineVector3.length(ball.centre) + ball.radius,
+            AutoMovieCoreVector3.length(ball.centre) + ball.radius,
           );
         }
         // Every probe the audit reads the segment by: its colliders' corners
@@ -320,12 +320,12 @@ export function prepareHumanArmFrame(
         // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
         part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
           const point: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               by.inverse,
-              AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.subtract(
+                AutoMovieCoreVector3.add(
                   segment.pose.position,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     segment.pose.rotation,
                     probe,
                   ),
@@ -421,12 +421,12 @@ export function prepareHumanArmFrame(
     // length, its widest segment and the pairs' reach of the shoulder.
     const shoulder: IAutoMovieVector3 = upper.frame.worldPosition;
     const length: number =
-      AutoMovieEngineVector3.distance(lower.frame.worldPosition, shoulder) +
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(lower.frame.worldPosition, shoulder) +
+      AutoMovieCoreVector3.distance(
         hand.worldPosition,
         lower.frame.worldPosition,
       ) +
-      AutoMovieEngineVector3.distance(end, hand.worldPosition);
+      AutoMovieCoreVector3.distance(end, hand.worldPosition);
     const around: number =
       length +
       Math.max(bounds.upper.radius, bounds.lower.radius, bounds.hand.radius) +
@@ -440,16 +440,16 @@ export function prepareHumanArmFrame(
       const i: number = segment.prepared!;
       const { part }: IOwnPart = parts[i]!;
       if (
-        AutoMovieEngineVector3.distance(segment.pose.position, shoulder) -
+        AutoMovieCoreVector3.distance(segment.pose.position, shoulder) -
           part.extent >=
         around + MARGIN
       )
         continue;
       part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
         corners.push({
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             segment.pose.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               segment.pose.rotation,
               probe,
             ),
@@ -466,13 +466,13 @@ export function prepareHumanArmFrame(
         for (const shape of segment.shapes)
           for (const probe of HumanColliderCorners(shape))
             corners.push({
-              point: AutoMovieEngineVector3.add(
+              point: AutoMovieCoreVector3.add(
                 segment.pose.position,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   segment.pose.rotation,
-                  AutoMovieEngineVector3.add(
+                  AutoMovieCoreVector3.add(
                     shape.transform.position,
-                    AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.rotateVector(
                       shape.transform.rotation,
                       probe,
                     ),
@@ -488,7 +488,7 @@ export function prepareHumanArmFrame(
     const near: IAutoMovieMotionHumanArmGeometry.IFrame["body"] =
       corners.filter(
         (c: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number]): boolean =>
-          AutoMovieEngineVector3.distance(c.point, shoulder) < around,
+          AutoMovieCoreVector3.distance(c.point, shoulder) < around,
       );
     return {
       parent: {
@@ -519,7 +519,7 @@ export function prepareHumanArmFrame(
 function segmentReach(carrier: ICarrier): number {
   let far: number = carrier.far;
   for (const point of carrier.points)
-    far = Math.max(far, AutoMovieEngineVector3.length(point));
+    far = Math.max(far, AutoMovieCoreVector3.length(point));
   return far;
 }
 
@@ -739,7 +739,7 @@ function sphere(points: readonly IAutoMovieVector3[]): IHumanBall {
   const centre: IAutoMovieVector3 = { x, y, z };
   let radius: number = 0;
   for (const p of points) {
-    radius = Math.max(radius, AutoMovieEngineVector3.distance(p, centre));
+    radius = Math.max(radius, AutoMovieCoreVector3.distance(p, centre));
   }
   return { centre, radius };
 }

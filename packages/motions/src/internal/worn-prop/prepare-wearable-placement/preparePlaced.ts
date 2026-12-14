@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanTrunk,
@@ -27,16 +27,16 @@ export function preparePlaced(
     aligned: IAutoMovieQuaternion,
     turn: number,
   ): IAutoMovieRigidTransform => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(at.normal)(turn),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(at.normal)(turn),
         aligned,
       ),
     );
     return {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         at.point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, socket),
+        AutoMovieCoreQuaternion.rotateVector(rotation, socket),
       ),
       rotation,
     };

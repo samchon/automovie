@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionChain,
-  type IAutoMovieEngineKernelError,
-  type IAutoMovieEngineMotionChainHinges,
-  type IAutoMovieEngineMotionChainWaveTransverse,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  type IAutoMovieCoreKernelError,
+  type IAutoMovieCoreMotionChainHinges,
+  type IAutoMovieCoreMotionChainWaveTransverse,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -21,12 +21,12 @@ export namespace AutoMovieMotionFish {
   /** A posed or held fish and the findings from preparing its wave. */
   export type IBodyTailPoseResult<Link extends string> = IAutoMovieResult<
     IAutoMovieMotionEntityPlan<Link>,
-    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainHinges.RefusalKind | "clock">
   >;
 
   /** Head-to-tail link lengths and a lateral wave in the body's own frame. */
   export type IBodyTail = Omit<
-    IAutoMovieEngineMotionChainWaveTransverse,
+    IAutoMovieCoreMotionChainWaveTransverse,
     "type" | "plane"
   >;
 
@@ -75,13 +75,13 @@ export namespace AutoMovieMotionFish {
    *
    * @param props The link lengths, wave timing and amplitude envelope.
    * @returns The prepared chain or the wave kernel's refusal and correction.
-   * @see {@link AutoMovieEngineMotionChain.wave} for preparation and sampling.
+   * @see {@link AutoMovieCoreMotionChain.wave} for preparation and sampling.
    * @see {@link https://doi.org/10.1109/48.757275 | Sfakiotakis et al., body-and-tail and paired-fin modes}
    * @see {@link https://doi.org/10.1186/s40638-014-0015-2 | Chowdhury et al., body-wave envelope}
    */
   export function bodyTail(
     props: IBodyTail,
-  ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
+  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
     return bodyTailImplementation(props);
   }
 
@@ -102,7 +102,7 @@ export namespace AutoMovieMotionFish {
    * @returns The fish's plan and any findings about its wave, hinges, or clock.
    *   A refused wave holds the authored placement.
    * @throws {RangeError} When the entity's rig is not an admissible tree.
-   * @see {@link AutoMovieEngineMotionChain.hinges} for the binding.
+   * @see {@link AutoMovieCoreMotionChain.hinges} for the binding.
    */
   export function bodyTailPose<Link extends string>(
     props: IBodyTailPose<Link>,

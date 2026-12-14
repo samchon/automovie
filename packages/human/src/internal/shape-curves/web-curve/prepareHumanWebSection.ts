@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftPoint,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreLoftPoint,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -23,10 +23,10 @@ export function prepareHumanWebSection(
   sense: -1 | 1,
 ): IAutoMovieResult<IHumanWebSection, IAutoMovieGeometryError, null> {
   const h: number = (down ? -sense : sense) * HUMAN_WEB_CURVE_H;
-  const on: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-    AutoMovieEngineLoftPoint.sampler(chain, station);
+  const on: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+    AutoMovieCoreLoftPoint.sampler(chain, station);
   if (!on.success) return on;
-  const inner: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> = AutoMovieEngineLoftPoint.sampler(
+  const inner: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(
     chain,
     station + h,
   );
@@ -35,7 +35,7 @@ export function prepareHumanWebSection(
     ...(inner.warnings ?? []),
   ];
   if (!inner.success) return { ...inner, warnings };
-  const deep: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> = AutoMovieEngineLoftPoint.sampler(
+  const deep: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(
     chain,
     station + 2 * h,
   );
@@ -55,10 +55,10 @@ export function prepareHumanWebSection(
       ...(b.warnings ?? []),
     ];
     if (!b.success) return { ...b, warnings: findings };
-    const direction: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
+    const direction: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
       sense === -1
-        ? AutoMovieEngineSolidVector.sub(a.value, b.value)
-        : AutoMovieEngineSolidVector.sub(b.value, a.value),
+        ? AutoMovieCoreSolidVector.sub(a.value, b.value)
+        : AutoMovieCoreSolidVector.sub(b.value, a.value),
     );
     const tangent: IAutoMovieHumanWebCrests.ITangent = {
       point: a.value,

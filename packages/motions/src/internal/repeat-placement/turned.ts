@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -17,11 +17,11 @@ export function turned(
   turn: IAutoMovieQuaternion,
 ): IAutoMovieHumanLimbGoal {
   function about(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn,
-        AutoMovieEngineVector3.subtract(p, pivot),
+        AutoMovieCoreVector3.subtract(p, pivot),
       ),
     );
   }
@@ -29,10 +29,10 @@ export function turned(
     ...goal,
     point: about(goal.point),
     bend: about(goal.bend),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         turn,
-        goal.rotation ?? AutoMovieEngineQuaternion.identity(),
+        goal.rotation ?? AutoMovieCoreQuaternion.identity(),
       ),
     ),
   };

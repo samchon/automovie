@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -130,32 +130,32 @@ export function prepareHumanMountReachReach(
       (side: AutoMovieHumanSide): IHumanMountReachCircle => {
         const left: boolean = side === "left";
         const upper: number = left
-          ? AutoMovieEngineBoneIndex.leftUpperArm
-          : AutoMovieEngineBoneIndex.rightUpperArm;
+          ? AutoMovieCoreBoneIndex.leftUpperArm
+          : AutoMovieCoreBoneIndex.rightUpperArm;
         const at = (k: number): IAutoMovieVector3 =>
           read[k]![upper]!.worldPosition;
         const elbow: IAutoMovieVector3 =
           read[0]![
             left
-              ? AutoMovieEngineBoneIndex.leftLowerArm
-              : AutoMovieEngineBoneIndex.rightLowerArm
+              ? AutoMovieCoreBoneIndex.leftLowerArm
+              : AutoMovieCoreBoneIndex.rightLowerArm
           ]!.worldPosition;
         const wrist: IAutoMovieVector3 =
           read[0]![
             left
-              ? AutoMovieEngineBoneIndex.leftHand
-              : AutoMovieEngineBoneIndex.rightHand
+              ? AutoMovieCoreBoneIndex.leftHand
+              : AutoMovieCoreBoneIndex.rightHand
           ]!.worldPosition;
         return {
           ...frame([at(0), at(1), at(2)]),
           side,
           reach:
             HUMAN_MOUNT_RIDER_ARM *
-            (AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(elbow, at(0)),
+            (AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(elbow, at(0)),
             ) +
-              AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(wrist, elbow),
+              AutoMovieCoreVector3.length(
+                AutoMovieCoreVector3.subtract(wrist, elbow),
               )),
         };
       },
@@ -168,17 +168,17 @@ export function prepareHumanMountReachReach(
         const point: IAutoMovieVector3 | undefined =
         c.side === "left" ? points.left : points.right;
         if (point === undefined) continue;
-        const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           c.a,
           point,
         );
         arms.push({
         k:
-          AutoMovieEngineVector3.dot(off, off) +
-          AutoMovieEngineVector3.dot(c.b, c.b) -
+          AutoMovieCoreVector3.dot(off, off) +
+          AutoMovieCoreVector3.dot(c.b, c.b) -
           c.reach * c.reach,
-        cos: 2 * AutoMovieEngineVector3.dot(off, c.b),
-        sin: 2 * AutoMovieEngineVector3.dot(off, c.c),
+        cos: 2 * AutoMovieCoreVector3.dot(off, c.b),
+        sin: 2 * AutoMovieCoreVector3.dot(off, c.c),
       });
       }
       const neutral: boolean = least <= 0 && most >= 0;

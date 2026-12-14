@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineRandom,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,17 +52,17 @@ export function prepareWalkStationPoint(
   const local: IAutoMovieMotionHumanFormation.ILocal = admitted.value;
   const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
   const span: number = Math.max(end - start, 1e-6);
-  const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
     dress.seed,
   );
   const lateral: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+    AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       random.stream("lateral"),
       span,
       WALK_STATION_DRESS_FREQUENCY,
     );
   const depth: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+    AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       random.stream("depth"),
       span,
       WALK_STATION_DRESS_FREQUENCY,

@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -16,7 +16,7 @@ describe("preparePivotSurfaceFoot", () => {
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: 0, y: 0.08, z: 0 },
     bend: { x: 0, y: 0.5, z: 0.1 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
 
   test("turns the foot a quarter about a contact 0.2 m ahead of the ankle", () => {
@@ -24,17 +24,17 @@ describe("preparePivotSurfaceFoot", () => {
     // The ankle swings from (0, ., 0) to (-0.2, ., 0.2) about the held point (0, ., 0.2).
     assert.ok(vclose(turned.point, { x: -0.2, y: 0.08, z: 0.2 }, ROUNDING));
     assert.ok(vclose(turned.bend, { x: -0.2, y: 0.5, z: 0.3 }, ROUNDING));
-    assert.ok(qclose(turned.rotation!, AutoMovieEngineQuaternion.prepareAxisAngle(up)(90), ROUNDING));
+    assert.ok(qclose(turned.rotation!, AutoMovieCoreQuaternion.prepareAxisAngle(up)(90), ROUNDING));
   });
 
   test("holds the world contact point through any turn", () => {
     const pivot = preparePivotSurfaceFoot(support, up);
-    const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, support);
+    const held: IAutoMovieVector3 = AutoMovieCoreVector3.add(goal.point, support);
     for (const degrees of [-135, -30, 0, 45, 170]) {
       const turned: IAutoMovieHumanLimbGoal = pivot(goal, degrees);
       assert.ok(
         vclose(
-          AutoMovieEngineVector3.add(turned.point, AutoMovieEngineQuaternion.rotateVector(turned.rotation!, turned.contact!)),
+          AutoMovieCoreVector3.add(turned.point, AutoMovieCoreQuaternion.rotateVector(turned.rotation!, turned.contact!)),
           held,
           ROUNDING,
         ),

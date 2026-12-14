@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -68,7 +68,7 @@ export function createHandcuffsArchetype(
     const at: (angle: number) => IAutoMovieVector3 = (
       angle: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         centre + sign * centreline * Math.cos(angle),
         height,
         centreline * Math.sin(angle),
@@ -95,8 +95,8 @@ export function createHandcuffsArchetype(
     }
     builder.box(
       `${cuff}Box`,
-      AutoMovieEngineVector3.create(box, CUFF.boxHeight, CUFF.boxWidth),
-      AutoMovieEngineVector3.create(centre + sign * (bore + box / 2), height, 0),
+      AutoMovieCoreVector3.create(box, CUFF.boxHeight, CUFF.boxWidth),
+      AutoMovieCoreVector3.create(centre + sign * (bore + box / 2), height, 0),
       { color: BOX },
     );
     builder.affordance({
@@ -106,8 +106,8 @@ export function createHandcuffsArchetype(
       // the strand's toothed end out of the box toward +Z.
       frame: AutoMovieArchetypeFrame.facing(
         at(Math.PI),
-        AutoMovieEngineVector3.create(0, -sign, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, -sign, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
       travel: CUFF.opening,
@@ -117,9 +117,9 @@ export function createHandcuffsArchetype(
       id: cuff === "worn" ? "wear" : "linkedWear",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(centre, height, -bore),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(centre, height, -bore),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign, 0, 0),
       ),
       extent: null,
     });
@@ -128,11 +128,11 @@ export function createHandcuffsArchetype(
     "chain",
     builder.anchor(
       "wornBox",
-      AutoMovieEngineVector3.create(-chain / 2, height, 0),
+      AutoMovieCoreVector3.create(-chain / 2, height, 0),
     ),
     builder.anchor(
       "linkedBox",
-      AutoMovieEngineVector3.create(chain / 2, height, 0),
+      AutoMovieCoreVector3.create(chain / 2, height, 0),
     ),
     CUFF.link,
     { color: NICKEL },
@@ -143,9 +143,9 @@ export function createHandcuffsArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

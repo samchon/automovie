@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -64,16 +64,16 @@ export function prepareLocated(
       const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> = humanArmTrajectoryPairsPreparePad(
         site.contact,
       );
-      const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+      const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
       shape === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
+        : AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
             shape.pose,
           );
       const normalOf =
       shape === undefined
         ? undefined
-        : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
+        : AutoMovieCorePhysics.preparePhysicalShapeNormal(shape.shape)(
             shape.pose,
           );
       const fixed: IHumanArmTrajectoryPairsLocated = {
@@ -106,14 +106,14 @@ export function prepareLocated(
       : on.owner === "lower"
         ? [theirs.elbow, theirs.lower]
         : [theirs.wrist, theirs.hand];
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         origin,
-        AutoMovieEngineQuaternion.rotateVector(turn, on.point),
+        AutoMovieCoreQuaternion.rotateVector(turn, on.point),
       );
       const rotation: ILocatedRotation =
     on.rotation === undefined
       ? {}
-      : { rotation: AutoMovieEngineQuaternion.multiply(turn, on.rotation) };
+      : { rotation: AutoMovieCoreQuaternion.multiply(turn, on.rotation) };
   // A grip on an object both hands hold touches no surface of the other
   // arm: the contact is held to the point on every axis, a closed chain.
       if (on.normal === undefined)
@@ -126,20 +126,20 @@ export function prepareLocated(
     };
       const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
     where < 0 ? undefined : collidersAt(theirs)[where];
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         turn,
         on.normal,
       );
-      const distance: AutoMovieEnginePhysics.SegmentDistance | undefined =
+      const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
     shape === undefined
       ? undefined
-      : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
+      : AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(
           shape.pose,
         );
       const normalOf =
     shape === undefined
       ? undefined
-      : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
+      : AutoMovieCorePhysics.preparePhysicalShapeNormal(shape.shape)(
           shape.pose,
         );
       return {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { prepareDragInterval } from "./prepareDragInterval";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 
 test("follows the drag-free ballistic arc without drag", () => {
   const integrated: ReturnType<typeof prepareDragInterval> = prepareDragInterval(

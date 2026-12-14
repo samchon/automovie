@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanBalance } from "@automovie/interface";
 
 /**
@@ -14,7 +14,7 @@ export function prepareWeightAt(
     window;
   const rise: number = window.ramp.in;
   const fall: number = window.ramp.out;
-  const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: ease } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     if (t < start || end <= t) return 0;
     if (phase !== undefined && (t < phase.start || phase.end <= t)) return 0;

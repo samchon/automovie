@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
@@ -13,7 +13,7 @@ import type {
 export function prepareHumanFitBalanceCentre(
   body: IAutoMovieMotionHumanBody,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+  return AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     body.massModel,
   );
 }

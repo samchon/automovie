@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -17,7 +17,7 @@ export function readTrackedAxialSign(
   rest: IAutoMovieTransform,
   axis: IAutoMovieVector3,
 ): number {
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rest.rotation,
     axis,
   );

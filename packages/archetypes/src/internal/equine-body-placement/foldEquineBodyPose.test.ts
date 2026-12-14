@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { foldEquineBodyPose } from "./foldEquineBodyPose";
@@ -32,7 +32,7 @@ describe("foldEquineBodyPose", (): void => {
   test("keeps every bar's length and lateral place under compound turns", (): void => {
     const folded: readonly IAutoMovieVector3[] = foldEquineBodyPose(CHAIN, [-20, 45, -70, 30]);
     for (let k: number = 1; k < CHAIN.length; k++) {
-      assert.ok(nclose(AutoMovieEngineVector3.distance(folded[k], folded[k - 1]), AutoMovieEngineVector3.distance(CHAIN[k], CHAIN[k - 1]), 1e-12));
+      assert.ok(nclose(AutoMovieCoreVector3.distance(folded[k], folded[k - 1]), AutoMovieCoreVector3.distance(CHAIN[k], CHAIN[k - 1]), 1e-12));
       assert.ok(nclose(folded[k].x, 0.2, 1e-12));
     }
     assert.deepEqual(folded[0], CHAIN[0]);

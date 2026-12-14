@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSweepRotation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSweepRotation,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetPlace,
@@ -178,7 +178,7 @@ export function prepareHumanFramePlace(
             value: {
               type: "offset",
               of: { type: "root" },
-              transform: AutoMovieEngineRigidTransform.prepareRelative(
+              transform: AutoMovieCoreRigidTransform.prepareRelative(
                 readHumanPostureRootFrame(posture),
               )(frame(posture)),
             },
@@ -198,22 +198,22 @@ export function prepareHumanFramePlace(
     context.body,
     shifted,
   )(context.entry.posture);
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(placed.normal);
-  const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(placed.normal);
+  const left: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       context.entry.posture.yaw,
     ),
     { x: 1, y: 0, z: 0 },
   );
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const x: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       left,
-      AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(left, y)),
+      AutoMovieCoreVector3.scale(y, AutoMovieCoreVector3.dot(left, y)),
     ),
   );
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.cross(x, y);
+  const z: IAutoMovieVector3 = AutoMovieCoreVector3.cross(x, y);
   const out: number[] = [0, 0, 0, 1];
-  AutoMovieEngineSweepRotation.fromBasis(
+  AutoMovieCoreSweepRotation.fromBasis(
     [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
     0,
     3,

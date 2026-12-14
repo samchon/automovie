@@ -1,17 +1,17 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionAirborneRotation,
-  AutoMovieEngineMotionAirborneTakeoff,
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionAirborneRotation,
+  AutoMovieCoreMotionAirborneTakeoff,
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieIntegrateAirborneRotation,
@@ -82,7 +82,7 @@ export function prepareHumanFlightRotation(
   if (!entered.success) return entered;
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const { velocity }: IAutoMovieMotionHumanFlight.IMeasureRotate = props;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const targetOf: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> | undefined =
     props.land === undefined
       ? undefined
@@ -104,7 +104,7 @@ export function prepareHumanFlightRotation(
   };
   const first: IAutoMovieResolvedBones = bonesAt(assemble(flat).pose);
   const firstCentre: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     )(first);
   // After a horizontal push-off, the legs trail behind the hips on raised
@@ -155,14 +155,14 @@ export function prepareHumanFlightRotation(
     ? bonesAt(assemble({ ...flat, joints: terminalJoints }).pose)
     : first;
   let lastCentre: IAutoMovieVector3 = terminalJoints !== entry.joints
-    ? AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    ? AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
         body.massModel,
       )(last)
     : firstCentre;
   const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.root,
-    AutoMovieEngineQuaternion.rotateVector(q0, firstCentre),
+    AutoMovieCoreQuaternion.rotateVector(q0, firstCentre),
   );
   const twist: number = props.twists ?? 0;
   const frame: IAutoMovieQuaternion | undefined =
@@ -182,11 +182,11 @@ export function prepareHumanFlightRotation(
     // Brent (1973), chapter 5. Minimize the height of the pelvis
     // above its nearest competitor between upright and supine.
     let gap: (orientation: IAutoMovieQuaternion) => number = prepareHipGap(terminalJoints);
-    let fit: AutoMovieEngineMath.IBracketedMinimumResult = AutoMovieEngineMath.bracketedMinimum(
+    let fit: AutoMovieCoreMath.IBracketedMinimumResult = AutoMovieCoreMath.bracketedMinimum(
       (turns: number): number => gap(requested(turns)),
       -0.25,
       0,
-      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE / 360,
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE / 360,
     );
     // When entering from a running stride, a trailing bent leg can hang below
     // the pelvis in the frozen takeoff pose. Bring the legs forward and arms
@@ -196,18 +196,18 @@ export function prepareHumanFlightRotation(
         buildHipFirstLandingJoints(entry.joints);
       const clearGap: (orientation: IAutoMovieQuaternion) => number =
         prepareHipGap(clearJoints);
-      const clearFit: AutoMovieEngineMath.IBracketedMinimumResult =
-        AutoMovieEngineMath.bracketedMinimum(
+      const clearFit: AutoMovieCoreMath.IBracketedMinimumResult =
+        AutoMovieCoreMath.bracketedMinimum(
           (turns: number): number => clearGap(requested(turns)),
           -0.25,
           0,
-          AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE / 360,
+          AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE / 360,
         );
       if (clearFit.value < 0) {
         terminalJoints = clearJoints;
         last = bonesAt(assemble({ ...flat, joints: terminalJoints }).pose);
         lastCentre =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+          AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
             body.massModel,
           )(last);
         gap = clearGap;
@@ -236,15 +236,15 @@ export function prepareHumanFlightRotation(
         : (orientation: IAutoMovieQuaternion): number => {
             const posed: ReturnType<typeof rest> =
               rest({ ...flat, joints: terminalJoints, ...humanPostureHeadingAngles(orientation), limbs: {} });
-            return -posed.floor - AutoMovieEngineQuaternion.rotateVector(orientation, lastCentre).y;
+            return -posed.floor - AutoMovieCoreQuaternion.rotateVector(orientation, lastCentre).y;
           };
   const drop: number =
     target === undefined
       ? 0
       : origin.y - target.y + lower!(requested(somersaults));
   const terminalDiffers: boolean = terminalJoints !== entry.joints;
-  const projectile: ReturnType<typeof AutoMovieEngineAir.prepareProjectile> =
-    AutoMovieEngineAir.prepareProjectile({
+  const projectile: ReturnType<typeof AutoMovieCoreAir.prepareProjectile> =
+    AutoMovieCoreAir.prepareProjectile({
       origin,
       velocity: { ...velocity },
       gravity: { x: 0, y: -g, z: 0 },
@@ -257,7 +257,7 @@ export function prepareHumanFlightRotation(
     open: number;
     apex: number;
     joints: (time: number) => IAutoMovieMotionHumanPosture["joints"];
-    solution: ReturnType<typeof AutoMovieEngineMotionAirborneTakeoff.prepareSolve>;
+    solution: ReturnType<typeof AutoMovieCoreMotionAirborneTakeoff.prepareSolve>;
     centres: IAutoMovieVector3[];
     step: number;
   }
@@ -314,7 +314,7 @@ export function prepareHumanFlightRotation(
       prepareJoints(end, closed, open);
     const initial: IAutoMovieIntegrateAirborneRotation.IHistory | undefined =
       props.shape === "straight" && !terminalDiffers
-        ? AutoMovieEngineMotionAirborneRotation.prepareFixed(
+        ? AutoMovieCoreMotionAirborneRotation.prepareFixed(
             body.massModel,
             body.skeleton,
             first,
@@ -331,7 +331,7 @@ export function prepareHumanFlightRotation(
     const centres: IAutoMovieVector3[] = [];
     const settleAt: number = start + 0.35 * duration;
     const history: IAutoMovieIntegrateAirborneRotation.IHistory = initial ??
-      AutoMovieEngineMotionAirborneRotation.prepareTabulated(
+      AutoMovieCoreMotionAirborneRotation.prepareTabulated(
         body.massModel,
         (time: number): IAutoMovieResolvedBones =>
           time === start || (props.shape === "straight" && !terminalDiffers)
@@ -353,8 +353,8 @@ export function prepareHumanFlightRotation(
               centres[index] = centre;
             },
       );
-    const solution: ReturnType<typeof AutoMovieEngineMotionAirborneTakeoff.prepareSolve> =
-      AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+    const solution: ReturnType<typeof AutoMovieCoreMotionAirborneTakeoff.prepareSolve> =
+      AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
         history,
         start,
         end,
@@ -362,7 +362,7 @@ export function prepareHumanFlightRotation(
         ...(frame === undefined ? {} : { frame }),
         somersault: somersaults,
         twist,
-        tolerance: (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+        tolerance: (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
       });
     return {
       success: true,
@@ -387,7 +387,7 @@ export function prepareHumanFlightRotation(
       projectile(firstSolved.duration).position.y +
       lower!(firstSolved.solution.value.flight.orientation(firstSolved.end)) -
       target.y;
-    if (endHeight > 0 && endHeight <= AutoMovieEngineFilmTolerance.SITE) {
+    if (endHeight > 0 && endHeight <= AutoMovieCoreFilmTolerance.SITE) {
       const closedResult: ReturnType<typeof solveForDrop> = solveForDrop(
         drop + endHeight + 1e-6,
       );
@@ -401,7 +401,7 @@ export function prepareHumanFlightRotation(
   // on each side. Keep those at both transitions and join the identical
   // interior centres with one flat span. The engine's vector reader is
   // already the cubic; no sampled polynomial reconstruction is needed.
-  const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
+  const keys: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
   for (let i: number = 0; i < centres.length; ++i) {
     if (props.shape !== "straight" && i >= 2 && i + 2 < centres.length &&
         start + (i - 2) * step >= closed && start + (i + 2) * step <= open)
@@ -412,11 +412,11 @@ export function prepareHumanFlightRotation(
       value: centres[i]!,
     });
   }
-  const curve: ReturnType<typeof admitHumanKeyCurve<AutoMovieEngineMotionKeyCurve.IPreparedVector>> | undefined =
+  const curve: ReturnType<typeof admitHumanKeyCurve<AutoMovieCoreMotionKeyCurve.IPreparedVector>> | undefined =
     keys.length === 0
       ? undefined
       : admitHumanKeyCurve(
-          AutoMovieEngineMotionKeyCurve.prepareVector(keys, { peak: false }),
+          AutoMovieCoreMotionKeyCurve.prepareVector(keys, { peak: false }),
           context,
         );
   if (curve?.success === false) return withContactWarnings(curve, entered, targetOf);
@@ -426,7 +426,7 @@ export function prepareHumanFlightRotation(
   const value: IFlightRotationTurn = {
     measure: {
       duration,
-      momentum: AutoMovieEngineVector3.length(candidate.momentum),
+      momentum: AutoMovieCoreVector3.length(candidate.momentum),
       apex: velocity.y * apex - (g / 2) * apex ** 2,
     },
     closed,
@@ -439,9 +439,9 @@ export function prepareHumanFlightRotation(
       );
       return {
         ...humanPostureHeadingAngles(orientation),
-        root: AutoMovieEngineVector3.subtract(
+        root: AutoMovieCoreVector3.subtract(
           projectile(time - start).position,
-          AutoMovieEngineQuaternion.rotateVector(orientation, centre(time)),
+          AutoMovieCoreQuaternion.rotateVector(orientation, centre(time)),
         ),
         joints: joints(time),
         limbs: {},
@@ -512,7 +512,7 @@ export function prepareHumanFlightRotation(
     const miss: number = props.landingPlacement === "height"
       ? Math.abs(height)
       : frameMiss(arrived, orientation, target, height);
-    if (miss > AutoMovieEngineFilmTolerance.SITE)
+    if (miss > AutoMovieCoreFilmTolerance.SITE)
       return { ...refuseLanding(miss, end, value.read(end).root), value, ...notices };
   }
   return { success: true, value, ...notices };
@@ -523,9 +523,9 @@ export function prepareHumanFlightRotation(
     destination: IAutoMovieVector3,
     height: number,
   ): number {
-    const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const terminal: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       arrived,
-      AutoMovieEngineQuaternion.rotateVector(orientation, lastCentre),
+      AutoMovieCoreQuaternion.rotateVector(orientation, lastCentre),
     );
     return Math.hypot(
       terminal.x - destination.x,
@@ -550,7 +550,7 @@ export function prepareHumanFlightRotation(
       let pelvis: number = Infinity;
       let other: number = Infinity;
       for (let i: number = 0; i < reading.spots.length; i++) {
-        const y: number = AutoMovieEngineQuaternion.rotateVectorY(rotation, reading.spots[i]!) - lifts[i]!;
+        const y: number = AutoMovieCoreQuaternion.rotateVectorY(rotation, reading.spots[i]!) - lifts[i]!;
         if (hips[i]) pelvis = Math.min(pelvis, y);
         else other = Math.min(other, y);
       }
@@ -601,8 +601,8 @@ export function prepareHumanFlightRotation(
   }
 
   function requested(turns: number): IAutoMovieQuaternion {
-    const multiply: typeof AutoMovieEngineQuaternion.multiply =
-      AutoMovieEngineQuaternion.multiply;
+    const multiply: typeof AutoMovieCoreQuaternion.multiply =
+      AutoMovieCoreQuaternion.multiply;
     const turn: IAutoMovieQuaternion = multiply(
       FLIGHT_ROTATION_SOMERSAULT(360 * turns),
       yaw!,
@@ -613,7 +613,7 @@ export function prepareHumanFlightRotation(
         ? turn
         : multiply(
             multiply(frame, turn),
-            AutoMovieEngineQuaternion.inverse(frame),
+            AutoMovieCoreQuaternion.inverse(frame),
           ),
     );
   }
@@ -625,12 +625,12 @@ export function prepareHumanFlightRotation(
       .map((name): IAutoMovieVector3 => {
         const socket: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
         const point: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(last[AutoMovieEngineBoneIndex[socket.bone]]!);
-        return AutoMovieEngineVector3.subtract(point, lastCentre);
+          AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(last[AutoMovieCoreBoneIndex[socket.bone]]!);
+        return AutoMovieCoreVector3.subtract(point, lastCentre);
       });
     return (orientation: IAutoMovieQuaternion): number =>
       Math.min(...sole.map((point: IAutoMovieVector3): number =>
-        AutoMovieEngineQuaternion.rotateVector(orientation, point).y,
+        AutoMovieCoreQuaternion.rotateVector(orientation, point).y,
       ));
   }
 
@@ -643,8 +643,8 @@ export function prepareHumanFlightRotation(
       if (!terminalDiffers) return () => ({ ...entry.joints });
       const blend: ReturnType<typeof prepareHumanShapeBlend> =
         prepareHumanShapeBlend(entry.joints, terminalJoints);
-      const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-        AutoMovieEngineMotionSampling.prepareMinimumJerk();
+      const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+        AutoMovieCoreMotionSampling.prepareMinimumJerk();
       const rate: number = 1 / (0.35 * (end - start));
       return (time: number): IAutoMovieMotionHumanPosture["joints"] =>
         blend(share(Math.max(0, Math.min(1, (time - start) * rate))));
@@ -667,8 +667,8 @@ export function prepareHumanFlightRotation(
     const openBlend: ReturnType<typeof prepareHumanShapeBlend> = terminalDiffers
       ? prepareHumanShapeBlend(terminalJoints, closedJoints)
       : closeBlend;
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const closingRate: number = 1 / (closed - start);
     const openingRate: number = 1 / (end - open);
     return (time: number): IAutoMovieMotionHumanPosture["joints"] =>

@@ -2,7 +2,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -97,8 +97,8 @@ describe("prepareStrokeRead", () => {
       clock,
     ));
     const carried: ReturnType<ReturnType<typeof prepareCarried>> = prepareCarried(requireMotionValue(local(ctx, palm, 0)))(baseGoal);
-    const twistAxis = AutoMovieEngineQuaternion.rotateVector(carried.rotation, { x: 0, y: 1, z: 0 });
-    const expectedTwist = AutoMovieEngineQuaternion.prepareAxisAngle(twistAxis)(90);
+    const twistAxis = AutoMovieCoreQuaternion.rotateVector(carried.rotation, { x: 0, y: 1, z: 0 });
+    const expectedTwist = AutoMovieCoreQuaternion.prepareAxisAngle(twistAxis)(90);
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0).rotation!, identity, 1e-12));
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0.5).rotation!, expectedTwist, 1e-6));
   });

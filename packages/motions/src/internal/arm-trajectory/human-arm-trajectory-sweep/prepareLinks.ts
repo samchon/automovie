@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionBound,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionBound,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -93,7 +93,7 @@ export function prepareLinks(
   near: IHumanArmSweepStepNear,
   colliders?: (at: number) => IPlacedHumanArmColliders,
 ) => IHumanArmTrajectorySweepSwept[] {
-  const identityTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const identityTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const identityCarry: ReturnType<typeof prepareHumanArmSweepHalfStepCarry> = (
     p: IAutoMovieVector3,
   ) => ({ point: p, turn: identityTurn });
@@ -326,9 +326,9 @@ export function prepareLinks(
                 continue;
               kinds[i] = 1;
               const turn: IAutoMovieQuaternion =
-                AutoMovieEngineQuaternion.multiply(
+                AutoMovieCoreQuaternion.multiply(
                   nowRot,
-                  AutoMovieEngineQuaternion.inverse(next.pose.rotation),
+                  AutoMovieCoreQuaternion.inverse(next.pose.rotation),
                 );
               const o: number = i * 10;
               scalars[o] = nowPos.x;
@@ -565,7 +565,7 @@ export function prepareLinks(
         close[p] = closeForLink;
       }
       let steps: IHumanArmTrajectoryLinksStep[] | undefined;
-      let stepSolids: (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[][] | undefined;
+      let stepSolids: (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[][] | undefined;
       let stepColliders: (IPlacedHumanArmColliders | undefined)[] | undefined;
       for (let p: number = 0; p < parts.length; ++p) {
         const closeForPart: IReachable[] = close[p]!;
@@ -587,7 +587,7 @@ export function prepareLinks(
             partStepsLoaded = true;
             if (steps === undefined || stepSolids === undefined) {
               stepSolids = frames.map(
-                (): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] => [],
+                (): (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[] => [],
               );
               steps = frames.map(
                 (at: number, i: number): IHumanArmTrajectoryLinksStep => ({
@@ -607,7 +607,7 @@ export function prepareLinks(
               if (indices === undefined || indices.length === 0) continue;
               const col: IPlacedHumanArmColliders = (stepColliders[i] ??=
                 colliders?.(at) ?? st.placeColliders(placed[at]!));
-              const list: AutoMovieEnginePhysicsGjkTypes.ISolid[] = new Array(
+              const list: AutoMovieCorePhysicsGjkTypes.ISolid[] = new Array(
                 indices.length,
               );
               for (let j: number = 0; j < indices.length; ++j)
@@ -615,7 +615,7 @@ export function prepareLinks(
               stepSolids[i]![part] = list;
             }
           }
-          const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
+          const solid: AutoMovieCorePhysicsGjkTypes.ISolid | undefined =
             casts ? shape.fixedSolid() : undefined;
 
       // The cast's certified clearance, metres; negative infinity where
@@ -643,7 +643,7 @@ export function prepareLinks(
       // step of that step's, and a hull's distance to a convex shape
       // changes no more than its points move, so a step that clearance
       // still covers is clear and its cast is not read.
-          const bound: AutoMovieEngineMotionBound.IWindow | undefined =
+          const bound: AutoMovieCoreMotionBound.IWindow | undefined =
         solid === undefined || frames.length <= 2
           ? undefined
           : (shape.bound ??= prepareHumanArmSweepBound(clock, shape.carries))(

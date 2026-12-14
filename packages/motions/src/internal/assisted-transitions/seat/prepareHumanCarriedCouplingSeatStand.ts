@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -26,7 +26,7 @@ export function prepareHumanCarriedCouplingSeatStand(): (
   yaw: number,
 ) => { rotation: IAutoMovieQuaternion; position: IAutoMovieVector3 } {
   const about: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (
     seats: readonly IPlacedSeat[],
     yaw: number,
@@ -36,9 +36,9 @@ export function prepareHumanCarriedCouplingSeatStand(): (
       rotation,
       position: humanCarriedCouplingSeatMean(
         seats.map((seat: IPlacedSeat): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             seat.placed,
-            AutoMovieEngineQuaternion.rotateVector(rotation, seat.point),
+            AutoMovieCoreQuaternion.rotateVector(rotation, seat.point),
           ),
         ),
       ),

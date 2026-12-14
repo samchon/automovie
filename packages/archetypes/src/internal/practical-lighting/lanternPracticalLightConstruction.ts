@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -33,8 +33,8 @@ export function lanternPracticalLightConstruction(
   builder.rod(
     "fount",
     half,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, foot, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, foot, 0),
     { color },
   );
   // Blended glass: the flame inside draws first at render order -1 and the
@@ -43,8 +43,8 @@ export function lanternPracticalLightConstruction(
   builder.rod(
     "globe",
     d.shade! / 2,
-    AutoMovieEngineVector3.create(0, foot, 0),
-    AutoMovieEngineVector3.create(0, crown, 0),
+    AutoMovieCoreVector3.create(0, foot, 0),
+    AutoMovieCoreVector3.create(0, crown, 0),
     {
       color: "#e8eef0",
       opacity: LIGHT_LANTERN_ESTIMATES.globe,
@@ -53,8 +53,8 @@ export function lanternPracticalLightConstruction(
   builder.rod(
     "cap",
     LIGHT_GLOBE_TOP / 2,
-    AutoMovieEngineVector3.create(0, crown, 0),
-    AutoMovieEngineVector3.create(0, d.overall!, 0),
+    AutoMovieCoreVector3.create(0, crown, 0),
+    AutoMovieCoreVector3.create(0, d.overall!, 0),
     { color },
   );
   for (const [part, sign] of [
@@ -64,15 +64,15 @@ export function lanternPracticalLightConstruction(
     builder.rod(
       part,
       wire / 2,
-      AutoMovieEngineVector3.create(sign * half, foot, 0),
-      AutoMovieEngineVector3.create(sign * half, hang, 0),
+      AutoMovieCoreVector3.create(sign * half, foot, 0),
+      AutoMovieCoreVector3.create(sign * half, hang, 0),
       { color: "#4a4d50" },
     );
   builder.rod(
     "bail",
     wire / 2,
-    AutoMovieEngineVector3.create(-half, hang, 0),
-    AutoMovieEngineVector3.create(half, hang, 0),
+    AutoMovieCoreVector3.create(-half, hang, 0),
+    AutoMovieCoreVector3.create(half, hang, 0),
     {
       color: "#4a4d50",
     },
@@ -82,9 +82,9 @@ export function lanternPracticalLightConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, hang, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, hang, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -95,7 +95,7 @@ export function lanternPracticalLightConstruction(
     id: "hook",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, hang, 0),
+      AutoMovieCoreVector3.create(0, hang, 0),
     ),
     extent: null,
   });
@@ -104,7 +104,7 @@ export function lanternPracticalLightConstruction(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, foot, 0),
+      AutoMovieCoreVector3.create(0, foot, 0),
     ),
     extent: null,
   });

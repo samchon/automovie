@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -23,7 +23,7 @@ import { SIDE } from "./prepare-kneel-lifted-foot/SIDE";
 /**
  * A kneel's foot turned toes down by a share of any excess of its ankle's
  * dorsiflexion over what a weightless ankle reaches
- * (`AutoMovieEngineAnkleDorsiflexion.unloaded`), the excess read on the knee the fit will
+ * (`AutoMovieCoreAnkleDorsiflexion.unloaded`), the excess read on the knee the fit will
  * place: the two-link knee in the plane of the hip, the ankle and the goal's
  * own bend point. The foot turns about its toes' joint while the toes extend by
  * the turn, up to their range, so the toe pads keep where they lie: a foot in
@@ -63,16 +63,16 @@ export function prepareKneelLiftedFoot(
   ): IKneelLiftedFoot => {
     const kept: IKneelLiftedFoot = { goal, toes };
     if (goal.rotation === undefined || weight <= 0) return kept;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       hip,
     );
-    const d: number = Math.max(1e-9, AutoMovieEngineVector3.length(reach));
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(reach, 1 / d);
+    const d: number = Math.max(1e-9, AutoMovieCoreVector3.length(reach));
+    const u: IAutoMovieVector3 = AutoMovieCoreVector3.scale(reach, 1 / d);
     function across(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.subtract(
+      return AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(point, u)),
+        AutoMovieCoreVector3.scale(u, AutoMovieCoreVector3.dot(point, u)),
       );
     }
     // The knee lies on the side of the hip-to-ankle line its bend point does,
@@ -80,30 +80,30 @@ export function prepareKneelLiftedFoot(
     // point falls near the line (a knee coming down under its hip) its side is
     // undetermined, so the pole decides, as the leg's fit does.
     const bend: IAutoMovieVector3 = across(
-      AutoMovieEngineVector3.subtract(goal.bend, hip),
+      AutoMovieCoreVector3.subtract(goal.bend, hip),
     );
     const ahead: IAutoMovieVector3 = across(pole);
     const off: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(bend) > SIDE * d &&
-      AutoMovieEngineVector3.dot(bend, ahead) > 0
+      AutoMovieCoreVector3.length(bend) > SIDE * d &&
+      AutoMovieCoreVector3.dot(bend, ahead) > 0
         ? bend
         : ahead;
-    if (AutoMovieEngineVector3.length(off) < 1e-9) return kept;
+    if (AutoMovieCoreVector3.length(off) < 1e-9) return kept;
     const a: number = Math.min(
       thigh,
       (thigh * thigh - shank * shank + d * d) / (2 * d),
     );
-    const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const knee: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       hip,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(u, a),
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(off),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(u, a),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize(off),
           Math.sqrt(Math.max(0, thigh * thigh - a * a)),
         ),
       ),
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       goal.rotation,
       {
         x: 0,
@@ -111,7 +111,7 @@ export function prepareKneelLiftedFoot(
         z: 0,
       },
     );
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       goal.rotation,
       {
         x: 0,
@@ -119,19 +119,19 @@ export function prepareKneelLiftedFoot(
         z: 1,
       },
     );
-    const leg: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const leg: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       knee,
       goal.point,
     );
     const lean: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(leg, forward),
-        AutoMovieEngineVector3.dot(leg, up),
+        AutoMovieCoreVector3.dot(leg, forward),
+        AutoMovieCoreVector3.dot(leg, up),
       ) *
         180) /
       Math.PI;
     const excess: number =
-      lean - (AutoMovieEngineAnkleDorsiflexion.unloaded - MARGIN);
+      lean - (AutoMovieCoreAnkleDorsiflexion.unloaded - MARGIN);
     if (excess <= 0) return kept;
     // The toes extend by the turn up to their range, the foot turning about
     // the toes' joint; past their range the toes turn with the foot about
@@ -139,9 +139,9 @@ export function prepareKneelLiftedFoot(
     const range: number = limit ?? toes;
     const turn: number = excess * weight;
     const extend: number = Math.min(turn, Math.max(0, range - toes));
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, forward);
-    const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(up, forward);
+    const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function about(
       foot: IAutoMovieHumanLimbGoal,
       pivot: KneelFootPivot,
@@ -149,7 +149,7 @@ export function prepareKneelLiftedFoot(
       bent: number,
     ): IAutoMovieHumanLimbGoal {
       if (angle <= 0) return foot;
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         turning(angle),
         foot.rotation!,
       );
@@ -162,9 +162,9 @@ export function prepareKneelLiftedFoot(
       const moved: IAutoMovieVector3 = point({ ankle: foot.point, rotation });
       return {
         ...foot,
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           foot.point,
-          AutoMovieEngineVector3.subtract(held, moved),
+          AutoMovieCoreVector3.subtract(held, moved),
         ),
         rotation,
       };

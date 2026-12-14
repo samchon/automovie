@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
@@ -68,8 +68,8 @@ export function createHandholdArchetype(
     builder.rod(
       "pole",
       diameter / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
       {
         color: "#d9c21a",
         surface: "steel",
@@ -80,9 +80,9 @@ export function createHandholdArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, height / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -95,18 +95,18 @@ export function createHandholdArchetype(
     builder.rod(
       "rail",
       diameter / 2,
-      AutoMovieEngineVector3.create(-ESTIMATES.run / 2, height, 0),
-      AutoMovieEngineVector3.create(ESTIMATES.run / 2, height, 0),
+      AutoMovieCoreVector3.create(-ESTIMATES.run / 2, height, 0),
+      AutoMovieCoreVector3.create(ESTIMATES.run / 2, height, 0),
       { color: "#b9bec4", surface: "steel" },
     );
     builder.box(
       "strap",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         ESTIMATES.tape,
         length - HANDHOLD_LOOP / 2,
         ESTIMATES.tape,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         (height + foot + HANDHOLD_LOOP / 2) / 2,
         0,
@@ -118,9 +118,9 @@ export function createHandholdArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, height, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, height, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "power",
@@ -132,9 +132,9 @@ export function createHandholdArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, foot, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, foot, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       grip: "hook",

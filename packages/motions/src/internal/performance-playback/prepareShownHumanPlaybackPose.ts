@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMoviePose } from "@automovie/interface";
 
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
@@ -54,7 +54,7 @@ export function prepareShownHumanPlaybackPose(
   }
   const times: number[] = [...boundaries].sort((a, b) => a - b);
   const after: (time: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       times.length,
       (index: number): number => times[index]!,
     );

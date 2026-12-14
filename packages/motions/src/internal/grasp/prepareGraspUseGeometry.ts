@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
@@ -106,10 +106,10 @@ export function prepareGraspUseGeometry(
 
   // The tool's line as it lies now, and the line asked: forward of the
   // body, risen by the use's angle.
-  const lying: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
+  const lying: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(
       world.rotation,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         tip.frame.translation,
         handle.frame.translation,
       ),
@@ -147,10 +147,10 @@ export function prepareGraspUseGeometry(
   const bearer: IAutoMovieResolvedBone | undefined =
     region === undefined
       ? undefined
-      : bones[AutoMovieEngineBoneIndex[region.bone]];
+      : bones[AutoMovieCoreBoneIndex[region.bone]];
   const placed: IOfPlaced | undefined =
     region !== undefined && bearer !== undefined
-      ? AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      ? AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           region,
         )(bearer)
       : undefined;
@@ -177,10 +177,10 @@ export function prepareGraspUseGeometry(
   // onto the surface, turned about its normal. A line across the body
   // runs level toward the other hand: the body's left from the right
   // hand, its right from the left.
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(
       world.rotation,
-      AutoMovieEngineQuaternion.rotateVector(tip.frame.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(tip.frame.rotation, {
         x: 0,
         y: 1,
         z: 0,
@@ -190,8 +190,8 @@ export function prepareGraspUseGeometry(
   const from: IAutoMovieVector3 = props.use.line === "along" ? face : lying;
   const asked: IAutoMovieVector3 =
     props.use.line === "along"
-      ? AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(placed!.normal),
+      ? AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize(placed!.normal),
           -1,
         )
       : props.use.line === "across"
@@ -209,16 +209,16 @@ export function prepareGraspUseGeometry(
   // The shortest turn from one to the other; directions that oppose each
   // other turn about the body's left, which keeps the turn in the plane
   // the body faces.
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, asked);
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.cross(from, asked);
   const axis: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > 1e-9
-      ? AutoMovieEngineVector3.normalize(across)
+    AutoMovieCoreVector3.length(across) > 1e-9
+      ? AutoMovieCoreVector3.normalize(across)
       : { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     axis,
   )(
     (Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked))),
+      Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(from, asked))),
     ) *
       180) /
       Math.PI,
@@ -246,7 +246,7 @@ export function prepareGraspUseGeometry(
     turn,
     ahead,
     socket,
-    roll: AutoMovieEngineQuaternion.prepareAxisAngle(asked),
+    roll: AutoMovieCoreQuaternion.prepareAxisAngle(asked),
   };
   return { success: true, value };
 }

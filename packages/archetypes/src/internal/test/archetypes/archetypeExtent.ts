@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../../index";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -44,7 +44,7 @@ export function archetypeExtent(
     if (parts !== undefined && !parts.includes(shape.id)) continue;
     measured.add(shape.id);
     const [from, to]: readonly [number, number] =
-      AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(origin, direction);
+      AutoMovieCorePhysics.preparePhysicalShapeSpan(shape)(origin, direction);
     low = Math.min(low, from);
     high = Math.max(high, to);
   }

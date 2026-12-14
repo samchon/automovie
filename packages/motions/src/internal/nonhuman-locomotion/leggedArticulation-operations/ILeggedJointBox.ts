@@ -1,10 +1,10 @@
-import type { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Independent clinical axes with limits in the descent's radian coordinates. */
 export interface ILeggedJointBox {
-  readonly read: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
-  readonly compose: ReturnType<typeof AutoMovieEngineKinematics.prepareJointToQuaternion>;
+  readonly read: ReturnType<typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation>;
+  readonly compose: ReturnType<typeof AutoMovieCoreKinematics.prepareJointToQuaternion>;
   readonly bounds: readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
   readonly vars: readonly [number, number, number];
   readonly fixed: readonly [number, number, number];

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { sameHoldAnchor } from "./sameHoldAnchor";
@@ -17,7 +17,7 @@ export function sameHoldTarget(
     return (
       b.type === "offset" &&
       (a.axes ?? "of") === (b.axes ?? "of") &&
-      AutoMovieEngineVector3.equals(a.transform.position, b.transform.position) &&
+      AutoMovieCoreVector3.equals(a.transform.position, b.transform.position) &&
       a.transform.rotation.x === b.transform.rotation.x &&
       a.transform.rotation.y === b.transform.rotation.y &&
       a.transform.rotation.z === b.transform.rotation.z &&

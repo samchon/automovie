@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedomRing,
   IAutoMovieVector3,
@@ -11,7 +11,7 @@ import type {
 export function tangent(
   freedom: IAutoMovieMotionContactFreedomRing,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(freedom.axis, freedom.inward),
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(freedom.axis, freedom.inward),
   );
 }

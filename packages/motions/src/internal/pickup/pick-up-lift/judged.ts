@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -27,7 +27,7 @@ import type { IJudgedContext } from "./IJudgedContext";
  * position and attitude remain one complete limb goal throughout the lift,
  * with every other limb and digit goal preserved. The hand counts as risen
  * where it falls short by no more than the skin's give
- * (`AutoMovieEngineFilmTolerance.SELF`, 10 mm): a lift that much short
+ * (`AutoMovieCoreFilmTolerance.SELF`, 10 mm): a lift that much short
  * shows nothing the camera reads as a lift not made.
  * Parameter context: The pick up's context.
  * Parameter side: The lifting arm.
@@ -50,7 +50,7 @@ export function judged(
   const body: IAutoMovieMotionHumanBody = context.body;
   const requested: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
   const readHand: IHumanPoseBones = preparePoseBones(body, requested);
-  const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   function wrist(t: number): number {
@@ -58,7 +58,7 @@ export function judged(
       .worldPosition.y;
   }
   const short: number = 1000 * (lift - (wrist(lifted) - wrist(closed)));
-  const allowed: number = 1000 * AutoMovieEngineFilmTolerance.SELF;
+  const allowed: number = 1000 * AutoMovieCoreFilmTolerance.SELF;
   if (short > allowed)
     return refuseHumanMotion({
       kind: "reach",

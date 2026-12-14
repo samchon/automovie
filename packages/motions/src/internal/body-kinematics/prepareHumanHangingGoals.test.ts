@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,7 +15,7 @@ test("pins each hand where the posture leaves it, so resolving the pinned postur
   assert.deepEqual(Object.keys(pinned.limbs).sort(), ["leftArm", "rightArm"]);
   const bones = preparePoseBones(body)(prepareResolveHumanPosture(body)(pinned).pose);
   for (const side of ["left", "right"] as const) {
-    const hand = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
-    assert.ok(AutoMovieEngineVector3.distance(hand, pinned.limbs[`${side}Arm`]!.point) < 1e-3, side);
+    const hand = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
+    assert.ok(AutoMovieCoreVector3.distance(hand, pinned.limbs[`${side}Arm`]!.point) < 1e-3, side);
   }
 });

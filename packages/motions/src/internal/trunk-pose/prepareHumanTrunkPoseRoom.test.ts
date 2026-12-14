@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMovieBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -8,7 +8,7 @@ import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";
 
 describe("prepareHumanTrunkPoseRoom", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const twist = AutoMovieEngineKinematics.getConstraint(
+  const twist = AutoMovieCoreKinematics.getConstraint(
     "spine",
     body.skeleton.bones.find((b: IAutoMovieBone): boolean => b.bone === "spine")?.constraint ?? null,
   )!.twist!;

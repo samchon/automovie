@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -94,7 +94,7 @@ export function prepareStepCross<Instant extends string>(
   const sign: number = front === "left" ? 1 : -1;
   if (
     (frontAnkle.x - rearAnkle.x) * sign <= 0 ||
-    heights.some((height): boolean => height - floor > AutoMovieEngineFilmTolerance.SITE)
+    heights.some((height): boolean => height - floor > AutoMovieCoreFilmTolerance.SITE)
   )
     return refuseHumanMotion({
       kind: "base",
@@ -122,8 +122,8 @@ export function prepareStepCross<Instant extends string>(
     target,
     0.2 * length,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const weighting: (t: number) => number = prepareMotionIntervalLinear(
     0,
     leave,

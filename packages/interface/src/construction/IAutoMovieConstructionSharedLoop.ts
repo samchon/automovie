@@ -9,13 +9,13 @@ import type { IAutoMovieSolidSharedCurve } from "./IAutoMovieSolidSharedCurve";
  * laws and its sides, in millimetres.
  *
  * The loop is read through the port curve's one owner
- * (`AutoMovieEngineConstructionPortCurve.curve`): the ellipse on the host
+ * (`AutoMovieCoreConstructionPortCurve.curve`): the ellipse on the host
  * face's chart with its per-column shares joined by the periodic cubic, with
- * two exact clock derivatives. `AutoMovieEngineSolidSharedCurve` maps it
+ * two exact clock derivatives. `AutoMovieCoreSolidSharedCurve` maps it
  * through the host and drops its foot on the part;
- * `AutoMovieEngineConstructionWidths` reads each width at the curve's points,
+ * `AutoMovieCoreConstructionWidths` reads each width at the curve's points,
  * the fold's turn among them; the result is what
- * `AutoMovieEngineSolidBodyMerge.merge` takes as a join whose curve is supplied, so
+ * `AutoMovieCoreSolidBodyMerge.merge` takes as a join whose curve is supplied, so
  * the rails, the blend, the trims and the faces are the traced join's own.
  */
 export namespace IAutoMovieConstructionSharedLoop {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -47,7 +47,7 @@ export function createFingerRingArchetype(
   // The band's centreline: the inner circle's radius plus half the wire.
   const radius: number = d.circumference / (2 * Math.PI) + d.wire / 2;
   function at(k: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       radius * Math.sin((2 * Math.PI * k) / FINGER_RING_PIECES),
       radius * Math.cos((2 * Math.PI * k) / FINGER_RING_PIECES),
       0,
@@ -61,9 +61,9 @@ export function createFingerRingArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     depth: d.wire,
@@ -72,9 +72,9 @@ export function createFingerRingArchetype(
     id: "hold",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",

@@ -2,10 +2,10 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanShift,
@@ -34,7 +34,7 @@ test("keeps the signed slide and its supported hold on the planned clock", async
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -55,7 +55,7 @@ test("keeps the signed slide and its supported hold on the planned clock", async
   ];
   const display = motionActionContext.prepareDisplay(body);
   const seat = body.surfaces.sockets.seat;
-  const seatAt = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(seat);
+  const seatAt = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(seat);
   for (const { params, slide, end, off, contact } of options) {
     const context = motionActionContext(body, params, seated);
     const shifted = requireMotionValue(prepareSeatedShift(context));
@@ -78,17 +78,17 @@ test("keeps the signed slide and its supported hold on the planned clock", async
     assert.deepEqual(at(slide).root, held.root);
     const startBones = display(from).bones;
     const endBones = display(held).bones;
-    const startSeat = seatAt(startBones[AutoMovieEngineBoneIndex[seat.bone]]!);
-    const endSeat = seatAt(endBones[AutoMovieEngineBoneIndex[seat.bone]]!);
+    const startSeat = seatAt(startBones[AutoMovieCoreBoneIndex[seat.bone]]!);
+    const endSeat = seatAt(endBones[AutoMovieCoreBoneIndex[seat.bone]]!);
     const travelled: number = endSeat.x - startSeat.x;
     assert.ok(
-      Math.abs(travelled - params.by) <= AutoMovieEngineFilmTolerance.SITE,
+      Math.abs(travelled - params.by) <= AutoMovieCoreFilmTolerance.SITE,
       `expected ${params.by} m of seated travel, read ${travelled} m`,
     );
     for (const foot of ["leftFoot", "rightFoot"] as const) {
-      const a: IAutoMovieVector3 = startBones[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
-      const b: IAutoMovieVector3 = endBones[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
-      assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= AutoMovieEngineFilmTolerance.SITE);
+      const a: IAutoMovieVector3 = startBones[AutoMovieCoreBoneIndex[foot]]!.worldPosition;
+      const b: IAutoMovieVector3 = endBones[AutoMovieCoreBoneIndex[foot]]!.worldPosition;
+      assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= AutoMovieCoreFilmTolerance.SITE);
     }
   }
 

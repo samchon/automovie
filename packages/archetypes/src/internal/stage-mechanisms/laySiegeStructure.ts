@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -40,7 +40,7 @@ export function laySiegeStructure(
   const width: number = d.frameWidth!;
   const long: number = d.armLength!;
   const stock: number = e.pin.aperture / 2;
-  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const socket: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     axle + armRadius,
     long,
@@ -52,8 +52,8 @@ export function laySiegeStructure(
   rod(
     "axle",
     shaftRadius,
-    AutoMovieEngineVector3.create(-(width + e.post) / 2, axle, 0),
-    AutoMovieEngineVector3.create((width + e.post) / 2, axle, 0),
+    AutoMovieCoreVector3.create(-(width + e.post) / 2, axle, 0),
+    AutoMovieCoreVector3.create((width + e.post) / 2, axle, 0),
     wood,
     "arm",
   );
@@ -61,8 +61,8 @@ export function laySiegeStructure(
     rod(
       "counterweight-axle",
       shaftRadius,
-      AutoMovieEngineVector3.create(-e.box / 2, axle, -d.shortArm!),
-      AutoMovieEngineVector3.create(e.box / 2, axle, -d.shortArm!),
+      AutoMovieCoreVector3.create(-e.box / 2, axle, -d.shortArm!),
+      AutoMovieCoreVector3.create(e.box / 2, axle, -d.shortArm!),
       iron,
       "arm",
     );
@@ -75,12 +75,12 @@ export function laySiegeStructure(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const from: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * armRadius,
       axle,
       long,
     );
-    const to: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * armRadius,
       socket.y,
       long,
@@ -116,12 +116,12 @@ export function laySiegeStructure(
   for (const sign of [-1, 1] as const) {
     const bed: ISiegeStructureBox = {
       id: `release-bed-${sign}`,
-      size: AutoMovieEngineVector3.create(
+      size: AutoMovieCoreVector3.create(
         bedWidth,
         2 * stock,
         guideEnd - guideStart,
       ),
-      at: AutoMovieEngineVector3.create(
+      at: AutoMovieCoreVector3.create(
         sign * (stock + bedWidth / 2),
         bedTop - stock,
         (guideStart + guideEnd) / 2,
@@ -133,8 +133,8 @@ export function laySiegeStructure(
   rod(
     "release-carriage",
     stock,
-    AutoMovieEngineVector3.create(-e.beam / 2, e.beam, long),
-    AutoMovieEngineVector3.create(e.beam / 2, e.beam, long),
+    AutoMovieCoreVector3.create(-e.beam / 2, e.beam, long),
+    AutoMovieCoreVector3.create(e.beam / 2, e.beam, long),
     iron,
     "frame",
   );
@@ -148,12 +148,12 @@ export function laySiegeStructure(
     rod(
       `release-rail-${side}`,
       railRadius,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (sign * e.beam) / 2,
         railHeight,
         long / 2,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (sign * e.beam) / 2,
         railHeight,
         guideEnd,
@@ -164,16 +164,16 @@ export function laySiegeStructure(
   rod(
     "release-crossbar",
     railRadius,
-    AutoMovieEngineVector3.create(-e.beam / 2, railHeight, guideEnd),
-    AutoMovieEngineVector3.create(e.beam / 2, railHeight, guideEnd),
+    AutoMovieCoreVector3.create(-e.beam / 2, railHeight, guideEnd),
+    AutoMovieCoreVector3.create(e.beam / 2, railHeight, guideEnd),
     wood,
     "frame",
   );
   rod(
     "release-pin",
     stock,
-    AutoMovieEngineVector3.create(0, e.beam, long - e.pin.length / 2),
-    AutoMovieEngineVector3.create(0, e.beam, long + e.pin.length / 2),
+    AutoMovieCoreVector3.create(0, e.beam, long - e.pin.length / 2),
+    AutoMovieCoreVector3.create(0, e.beam, long + e.pin.length / 2),
     iron,
     "frame",
   );
@@ -181,8 +181,8 @@ export function laySiegeStructure(
   rod(
     "release-link",
     stock,
-    AutoMovieEngineVector3.create(0, e.beam, long),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(0, e.beam, long),
+    AutoMovieCoreVector3.create(
       0,
       axle + long * Math.sin(cocked),
       long * Math.cos(cocked),
@@ -194,12 +194,12 @@ export function laySiegeStructure(
     rod(
       `release-guide-${sign}`,
       stock,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (e.beam / 2 + stock),
         e.beam,
         guideStart,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (e.beam / 2 + stock),
         e.beam,
         guideEnd,
@@ -212,32 +212,32 @@ export function laySiegeStructure(
   rod(
     "winch-shaft",
     stock,
-    AutoMovieEngineVector3.create(-crankX, e.winch, 0),
-    AutoMovieEngineVector3.create(crankX, e.winch, 0),
+    AutoMovieCoreVector3.create(-crankX, e.winch, 0),
+    AutoMovieCoreVector3.create(crankX, e.winch, 0),
     iron,
     "winch",
   );
   rod(
     "winch-drum",
     e.beam / 2,
-    AutoMovieEngineVector3.create(-(width - e.post) / 2, e.winch, 0),
-    AutoMovieEngineVector3.create((width - e.post) / 2, e.winch, 0),
+    AutoMovieCoreVector3.create(-(width - e.post) / 2, e.winch, 0),
+    AutoMovieCoreVector3.create((width - e.post) / 2, e.winch, 0),
     wood,
     "winch",
   );
   rod(
     "winch-crank",
     stock,
-    AutoMovieEngineVector3.create(crankX, e.winch, 0),
-    AutoMovieEngineVector3.create(crankX, e.winch + d.winchRadius!, 0),
+    AutoMovieCoreVector3.create(crankX, e.winch, 0),
+    AutoMovieCoreVector3.create(crankX, e.winch + d.winchRadius!, 0),
     iron,
     "winch",
   );
   rod(
     "winch-grip",
     stock,
-    AutoMovieEngineVector3.create(crankX, e.winch + d.winchRadius!, 0),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(crankX, e.winch + d.winchRadius!, 0),
+    AutoMovieCoreVector3.create(
       crankX + e.pin.length,
       e.winch + d.winchRadius!,
       0,

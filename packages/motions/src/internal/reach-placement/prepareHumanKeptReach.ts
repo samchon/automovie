@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -54,8 +54,8 @@ export function prepareHumanKeptReach(
     performer === undefined
       ? undefined
       : prepareHumanReachPartnerClearance(context, performer, onPartner!.region);
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rise: (ratio: number) => number = props.rise ?? share;
   type Observation = ReturnType<typeof lower>;
   type Goal = ReturnType<typeof observeStrokeGoal>;
@@ -201,7 +201,7 @@ export function prepareHumanKeptReach(
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: AutoMovieEngineFilmTolerance.SELF,
+            maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
           reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s`,

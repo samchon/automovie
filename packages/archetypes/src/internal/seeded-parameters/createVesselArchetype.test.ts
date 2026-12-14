@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -44,7 +44,7 @@ describe("createVesselArchetype", (): void => {
         near(inside.frame.translation.y, 0.005, `${label} inside on the floor's top`);
         near(vessel.affordance("rim").frame.translation.y, vessel.dimensions.height!, `${label} rim`);
         assert.equal(inside.materialPart, "floor");
-        const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape(vessel.shapes(), "floor"))(IDENTITY);
+        const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape(vessel.shapes(), "floor"))(IDENTITY);
         for (const x of [-0.5, 0, 0.5])
           for (const z of [-0.5, 0, 0.5]) {
             const point = AutoMovieArchetypeFrame.point(inside.frame, { x: x * inside.width!, y: 0, z: z * inside.depth! });
@@ -71,11 +71,11 @@ describe("createVesselArchetype", (): void => {
         near(handle.aperture!, 0.025, `${id} aperture`);
         near(handle.frame.translation.x, sign * (pot.dimensions.diameter! / 2 + 0.03), `${id} x`);
         near(handle.frame.translation.y, pot.dimensions.height! - 0.025, `${id} y`);
-        near(AutoMovieEngineVector3.distance(AutoMovieArchetypeFrame.axis(handle.frame, "x"), { x: 0, y: 0, z: 1 }), 0, `${id} axis`);
+        near(AutoMovieCoreVector3.distance(AutoMovieArchetypeFrame.axis(handle.frame, "x"), { x: 0, y: 0, z: 1 }), 0, `${id} axis`);
         for (const suffix of ["Front", "Back"]) {
           const arm: IAutoMoviePhysicalShape = shape(shapes, id + suffix);
           for (const other of [shape(shapes, wall), shape(shapes, id)])
-            assert.ok(-AutoMovieEnginePhysics.preparePhysicalShapePairDistance(arm, other)(IDENTITY, IDENTITY) > 0.0001, `${arm.id} enters ${other.id}`);
+            assert.ok(-AutoMovieCorePhysics.preparePhysicalShapePairDistance(arm, other)(IDENTITY, IDENTITY) > 0.0001, `${arm.id} enters ${other.id}`);
         }
       }
     }

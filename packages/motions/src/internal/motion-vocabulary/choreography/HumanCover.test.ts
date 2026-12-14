@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -123,8 +123,8 @@ describe("cover travel", () => {
     const sideEnd = sideFrame.value(sideways.end).people[0]!;
     const windowEnd = windowFrame.value(window.end).people[0]!;
     function ankleCentre(bones: IAutoMovieResolvedBones, axis: "x" | "z"): number {
-      const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-      const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+      const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+      const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
       return (left[axis] + right[axis]) / 2;
     }
     const finalPlants = windowFrame.value.contacts.filter(

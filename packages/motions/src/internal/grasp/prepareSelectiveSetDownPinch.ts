@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieGeometryError,
@@ -43,10 +43,10 @@ export function prepareSelectiveSetDownPinch(
   const shown: IAutoMovieResolvedBone = preparePoseBones(body, [wrist])(
     fit.pose,
   )[
-    AutoMovieEngineBoneIndex[wrist]
+    AutoMovieCoreBoneIndex[wrist]
   ]!;
-  const item: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
-    AutoMovieEngineRigidTransform.bone(shown),
+  const item: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(
+    AutoMovieCoreRigidTransform.bone(shown),
   )(fit.frame);
   const shaped: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of fit.pose.joints)

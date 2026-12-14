@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -21,7 +21,7 @@ export function prepareHumanPlacedJoint(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(body, [bone]);
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     trunk(posture)[index]!.worldPosition;
 }

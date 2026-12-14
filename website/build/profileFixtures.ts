@@ -1,4 +1,4 @@
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionTarget } from "@automovie/interface";
 
@@ -75,7 +75,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("navigate", {
     mesh: {
       area: {
-        outer: AutoMovieEngineSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
+        outer: AutoMovieCoreSpace.footprintRing([to(-4, -2), to(4, -2), to(4, 8), to(-4, 8)]),
         holes: [],
       },
       obstacles: [{ footprint: [to(-1, 2), to(1, 2), to(1, 4), to(-1, 4)] }],

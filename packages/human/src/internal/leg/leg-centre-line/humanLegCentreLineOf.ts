@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanLegAxis,
   IAutoMovieHumanLegCentreLine,
@@ -45,17 +45,17 @@ export function humanLegCentreLineOf(
       b: { at: number; offset: number },
     ): number => a.at - b.at,
   );
-  const u: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+  const u: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
     forward.map((m: { at: number; offset: number }): number => m.at),
     forward.map((m: { at: number; offset: number }): number => m.offset),
   );
-  const v: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+  const v: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
     [input.ankle.at, input.knee, input.crotch.at],
     [low[1], 0, high[1]],
   );
   return (s: number): [number, number] => [
-    AutoMovieEngineNaturalSpline.evaluate(u, s),
-    AutoMovieEngineNaturalSpline.evaluate(v, s),
+    AutoMovieCoreNaturalSpline.evaluate(u, s),
+    AutoMovieCoreNaturalSpline.evaluate(v, s),
   ];
 }
 

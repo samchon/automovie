@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,7 +14,7 @@ export function projectFurnishingRect(box: IFurnishingRectRect, rotation: IAutoM
   for (const x of [box.minX, box.maxX])
     for (const z of [box.minZ, box.maxZ])
       corners.push(
-        AutoMovieEngineQuaternion.rotateVector(rotation, { x, y: 0, z }),
+        AutoMovieCoreQuaternion.rotateVector(rotation, { x, y: 0, z }),
       );
   return {
     minX: Math.min(...corners.map((p: IAutoMovieVector3): number => p.x)),

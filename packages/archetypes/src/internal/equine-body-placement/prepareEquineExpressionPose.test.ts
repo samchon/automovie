@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -16,7 +16,7 @@ describe("prepareEquineExpressionPose", (): void => {
   const rest: IAutoMovieTransform[] = QUADRUPED_SKELETON_BONES.map(
     (_bone, index: number): IAutoMovieTransform => ({
       translation: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(index + 1),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(index + 1),
       scale: { x: 1, y: 1, z: 1 },
     }),
   );

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,13 +36,13 @@ export function prepareInheritedStance(
   )();
   const input: IAutoMovieVector3 = foot.contact ?? output;
   const contact: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(input, output);
+    AutoMovieCoreVector3.prepareLerp(input, output);
   const anchor: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
+    AutoMovieCoreVector3.prepareLerp(
       foot.anchor,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         placed.placement.ankle,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           placed.placement.rotation,
           output,
         ),
@@ -51,13 +51,13 @@ export function prepareInheritedStance(
   const turn: (
     ratio: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
-    AutoMovieEngineQuaternion.prepareSlerp(
+    AutoMovieCoreQuaternion.prepareSlerp(
       foot.placement.rotation,
       placed.placement.rotation,
     );
   const toes: number = placed.toes - foot.toes;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     if (t <= strike) return { placement: foot.placement, toes: foot.toes };
     if (t >= strike + settle) return staged(t);
@@ -67,9 +67,9 @@ export function prepareInheritedStance(
     return {
       placement: {
         rotation,
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           anchor(ratio),
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact(ratio)),
+          AutoMovieCoreQuaternion.rotateVector(rotation, contact(ratio)),
         ),
       },
       toes: foot.toes + toes * ratio,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type {
   IAutoMovieErrorRange,
   IAutoMovieGaitTable,
@@ -50,7 +50,7 @@ function prepared(
 }
 
 const TRAJECTORY: IAutoMovieMotionTrajectory.IPlan = prepared(
-  AutoMovieEngineMotionTrajectoryPlanner.plan(line),
+  AutoMovieCoreMotionTrajectoryPlanner.plan(line),
 );
 
 describe("admitLeggedFootfalls", () => {
@@ -73,7 +73,7 @@ describe("admitLeggedFootfalls", () => {
   test("reports why a trajectory has no stride speed profile", () => {
     const cases = [
       {
-        trajectory: AutoMovieEngineMotionTrajectoryPlanner.timed([
+        trajectory: AutoMovieCoreMotionTrajectoryPlanner.timed([
           { time: 0, x: 0, z: 0 },
           { time: 1, x: 0, z: 1 },
         ]),
@@ -81,7 +81,7 @@ describe("admitLeggedFootfalls", () => {
         value: "timed",
       },
       {
-        trajectory: AutoMovieEngineMotionTrajectoryPlanner.plan({
+        trajectory: AutoMovieCoreMotionTrajectoryPlanner.plan({
           ...line,
           startSpeed: 0,
           endSpeed: 0,
@@ -109,7 +109,7 @@ describe("admitLeggedFootfalls", () => {
       table,
       body,
       trajectory: prepared(
-        AutoMovieEngineMotionTrajectoryPlanner.plan({
+        AutoMovieCoreMotionTrajectoryPlanner.plan({
           ...line,
           legs: [{ kind: "straight", length: 3, reverse: true }],
         }),

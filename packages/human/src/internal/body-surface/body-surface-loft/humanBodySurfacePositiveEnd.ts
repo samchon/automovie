@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftSection } from "@automovie/engine";
+import { AutoMovieCoreLoftSection } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
@@ -17,8 +17,8 @@ export function humanBodySurfacePositiveEnd(
   target: IAutoMovieLoftChain,
   end: "bottom" | "top",
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
-  const prepared: ReturnType<typeof AutoMovieEngineLoftSection.phase> =
-    AutoMovieEngineLoftSection.phase(
+  const prepared: ReturnType<typeof AutoMovieCoreLoftSection.phase> =
+    AutoMovieCoreLoftSection.phase(
       target,
       humanBodySurfaceReadEndHeight(target, end),
     );

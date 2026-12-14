@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -80,7 +80,7 @@ export function measureCustodyJuggle(
   const drops: Set<number> = new Set(props.drops);
 
   const flight: number = Math.sqrt(
-    8 * height / AutoMovieEngineGravity.STANDARD,
+    8 * height / AutoMovieCoreGravity.STANDARD,
   );
   const beat: number = flight / air(longest, dwell);
   const previous: [number, number] = [-Infinity, -Infinity];
@@ -98,7 +98,7 @@ export function measureCustodyJuggle(
   const leastVacancy: number = 0.12;
   if (vacancy * beat < leastVacancy) {
     const leastFlight: number = leastVacancy * air(longest, dwell) / vacancy;
-    const leastHeight: number = AutoMovieEngineGravity.STANDARD * leastFlight ** 2 / 8;
+    const leastHeight: number = AutoMovieCoreGravity.STANDARD * leastFlight ** 2 / 8;
     return humanValidationFailure(context, [{
       ...invalid("height", height, "raise the highest throw to give each hand time to reach its next catch"),
       feasible: {

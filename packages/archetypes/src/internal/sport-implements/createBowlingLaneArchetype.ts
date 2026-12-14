@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -54,20 +54,20 @@ export function createBowlingLaneArchetype(
   const gutter: number = 9.25 * AutoMovieArchetypeUnits.INCH;
   builder.box(
     "approach",
-    AutoMovieEngineVector3.create(width + 2 * gutter, thick, approach - line),
-    AutoMovieEngineVector3.create(0, -thick / 2, -(approach + line) / 2),
+    AutoMovieCoreVector3.create(width + 2 * gutter, thick, approach - line),
+    AutoMovieCoreVector3.create(0, -thick / 2, -(approach + line) / 2),
     { color: "#b68b52" },
   );
   builder.box(
     "foulLine",
-    AutoMovieEngineVector3.create(width + 2 * gutter, thick, line),
-    AutoMovieEngineVector3.create(0, -thick / 2, -line / 2),
+    AutoMovieCoreVector3.create(width + 2 * gutter, thick, line),
+    AutoMovieCoreVector3.create(0, -thick / 2, -line / 2),
     { color: "#24201e" },
   );
   builder.box(
     "lane",
-    AutoMovieEngineVector3.create(width, thick, length),
-    AutoMovieEngineVector3.create(0, -thick / 2, length / 2),
+    AutoMovieCoreVector3.create(width, thick, length),
+    AutoMovieCoreVector3.create(0, -thick / 2, length / 2),
     {
       color: "#d8ad67",
     },
@@ -79,15 +79,15 @@ export function createBowlingLaneArchetype(
     const x: number = (side * (width + gutter)) / 2;
     builder.box(
       id,
-      AutoMovieEngineVector3.create(gutter, thick, length),
-      AutoMovieEngineVector3.create(x, -0.11 - thick / 2, length / 2),
+      AutoMovieCoreVector3.create(gutter, thick, length),
+      AutoMovieCoreVector3.create(x, -0.11 - thick / 2, length / 2),
       { color: "#51555b" },
     );
     builder.affordance({
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, -0.11, length / 2),
+        AutoMovieCoreVector3.create(x, -0.11, length / 2),
       ),
       extent: null,
       width: gutter,
@@ -98,7 +98,7 @@ export function createBowlingLaneArchetype(
     id: "approach",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -approach / 2),
+      AutoMovieCoreVector3.create(0, 0, -approach / 2),
     ),
     extent: null,
     width: width + 2 * gutter,
@@ -108,7 +108,7 @@ export function createBowlingLaneArchetype(
     id: "lane",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, length / 2),
+      AutoMovieCoreVector3.create(0, 0, length / 2),
     ),
     extent: null,
     width,
@@ -118,9 +118,9 @@ export function createBowlingLaneArchetype(
     id: "foulLine",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -129,8 +129,8 @@ export function createBowlingLaneArchetype(
       const index: number = (row * (row + 1)) / 2 + column;
       const id: AutoMovieArchetypeBowlingLane.Pin =
         BOWLING_LANE_PINS[index]!;
-      const point: ReturnType<typeof AutoMovieEngineVector3.create> =
-        AutoMovieEngineVector3.create(
+      const point: ReturnType<typeof AutoMovieCoreVector3.create> =
+        AutoMovieCoreVector3.create(
           (row / 2 - column) * spacing,
           0,
           head + (row * spacing * Math.sqrt(3)) / 2,

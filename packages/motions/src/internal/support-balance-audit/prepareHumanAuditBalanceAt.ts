@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanAuditMotion,
@@ -49,14 +49,14 @@ export function prepareHumanAuditBalanceAt(
   const foot: ReturnType<typeof prepareReadHumanFoot> =
     prepareReadHumanFoot(body);
   const extrapolate: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
       body.measure.hipHeight,
     ),
   );
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return (
     bones: IAutoMovieResolvedBones,
     t: number,
@@ -93,7 +93,7 @@ export function prepareHumanAuditBalanceAt(
             z: (b.z - a.z) / span,
           }
         : { x: 0, y: 0, z: 0 };
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
       support,
     )(
       extrapolate(

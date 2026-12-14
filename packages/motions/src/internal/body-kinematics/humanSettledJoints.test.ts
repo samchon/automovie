@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -45,8 +45,8 @@ test("settles exactly the joints whose clamp returns its own record, never a dig
       .filter((bone: IAutoMovieBone): boolean => !WRITTEN.test(bone.bone))
       .every((bone: IAutoMovieBone): boolean => {
         const range: ReturnType<
-          typeof AutoMovieEngineKinematics.getConstraint
-        > = AutoMovieEngineKinematics.getConstraint(
+          typeof AutoMovieCoreKinematics.getConstraint
+        > = AutoMovieCoreKinematics.getConstraint(
           bone.bone,
           bone.constraint ?? null,
         );

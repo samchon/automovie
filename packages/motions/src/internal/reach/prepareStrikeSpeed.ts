@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -36,7 +36,7 @@ export function prepareStrikeSpeed(
       }, context.offset + time);
     return {
       success: true,
-      value: AutoMovieEngineVector3.length(launch.velocity),
+      value: AutoMovieCoreVector3.length(launch.velocity),
     };
   }
   if (drive.speed <= 0)

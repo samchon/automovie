@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
+import { AutoMovieCoreMotionHydrodynamics } from "@automovie/core";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -8,5 +8,5 @@ import type {
 export interface ISegment {
   volume: number;
   centreAt: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
-  resolve: ReturnType<typeof AutoMovieEngineMotionHydrodynamics.prepareResolve>;
+  resolve: ReturnType<typeof AutoMovieCoreMotionHydrodynamics.prepareResolve>;
 }

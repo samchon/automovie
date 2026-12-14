@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function leaving(
   settled: IWalkReachGround,
   departure: IAutoMovieMotionHumanWalkFoot.IFoot,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
+  return AutoMovieCoreVector3.subtract(
     ranged(settled, departure).ankle,
     departure.placement.ankle,
   );

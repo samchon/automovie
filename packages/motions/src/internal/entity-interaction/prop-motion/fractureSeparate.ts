@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionBallistic } from "@automovie/engine";
+import type { AutoMovieCoreMotionBallistic } from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -13,8 +13,8 @@ import { refusePropMotion } from "./refusePropMotion";
 /**
  * Send the staged pieces along separately authored horizontal paths.
  *
- * @see AutoMovieEngineMotionBallistic.prepareFlight
- * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+ * @see AutoMovieCoreMotionBallistic.prepareFlight
+ * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
  */
 export function fractureSeparate(
   props: AutoMovieMotionProp.IFractureSeparation,
@@ -60,7 +60,7 @@ export function fractureSeparate(
       fix: "Give one horizontal world rate per fracture site, in site order.",
     }, { filmTime: start, point: frame.position });
 
-  const flights: AutoMovieEngineMotionBallistic.IFlightLeg[] = [];
+  const flights: AutoMovieCoreMotionBallistic.IFlightLeg[] = [];
   for (const { x, z } of velocities) {
     const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
       prepared.value,
@@ -89,14 +89,14 @@ export function fractureSeparate(
       const elapsed: number = t >= stop ? elapsedLimit : t - start;
       return flights.map(
         (
-          flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+          flight: AutoMovieCoreMotionBallistic.IFlightLeg,
           index: number,
         ): AutoMovieMotionProp.IFracturePiecePlacement => {
           const {
             position,
             rotation,
             velocity,
-          }: AutoMovieEngineMotionBallistic.IFlightLegState =
+          }: AutoMovieCoreMotionBallistic.IFlightLegState =
             flight.at(elapsed);
           return {
             frame: { position, rotation: rotation! },

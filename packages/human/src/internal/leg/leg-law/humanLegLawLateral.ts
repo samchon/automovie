@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanLegConstruction,
   IAutoMovieNaturalCubicSpline,
@@ -12,7 +12,7 @@ export function humanLegLawLateral(
   inputs: IAutoMovieHumanLegConstruction.IInputs,
 ): number {
   function value(i: number): number {
-    return AutoMovieEngineNaturalSpline.evaluate(axis[i]!, u);
+    return AutoMovieCoreNaturalSpline.evaluate(axis[i]!, u);
   }
   return (
     value(0) * inputs.scale +

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineCanonicalJson,
-  AutoMovieEnginePicture,
-  AutoMovieEngineRenderTarget,
-} from "@automovie/engine";
+  AutoMovieCoreCanonicalJson,
+  AutoMovieCorePicture,
+  AutoMovieCoreRenderTarget,
+} from "@automovie/core";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieDecodedProductionAudioAsset,
@@ -65,7 +65,7 @@ export function admitDialogueReceipt(
   native.samples.forEach((sample: number, index: number): void =>
     view.setFloat32(index * 4, sample, true),
   );
-  const digest: string = AutoMovieEnginePicture.digestAutoMovieBytes(bytes);
+  const digest: string = AutoMovieCorePicture.digestAutoMovieBytes(bytes);
   if (digest !== receipt.pcmDigest)
     fail(
       "pcmDigest",
@@ -91,8 +91,8 @@ export function admitDialogueReceipt(
     },
   );
 
-  const cacheKey: string = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-    AutoMovieEngineCanonicalJson.canonicalize([
+  const cacheKey: string = AutoMovieCoreRenderTarget.autoMovieRenderDigest(
+    AutoMovieCoreCanonicalJson.canonicalize([
       receipt.text,
       receipt.model,
       receipt.modelRevision,

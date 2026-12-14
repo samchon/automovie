@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -61,8 +61,8 @@ export function createStageJacketArchetype(
   const panelCenter: number = (bottom + panelTop) / 2;
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(d.width, panelLength, STAGE_JACKET_WALL),
-    AutoMovieEngineVector3.create(0, panelCenter, -back),
+    AutoMovieCoreVector3.create(d.width, panelLength, STAGE_JACKET_WALL),
+    AutoMovieCoreVector3.create(0, panelCenter, -back),
     cloth,
   );
   for (const [side, sign] of [
@@ -71,8 +71,8 @@ export function createStageJacketArchetype(
   ] as const) {
     builder.box(
       side + "-front",
-      AutoMovieEngineVector3.create(panelWidth, panelLength, STAGE_JACKET_WALL),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(panelWidth, panelLength, STAGE_JACKET_WALL),
+      AutoMovieCoreVector3.create(
         sign * (half - panelWidth / 2),
         panelCenter,
         front,
@@ -81,12 +81,12 @@ export function createStageJacketArchetype(
     );
     builder.box(
       side + "-side",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         STAGE_JACKET_WALL,
         panelLength,
         front + back,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (half + STAGE_JACKET_WALL / 2),
         panelCenter,
         (front - back) / 2,
@@ -104,8 +104,8 @@ export function createStageJacketArchetype(
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        AutoMovieEngineVector3.create(STAGE_JACKET_WALL, d.sleeveLength, outside),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(STAGE_JACKET_WALL, d.sleeveLength, outside),
+        AutoMovieCoreVector3.create(
           at + cross * ring,
           sleeveY,
           sleeveFront,
@@ -118,8 +118,8 @@ export function createStageJacketArchetype(
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        AutoMovieEngineVector3.create(d.sleeveWidth, d.sleeveLength, STAGE_JACKET_WALL),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(d.sleeveWidth, d.sleeveLength, STAGE_JACKET_WALL),
+        AutoMovieCoreVector3.create(
           at,
           sleeveY,
           sleeveFront + cross * ring,
@@ -130,9 +130,9 @@ export function createStageJacketArchetype(
       id: side === "left" ? "leftSleeveOpening" : "rightSleeveOpening",
       kind: "aperture",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(at, 0, sleeveFront + d.sleeveWidth / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(at, 0, sleeveFront + d.sleeveWidth / 2),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       width: d.sleeveWidth,
       height: d.sleeveWidth,
@@ -142,7 +142,7 @@ export function createStageJacketArchetype(
       id: side === "left" ? "leftSleeveExit" : "rightSleeveExit",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(at, -d.sleeveLength, sleeveFront),
+        AutoMovieCoreVector3.create(at, -d.sleeveLength, sleeveFront),
       ),
       extent: null,
     });
@@ -153,14 +153,14 @@ export function createStageJacketArchetype(
   const zipZ: number = front + STAGE_JACKET_WALL;
   builder.box(
     "closurePath",
-    AutoMovieEngineVector3.create(0.024, d.zipTravel + 0.02, STAGE_JACKET_WALL),
-    AutoMovieEngineVector3.create(0, zipY + d.zipTravel / 2, zipZ),
+    AutoMovieCoreVector3.create(0.024, d.zipTravel + 0.02, STAGE_JACKET_WALL),
+    AutoMovieCoreVector3.create(0, zipY + d.zipTravel / 2, zipZ),
     { color: "#b6c2b7" },
   );
   builder.box(
     "zipPull",
-    AutoMovieEngineVector3.create(0.027, 0.021, STAGE_JACKET_WALL * 1.8),
-    AutoMovieEngineVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
+    AutoMovieCoreVector3.create(0.027, 0.021, STAGE_JACKET_WALL * 1.8),
+    AutoMovieCoreVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
     {
       color: "#f2b644",
     },
@@ -169,9 +169,9 @@ export function createStageJacketArchetype(
     id: "zip",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: d.zipTravel,
@@ -180,17 +180,17 @@ export function createStageJacketArchetype(
   builder.rod(
     "hold-stripe",
     0.018,
-    AutoMovieEngineVector3.create(-0.035, panelTop, front + 0.035),
-    AutoMovieEngineVector3.create(0.035, panelTop, front + 0.035),
+    AutoMovieCoreVector3.create(-0.035, panelTop, front + 0.035),
+    AutoMovieCoreVector3.create(0.035, panelTop, front + 0.035),
     { color: "#e4a344" },
   );
   builder.affordance({
     id: "hold",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, panelTop, front + 0.035),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, panelTop, front + 0.035),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     aperture: 0.036,
     length: 0.07,
@@ -203,17 +203,17 @@ export function createStageJacketArchetype(
   builder.rod(
     "back-collar-stripe",
     0.018,
-    AutoMovieEngineVector3.create(-0.035, panelTop, -(back + 0.035)),
-    AutoMovieEngineVector3.create(0.035, panelTop, -(back + 0.035)),
+    AutoMovieCoreVector3.create(-0.035, panelTop, -(back + 0.035)),
+    AutoMovieCoreVector3.create(0.035, panelTop, -(back + 0.035)),
     { color: "#e4a344" },
   );
   builder.affordance({
     id: "backCollar",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, panelTop, -(back + 0.035)),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, panelTop, -(back + 0.035)),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     aperture: 0.036,
     length: 0.07,
@@ -225,7 +225,7 @@ export function createStageJacketArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

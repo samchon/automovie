@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -32,7 +32,7 @@ describe("prepareHumanToesOnFloorBend", async () => {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = at(HUMAN_TOES_ON_FLOOR_TOUCH / 2, -20);
     const ball: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "ball")()(foot);
     const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, "left", "toe")()(foot);
-    const length: number = AutoMovieEngineVector3.distance(ball, toe);
+    const length: number = AutoMovieCoreVector3.distance(ball, toe);
     const down = (drop: number): number => (Math.asin(drop / length) * 180) / Math.PI;
     // smoothstep(1/2) = 1/2; the tip's bound is the arcsine of its drop below the support.
     assert.ok(nclose(bend(foot), Math.max(20 * 0.5, down(ball.y - toe.y) - down(ball.y)), 1e-6));

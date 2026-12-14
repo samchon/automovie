@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
 
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
@@ -67,12 +67,12 @@ function get<T>(map: ReadonlyMap<string, T>, key: string): T {
 }
 
 function length(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return AutoMovieEngineSolidVector.distance(a, b);
+  return AutoMovieCoreSolidVector.distance(a, b);
 }
 
 function direction(j: IAutoMovieHumanJointCentres.IJoint): AutoMovieVector3Tuple {
-  const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(j.toward, j.position);
-  return AutoMovieEngineSolidVector.scale(d, 1 / Math.hypot(...d));
+  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.toward, j.position);
+  return AutoMovieCoreSolidVector.scale(d, 1 / Math.hypot(...d));
 }
 
 function near(actual: readonly number[], expected: readonly number[], label: string): void {

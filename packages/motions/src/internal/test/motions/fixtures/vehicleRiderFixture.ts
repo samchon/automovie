@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
 import { AutoMovieArchetypeBar } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetSite,
@@ -78,11 +78,11 @@ export namespace vehicleRiderFixture {
       seating?.read(seating.times.seated) ?? standing.entry.posture;
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const bones = body.poseResolution.resolveMap(display(posture));
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const normal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     function point(socket: typeof sockets.soleLeft): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-        bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+        bones[AutoMovieCoreBoneIndex[socket.bone]]!,
       );
     }
 
@@ -105,13 +105,13 @@ export namespace vehicleRiderFixture {
     const bar: IAutoMovieVector3 = rail.affordance("bar").frame.translation;
     function grip(side: AutoMovieHumanSide): IAutoMovieMotionHumanProp {
       const shoulder: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+        bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(shoulder, {
         x: 0,
         y: -0.22,
         z: 0.31,
       });
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const at: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         centre,
         bar,
       );

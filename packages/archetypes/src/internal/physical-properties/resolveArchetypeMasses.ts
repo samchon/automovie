@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -68,26 +68,26 @@ export function resolveArchetypeMasses(
     const principalRotation: IAutoMovieQuaternion =
       solid.inertiaRotation === undefined
         ? rotation
-        : AutoMovieEngineQuaternion.multiply(rotation, solid.inertiaRotation);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        : AutoMovieCoreQuaternion.multiply(rotation, solid.inertiaRotation);
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineQuaternion.rotateVector(rotation, solid.centroid),
+      AutoMovieCoreQuaternion.rotateVector(rotation, solid.centroid),
     );
     solids.push({
       share,
       centre,
       axes: [
-        AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
           x: 1,
           y: 0,
           z: 0,
         }),
-        AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
           x: 0,
           y: 1,
           z: 0,
         }),
-        AutoMovieEngineQuaternion.rotateVector(principalRotation, {
+        AutoMovieCoreQuaternion.rotateVector(principalRotation, {
           x: 0,
           y: 0,
           z: 1,
@@ -115,7 +115,7 @@ export function resolveArchetypeMasses(
         normalized.scale,
         normalized.total,
       );
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       solid.centre,
       centre,
     );

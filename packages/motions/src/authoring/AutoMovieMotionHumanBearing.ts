@@ -105,7 +105,7 @@ export namespace AutoMovieMotionHumanBearing {
    *
    * Source: the supports rule of the motion laws (a new support bears before
    * the one it replaces is released), and the occupancy ledger
-   * (`AutoMovieEngineMotionSlot.prepareAdmit`); segment masses for `load` (Winter
+   * (`AutoMovieCoreMotionSlot.prepareAdmit`); segment masses for `load` (Winter
    * 2009, Biomechanics and Motor Control of Human Movement, Table 4.1).
    *
    * @param context The occurrence's context.

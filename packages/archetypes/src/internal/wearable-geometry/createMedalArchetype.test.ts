@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -28,7 +28,7 @@ describe("createMedalArchetype", (): void => {
     const wear: IAutoMovieAffordance = model.affordance("wear");
     assert.ok(vclose(wear.frame.translation, { x: 0, y: centre, z: -0.004 }));
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP), {
         x: 0,
         y: 0,
         z: -1,
@@ -53,7 +53,7 @@ describe("createMedalArchetype", (): void => {
       const thickness: number = archetypeExtent(shapes, "z", ["ribbon"]).size;
       const at = hold.frame.translation;
       const distance = (id: string): number =>
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shapes.find((shape) => shape.id === id)!)(identity)(at, at);
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shapes.find((shape) => shape.id === id)!)(identity)(at, at);
       assert.ok(nclose(hold.aperture!, thickness, 1e-9), `${label} aperture`);
       assert.ok(nclose(at.y - archetypeExtent(shapes, "y", ["ribbon"]).low, 0.02, 1e-9), `${label} above the end`);
       assert.ok(nclose(distance("ribbon"), -thickness / 2, 1e-9), `${label} mid-thickness`);

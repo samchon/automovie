@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanCue,
@@ -85,8 +85,8 @@ export function prepareHumanRifleVolleyTrack(props: {
   const misfires: Set<string> = new Set();
   if (misfireCount > 0) {
     const pool: string[] = [...soldiers];
-    const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
-      AutoMovieEngineRandom.deriveSeed(
+    const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
+      AutoMovieCoreRandom.deriveSeed(
         props.seed ?? "line-volley",
         "rifle",
         "volley",

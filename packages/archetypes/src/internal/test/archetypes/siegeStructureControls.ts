@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import type { AutoMovieArchetypeSiegeEngine } from "../../../weapons/AutoMovieArchetypeSiegeEngine";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieModelPart,
@@ -72,8 +72,8 @@ export function siegeStructureControls(
   );
   point(
     `${label} actual windlass through posts`,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(shaft[0], shaft[1]),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(shaft[0], shaft[1]),
       0.5,
     ),
     { x: 0, y: 0.6, z: 0 },
@@ -104,8 +104,8 @@ export function siegeStructureControls(
   const at: IAutoMovieVector3 = pulled.affordance("pin").frame.translation;
   point(
     `${label} actual pin grip centre`,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(pin[0], pin[1]),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(pin[0], pin[1]),
       0.5,
     ),
     at,
@@ -189,7 +189,7 @@ export function siegeStructureControls(
     const centre: IAutoMovieVector3 = bed.transform!.translation;
     point(
       `${label}/${side} bed has a horizontal support face`,
-      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(bed.transform!.rotation, {
         x: 0,
         y: 1,
         z: 0,
@@ -198,7 +198,7 @@ export function siegeStructureControls(
     );
     point(
       `${label}/${side} bed follows the slider direction`,
-      AutoMovieEngineQuaternion.rotateVector(bed.transform!.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(bed.transform!.rotation, {
         x: 0,
         y: 0,
         z: 1,
@@ -247,12 +247,12 @@ export function siegeStructureControls(
       const crossheadRadius: number = rod(retained, "release-carriage").radius;
       point(
         `${label}/${travel} actual crosshead carries the pin centre`,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(crosshead[0], crosshead[1]),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(crosshead[0], crosshead[1]),
           0.5,
         ),
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(current[0], current[1]),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(current[0], current[1]),
           0.5,
         ),
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -28,15 +28,15 @@ export function caneMobilityAidConstruction(
   builder.rod(
     "shaft",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, height - r, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, height - r, 0),
     { color: mobilityAidConstructionMetal },
   );
   builder.rod(
     "handle",
     r,
-    AutoMovieEngineVector3.create(0, height - r, -r),
-    AutoMovieEngineVector3.create(0, height - r, CANE_HANDLE),
+    AutoMovieCoreVector3.create(0, height - r, -r),
+    AutoMovieCoreVector3.create(0, height - r, CANE_HANDLE),
     {
       color: "#2c2f33",
     },
@@ -46,9 +46,9 @@ export function caneMobilityAidConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height - r, (CANE_HANDLE - r) / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, height - r, (CANE_HANDLE - r) / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

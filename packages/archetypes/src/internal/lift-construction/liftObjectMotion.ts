@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBuiltEnvironment,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBuiltEnvironment,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltEnvironment,
@@ -32,7 +32,7 @@ export function liftObjectMotion(
 ): IAutoMovieClip {
   const firstState: AutoMovieArchetypeEnvironment.ILiftKey = schedule[0]!;
   const firstPlacement =
-    AutoMovieEngineBuiltEnvironment.connectorCarriagePlacements(
+    AutoMovieCoreBuiltEnvironment.connectorCarriagePlacements(
       environment,
       "travel",
     )[0]!;
@@ -76,7 +76,7 @@ export function liftObjectMotion(
       translation(
         AutoMovieArchetypeFrame.point(
           frame,
-          AutoMovieEngineVector3.create(0, atHeight(stop), 0),
+          AutoMovieCoreVector3.create(0, atHeight(stop), 0),
         ),
       ),
     ),
@@ -88,7 +88,7 @@ export function liftObjectMotion(
   );
   for (const door of ["leftDoor", "rightDoor"] as const) {
     const slider = car.affordance(door);
-    const sweep: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const sweep: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       AutoMovieArchetypeFrame.axis(slider.frame, "x"),
       slider.travel!,
     );
@@ -98,9 +98,9 @@ export function liftObjectMotion(
         translation(
           AutoMovieArchetypeFrame.point(
             frame,
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.create(0, atHeight(stop), 0),
-              AutoMovieEngineVector3.scale(sweep, doors === "open" ? 1 : 0),
+            AutoMovieCoreVector3.add(
+              AutoMovieCoreVector3.create(0, atHeight(stop), 0),
+              AutoMovieCoreVector3.scale(sweep, doors === "open" ? 1 : 0),
             ),
           ),
         ),
@@ -109,8 +109,8 @@ export function liftObjectMotion(
     for (const stop of visited) {
       // A landing leaf's element stands at its closed leaf's corner below the
       // stop's door group, which stands `gap` in front of the shaft axis.
-      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.create(0, atHeight(stop), gap),
+      const rest: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.create(0, atHeight(stop), gap),
         environment.elements.find(
           (element: IAutoMovieBuiltElement): boolean =>
             element.id === `stops/${stop}/doors/${door}`,
@@ -122,9 +122,9 @@ export function liftObjectMotion(
           translation(
             AutoMovieArchetypeFrame.point(
               frame,
-              AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.add(
                 rest,
-                AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.scale(
                   sweep,
                   key.stop === stop && key.doors === "open" ? 1 : 0,
                 ),

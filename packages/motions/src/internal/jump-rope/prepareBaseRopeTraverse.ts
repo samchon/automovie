@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -166,9 +166,9 @@ function plan(
   if (!preparedHold.success) return withContactWarnings(preparedHold, entry);
   const holds: IOn = preparedHold.value;
   function onRope(s: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       line.low,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         line.axis,
         Math.max(0, Math.min(line.length, s)),
       ),
@@ -208,8 +208,8 @@ function plan(
   // shoulder lies further along the travel.
   const sign: number = p.along >= 0 ? 1 : -1;
   const here: number = entered === undefined
-    ? AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(context.entry.posture.root, line.low),
+    ? AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(context.entry.posture.root, line.low),
         line.axis,
       )
     : front({
@@ -226,7 +226,7 @@ function plan(
     entered === undefined ? readRopeEntryPair(context, "Toes") : undefined;
   if (toes?.success === false) return withContactWarnings(toes, entry, preparedHold, arms);
   function shoulder(side: AutoMovieHumanSide): number {
-    return AutoMovieEngineVector3.dot(arms!.value![side], line.axis);
+    return AutoMovieCoreVector3.dot(arms!.value![side], line.axis);
   }
   const leads: AutoMovieHumanSide =
     entered === undefined && sign * (shoulder("left") - shoulder("right")) > 0

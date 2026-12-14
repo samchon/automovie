@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieHumanSiteConstraints,
   IAutoMovieViewSection,
@@ -23,7 +23,7 @@ export function humanSiteConstraintsCreate(): IAutoMovieHumanSiteConstraints.IOw
       )
         return previous.result;
       const result: IAutoMovieViewSection.ISolved =
-        AutoMovieEngineViewSection.solve(name, { extents }, girth);
+        AutoMovieCoreViewSection.solve(name, { extents }, girth);
       sites.set(name, { extents: [...extents], girth, result });
       return result;
     },

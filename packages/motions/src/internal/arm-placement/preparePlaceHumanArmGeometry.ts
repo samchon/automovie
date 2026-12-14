@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -51,13 +51,13 @@ export function preparePlaceHumanArmGeometry(
         wrist: ph,
         hand: wh,
       }: Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes"> = chain;
-      const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         ph,
-        AutoMovieEngineQuaternion.rotateVector(wh, fingertip),
+        AutoMovieCoreQuaternion.rotateVector(wh, fingertip),
       );
-      const upperProbe = AutoMovieEngineVector3.prepareLerp(pu, pl);
-      const lowerProbe = AutoMovieEngineVector3.prepareLerp(pl, ph);
-      const handProbe = AutoMovieEngineVector3.prepareLerp(ph, tip);
+      const upperProbe = AutoMovieCoreVector3.prepareLerp(pu, pl);
+      const lowerProbe = AutoMovieCoreVector3.prepareLerp(pl, ph);
+      const handProbe = AutoMovieCoreVector3.prepareLerp(ph, tip);
       const probes: (readonly [IAutoMovieVector3, number])[] = [
         [upperProbe(0.5), upperArmRadius],
         [upperProbe(0.8), between],

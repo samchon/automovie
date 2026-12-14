@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionProfile } from "@automovie/engine";
+import { AutoMovieCoreMotionProfile } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionProp,
@@ -29,8 +29,8 @@ export function prepareCannonRecoil<Link extends string>(
     placement,
     startTime,
   );
-  const preparedProfile: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-    AutoMovieEngineMotionProfile.prepare(recoil.profile);
+  const preparedProfile: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+    AutoMovieCoreMotionProfile.prepare(recoil.profile);
   if (!preparedProfile.success) {
     return {
       success: false,
@@ -52,7 +52,7 @@ export function prepareCannonRecoil<Link extends string>(
       ),
     };
   }
-  const recoilPlan: ReturnType<typeof AutoMovieEngineMotionProfile.prepare>["value"] & {} =
+  const recoilPlan: ReturnType<typeof AutoMovieCoreMotionProfile.prepare>["value"] & {} =
     preparedProfile.value;
   const recoilStart: number = recoilPlan.start;
   const recoilEnd: number = recoilPlan.end;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -12,7 +12,7 @@ describe("prepareBlendEquineStanceSupport", (): void => {
     translation: { x: 0, y: 1, z: 0 },
   };
   const to: AutoMovieArchetypeFrame.IMotion = {
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       90,
     ),
     translation: { x: 1, y: 0.5, z: -2 },
@@ -30,7 +30,7 @@ describe("prepareBlendEquineStanceSupport", (): void => {
     // Halfway from unturned to a quarter turn about up is an eighth turn.
     const half: IAutoMovieQuaternion = blend(0.5).rotation;
     const want: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
     assert.ok(Math.abs(half.y - want.y) < 1e-15 && Math.abs(half.w - want.w) < 1e-15);
     assert.ok(Math.abs(blend(0).rotation.w - 1) < 1e-15);
     assert.ok(Math.abs(blend(1).rotation.y - to.rotation.y) < 1e-15);

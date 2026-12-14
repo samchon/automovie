@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { prepareRelateHumanRotation } from "./prepareRelateHumanRotation";
 
 /** A turn about an axis, as the `x, y, z, w` array a curve stores. */
 function turn(axis: { x: number; y: number; z: number }, degrees: number): readonly number[] {
-  const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees);
+  const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(axis)(degrees);
   return [q.x, q.y, q.z, q.w];
 }
 
@@ -28,9 +28,9 @@ test("reads the rotation from the first quaternion to each later one in radians"
 
 test("reads the relation in the first rotation's own frame", () => {
   // After a quarter turn about z, the world x axis is the local -y axis.
-  const from: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(Z)(90);
-  const to: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle(X)(30),
+  const from: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(Z)(90);
+  const to: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle(X)(30),
     from,
   );
   assert.ok(

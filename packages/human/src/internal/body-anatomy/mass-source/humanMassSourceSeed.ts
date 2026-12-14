@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreIllinois,
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -35,7 +35,7 @@ export function humanMassSourceSeed(
   const first: number = part.stations[0]!;
   const last: number = part.stations.at(-1)!;
   const outlineResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(part.front.negative, { top: last });
+    AutoMovieCoreViewOutline.create(part.front.negative, { top: last });
   if (!outlineResult.success) return outlineResult;
   const warnings: IAutoMovieGeometryError[] = [
     ...(outlineResult.warnings ?? []),
@@ -53,15 +53,15 @@ export function humanMassSourceSeed(
   }
   const outline: IAutoMovieViewOutline.IOutline = outlineResult.value;
   function at(station: number): IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> {
-    const edgeResult: ReturnType<typeof AutoMovieEngineViewOutlineRead.value> =
-      AutoMovieEngineViewOutlineRead.value(outline, station);
+    const edgeResult: ReturnType<typeof AutoMovieCoreViewOutlineRead.value> =
+      AutoMovieCoreViewOutlineRead.value(outline, station);
     if (edgeResult.warnings !== undefined) warnings.push(...edgeResult.warnings);
     if (!edgeResult.success) return { ...edgeResult, warnings };
     const edge: number = edgeResult.value;
     const frame: ReturnType<typeof part.axis.at> = part.axis.at(station);
-    const point: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+    const point: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
       frame.origin,
-      AutoMovieEngineSolidVector.scale(frame.u, edge),
+      AutoMovieCoreSolidVector.scale(frame.u, edge),
     );
     const chords: IAutoMovieResult<IAutoMovieHumanGlutealParent.IChord[], IAutoMovieGeometryError, null> =
       connection.parent.chord(point[1], point[2]);
@@ -92,7 +92,7 @@ export function humanMassSourceSeed(
       ...outline.knots.map(
         (k: IAutoMovieViewPart.IKnot): number => k.station,
       ),
-      ...AutoMovieEngineViewOutline.criticalStations(outline),
+      ...AutoMovieCoreViewOutline.criticalStations(outline),
     ]),
   ].sort((a: number, b: number): number => a - b);
   const stations: number[] = anchors.flatMap(
@@ -155,7 +155,7 @@ export function humanMassSourceSeed(
     );
   // A refused reading has no residual: it stops the search and is returned.
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined;
-  const found: IAutoMovieRootSearch = AutoMovieEngineIllinois.search(
+  const found: IAutoMovieRootSearch = AutoMovieCoreIllinois.search(
     (station: number): number | null => {
       const value: IAutoMovieResult<IGuideReading, IAutoMovieGeometryError, null> = at(
         station,

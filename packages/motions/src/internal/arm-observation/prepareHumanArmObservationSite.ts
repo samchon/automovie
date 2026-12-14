@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmPlanned,
@@ -32,7 +32,7 @@ export function prepareHumanArmObservationSite(
     carry.skinDistance === undefined
       ? {}
       : { skinDistance: carry.skinDistance };
-  const disc: number = carry.disc ?? AutoMovieEngineFilmTolerance.SELF;
+  const disc: number = carry.disc ?? AutoMovieCoreFilmTolerance.SELF;
   const toWorld: ReturnType<typeof prepareHumanLimbGoalWorld> =
     prepareHumanLimbGoalWorld(body, limb);
   return (
@@ -44,10 +44,10 @@ export function prepareHumanArmObservationSite(
       point:
         world.contact === undefined
           ? world.point
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               world.point,
-              AutoMovieEngineQuaternion.rotateVector(
-                world.rotation ?? AutoMovieEngineQuaternion.identity(),
+              AutoMovieCoreQuaternion.rotateVector(
+                world.rotation ?? AutoMovieCoreQuaternion.identity(),
                 world.contact,
               ),
             ),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,11 +19,11 @@ export function localEquineExpressionAdmission(
   sample: AutoMovieArchetypeRide.IPose<string, string>,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     sample.placement.rotation,
   );
-  return AutoMovieEngineQuaternion.rotateVector(
+  return AutoMovieCoreQuaternion.rotateVector(
     inverse,
-    AutoMovieEngineVector3.subtract(point, sample.placement.translation),
+    AutoMovieCoreVector3.subtract(point, sample.placement.translation),
   );
 }

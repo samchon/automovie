@@ -8,13 +8,13 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -76,7 +76,7 @@ describe("handling finger acts plan", () => {
       subject: "screen",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       affordances: [
@@ -164,7 +164,7 @@ describe("handling finger acts plan", () => {
       [0.65625, left, leftKey], [0.40625, right, rightKey],
       [0.15625, left, leftKey], [0.65625, left, leftKey],
     ] as const)
-      assert.ok(vclose(frame(display(read(time, [], undefined, REST))).point, target.point, AutoMovieEngineFilmTolerance.SITE), `the thumb lies on its own authored screen key at ${time} s`);
+      assert.ok(vclose(frame(display(read(time, [], undefined, REST))).point, target.point, AutoMovieCoreFilmTolerance.SITE), `the thumb lies on its own authored screen key at ${time} s`);
     const returned: IAutoMoviePose = display(read(1, [], undefined, REST));
     assert.ok(vclose(left(returned).point, left(rest).point, 1e-9) &&
       vclose(right(returned).point, right(rest).point, 1e-9), "both thumbs return to their entry pose");
@@ -277,9 +277,9 @@ describe("handling finger acts plan", () => {
       type: "world",
       transform: {
         position: pad.point,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
-          AutoMovieEngineVector3.scale(pad.normal, -1),
+          AutoMovieCoreVector3.scale(pad.normal, -1),
         ),
       },
     };
@@ -353,7 +353,7 @@ describe("handling finger regrasp plan", () => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const cylinder: IAutoMovieMotionHumanProp = {
       subject: "cylinder",
-      frame: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: { position: origin, rotation: AutoMovieCoreQuaternion.identity() },
       points: {},
       shapes: [
         {
@@ -364,17 +364,17 @@ describe("handling finger regrasp plan", () => {
           halfLength: 0.11,
           transform: {
             position: origin,
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
               x: 0, y: 0, z: 1,
             })(90),
           },
         },
       ],
       affordances: [
-        testAffordance("near", "handle", origin, AutoMovieEngineQuaternion.identity(), {
+        testAffordance("near", "handle", origin, AutoMovieCoreQuaternion.identity(), {
           aperture: 0.05, radius: 0.025,
         }),
-        testAffordance("far", "handle", { x: 0.04, y: 0, z: 0 }, AutoMovieEngineQuaternion.identity(), {
+        testAffordance("far", "handle", { x: 0.04, y: 0, z: 0 }, AutoMovieCoreQuaternion.identity(), {
           aperture: 0.05,
         }),
       ],
@@ -395,7 +395,7 @@ describe("handling finger regrasp plan", () => {
           carried: {
             right: {
               position: { x: 0.015, y: 0.055, z: 0.02 },
-              rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25),
+              rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25),
             },
           },
           seed,
@@ -503,14 +503,14 @@ describe("handling finger piece placement plan", () => {
     );
     const coin: IAutoMovieMotionHumanProp = {
       subject: "coin",
-      frame: { position: grip, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: { position: grip, rotation: AutoMovieCoreQuaternion.identity() },
       points: {},
     };
     const target: IAutoMovieMotionFrameTargetWorld = {
       type: "world",
       transform: {
         position: { ...grip, z: grip.z + 0.025 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const wrist: ReturnType<typeof body.poseResolution.prepareBones> =
@@ -519,7 +519,7 @@ describe("handling finger piece placement plan", () => {
     /** Read the displayed hand frame that carries the piece through release. */
     function hand(pose: IAutoMoviePose): IAutoMovieRigidTransform {
       const bone: IAutoMovieResolvedBone =
-        wrist.map(pose)[AutoMovieEngineBoneIndex.rightHand]!;
+        wrist.map(pose)[AutoMovieCoreBoneIndex.rightHand]!;
       return { position: bone.worldPosition, rotation: bone.worldRotation };
     }
 
@@ -563,17 +563,17 @@ describe("handling finger piece placement plan", () => {
         ), piece.subject + " stays in the placing grip up to release");
       const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
         AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      const local: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
+      const local: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(
         hand(context.entry.pose),
       )(piece.frame);
       for (const time of [release, 0.5, release]) {
         const pose: IAutoMoviePose = display(read(time, [], undefined, posture));
         const site: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.prepareCompose(hand(pose))(local);
+          AutoMovieCoreRigidTransform.prepareCompose(hand(pose))(local);
         assert.ok(vclose(
             site.position,
             target.transform.position,
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ), piece.subject + " bears at its mark at " + time + " s");
       }
       const refusal: ReturnType<typeof template> = template({

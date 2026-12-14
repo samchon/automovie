@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
@@ -15,10 +15,10 @@ import type {
 export function posePreparedLimb(
   chain: IAutoMovieHingedChainGeometry,
   swivel: number,
-  bind?: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>,
+  bind?: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare>,
 ): IAutoMovieHingedArmSwivel.IPoseResultShape {
   const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
-    (bind ?? AutoMovieEngineHingedArmSwivel.prepare(chain))(chain.upper).target(
+    (bind ?? AutoMovieCoreHingedArmSwivel.prepare(chain))(chain.upper).target(
       chain.target,
       chain.range,
     );
@@ -26,8 +26,8 @@ export function posePreparedLimb(
     target.branches();
   if (stops === null)
     return {
-      upper: AutoMovieEngineQuaternion.identity(),
-      lower: AutoMovieEngineQuaternion.identity(),
+      upper: AutoMovieCoreQuaternion.identity(),
+      lower: AutoMovieCoreQuaternion.identity(),
     };
   const first: IAutoMovieHingedArmSwivel.IStop = stops[0]!;
   const second: IAutoMovieHingedArmSwivel.IStop = stops[stops.length - 1]!;

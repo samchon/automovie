@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
@@ -20,7 +20,7 @@ export function prepareHumanHandFramePoint(
   side: AutoMovieHumanSide,
   offset: () => IAutoMovieMotionHumanHand.IFrame,
 ): (bones: Bones) => IAutoMovieVector3 {
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const wrist: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const held = holdOffset(offset);
   if ("refused" in held)
     return (): IAutoMovieVector3 => {

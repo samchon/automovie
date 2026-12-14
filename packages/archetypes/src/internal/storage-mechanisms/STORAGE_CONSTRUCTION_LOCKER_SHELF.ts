@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCurlChainUntilContact,
@@ -43,7 +43,7 @@ export function prepareHumanGripAperture(
       skeleton,
       root: null,
     });
-    return AutoMovieEngineVector3.distance(thumb(resolved), index(resolved));
+    return AutoMovieCoreVector3.distance(thumb(resolved), index(resolved));
   };
 }
 
@@ -55,12 +55,12 @@ type ITip = (resolved: IAutoMovieResolvedBones) => IAutoMovieVector3;
  */
 function prepareTip(chain: IAutoMovieCurlChainUntilContact.IChain): ITip {
   const { tip } = chain;
-  const distal: number = AutoMovieEngineBoneIndex[chain.bones[2]!];
+  const distal: number = AutoMovieCoreBoneIndex[chain.bones[2]!];
   return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const bone: IAutoMovieResolvedBone = resolved[distal]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, tip),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, tip),
     );
   };
 }

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -133,9 +133,9 @@ export function prepareBendSquat(
   const palm = humanHandPrepareOffset(body, other, "palm", "flat")();
   const span: number = body.measure.upperArm + body.measure.forearm;
   function clinical(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
-    return AutoMovieEngineKinematics.getConstraint(
+    return AutoMovieCoreKinematics.getConstraint(
       bone,
-      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+      body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
     )!;
   }
   const spine = clinical("spine"),
@@ -148,7 +148,7 @@ export function prepareBendSquat(
   const lo: Angles = [knee, 0, 0, -rollLimit, 0, 0, -lateralLimit, -twistLimit];
   const hi: Angles = [
     clinical(`${side}LowerLeg`).flexion!.max,
-    AutoMovieEngineAnkleDorsiflexion.loaded,
+    AutoMovieCoreAnkleDorsiflexion.loaded,
     clinical(`${side}UpperLeg`).flexion!.max,
     rollLimit,
     spine.flexion!.max,
@@ -173,7 +173,7 @@ export function prepareBendSquat(
     lean,
     turn,
   ];
-  const ankle = AutoMovieEngineVector3.prepareLerp(
+  const ankle = AutoMovieCoreVector3.prepareLerp(
     nominal.limbs.leftLeg!.point,
     nominal.limbs.rightLeg!.point,
   )(0.5);
@@ -181,9 +181,9 @@ export function prepareBendSquat(
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.prepareLerp(
-      upright[AutoMovieEngineBoneIndex[a]]!.worldPosition,
-      upright[AutoMovieEngineBoneIndex[b]]!.worldPosition,
+    return AutoMovieCoreVector3.prepareLerp(
+      upright[AutoMovieCoreBoneIndex[a]]!.worldPosition,
+      upright[AutoMovieCoreBoneIndex[b]]!.worldPosition,
     )(0.5);
   }
   const startAnkle = meanStanding("leftFoot", "rightFoot");
@@ -224,9 +224,9 @@ export function prepareBendSquat(
     const hips = hipsAt(p.root, humanPostureHeading(p), p.joints.hips);
     return kneePlanes({
       ...p,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         centre,
-        AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
+        AutoMovieCoreVector3.prepareLerp(hips.left, hips.right)(0.5),
       ),
     });
   }
@@ -259,22 +259,22 @@ export function prepareBendSquat(
     const bones: IAutoMovieResolvedBones = posed(seeded.pose);
     const placed = place(bones);
     const site: IBraceOnThighBrace = braced(p, 0);
-    const braceWrist = AutoMovieEngineVector3.subtract(
+    const braceWrist = AutoMovieCoreVector3.subtract(
       site.point,
-      AutoMovieEngineQuaternion.rotateVector(site.rotation, palm.point),
+      AutoMovieCoreQuaternion.rotateVector(site.rotation, palm.point),
     );
     const rows: number[] = [
       Math.max(
         0,
-        AutoMovieEngineVector3.distance(
-          bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
+        AutoMovieCoreVector3.distance(
+          bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition,
           wrist(p, bones),
         ) - span,
       ),
       Math.max(
         0,
-        AutoMovieEngineVector3.distance(
-          bones[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!.worldPosition,
+        AutoMovieCoreVector3.distance(
+          bones[AutoMovieCoreBoneIndex[`${other}UpperArm`]]!.worldPosition,
           braceWrist,
         ) - span,
       ),
@@ -282,12 +282,12 @@ export function prepareBendSquat(
     ];
     rows.push(...feet.map((one) => one.crossed(placed)));
     for (const { side: s, targets, ground } of feet) {
-      const foot = bones[AutoMovieEngineBoneIndex[`${s}Foot`]]!,
+      const foot = bones[AutoMovieCoreBoneIndex[`${s}Foot`]]!,
         g = p.limbs[`${s}Leg`]!,
         c = g.contact ?? { x: 0, y: 0, z: 0 };
       const read = sockets[s](bones);
       for (let j = 0; j < read.length; ++j) {
-        const error = AutoMovieEngineVector3.subtract(
+        const error = AutoMovieCoreVector3.subtract(
           read[j]!.point,
           targets[j]!,
         );
@@ -295,14 +295,14 @@ export function prepareBendSquat(
       }
       rows.push(
         Math.min(...read.map((f) => f.point.y)) - ground,
-        AutoMovieEngineVector3.distance(
-          AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.distance(
+          AutoMovieCoreVector3.add(
             g.point,
-            AutoMovieEngineQuaternion.rotateVector(g.rotation!, c),
+            AutoMovieCoreQuaternion.rotateVector(g.rotation!, c),
           ),
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             foot.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, c),
+            AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, c),
           ),
         ),
       );
@@ -317,14 +317,14 @@ export function prepareBendSquat(
     return values.reduce((sum, v) => sum + v * v, 0);
   }
   const positionalResolution: number =
-    body.measure.stature * Math.sin(AutoMovieEngineRomTolerance * RADIANS);
+    body.measure.stature * Math.sin(AutoMovieCoreRomTolerance * RADIANS);
   while (Math.max(...at.rows.map(Math.abs)) > positionalResolution) {
     const gradients = q.map((_, i) => {
       const moved = q.slice();
-      moved[i]! += AutoMovieEngineRomTolerance;
+      moved[i]! += AutoMovieCoreRomTolerance;
       return residual(moved).rows.reduce(
         (s, v, j) =>
-          s + ((v - at.rows[j]!) * at.rows[j]!) / AutoMovieEngineRomTolerance,
+          s + ((v - at.rows[j]!) * at.rows[j]!) / AutoMovieCoreRomTolerance,
         0,
       );
     });
@@ -334,7 +334,7 @@ export function prepareBendSquat(
     let accepted: boolean = false;
     for (
       let step = (hi[0] - lo[0]) / 2;
-      step >= AutoMovieEngineRomTolerance;
+      step >= AutoMovieCoreRomTolerance;
       step /= 2
     ) {
       const next = q.map((v, i) =>
@@ -344,7 +344,7 @@ export function prepareBendSquat(
         ),
       );
       if (
-        next.every((v, i) => Math.abs(v - q[i]!) < AutoMovieEngineRomTolerance)
+        next.every((v, i) => Math.abs(v - q[i]!) < AutoMovieCoreRomTolerance)
       )
         continue;
       const trial: ITrial = residual(next);
@@ -376,7 +376,7 @@ export function prepareBendSquat(
       roll: p.roll + ratio * (peak.roll - nominal.roll),
       joints,
     };
-    const currentAnkle = AutoMovieEngineVector3.prepareLerp(
+    const currentAnkle = AutoMovieCoreVector3.prepareLerp(
       p.limbs.leftLeg!.point,
       p.limbs.rightLeg!.point,
     )(0.5);
@@ -385,11 +385,11 @@ export function prepareBendSquat(
       humanPostureHeading(standing),
       standing.joints.hips,
     );
-    const start = AutoMovieEngineVector3.prepareLerp(
+    const start = AutoMovieCoreVector3.prepareLerp(
       standingHips.left,
       standingHips.right,
     )(0.5);
-    const startAnkle = AutoMovieEngineVector3.prepareLerp(
+    const startAnkle = AutoMovieCoreVector3.prepareLerp(
       standing.limbs.leftLeg!.point,
       standing.limbs.rightLeg!.point,
     )(0.5);
@@ -430,9 +430,9 @@ export function prepareBendSquat(
     );
     return kneePlanes({
       ...result,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         aim,
-        AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
+        AutoMovieCoreVector3.prepareLerp(hips.left, hips.right)(0.5),
       ),
     });
   };

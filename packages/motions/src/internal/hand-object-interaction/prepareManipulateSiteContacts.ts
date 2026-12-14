@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -51,15 +51,15 @@ export function prepareManipulateSiteContacts(
     value.push({
       ...contact,
       ...(digit === undefined ? {} : { digit }),
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           affordance.frame.translation,
         ),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
+      normal: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(
           frame.rotation,
           affordance.frame.rotation,
         ),

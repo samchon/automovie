@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieMotionError,
@@ -52,7 +52,7 @@ export function prepareAimedFaceGrip(
   };
   const anchor: IAutoMovieMotionHumanHeld.IPointResult = heldPivot.value;
   const ray: IAutoMovieMotionHumanHeld.IPointResult = heldRay.value;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     ray.point,
     anchor.point,
   );
@@ -62,20 +62,20 @@ export function prepareAimedFaceGrip(
   )(0);
   if (!targetFrame.success) return withContactWarnings(targetFrame, heldPivot, heldRay === heldPivot ? undefined : heldRay);
   const target: IAutoMovieVector3 = targetFrame.value.position;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     target,
     pivot.place.point,
   );
   // Rotating about the pivot preserves distance to it. Intersect the
   // forward lens ray with that sphere, then align its hit with the target.
-  const projection: number = AutoMovieEngineVector3.dot(offset, ray.direction);
+  const projection: number = AutoMovieCoreVector3.dot(offset, ray.direction);
   const span: number =
-    AutoMovieEngineVector3.dot(toward, toward) -
-    Math.max(0, AutoMovieEngineVector3.dot(offset, offset) - projection ** 2);
+    AutoMovieCoreVector3.dot(toward, toward) -
+    Math.max(0, AutoMovieCoreVector3.dot(offset, offset) - projection ** 2);
   const forward: number = Math.sqrt(span) - projection;
   if (
     !(forward > 0) ||
-    AutoMovieEngineVector3.dot(toward, pivot.place.normal) <= 0
+    AutoMovieCoreVector3.dot(toward, pivot.place.normal) <= 0
   )
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "reach",
@@ -84,21 +84,21 @@ export function prepareAimedFaceGrip(
       reason: `the ray from ${prop}.${aim.site} cannot reach that target while ${prop}.${pivot.site} stays at the face`,
       fix: "aim farther in front of the face",
     }], 0, pivot.place.point), { warnings }, targetFrame);
-  const hit: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const hit: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     offset,
-    AutoMovieEngineVector3.scale(ray.direction, forward),
+    AutoMovieCoreVector3.scale(ray.direction, forward),
   );
   const initial: IAutoMovieQuaternion = grip.wrist.rotation;
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineQuaternion.rotateVector(initial, hit),
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreQuaternion.rotateVector(initial, hit),
         toward,
       ),
       initial,
     ),
   );
-  const local: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const local: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     prepareOffset(context.body, side, "grip")().point,
     anchor.point,
   );
@@ -106,11 +106,11 @@ export function prepareAimedFaceGrip(
   // errors can separate the endpoints by at most twice the site bound.
   // Use the chord for the permitted turn, not the distance to the subject,
   // so the arm's speed is measured on the tool even for a distant target.
-  const bound: number = AutoMovieEngineFilmTolerance.SITE;
+  const bound: number = AutoMovieCoreFilmTolerance.SITE;
   const lever: number = bound / Math.sin(
-    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 360,
+    (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 360,
   );
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit);
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(hit);
   return {
     success: true,
     warnings: [...warnings, ...(targetFrame.warnings ?? [])],
@@ -118,9 +118,9 @@ export function prepareAimedFaceGrip(
       limits: [
         { contact: local, bound },
         {
-          contact: AutoMovieEngineVector3.add(
+          contact: AutoMovieCoreVector3.add(
             local,
-            AutoMovieEngineVector3.scale(direction, lever),
+            AutoMovieCoreVector3.scale(direction, lever),
           ),
           bound,
         },
@@ -128,9 +128,9 @@ export function prepareAimedFaceGrip(
       posture: grip.posture,
       bend: grip.bend,
       wrist: {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           pivot.place.point,
-          AutoMovieEngineQuaternion.rotateVector(rotation, local),
+          AutoMovieCoreQuaternion.rotateVector(rotation, local),
         ),
         rotation,
       },

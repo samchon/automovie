@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineCompositionPose,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreCompositionPose,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieConstraintError,
@@ -71,7 +71,7 @@ export function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
       )!;
       const entry: IAutoMovieMotionHumanPosture = posture(helped);
       const hip: IAutoMovieVector3 =
-        helped.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+        helped.bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
       const seat: IAutoMovieVector3 = { x: hip.x, y: 0, z: hip.z };
       const sitting: IAutoMovieMotionHumanPosture = prepareSupportKeyPreferred(
         helped.body,
@@ -94,10 +94,10 @@ export function kind(side: AutoMovieHumanSide): IAutoMovieMotionMeetingKind {
         ? helped.body.surfaces.regions.palmLeft
         : helped.body.surfaces.regions.palmRight;
       const take: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           frame,
-        )(helped.bones[AutoMovieEngineBoneIndex[frame.bone]]!);
-      const prepared = AutoMovieEngineCompositionPose.prepareMutualGoal({
+        )(helped.bones[AutoMovieCoreBoneIndex[frame.bone]]!);
+      const prepared = AutoMovieCoreCompositionPose.prepareMutualGoal({
         a: reach(helped),
         b: reach(helper),
       });

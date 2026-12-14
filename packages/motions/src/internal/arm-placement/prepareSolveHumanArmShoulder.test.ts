@@ -2,11 +2,11 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineSwingTwistRange,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreSwingTwistRange,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -27,7 +27,7 @@ describe("prepareSolveHumanArmShoulder", () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const setup = prepareHumanArmSetup(body, "right");
     const solve = prepareSolveHumanArmShoulder(setup);
-    const read = AutoMovieEngineSwingTwistRange.prepareRead(setup.joint);
+    const read = AutoMovieCoreSwingTwistRange.prepareRead(setup.joint);
 
     const forward = read(
       prepareReadHumanArmJointRotation(setup, setup.bones.upper)([90, 0, 0]),
@@ -35,7 +35,7 @@ describe("prepareSolveHumanArmShoulder", () => {
     const origin = read(solve([0, 0, 0])).direction;
     assert.ok(
       nclose(
-        Math.acos(Math.min(1, AutoMovieEngineVector3.dot(origin, forward))),
+        Math.acos(Math.min(1, AutoMovieCoreVector3.dot(origin, forward))),
         0,
         1e-6,
       ),
@@ -44,8 +44,8 @@ describe("prepareSolveHumanArmShoulder", () => {
     // Extreme swing coordinates are clamped short of the 180 deg antipode.
     const far = solve([1000, 0, 0]);
     const angleDeg: number =
-      (AutoMovieEngineQuaternion.angle(far, AutoMovieEngineQuaternion.identity()) * 180) /
+      (AutoMovieCoreQuaternion.angle(far, AutoMovieCoreQuaternion.identity()) * 180) /
       Math.PI;
-    assert.ok(angleDeg > 0 && angleDeg <= 180 - AutoMovieEngineRomTolerance + 1e-6);
+    assert.ok(angleDeg > 0 && angleDeg <= 180 - AutoMovieCoreRomTolerance + 1e-6);
   });
 });

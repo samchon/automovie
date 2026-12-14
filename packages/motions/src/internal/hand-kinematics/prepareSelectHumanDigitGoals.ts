@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -63,12 +63,12 @@ function prepareChoices(
     // The requested bones and every ancestor of one.
     const parents: (AutoMovieHumanoidBone | null | undefined)[] = [];
     for (const { bone, parent } of body.skeleton.bones)
-      parents[AutoMovieEngineBoneIndex[bone]] = parent;
+      parents[AutoMovieCoreBoneIndex[bone]] = parent;
     const ancestors: boolean[] = [];
     for (const bone of requested) {
       let current: AutoMovieHumanoidBone | null | undefined = bone;
       while (current !== null && current !== undefined) {
-        const index: number = AutoMovieEngineBoneIndex[current];
+        const index: number = AutoMovieCoreBoneIndex[current];
         if (ancestors[index] === true) break;
         ancestors[index] = true;
         current = parents[index];
@@ -113,7 +113,7 @@ function prepareChoices(
         pad: supported("Pad"),
         tip: supported("Tip"),
         moves: chain.some(
-          (bone): boolean => ancestors[AutoMovieEngineBoneIndex[bone]] === true,
+          (bone): boolean => ancestors[AutoMovieCoreBoneIndex[bone]] === true,
         ),
       };
     }

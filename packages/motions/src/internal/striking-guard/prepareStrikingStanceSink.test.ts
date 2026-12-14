@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -9,8 +9,8 @@ import { prepareStrikingStanceSink } from "./prepareStrikingStanceSink";
 describe("prepareStrikingStanceSink", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const sink = prepareStrikingStanceSink(body, 20);
-  const leftHip = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const rightHip = body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const leftHip = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
+  const rightHip = body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
   const ankleY: number = body.measure.ankleHeight;
 
   test("returns a non-positive pelvis drop that grows deeper as the stance widens", () => {

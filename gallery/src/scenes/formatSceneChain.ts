@@ -1,4 +1,4 @@
-import { AutoMovieEngineScheduleCut, AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreScheduleCut, AutoMovieCoreText } from "@automovie/core";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { playgroundAidWalkAction } from "../playground/package/playgroundAidWalkAction";
@@ -33,7 +33,7 @@ export function formatSceneChain(
     "Object", "Reflect", "JSON", "Map", "undefined", "seconds", "id", "state", "sample", "posed", "piece",
     "AutoMovieMotionHumanChain", "AutoMovieMotionHumanObject",
     "AutoMovieMotionHumanPerformance", "AutoMovieMotionProp", "AutoMovieMotionHumanLocomotion",
-    "AutoMovieEngineQuaternion", "AutoMovieEngineRigidTransform", "AutoMovieEngineVector3",
+    "AutoMovieCoreQuaternion", "AutoMovieCoreRigidTransform", "AutoMovieCoreVector3",
   ]);
   for (const row of Object.values(names.rows)) {
     bindings.add(row.expression.split(".")[0]!);
@@ -145,12 +145,12 @@ export function formatSceneChain(
         `const ${name}Site = ${name}.affordance(${JSON.stringify(contact.site)}).frame;`,
         `const ${name}Region = ${wearer(o.worn.subject)}.surfaces.regions[${JSON.stringify(contact.region)}];`,
         `const ${name}Contact = archetypes.AutoMovieArchetypeFrame.facing(`,
-        `  AutoMovieEngineVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
-        `  AutoMovieEngineVector3.scale(${name}Region.normal, -1),`,
-        `  AutoMovieEngineQuaternion.rotateVector(${value(o.worn.offset.rotation)}, archetypes.AutoMovieArchetypeFrame.axis(${name}Site, "x")),`,
+        `  AutoMovieCoreVector3.add(${name}Region.point, ${value(o.worn.offset.position)}),`,
+        `  AutoMovieCoreVector3.scale(${name}Region.normal, -1),`,
+        `  AutoMovieCoreQuaternion.rotateVector(${value(o.worn.offset.rotation)}, archetypes.AutoMovieArchetypeFrame.axis(${name}Site, "x")),`,
         ");",
-        `const ${name}Wear = AutoMovieEngineRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
-        `  AutoMovieEngineRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
+        `const ${name}Wear = AutoMovieCoreRigidTransform.prepareCompose({ position: ${name}Contact.translation, rotation: ${name}Contact.rotation })(`,
+        `  AutoMovieCoreRigidTransform.inverse({ position: ${name}Site.translation, rotation: ${name}Site.rotation }),`,
         ");",
       );
     }
@@ -522,8 +522,8 @@ ${parts.map(({ subject, act }) =>
 
   const header: string[] = [
     `import type { IAutoMovieError, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPerformance, IAutoMovieResult${objects.length === 0 ? "" : ", IAutoMovieMotionHumanProp"}${templates.size === 0 ? "" : ", IAutoMovieMotionHumanTemplate"}${trajectories.size === 0 ? "" : ", IAutoMovieMotionTrajectory, IAutoMovieVector3"} } from "@automovie/interface";`,
-    `import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
-    ...(fitsWornRegion ? ['import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";'] : []),
+    `import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`,
+    ...(fitsWornRegion ? ['import { AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";'] : []),
     ...(objects.length === 0
       ? []
       : ['import * as archetypes from "@automovie/archetypes";']),
@@ -617,7 +617,7 @@ export namespace formatSceneChain {
     if (templates.size !== 0)
       throw new Error(`The scene excerpt names unpublished templates: ${[...templates.keys()].join(", ")}`);
     return [
-      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieEngineText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
+      ...(imports.size === 0 ? [] : [`import { ${[...imports].sort(AutoMovieCoreText.compareCodeUnits).join(", ")} } from "@automovie/motions";`]),
       ...(previous === undefined ? [] : [`import { ${previous} } from "./${previous}";`]),
       "",
       ...notes,
@@ -676,7 +676,7 @@ function actionSource(
         `${by}.play(${indent(playing(action.name, action.params, action.anchor, action.catching), by)})`,
       ];
       if (action.until !== undefined)
-        out.push(`${by}.until(${indent(value(AutoMovieEngineScheduleCut.normalize(action.until)), by)})`);
+        out.push(`${by}.until(${indent(value(AutoMovieCoreScheduleCut.normalize(action.until)), by)})`);
       if (action.over !== undefined && action.over.length !== 0)
         out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(action.over, `${by}    `), `${by})`);
       if (action.sync !== undefined)

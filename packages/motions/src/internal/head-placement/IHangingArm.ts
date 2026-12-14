@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -14,7 +14,7 @@ export interface IHangingArm {
   index: number;
   parent: AutoMovieHumanoidBone;
   restInverse: IAutoMovieQuaternion;
-  decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
+  decompose: ReturnType<typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation>;
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
   clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>>;
 }

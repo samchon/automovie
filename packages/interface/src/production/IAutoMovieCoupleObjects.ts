@@ -66,7 +66,7 @@ export namespace IAutoMovieCoupleObjects {
 
     /**
      * Synchronous per-parent clinical axis lookup. Missing callback or
-     * undefined answer uses AutoMovieEngineHumanoidJointAxes; returned records
+     * undefined answer uses AutoMovieCoreHumanoidJointAxes; returned records
      * are borrowed and exceptions propagate.
      */
     jointAxes?: (

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSword,
@@ -31,12 +31,12 @@ export function humanSwordStopped(
   if (params.feint !== undefined) return params.feint;
   if (params.outcome !== "parried") return 1;
   const guard: number = context.body.measure.forearm;
-  const s0: number = -AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(from, target),
+  const s0: number = -AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(from, target),
     line,
   );
-  const s1: number = -AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(to, target),
+  const s1: number = -AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(to, target),
     line,
   );
   if (s0 <= guard) return 0;

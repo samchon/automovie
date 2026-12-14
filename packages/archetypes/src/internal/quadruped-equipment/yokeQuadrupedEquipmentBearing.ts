@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -33,12 +33,12 @@ export function yokeQuadrupedEquipmentBearing(
   beam: IAutoMovieVector3,
   color: string,
 ): void {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rig.poll,
     rig.neck,
   );
-  const length: number = AutoMovieEngineVector3.length(axis);
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const length: number = AutoMovieCoreVector3.length(axis);
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     axis,
     1 / length,
   );
@@ -47,7 +47,7 @@ export function yokeQuadrupedEquipmentBearing(
     y: direction.z,
     z: -direction.y,
   };
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     normal,
     rig.neckRadius + yoke.radius,
   );
@@ -55,8 +55,8 @@ export function yokeQuadrupedEquipmentBearing(
   const high: number = Math.min(length, yoke.neckAt + yoke.radius);
   const from: IAutoMovieVector3 = point(low);
   const to: IAutoMovieVector3 = point(high);
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(from, to),
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(from, to),
     0.5,
   );
   if (!plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance)) return;
@@ -74,10 +74,10 @@ export function yokeQuadrupedEquipmentBearing(
    * An axis station and the shared tangency normal define each endpoint.
    */
   function point(station: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         rig.neck,
-        AutoMovieEngineVector3.scale(direction, station),
+        AutoMovieCoreVector3.scale(direction, station),
       ),
       offset,
     );

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieMotionHumanActionContext,
@@ -20,8 +20,8 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 describe("prepareSeatedMaterial", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const backrestRot = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
-  const upsideDown = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
+  const backrestRot = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const upsideDown = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
 
   const chair: IAutoMovieMotionHumanProp = {
     subject: "chair",

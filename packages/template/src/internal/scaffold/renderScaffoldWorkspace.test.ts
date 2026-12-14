@@ -20,7 +20,7 @@ describe("renderScaffoldWorkspace", (): void => {
     try {
       write(root, "package.json", { name: "@automovie/template", version: "1.2.3" });
       write(root, "generated/pnpm-workspace.json", {
-        automovie: ["@automovie/engine", "@automovie/motions"],
+        automovie: ["@automovie/core", "@automovie/motions"],
         catalogs: { default: { yaml: "^2.0.0" } },
         allowBuilds: { esbuild: true },
       });
@@ -45,7 +45,7 @@ describe("renderScaffoldWorkspace", (): void => {
 
   const catalogs: IWorkspace["catalogs"] = {
     automovie: {
-      "@automovie/engine": "^1.2.3",
+      "@automovie/core": "^1.2.3",
       "@automovie/motions": "^1.2.3",
     },
     default: { yaml: "^2.0.0" },
@@ -78,19 +78,19 @@ describe("renderScaffoldWorkspace", (): void => {
   test("completes missing catalog entries, linking an SDK package found beside a linked one", (): void => {
     withPackage((root: string): void => {
       const directory: string = path.join(root, "film");
-      // The engine is linked from ../sdk/engine; motions sits beside it, so it
+      // The engine is linked from ../sdk/core; motions sits beside it, so it
       // is linked too. The default catalog's yaml is missing and takes its range.
       write(root, "sdk/motions/package.json", { name: "@automovie/motions" });
       const source: string = [
         "catalogs:",
         "  automovie:",
-        "    \"@automovie/engine\": link:../sdk/engine",
+        "    \"@automovie/core\": link:../sdk/core",
         "",
       ].join("\n");
       const expected: IWorkspace = {
         catalogs: {
           automovie: {
-            "@automovie/engine": "link:../sdk/engine",
+            "@automovie/core": "link:../sdk/core",
             "@automovie/motions": "link:../sdk/motions",
           },
           default: { yaml: "^2.0.0" },
@@ -109,7 +109,7 @@ describe("renderScaffoldWorkspace", (): void => {
       const source: string = [
         "catalogs:",
         "  automovie:",
-        "    \"@automovie/engine\": link:../sdk/engine",
+        "    \"@automovie/core\": link:../sdk/core",
         "  default:",
         "    yaml: ^2.0.0",
         "",
@@ -124,7 +124,7 @@ describe("renderScaffoldWorkspace", (): void => {
         {
           catalogs: {
             automovie: {
-              "@automovie/engine": "link:../sdk/engine",
+              "@automovie/core": "link:../sdk/core",
               "@automovie/motions": "^1.2.3",
             },
             default: { yaml: "^2.0.0" },

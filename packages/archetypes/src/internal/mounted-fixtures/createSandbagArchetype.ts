@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -29,8 +29,8 @@ export function createSandbagArchetype(
   const width: number = d.width!;
   builder.box(
     "sandbag",
-    AutoMovieEngineVector3.create(length, height, width),
-    AutoMovieEngineVector3.create(0, height / 2, width / 2),
+    AutoMovieCoreVector3.create(length, height, width),
+    AutoMovieCoreVector3.create(0, height / 2, width / 2),
     {
       color: "#b8a47a",
     },
@@ -47,9 +47,9 @@ export function createSandbagArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * length) / 2, height, width / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create((sign * length) / 2, height, width / 2),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "power",

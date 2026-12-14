@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -66,24 +66,24 @@ export function resolvePlantedCrawlFoot(
       foot.heading,
       -foot.pitch,
     )(1).mtp;
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       toes,
       foot.at,
     );
-    const along: number = AutoMovieEngineVector3.dot(off, forward);
+    const along: number = AutoMovieCoreVector3.dot(off, forward);
     const across: IAutoMovieVector3 = {
-      ...AutoMovieEngineVector3.subtract(
+      ...AutoMovieCoreVector3.subtract(
         off,
-        AutoMovieEngineVector3.scale(forward, along),
+        AutoMovieCoreVector3.scale(forward, along),
       ),
       y: 0,
     };
     return {
       along,
       tuck: {
-        foot: { ...foot, at: AutoMovieEngineVector3.add(foot.at, across) },
-        offset: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(foot.at, at),
+        foot: { ...foot, at: AutoMovieCoreVector3.add(foot.at, across) },
+        offset: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(foot.at, at),
           across,
         ),
       },
@@ -91,9 +91,9 @@ export function resolvePlantedCrawlFoot(
   });
   return {
     frame: {
-      origin: AutoMovieEngineVector3.add(
+      origin: AutoMovieCoreVector3.add(
         measured.origin,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           forward,
           (feet[0]!.along + feet[1]!.along) / 2 - ahead,
         ),

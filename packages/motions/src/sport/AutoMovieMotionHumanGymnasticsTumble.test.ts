@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -33,7 +33,7 @@ test("lays out the four tumbling courses with the correct palm and airborne wind
     type: "world",
     transform: {
       position: { x, y: 0, z },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
   });
   const neutral: IAutoMovieMotionHumanGymnastics.IBeat = {

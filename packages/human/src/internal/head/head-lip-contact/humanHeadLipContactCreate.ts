@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
+  AutoMovieCoreConstruction,
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadLipContact,
@@ -25,7 +25,7 @@ export function humanHeadLipContactCreate(
   height: number,
 ): IAutoMovieHumanHeadLipContact.IContact {
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(parent);
+    AutoMovieCoreLoftViewSource.create(parent);
   if (admitted === null || !admitted.success)
     throw new Error(
       "Lip material parent has no admitted original direct field",
@@ -38,7 +38,7 @@ export function humanHeadLipContactCreate(
    * total2.
    */
   function field(y: number, z: number): IField {
-    const inputsResult = AutoMovieEngineLoftViewRead.values(source, y);
+    const inputsResult = AutoMovieCoreLoftViewRead.values(source, y);
     if (!inputsResult.success)
       throw new Error(`Lip parent field: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
@@ -58,7 +58,7 @@ export function humanHeadLipContactCreate(
         "Lip material parent requires its declared world-level X/Z chart",
       );
     const point: (phase: number) => [number, number] =
-      humanCalibratedSection(AutoMovieEngineLoftSectionNative.point(inputs));
+      humanCalibratedSection(AutoMovieCoreLoftSectionNative.point(inputs));
     const target: number = z - plane.origin[2];
     const lower: number = point(-Math.PI / 2)[1];
     const upper: number = point(Math.PI / 2)[1];
@@ -79,14 +79,14 @@ export function humanHeadLipContactCreate(
         : target === upper
           ? Math.PI / 2
           : (low + high) / 2;
-    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs))(
+    const local: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
       phase,
     );
     const first: number = local.t[0] / local.t[1];
     const second: number =
       (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;
     const result =
-      AutoMovieEngineConstruction.loftViewWorldJet(
+      AutoMovieCoreConstruction.loftViewWorldJet(
         source,
         parent.axis,
         y,

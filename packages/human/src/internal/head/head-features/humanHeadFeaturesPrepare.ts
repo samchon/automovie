@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanHeadDome,
@@ -223,7 +223,7 @@ function dome(
         extents,
         height: h,
         profile,
-        shoulder: AutoMovieEngineViewSection.ELLIPSE,
+        shoulder: AutoMovieCoreViewSection.ELLIPSE,
       },
       host,
       seed,

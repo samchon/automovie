@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { IDENTITY } from "../reference-frames/IDENTITY";
@@ -11,7 +11,7 @@ import { IDENTITY } from "../reference-frames/IDENTITY";
  */
 export function degrees(q: IAutoMovieQuaternion): number {
   return (
-    (AutoMovieEngineQuaternion.angleAfterNormalize(q, IDENTITY) * 180) /
+    (AutoMovieCoreQuaternion.angleAfterNormalize(q, IDENTITY) * 180) /
     Math.PI
   );
 }

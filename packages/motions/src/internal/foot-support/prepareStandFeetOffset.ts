@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -24,10 +24,10 @@ export function prepareStandFeetOffset(
     const nearAt: ReturnType<typeof placeLeft> = placeLeft(left);
     const farAt: ReturnType<typeof placeRight> = placeRight(right);
     return (ratio: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(nearAt(ratio).ankle, flat.left),
-          AutoMovieEngineVector3.subtract(farAt(ratio).ankle, flat.right),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(nearAt(ratio).ankle, flat.left),
+          AutoMovieCoreVector3.subtract(farAt(ratio).ankle, flat.right),
         ),
         0.5,
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -27,8 +27,8 @@ export function prepareBraceArms(
   };
   const {
     share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function envelope(t: number): number {
     return share(t / set);
   }

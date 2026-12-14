@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedLocomotion } from "@automovie/archetypes";
-import { AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineEntity, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner, AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionCycle, IAutoMovieMotionLegged, IAutoMovieMotionTrajectory, IAutoMovieGaitTable, IAutoMovieMotionEntityPlan, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJointSpherical, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { plan as leggedPlan } from "./plan";
 import { move as leggedMove } from "./move";
@@ -136,7 +136,7 @@ describe("legged footfalls", () => {
     gait: AutoMovieArchetypeEquineGait.Gait,
   ): IAutoMovieMotionLegged.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: speed * 20 }],
         cruise: speed,
@@ -392,7 +392,7 @@ describe("legged metamorphic", () => {
     time?: number;
   }): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: props.length }],
         cruise: props.cruise,
@@ -407,7 +407,7 @@ describe("legged metamorphic", () => {
   /* A constant 5 m/s run: a straight, a half circle of 15 m and a straight. */
   function curve(angle: number): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [
           { kind: "straight", length: 10 },
@@ -495,7 +495,7 @@ describe("legged named pairs", () => {
   };
 
   test("move a six-legged rig with authored pair names through an alternating tripod", () => {
-    const path = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const path = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 1 }],
       cruise: 0.25,
@@ -536,10 +536,10 @@ describe("legged named pairs", () => {
     };
     const moved = leggedMove(props);
     if (!moved.success) throw new Error(moved.reason);
-    const rig: IAutoMovieEntity.IPrepared<Link> = AutoMovieEngineEntity.prepare(
+    const rig: IAutoMovieEntity.IPrepared<Link> = AutoMovieCoreEntity.prepare(
       props.entity,
     );
-    const tolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT;
+    const tolerance: number = AutoMovieCoreFilmTolerance.REFINEMENT;
 
     for (const [start, planted] of [
       [1, FIRST_TRIPOD],
@@ -584,7 +584,7 @@ describe("legged named pairs", () => {
     const constrained: IAutoMovieEntity<Link> = fixture("right-middle-knee");
     const fitted = leggedMove({ ...props, entity: constrained });
     if (!fitted.success) throw new Error(fitted.reason);
-    const posed = AutoMovieEngineEntity.prepare(constrained);
+    const posed = AutoMovieCoreEntity.prepare(constrained);
     const sole = (time: number): IAutoMovieVector3 =>
       posed.pose(fitted.plan.pose(time)).effectors["right-middle"]!.position;
     const planted: IAutoMovieVector3 = sole(1.25);
@@ -592,8 +592,8 @@ describe("legged named pairs", () => {
       const point: IAutoMovieVector3 = sole(time);
       predicate(
         `the constrained sole stays planted in a shuffled read at ${time}`,
-        Math.abs(point.y) <= AutoMovieEngineFilmTolerance.RIGID &&
-          vclose(point, planted, AutoMovieEngineFilmTolerance.SLIP),
+        Math.abs(point.y) <= AutoMovieCoreFilmTolerance.RIGID &&
+          vclose(point, planted, AutoMovieCoreFilmTolerance.SLIP),
       );
     }
     predicate(
@@ -719,7 +719,7 @@ describe("legged named pairs", () => {
 describe("legged rein back", () => {
   test("a horse backs in its rein-back: a rearward diagonal two-beat without", () => {
     const trajectory: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [
           { kind: "straight", length: 6, pause: 1 },
@@ -978,7 +978,7 @@ describe("legged rider cues", () => {
     props: IAutoMovieMotionTrajectory.ITrajectory,
   ): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan(props);
+      AutoMovieCoreMotionTrajectoryPlanner.plan(props);
     if (!result.success) throw new Error(result.errors[0]!.reason);
     return result.value;
   }
@@ -1155,7 +1155,7 @@ describe("legged transitions", () => {
     rate: number;
   }): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: props.length }],
         cruise: props.cruise,
@@ -1169,7 +1169,7 @@ describe("legged transitions", () => {
   /* A left circle of 8 m, a 12 m straight and a right circle, at 5 m/s. */
   function figureEight(): IAutoMovieMotionTrajectory.IPlan {
     const result: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [
           { kind: "turn", radius: 8, angle: 360 },

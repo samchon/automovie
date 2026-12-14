@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import {
   prepareWardrobeFoot,
 } from "../footwear/prepareWardrobeFoot";
@@ -43,7 +43,7 @@ describe("prepareHumanColliderPlacement", () => {
         assert.ok(working?.shapes.length);
         for (const armShape of forearm.shapes)
           for (const legShape of working.shapes) {
-            const pair = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            const pair = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
               armShape,
               legShape,
             );

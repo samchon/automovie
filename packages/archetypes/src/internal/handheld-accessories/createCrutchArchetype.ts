@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -47,19 +47,19 @@ export function createCrutchArchetype(
     acoustic: "metal",
     draw,
   });
-  const base: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
-  const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const base: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, 0);
+  const heel: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     CRUTCH_SHAPE.baseHeight,
     0,
   );
-  const junction: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const junction: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     height,
     0,
   );
   const cuffHeight: number = height + 9 * AutoMovieArchetypeUnits.INCH;
-  const attachment: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const attachment: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     cuffHeight,
     -CRUTCH_SHAPE.topSetback,
@@ -82,7 +82,7 @@ export function createCrutchArchetype(
     "handle",
     diameter / 2,
     junction,
-    AutoMovieEngineVector3.create(0, height, barLength),
+    AutoMovieCoreVector3.create(0, height, barLength),
     {
       color: "#33363a",
     },
@@ -95,12 +95,12 @@ export function createCrutchArchetype(
     builder.rod(
       `cuff-${i + 1}`,
       CRUTCH_SHAPE.cuffSection,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         cuffRadius * Math.cos(from),
         cuffHeight,
         attachment.z + cuffRadius * (1 - Math.sin(from)),
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         cuffRadius * Math.cos(to),
         cuffHeight,
         attachment.z + cuffRadius * (1 - Math.sin(to)),
@@ -113,9 +113,9 @@ export function createCrutchArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height, barLength / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, height, barLength / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -127,8 +127,8 @@ export function createCrutchArchetype(
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
       base,
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -73,7 +73,7 @@ export function prepareSurfaceBoardRide(
       const rotation: IAutoMovieQuaternion | undefined =
         affordance === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.multiply(
+          : AutoMovieCoreQuaternion.multiply(
               opening.rotation,
               affordance.frame.rotation,
             );
@@ -87,7 +87,7 @@ export function prepareSurfaceBoardRide(
             ...(rotation === undefined
               ? {}
               : {
-                  axis: AutoMovieEngineQuaternion.rotateVector(
+                  axis: AutoMovieCoreQuaternion.rotateVector(
                     rotation,
                     SURFACE_BOARD_HANDLE_AXIS,
                   ),
@@ -165,8 +165,8 @@ export function prepareSurfaceBoardRide(
     taken = { ...taken, limbs: { ...taken.limbs, [key]: arm.arm } };
   }
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function holding(t: number): IAutoMovieMotionHumanPosture {
     if (grips.length === 0) return posture;
     const weight: number = share(t / reach);

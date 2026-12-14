@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -90,8 +90,8 @@ export function lowered(
     prepareHumanFrameLocal({ origin: entry.root, yaw: entry.yaw })(grip).z <=
     context.body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm
     ]!.z
       ? prepareBendLowerLateralTilt(context.body, side)(entry, grip)
       : 0;
@@ -120,7 +120,7 @@ export function lowered(
     if (!result.success) return result;
     const candidate: IAutoMovieMotionHumanBendLower.ISolved = result.value;
     const folded: number = fold(upright, lateral, candidate);
-    if (folded > AutoMovieEngineFilmTolerance.SELF)
+    if (folded > AutoMovieCoreFilmTolerance.SELF)
       return refuseHumanMotion({
         kind: "reach",
         axis: "prop",
@@ -128,7 +128,7 @@ export function lowered(
         feasible: {
           kind: "range",
           minimum: null,
-          maximum: AutoMovieEngineFilmTolerance.SELF,
+          maximum: AutoMovieCoreFilmTolerance.SELF,
           unit: "m",
         },
         reason: `the ${candidate.strategy} folds the trunk ${(folded * 1000).toFixed(1)} mm into the thighs`,
@@ -144,8 +144,8 @@ export function lowered(
       },
     );
   if (!selected.success) {
-    const distance: number = AutoMovieEngineVector3.length({
-      ...AutoMovieEngineVector3.subtract(grip, shoulder(entry)),
+    const distance: number = AutoMovieCoreVector3.length({
+      ...AutoMovieCoreVector3.subtract(grip, shoulder(entry)),
       y: 0,
     });
     return { ...selected, errors: selected.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanProp,
@@ -49,7 +49,7 @@ export function readPutDownTargetWorldSocket(
     return local.success
       ? {
           ...local,
-          value: AutoMovieEngineRigidTransform.prepareCompose(world.value)(
+          value: AutoMovieCoreRigidTransform.prepareCompose(world.value)(
             local.value,
           ),
         }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
 import { compareTotalQuaternion } from "../../total-order/compareTotalQuaternion";
@@ -17,7 +17,7 @@ export function compareHumanColliderPlaced(
   b: IAutoMovieMotionHumanColliders.IPlaced,
 ): number {
   return (
-    Math.sign(AutoMovieEngineText.compareCodeUnits(a.bone, b.bone)) ||
+    Math.sign(AutoMovieCoreText.compareCodeUnits(a.bone, b.bone)) ||
     compareTotalVector3(a.pose.position, b.pose.position) ||
     compareTotalQuaternion(a.pose.rotation, b.pose.rotation)
   );

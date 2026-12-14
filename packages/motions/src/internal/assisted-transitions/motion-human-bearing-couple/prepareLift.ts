@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionError,
@@ -55,20 +55,20 @@ export function prepareLift(
   const landing: IAutoMovieMotionHumanPosture = ridden(at.start);
   const anchor: IAutoMovieResolvedBone = bearer.prepareBones()(
     context.offset + at.start,
-  )[AutoMovieEngineBoneIndex[coupling.anchor]]!;
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  )[AutoMovieCoreBoneIndex[coupling.anchor]]!;
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     anchor.worldRotation,
   );
   const placed: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
     turnHumanPosture(landing);
-  const root: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const root: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     unturn,
-    AutoMovieEngineVector3.subtract(placed.position, anchor.worldPosition),
+    AutoMovieCoreVector3.subtract(placed.position, anchor.worldPosition),
   );
   const target: IAutoMovieMotionHumanPosture = {
     root,
     ...humanPostureHeadingAngles(
-      AutoMovieEngineQuaternion.multiply(unturn, placed.rotation),
+      AutoMovieCoreQuaternion.multiply(unturn, placed.rotation),
     ),
     joints: landing.joints,
     limbs: placed.limbs,

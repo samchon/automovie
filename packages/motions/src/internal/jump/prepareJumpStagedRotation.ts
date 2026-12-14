@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanFlightTurns,
@@ -28,8 +28,8 @@ export function prepareJumpStagedRotation(
   const axes: IAutoMovieQuaternion =
     turns.frame === undefined
       ? orientation
-      : AutoMovieEngineQuaternion.multiply(orientation, turns.frame);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(axes);
+      : AutoMovieCoreQuaternion.multiply(orientation, turns.frame);
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(axes);
   const duration: number = end - start;
   const somersault: number = turns.somersault * 360;
   const twist: number = turns.twist * 360;
@@ -38,15 +38,15 @@ export function prepareJumpStagedRotation(
     centre?: IAutoMovieVector3,
   ): IAutoMovieHumanPostureRotation => {
     const ratio: number = (t - start) / duration;
-    const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       FLIGHT_ROTATION_SOMERSAULT(somersault * ratio),
       FLIGHT_ROTATION_TWIST(twist * ratio),
     );
     return {
       about: centre ?? centreAt(t),
-      turn: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(axes, local),
+      turn: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(axes, local),
           inverse,
         ),
       ),

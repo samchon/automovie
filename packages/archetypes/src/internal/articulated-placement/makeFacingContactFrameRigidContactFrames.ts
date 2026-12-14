@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieSweepFrame,
   IAutoMovieTransform,
@@ -20,11 +20,11 @@ export function makeFacingContactFrameRigidContactFrames(
 ): IAutoMovieTransform {
   const hint: IAutoMovieVector3 =
     along ??
-    (Math.abs(AutoMovieEngineVector3.normalize(out).x) > 0.9
+    (Math.abs(AutoMovieCoreVector3.normalize(out).x) > 0.9
       ? { x: 0, y: 0, z: 1 }
       : { x: 1, y: 0, z: 0 });
   const basis: IAutoMovieSweepFrame =
-    AutoMovieEngineGeometry.normalizeSurfaceFrame({
+    AutoMovieCoreGeometry.normalizeSurfaceFrame({
       origin: at,
       forward: hint,
       normal: out,
@@ -33,10 +33,10 @@ export function makeFacingContactFrameRigidContactFrames(
   // Archetype +Y is the normal, so the surface side points along -Z.
   return {
     translation: basis.origin,
-    rotation: AutoMovieEngineMath.quaternionFromBasis(
+    rotation: AutoMovieCoreMath.quaternionFromBasis(
       basis.x,
       basis.normal,
-      AutoMovieEngineVector3.scale(basis.y, -1),
+      AutoMovieCoreVector3.scale(basis.y, -1),
     ),
     scale: { ...unitScale },
   };

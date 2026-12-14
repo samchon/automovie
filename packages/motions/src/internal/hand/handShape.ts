@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -44,7 +44,7 @@ export function handShape<Instant extends string>(
   const curl: number = props.curl ?? 0;
   if (curl !== 0)
     for (const digit of FINGERS)
-      for (const bone of AutoMovieEngineKinematics.humanoidDigitBones(
+      for (const bone of AutoMovieCoreKinematics.humanoidDigitBones(
         `${props.side}${digit}`,
       )) {
         const [flexion, abduction, twist]: NonNullable<typeof target[typeof bone]> = target[bone] ?? [0, 0, 0];

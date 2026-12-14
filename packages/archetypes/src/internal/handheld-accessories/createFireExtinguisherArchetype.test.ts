@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createFireExtinguisherArchetype } from "./createFireExtinguisherArchetype";
@@ -25,7 +25,7 @@ describe("createFireExtinguisherArchetype", (): void => {
     assert.ok(Math.abs(archetypeExtent(extinguisher, "x", ["cylinder"]).size - 0.108) <= 1e-12);
     const nozzle = extinguisher.affordance("nozzle");
     assert.ok(Math.abs(nozzle.frame.translation.z - 0.09) <= 1e-12);
-    assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(nozzle.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(nozzle.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
   });
 
   test("pulls the pin out sideways by its ring, and presses the lever by its tip behind the valve", (): void => {

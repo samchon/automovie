@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -11,11 +11,11 @@ export function radial(
   span: number,
 ): IAutoMovieVector3 {
   return span > 0
-    ? AutoMovieEngineVector3.subtract(
+    ? AutoMovieCoreVector3.subtract(
         from,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           line,
-          AutoMovieEngineVector3.dot(from, line) / span,
+          AutoMovieCoreVector3.dot(from, line) / span,
         ),
       )
     : from;

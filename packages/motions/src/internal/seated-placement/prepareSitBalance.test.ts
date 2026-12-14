@@ -2,7 +2,7 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 describe("prepareSitBalance", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {}).entry;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
 
   test("falls back to minimum-jerk travel with the commit/seatContact/seated clock when no balance option is set", () => {
     const context = motionActionContext(body, {

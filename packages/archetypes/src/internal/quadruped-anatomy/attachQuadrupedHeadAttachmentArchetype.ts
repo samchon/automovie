@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -29,8 +29,8 @@ export function attachQuadrupedHeadAttachmentArchetype(
     );
 
   const nearest: ReturnType<
-    typeof AutoMovieEngineMath.closestPointsBetweenSegments
-  > = AutoMovieEngineMath.closestPointsBetweenSegments(
+    typeof AutoMovieCoreMath.closestPointsBetweenSegments
+  > = AutoMovieCoreMath.closestPointsBetweenSegments(
     hint,
     hint,
     head.poll,

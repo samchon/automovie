@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { strict as assert } from "node:assert";
 
@@ -42,7 +42,7 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
       assert(positions.every((value, index) => value === native[index]));
       const start = track.frames[0]!.mesh.positions;
       assert(positions.some((value, index) =>
-        Math.abs(value - start[index]!) > AutoMovieEngineFilmTolerance.SITE),
+        Math.abs(value - start[index]!) > AutoMovieCoreFilmTolerance.SITE),
       `${subject} has displayed material displacement at ${cue}`);
     }
     assert.equal(textiles.find(({ subject }) => subject === "flag")?.staff, "staff");

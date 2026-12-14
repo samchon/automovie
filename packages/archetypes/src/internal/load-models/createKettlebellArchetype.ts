@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -52,22 +52,22 @@ export function createKettlebellArchetype(
     name: "kettlebell",
     draw,
   });
-  builder.ball("body", body, AutoMovieEngineVector3.create(0, body, 0), {
+  builder.ball("body", body, AutoMovieCoreVector3.create(0, body, 0), {
     color: "#2c2f33",
   });
   builder.rod(
     "handle",
     slim,
-    AutoMovieEngineVector3.create(-half, top, 0),
-    AutoMovieEngineVector3.create(half, top, 0),
+    AutoMovieCoreVector3.create(-half, top, 0),
+    AutoMovieCoreVector3.create(half, top, 0),
     { color: "#b8bcc2" },
   );
   for (const side of [1, -1] as const)
     builder.rod(
       side === 1 ? "horn-left" : "horn-right",
       slim,
-      AutoMovieEngineVector3.create(side * half, top, 0),
-      AutoMovieEngineVector3.create(side * half, body, 0),
+      AutoMovieCoreVector3.create(side * half, top, 0),
+      AutoMovieCoreVector3.create(side * half, body, 0),
       { color: "#b8bcc2" },
     );
   builder.affordance({
@@ -75,9 +75,9 @@ export function createKettlebellArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

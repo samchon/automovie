@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -174,7 +174,7 @@ export function prepare(
       reason: `leaning back needs a seat with a backrest`,
       fix: "give the seat a back, or sit upright",
     });
-  const turn: number = AutoMovieEngineMath.shortestDegrees(
+  const turn: number = AutoMovieCoreMath.shortestDegrees(
     seat.yaw - context.entry.posture.yaw,
   );
   if (Math.abs(turn) > HUMAN_SEATING_FACING)
@@ -311,7 +311,7 @@ export function prepare(
     if (!crossingTime.success) return { ...crossingTime, value: adjusted?.prefix ?? null };
   }
   const apart: number = Math.abs(
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x - body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x - body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x,
   );
   const crossing: IAutoMovieVector3 = {
     x:
@@ -324,8 +324,8 @@ export function prepare(
       HUMAN_SEATING_CROSSED.ahead * apart * Math.cos((seat.yaw * Math.PI) / 180) +
       HUMAN_SEATING_CROSSED.over * apart * Math.sin((seat.yaw * Math.PI) / 180),
   };
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Roll the entered soles flat about their displayed bearings before the
   // pelvis lowers. A working step already replaced those bearings.
   const down: number = HUMAN_SEATING_DOWN * descent;
@@ -540,7 +540,7 @@ export function prepare(
         Math.abs(upright) <= HUMAN_FOOT_BEARING / 4
           ? 0
           : upright > 0 && reach <= 0
-            ? AutoMovieEngineMath.bracketedCrossing({
+            ? AutoMovieCoreMath.bracketedCrossing({
                 f: gap,
                 low: 0,
                 high: maximum,
@@ -691,7 +691,7 @@ export function prepare(
     right: prepareHumanArmAnglesAngles("right")(entryPose),
   };
   const heldShare: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   let heldClearance: Partial<Record<AutoMovieHumanSide, number>> | undefined;
   function readHeldClearance(): Partial<Record<AutoMovieHumanSide, number>> {
     if (heldClearance !== undefined) return heldClearance;
@@ -860,8 +860,8 @@ export function prepare(
         side === "left"
           ? ["leftHand", "leftLowerArm"]
           : ["rightHand", "rightLowerArm"];
-      const handIndex: number = AutoMovieEngineBoneIndex[bones[0]];
-      const lowerArmIndex: number = AutoMovieEngineBoneIndex[bones[1]];
+      const handIndex: number = AutoMovieCoreBoneIndex[bones[0]];
+      const lowerArmIndex: number = AutoMovieCoreBoneIndex[bones[1]];
       const swing: ReturnType<typeof prepareHumanArmSwing> =
         prepareHumanArmSwing(body, [side]);
       const resolve: ReturnType<typeof prepareResolveHumanPosture> =

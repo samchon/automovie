@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
@@ -36,8 +36,8 @@ export function readHumanPropReferenceConditions(
     const angular = ["hinge", "knob", "wheel", "crank"].includes(site.kind);
     if (!angular && !["slider", "button", "pedal", "trigger"].includes(site.kind))
       return false;
-    const tolerance = angular ? AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE
-      : AutoMovieEngineFilmTolerance.REFINEMENT;
+    const tolerance = angular ? AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
+      : AutoMovieCoreFilmTolerance.REFINEMENT;
     const value = state?.[id] ?? 0;
     return minimum <= maximum && value >= minimum - tolerance && value <= maximum + tolerance;
   });

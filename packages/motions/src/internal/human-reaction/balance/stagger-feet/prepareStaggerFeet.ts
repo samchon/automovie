@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -96,8 +96,8 @@ export function prepareStaggerFeet(
   const entered: ReturnType<typeof readStrikingEntryFeet> =
     readStrikingEntryFeet(entry);
   const rising: number = readStaggerRise(body);
-  const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const ground: ReturnType<typeof prepareWalkReachGround> =
     prepareWalkReachGround(body);
   const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
@@ -186,7 +186,7 @@ export function prepareStaggerFeet(
           y: 0,
           z: to.ankle.z - from.ankle.z,
         };
-        const size: number = AutoMovieEngineVector3.length(travel);
+        const size: number = AutoMovieCoreVector3.length(travel);
         const normal: IAutoMovieVector3 =
           size > 1e-9
             ? { x: -travel.z / size, y: 0, z: travel.x / size }

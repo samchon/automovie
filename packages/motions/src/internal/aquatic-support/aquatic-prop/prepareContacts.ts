@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -114,16 +114,16 @@ export function prepareContacts(
         world: {
           translation:
             placed?.point ??
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               frame.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 frame.rotation,
                 affordance.frame.translation,
               ),
             ),
           rotation:
             placed?.rotation ??
-            AutoMovieEngineQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
               frame.rotation,
               affordance.frame.rotation,
             ),

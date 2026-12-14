@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ export function readHumanBalanceFeetCentre(posture: IAutoMovieMotionHumanPosture
   const left: IAutoMovieVector3 | undefined = posture.limbs.leftLeg?.point;
   const right: IAutoMovieVector3 | undefined = posture.limbs.rightLeg?.point;
   if (left !== undefined && right !== undefined)
-    return AutoMovieEngineVector3.prepareLerp(left, right)(0.5);
+    return AutoMovieCoreVector3.prepareLerp(left, right)(0.5);
   const one: IAutoMovieVector3 | undefined = left ?? right;
   return { x: posture.root.x, y: one?.y ?? 0, z: posture.root.z };
 }

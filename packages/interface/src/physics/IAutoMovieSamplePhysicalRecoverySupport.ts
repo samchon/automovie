@@ -11,7 +11,7 @@ export namespace IAutoMovieSamplePhysicalRecoverySupport {
    *
    * Active describes an unresolved recovery interval; offset is a world
    * translation in metres selected only from landings at or before the
-   * requested time. AutoMovieEnginePhysics.prepareSamplePhysicalRecoverySupport
+   * requested time. AutoMovieCorePhysics.prepareSamplePhysicalRecoverySupport
    * returns a new offset vector, choosing the latest retained endpoint offset
    * or the adopted root offset after an authored handoff. Absent state yields
    * inactive and zero offset. A future completed landing cannot modify an

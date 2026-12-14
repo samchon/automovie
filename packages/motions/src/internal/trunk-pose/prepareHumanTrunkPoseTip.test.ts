@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -21,9 +21,9 @@ describe("prepareHumanTrunkPoseTip", async () => {
   };
   /** The hip joint, root + R h with h the rest hips. */
   const hip = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieEngineBoneIndex.hips]!),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieCoreBoneIndex.hips]!),
     );
   const tip = prepareHumanTrunkPoseTip(body);
 
@@ -35,7 +35,7 @@ describe("prepareHumanTrunkPoseTip", async () => {
 
   test("moves the hip joint back along the heading by the setback", () => {
     assert.ok(
-      vclose(hip(tip(standing, 30, 0.05)), AutoMovieEngineVector3.add(hip(standing), { x: -0.05, y: 0, z: 0 }), 1e-12),
+      vclose(hip(tip(standing, 30, 0.05)), AutoMovieCoreVector3.add(hip(standing), { x: -0.05, y: 0, z: 0 }), 1e-12),
     );
   });
 });

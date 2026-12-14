@@ -12,7 +12,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -70,10 +70,10 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
       );
     function hipHeight(seconds: number): number {
       const posture: ReturnType<typeof read> = read(seconds, [], undefined, context.entry.posture);
-      const offset: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
-        AutoMovieEngineQuaternion.rotateVector(
+      const offset: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> =
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(posture),
-          body.rest[AutoMovieEngineBoneIndex.hips]!,
+          body.rest[AutoMovieCoreBoneIndex.hips]!,
         );
       return posture.root.y + offset.y;
     }

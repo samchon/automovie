@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -73,18 +73,18 @@ export function prepareHandReach(
   // The placement carries the span of each shape of the hand's colliders.
   const place: ReturnType<
     typeof prepareHumanCollidersPlaced<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
+      ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>[]
     >
   > = prepareHumanCollidersPlaced(
     body,
     requested,
     (
       segment: IAutoMovieMotionHumanColliders.ISegment,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[] =>
+    ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSpan>[] =>
       segment.shapes.map(
         (s: IAutoMoviePhysicalShape): ReturnType<
-          typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan
-        > => AutoMovieEnginePhysics.preparePhysicalShapeSpan(s),
+          typeof AutoMovieCorePhysics.preparePhysicalShapeSpan
+        > => AutoMovieCorePhysics.preparePhysicalShapeSpan(s),
       ),
   );
   const frame: ReturnType<typeof humanHandPrepareFrame> =
@@ -104,10 +104,10 @@ export function prepareHandReach(
       rotation: IAutoMovieQuaternion,
       direction: IAutoMovieVector3,
     ): number => {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         hand,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rotation),
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(rotation),
           direction,
         ),
       );
@@ -115,7 +115,7 @@ export function prepareHandReach(
       for (const segment of placed)
         for (const span of segment.prepared)
           high = Math.max(high, span(segment.pose, axis)[1]);
-      return high - AutoMovieEngineVector3.dot(point, axis);
+      return high - AutoMovieCoreVector3.dot(point, axis);
     };
   };
 }

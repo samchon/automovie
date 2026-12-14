@@ -1,10 +1,10 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IPin } from "./IPin";
 
 export function preparePin(bone: AutoMovieHumanoidBone): IPin {
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   return {
     limb:
       bone === "leftLowerLeg"

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -46,7 +46,7 @@ export function prepareHumanSkin(
   const includeCorrectives: boolean = options.correctives !== false;
 
   const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(frames, skeletonId);
-  const resolveRest = AutoMovieEngineKinematics.prepareResolvePose(
+  const resolveRest = AutoMovieCoreKinematics.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
     rig.restFrames,

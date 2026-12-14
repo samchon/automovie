@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
 
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
@@ -68,7 +68,7 @@ test("refuses a rim that is too short, encloses nothing or leaves its plane, nam
       ]), null);
   const distance = refused([{ ...rectangle[0]!, z: 0.05 }, ...rectangle.slice(1)]);
   assert.ok(
-    typeof distance === "number" && distance > AutoMovieEngineFilmTolerance.REFINEMENT,
+    typeof distance === "number" && distance > AutoMovieCoreFilmTolerance.REFINEMENT,
   );
 });
 

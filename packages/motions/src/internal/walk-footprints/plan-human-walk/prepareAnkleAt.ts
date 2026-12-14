@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -27,17 +27,17 @@ export function prepareAnkleAt(
   const rest: IAutoMovieVector3 =
     context.body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
+        ? AutoMovieCoreBoneIndex.leftFoot
+        : AutoMovieCoreBoneIndex.rightFoot
     ]!;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     rest,
     restCenter,
   );
   return (point, yaw, centered) =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       point,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
         centered ? offset : rest,
       ),

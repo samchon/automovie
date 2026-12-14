@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -65,7 +65,7 @@ export function prepareFitHumanBeneathKey(
       ).position;
       return frame === undefined
         ? middle
-        : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(middle);
+        : AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(middle);
     }
     const fitted: IHumanLimbKey = {
       type: key.type,

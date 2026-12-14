@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -39,7 +39,7 @@ export function prepareHumanBendChainTrunkPose(
       }).pose;
     return {
       skeleton,
-      root: AutoMovieEngineTransform.of(
+      root: AutoMovieCoreTransform.of(
         { ...posture.root },
         humanPostureHeading({ yaw: posture.yaw, pitch, roll }),
       ),

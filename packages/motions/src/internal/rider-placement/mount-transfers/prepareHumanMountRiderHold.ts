@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -58,8 +58,8 @@ export function prepareHumanMountRiderHold(
   );
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   return (
     posture: IAutoMovieMotionHumanPosture,
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanSupportCarry,
@@ -21,8 +21,8 @@ export function carriedGoal(
     ...(rotation === undefined
       ? {}
       : {
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(carry.turn, rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(carry.turn, rotation),
           ),
         }),
   };

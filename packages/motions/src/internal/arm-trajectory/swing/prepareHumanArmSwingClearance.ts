@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -303,8 +303,8 @@ export function prepareHumanArmSwingClearance(
       upper: left ? "leftUpperArm" : "rightUpperArm",
       lower: left ? "leftLowerArm" : "rightLowerArm",
       hand: left ? "leftHand" : "rightHand",
-      elbowIndex: AutoMovieEngineBoneIndex[left ? "leftLowerArm" : "rightLowerArm"],
-      wristIndex: AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"],
+      elbowIndex: AutoMovieCoreBoneIndex[left ? "leftLowerArm" : "rightLowerArm"],
+      wristIndex: AutoMovieCoreBoneIndex[left ? "leftHand" : "rightHand"],
       otherUpper: left ? "rightUpperArm" : "leftUpperArm",
       otherLower: left ? "rightLowerArm" : "leftLowerArm",
       forearmRadius: body.measure.forearmRadius,
@@ -576,7 +576,7 @@ function filterNearObstacles(
           cy = pos.y + ry;
           cz = pos.z + rz;
         } else {
-          const rot: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const rot: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             q,
             c,
           );
@@ -653,7 +653,7 @@ function hintedAngle(
     );
     if (!short(high) && short(high - unit)) return high;
   }
-  return AutoMovieEngineMath.bracketedBisection(short, 0, span, precision);
+  return AutoMovieCoreMath.bracketedBisection(short, 0, span, precision);
 }
 
 /**
@@ -668,7 +668,7 @@ function winningAngle(
   span: number,
 ): number {
   if (precision <= 0)
-    return AutoMovieEngineMath.bracketedBisection(short, 0, span, precision);
+    return AutoMovieCoreMath.bracketedBisection(short, 0, span, precision);
   let lo: number = 0;
   let hi: number = span;
   while (hi - lo > precision && wins(hi)) {
@@ -691,9 +691,9 @@ function stance(
 ): IAutoMovieMotionHumanArmClearance.IBaseline {
   const left: boolean = side === "left";
   const lower: number =
-    AutoMovieEngineBoneIndex[left ? "leftLowerArm" : "rightLowerArm"];
+    AutoMovieCoreBoneIndex[left ? "leftLowerArm" : "rightLowerArm"];
   const hand: number =
-    AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"];
+    AutoMovieCoreBoneIndex[left ? "leftHand" : "rightHand"];
   return {
     forearm: prepareHumanArmOvershoot(body, side, [], false, [], readers)(
       prepareHumanArmObstacles(body, [left ? "right" : "left"])(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  */
 export function required(
   acceleration: IAutoMovieVector3,
-  gravity: number = AutoMovieEngineGravity.STANDARD,
+  gravity: number = AutoMovieCoreGravity.STANDARD,
 ): number {
   const vertical: number = gravity + acceleration.y;
   if (vertical <= 0) return Number.POSITIVE_INFINITY;

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 
 import type { ISeatedAnkleCrossLegPose } from "../ISeatedAnkleCrossLegPose";
 import { liftedAbove } from "./liftedAbove";
 
 describe("liftedAbove", () => {
-  const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
+  const STEP: number = AutoMovieCoreHingedArmSwivel.STEP;
   const ORIGIN: number = 70;
   const end: ISeatedAnkleCrossLegPose = {
     hip: { bone: "rightUpperLeg", flexion: ORIGIN, abduction: -5, twist: null },

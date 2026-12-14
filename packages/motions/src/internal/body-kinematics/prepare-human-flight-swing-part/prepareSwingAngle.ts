@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -24,25 +24,25 @@ export function prepareSwingAngle(
   stature: number,
 ): ISwingAngle {
   const rotated: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(rotation),
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(rotation),
     axis,
   );
-  const radius: number = AutoMovieEngineVector3.distance(
+  const radius: number = AutoMovieCoreVector3.distance(
     swing.hips,
     swing.anchor,
   );
   const radiusSquared: number = radius ** 2;
   const initial: number = angleOf(
-    AutoMovieEngineVector3.subtract(swing.hips, swing.anchor),
+    AutoMovieCoreVector3.subtract(swing.hips, swing.anchor),
   );
   const omega: number = Math.PI / swing.trajectory.half;
   const span: number = release - start;
   // Hermite remainder bounds displacement at every point through the angle.
   const divisions: number = Math.max(1, Math.ceil(omega * span * (
     ((radius + stature) * Math.abs(initial)) /
-    (384 * AutoMovieEngineFilmTolerance.REFINEMENT)
+    (384 * AutoMovieCoreFilmTolerance.REFINEMENT)
   ) ** 0.25));
   const times: number[] = [start];
   const angular: number[] = [];
@@ -57,7 +57,7 @@ export function prepareSwingAngle(
     const next: number = i === divisions
       ? swing.timing.release
       : nextTime - start;
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       i === divisions ? swing.releasePosition : swing.trajectory.at(next),
       swing.anchor,
     );
@@ -65,16 +65,16 @@ export function prepareSwingAngle(
       ? swing.releaseVelocity
       : swing.trajectory.velocity(next);
     const value: number = angleOf(offset) - initial;
-    const speed: number = AutoMovieEngineVector3.dot(
+    const speed: number = AutoMovieCoreVector3.dot(
       axis,
-      AutoMovieEngineVector3.cross(offset, velocity),
+      AutoMovieCoreVector3.cross(offset, velocity),
     ) / radiusSquared;
     const width: number = nextTime - times[times.length - 1]!;
     const slope: number = (value - a) / width;
     const quadratic: number = (3 * slope - 2 * rate - speed) / width;
     const cubic: number = (rate + speed - 2 * slope) / width ** 2;
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      rotated(AutoMovieEngineMath.degrees(a)),
+    const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      rotated(AutoMovieCoreMath.degrees(a)),
       rotation,
     );
     origins.push(q.x, q.y, q.z, q.w);
@@ -92,7 +92,7 @@ export function prepareSwingAngle(
 
   function angleOf(offset: IAutoMovieVector3): number {
     return Math.atan2(
-      AutoMovieEngineVector3.dot(offset, swing.direction),
+      AutoMovieCoreVector3.dot(offset, swing.direction),
       -offset.y,
     );
   }

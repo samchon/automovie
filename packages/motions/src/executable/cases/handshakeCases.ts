@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -146,9 +146,9 @@ export function handshakeCases(): IMotionCaptureCase[] {
         for (const hold of holds) {
           const bones: IAutoMovieResolvedBones = hold.bones(t);
           const shoulder: IAutoMovieVector3 =
-            bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-          const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+            bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+          const upper: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+            bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
             shoulder,
           );
           raised = Math.max(
@@ -156,7 +156,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
             (Math.acos(
               Math.max(
                 -1,
-                Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper)),
+                Math.min(1, -upper.y / AutoMovieCoreVector3.length(upper)),
               ),
             ) *
               180) /
@@ -167,7 +167,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
         const bonesB: IAutoMovieResolvedBones = holdB.bones(t);
         drift = Math.max(
           drift,
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             holdA.palm(bonesA).point,
             holdB.palm(bonesB).point,
           ),
@@ -181,7 +181,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
     const atClasp: readonly IAutoMovieResolvedBones[] = holds.map(
       (hold: IHold): IAutoMovieResolvedBones => hold.bones(clasp),
     );
-    const meet: number = AutoMovieEngineVector3.distance(
+    const meet: number = AutoMovieCoreVector3.distance(
       holdA.palm(atClasp[0]!).point,
       holdB.palm(atClasp[1]!).point,
     );
@@ -194,13 +194,13 @@ export function handshakeCases(): IMotionCaptureCase[] {
     let slip: number = 0;
     for (const hold of holds)
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const index: number = AutoMovieEngineBoneIndex[foot];
+        const index: number = AutoMovieCoreBoneIndex[foot];
         const from: IAutoMovieVector3 = hold.bones(segment.entryTime)[index]!
           .worldPosition;
         for (const t of samples)
           slip = Math.max(
             slip,
-            AutoMovieEngineVector3.distance(
+            AutoMovieCoreVector3.distance(
               hold.bones(t)[index]!.worldPosition,
               from,
             ),
@@ -210,7 +210,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
       (hold: IHold): IAutoMovieVector3[] =>
         samples.map(
           (t: number): IAutoMovieVector3 =>
-            hold.bones(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+            hold.bones(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
         ),
     );
     return {
@@ -322,11 +322,11 @@ function prepareHold(
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions.sternum;
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
   );
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   return {
     bones: performance.bones(subject),
     pose: performance.pose(subject),

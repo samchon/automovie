@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreEnvelope,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -39,7 +39,7 @@ export function prepareGripTransfer(
   register: ReturnType<typeof prepareHumanKeyedSupportRegistration>,
   fit: ReturnType<typeof prepareHumanBodyFitFit>,
 ): (a: IKey, b: IKey) => IKey[] {
-  const ease: (ratio: number) => number = AutoMovieEngineEnvelope.prepareSmooth();
+  const ease: (ratio: number) => number = AutoMovieCoreEnvelope.prepareSmooth();
   return (a: IKey, b: IKey): IKey[] => {
     const held: IHumanKeyedSupportContact[] = contacts.filter(
       (c: IHumanKeyedSupportContact): boolean => c.start <= a.time && b.time <= c.end,
@@ -50,8 +50,8 @@ export function prepareGripTransfer(
     const from: IAutoMovieResolvedBones = frames(resolve(a.posture).pose);
     const to: IAutoMovieResolvedBones = frames(resolve(b.posture).pose);
     function curvatureOf(bone: AutoMovieHumanoidBone): number {
-      const index: number = AutoMovieEngineBoneIndex[bone];
-      const angle: number = AutoMovieEngineQuaternion.angle(
+      const index: number = AutoMovieCoreBoneIndex[bone];
+      const angle: number = AutoMovieCoreQuaternion.angle(
         from[index]!.worldRotation,
         to[index]!.worldRotation,
       );
@@ -69,10 +69,10 @@ export function prepareGripTransfer(
       const side: AutoMovieHumanSide = c.window.part === "leftHand" ? "left" : "right";
       return body.measure.upperArm * curvatureOf(`${side}UpperArm`) +
         body.measure.forearm * curvatureOf(`${side}LowerArm`) +
-        AutoMovieEngineVector3.length(c.frame.point) * curvatureOf(`${side}Hand`);
+        AutoMovieCoreVector3.length(c.frame.point) * curvatureOf(`${side}Hand`);
     }));
     const count: number = Math.ceil(
-      Math.sqrt(curvature / (8 * AutoMovieEngineFilmTolerance.SITE)),
+      Math.sqrt(curvature / (8 * AutoMovieCoreFilmTolerance.SITE)),
     );
     if (count <= 1) return [];
     const goals: IGoal[] = held.map((contact: IHumanKeyedSupportContact): IGoal =>

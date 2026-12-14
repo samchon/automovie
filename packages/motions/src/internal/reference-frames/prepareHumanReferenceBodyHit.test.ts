@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanActionContext,
@@ -33,7 +33,7 @@ function close(a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance = 1e-7): vo
 }
 
 function axis(frame: IAutoMovieRigidTransform, direction: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, direction);
+  return AutoMovieCoreQuaternion.rotateVector(frame.rotation, direction);
 }
 
 function ball(
@@ -77,7 +77,7 @@ async function observation() {
           reads.push(time);
           const bones: (IAutoMovieResolvedBone | undefined)[] = [];
           for (const [i, link] of links.entries()) {
-            const index = AutoMovieEngineBoneIndex[link];
+            const index = AutoMovieCoreBoneIndex[link];
             const source = bind[index];
             assert(source);
             bones[index] = {
@@ -120,7 +120,7 @@ test("places the acting chest contact on its displayed skin", async (): Promise<
   const body = await rig;
   const context = motionActionContext(body, {}, {});
   const bones = body.poseResolution.resolveMap(context.entry.pose);
-  const chest = bones[AutoMovieEngineBoneIndex.chest];
+  const chest = bones[AutoMovieCoreBoneIndex.chest];
   assert(chest);
   const p = chest.worldPosition;
   const pose: IAutoMovieRigidTransform = requireMotionValue(prepareHumanReferenceBodyHit(context, { links: ["chest"] })({

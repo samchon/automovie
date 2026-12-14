@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -53,8 +53,8 @@ export function prepareCast(
       cast === undefined
         ? point
         : (cast(
-            AutoMovieEngineVector3.addScaled(point, normal, 2 * ball),
-            AutoMovieEngineVector3.scale(normal, -1),
+            AutoMovieCoreVector3.addScaled(point, normal, 2 * ball),
+            AutoMovieCoreVector3.scale(normal, -1),
             4 * ball,
           )?.point ?? point);
   };

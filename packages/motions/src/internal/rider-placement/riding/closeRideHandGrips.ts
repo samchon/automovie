@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -73,18 +73,18 @@ export function closeRideHandGrips(
       (grip.palmDepth !== undefined || handle.kind === "handle")
     ) {
       // Rest shapes and the moving hand describe one rigid grasp: bring the grip back to those shapes before selecting and closing on its material.
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         origin.rotation,
         handle.frame.rotation,
       );
       closureGrip = {
         ...grip,
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           origin.position,
-          AutoMovieEngineQuaternion.rotateVector(origin.rotation, handle.frame.translation),
+          AutoMovieCoreQuaternion.rotateVector(origin.rotation, handle.frame.translation),
         ),
-        normal: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
-        axis: AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+        normal: AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+        axis: AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
       };
     }
     const closed: IAutoMovieMotionHumanPosture["joints"] =

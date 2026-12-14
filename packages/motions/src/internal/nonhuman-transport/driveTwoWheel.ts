@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieJoint,
   IAutoMovieJointLimitRange,
@@ -67,15 +67,15 @@ export function driveTwoWheel<Link extends string>(
   const lean: (state: IAutoMovieMotionTrajectory.IState) => number =
     wheels.straight ? (): number => 0 : prepareLean(vehicle);
   const steers: boolean = vehicle.fork !== undefined && !wheels.straight;
-  const forkTurn: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareFork> | null =
+  const forkTurn: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareFork> | null =
     !steers
       ? null
-      : AutoMovieEngineMotionVehicle.prepareFork({
+      : AutoMovieCoreMotionVehicle.prepareFork({
           wheelbase: vehicle.wheelbase,
           caster: vehicle.caster,
         });
   const tilt: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(VEHICLE_FORWARD);
+    AutoMovieCoreQuaternion.prepareAxisAngle(VEHICLE_FORWARD);
   // The tyres' contact path: the point mass at the centre of mass balances
   // `h φ'' = g sin φ − v² κc cos φ` (Cossalter, Motorcycle Dynamics, 2006,
   // chapter 1), so to follow the lean the trajectory asks, the contacts run on
@@ -128,10 +128,10 @@ export function driveTwoWheel<Link extends string>(
     };
     return {
       position: base.position,
-      rotation: AutoMovieEngineQuaternion.normalize(
+      rotation: AutoMovieCoreQuaternion.normalize(
         degrees === 0
           ? base.rotation
-          : AutoMovieEngineQuaternion.multiply(base.rotation, tilt(-degrees)),
+          : AutoMovieCoreQuaternion.multiply(base.rotation, tilt(-degrees)),
       ),
     };
   };
@@ -150,8 +150,8 @@ export function driveTwoWheel<Link extends string>(
       };
       const root: IAutoMovieRigidTransform = {
         position: base.position,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          degrees === 0 ? base.rotation : AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.normalize(
+          degrees === 0 ? base.rotation : AutoMovieCoreQuaternion.multiply(
             base.rotation,
             tilt(-degrees),
           ),

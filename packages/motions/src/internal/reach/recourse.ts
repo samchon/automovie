@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -225,7 +225,7 @@ export function recourse(
           const reach: number = admitted.value;
           let missed: boolean = false;
           for (const [index, point] of trace.points.entries()) {
-            const distance: number = AutoMovieEngineVector3.distance(
+            const distance: number = AutoMovieCoreVector3.distance(
               shoulder,
               humanTracePlace(frame, point),
             );
@@ -322,7 +322,7 @@ export function recourse(
           const target: IAutoMovieVector3 =
             goal.offset === undefined
               ? frame.position
-              : AutoMovieEngineRigidTransform.preparePoint(frame)(
+              : AutoMovieCoreRigidTransform.preparePoint(frame)(
                   goal.offset.position,
                 );
           const { root: shoulder, distance }: IAutoMovieMotionHumanReach.ICheck =
@@ -583,7 +583,7 @@ export function recourse(
           target =
             goal.offset === undefined
               ? frame.position
-              : AutoMovieEngineRigidTransform.preparePoint(frame)(
+              : AutoMovieCoreRigidTransform.preparePoint(frame)(
                   goal.offset.position,
                 );
         }

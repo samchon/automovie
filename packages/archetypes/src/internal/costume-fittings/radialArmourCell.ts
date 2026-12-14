@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArmourProfileCell } from "./IArmourProfileCell";
@@ -62,10 +62,10 @@ export function radialArmourCell(
     point: IAutoMovieVector3,
     factorValue: number,
   ): IAutoMovieVector3 {
-    const moved: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const moved: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       centre,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(point, centre),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(point, centre),
         factorValue,
       ),
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -19,12 +19,12 @@ import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
  * @returns The turns.
  */
 export function pitchedEquineHeadReach(bars: IEquineHeadReachBars, neck: number, head: number): IEquineHeadReachTurn {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bars.body,
     EQUINE_LATERAL,
   );
   const pitch: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(lateral);
+    AutoMovieCoreQuaternion.prepareAxisAngle(lateral);
   return {
     neck: pitch(neck),
     head: pitch(neck + head),

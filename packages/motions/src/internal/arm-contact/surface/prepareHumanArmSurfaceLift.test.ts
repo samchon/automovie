@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -15,7 +15,7 @@ import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading"
 import { prepareHumanArmSurfaceLift } from "./prepareHumanArmSurfaceLift";
 
 function sphereShape(radius: number): IAutoMovieMotionHumanArmGeometry.IShape {
-  const identity = AutoMovieEngineQuaternion.identity();
+  const identity = AutoMovieCoreQuaternion.identity();
   return {
     bone: "box:body",
     part: 0,
@@ -55,9 +55,9 @@ describe("prepareHumanArmSurfaceLift", () => {
       shape: sphereShape(radius),
       height: 0,
       gap: (p: IAutoMovieVector3): number =>
-        AutoMovieEngineVector3.length(p) - radius,
+        AutoMovieCoreVector3.length(p) - radius,
       normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.normalize(p),
+        AutoMovieCoreVector3.normalize(p),
     };
     const read: (contact: IAutoMovieVector3) => IHumanArmSurfaceLiftReading | undefined =
       prepareHumanArmSurfaceLift(located);
@@ -96,9 +96,9 @@ describe("prepareHumanArmSurfaceLift", () => {
       point: { x: 0, y: 1, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
       shape: sphereShape(1),
-      gap: (p: IAutoMovieVector3): number => AutoMovieEngineVector3.length(p) - 1,
+      gap: (p: IAutoMovieVector3): number => AutoMovieCoreVector3.length(p) - 1,
       normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.normalize(p),
+        AutoMovieCoreVector3.normalize(p),
     };
     // Two products, a sum and a square root on the unit 3–4–5 triangle.
     const tangent: IHumanArmSurfaceLiftReading | undefined =

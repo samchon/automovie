@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -13,7 +13,7 @@ import { pullTurn } from "./pullTurn";
  */
 test("pullTurn is invariant to the grip quaternion's hemisphere", (): void => {
   const axis: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const start: IAutoMovieQuaternion = turn(25);
   for (const expected of [10, -35]) {
     const finish: IAutoMovieQuaternion = turn(25 + expected);

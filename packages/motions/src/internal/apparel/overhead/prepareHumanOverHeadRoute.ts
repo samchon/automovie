@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -65,16 +65,16 @@ function prepareRoute(
     return refuseWear(props.prop, "take one side wall of the shell before lifting it");
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const entry: IAutoMovieRigidTransform = reader.frame(context.entry.time);
-  const world: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(entry);
+  const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.preparePoint(entry);
   const handFrame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: `${side}Hand` },
   })(0);
   if (!handFrame.success) return handFrame;
   const hand: IAutoMovieVector3 = handFrame.value.position;
   const heldBrace: boolean =
-    AutoMovieEngineVector3.distance(hand, world(brace.frame.translation)) <
-    AutoMovieEngineVector3.distance(hand, world(hold.frame.translation));
+    AutoMovieCoreVector3.distance(hand, world(brace.frame.translation)) <
+    AutoMovieCoreVector3.distance(hand, world(hold.frame.translation));
   const own: boolean = props.partner === undefined || props.partner === context.subject;
   const partner: ReturnType<typeof context.performer> | undefined =
     own ? undefined : context.performer(props.partner!);
@@ -96,7 +96,7 @@ function prepareRoute(
   // The wear socket's inward +Y measures the shell above its rim.
   const depth: number = custodySiteExtent(reader.prop, wear.frame, "above");
   const upward: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(crown.rotation, {
+    AutoMovieCoreQuaternion.rotateVector(crown.rotation, {
       x: 0,
       y: 1,
       z: 0,
@@ -105,7 +105,7 @@ function prepareRoute(
   // Seat the flat inner cap on the same support plane used for removal.
   const socket: IAutoMovieRigidTransform = {
     position: crown.position,
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       crown.rotation,
       HUMAN_REACH_OPPOSED,
     ),
@@ -114,23 +114,23 @@ function prepareRoute(
     socket,
     own ? actor : receiving,
   );
-  if (height === undefined || Math.abs(height) > AutoMovieEngineFilmTolerance.SITE)
+  if (height === undefined || Math.abs(height) > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(
       refuseWear(props.wear, "the displayed head must support the helmet at the crown"),
       handFrame, crownFrame,
     );
   const placed: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear))({
-      position: AutoMovieEngineVector3.addScaled(crown.position, upward, height),
+    AutoMovieCoreRigidTransform.prepareParent(wardrobeAffordanceFrame(wear))({
+      position: AutoMovieCoreVector3.addScaled(crown.position, upward, height),
       rotation: socket.rotation,
     });
   const lifted: IAutoMovieRigidTransform = {
     rotation: placed.rotation,
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       placed.position,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         upward,
-        depth + AutoMovieEngineFilmTolerance.SITE,
+        depth + AutoMovieCoreFilmTolerance.SITE,
       ),
     ),
   };
@@ -145,19 +145,19 @@ function prepareRoute(
   let rise: number = 0;
   const blocked: ReturnType<typeof certify> = certify("lift", entry, lifted);
   if (blocked !== undefined) {
-    rise = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(lifted.position, entry.position),
+    rise = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(lifted.position, entry.position),
       upward,
     );
     if (rise <= 0) return withContactWarnings(blocked, handFrame, crownFrame);
     raised = {
-      position: AutoMovieEngineVector3.addScaled(entry.position, upward, rise),
+      position: AutoMovieCoreVector3.addScaled(entry.position, upward, rise),
       rotation: entry.rotation,
     };
     if (certify("raise", entry, raised) || certify("traverse", raised, lifted))
       return withContactWarnings(blocked, handFrame, crownFrame);
   }
-  const traverse: number = AutoMovieEngineVector3.distance(
+  const traverse: number = AutoMovieCoreVector3.distance(
     (raised ?? entry).position,
     lifted.position,
   );
@@ -173,7 +173,7 @@ function prepareRoute(
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
   ): ReturnType<typeof refuseHumanMotion> | undefined {
-    const minimum: number = -AutoMovieEngineFilmTolerance.RIGID;
+    const minimum: number = -AutoMovieCoreFilmTolerance.RIGID;
     let rejected: ReturnType<typeof refuseHumanMotion> | undefined;
     clearsOverheadOriginSpan(from, to, sweep, minimum,
       (ratio: number, gap: number): void => {
@@ -183,7 +183,7 @@ function prepareRoute(
           value: { prop: props.prop, phase, ratio, gap },
           reason: `the rigid shell's ${phase} cannot be certified at ${(ratio * 100).toFixed(1)}% with its head or body gap at ${(gap * 1000).toFixed(2)} mm against a ${(minimum * 1000).toFixed(2)} mm minimum`,
           fix: "present the shell farther out, lower the recipient's head or use a shell that fits",
-        }, undefined, AutoMovieEngineVector3.prepareLerp(from.position, to.position)(ratio));
+        }, undefined, AutoMovieCoreVector3.prepareLerp(from.position, to.position)(ratio));
       });
     return rejected;
   }

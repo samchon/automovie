@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test, describe } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointPose, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSegment, IAutoMoviePose, IAutoMoviePoseJointCodec, IAutoMovieQuaternion, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -81,7 +81,7 @@ test("binds a single rig codec across the cut while preserving both sides' shown
     composed: { ...source.composed, leaf: readRight },
   };
   const { flexion, abduction, twist }: IAutoMovieJointAxes =
-    AutoMovieEngineHumanoidJointAxes.leftUpperArm!;
+    AutoMovieCoreHumanoidJointAxes.leftUpperArm!;
   const axes: readonly IAutoMovieJointAxes[] = [
     { flexion, abduction, twist, twistPlacement: "distal" },
     { flexion, abduction, twist, rotationOrder: "flexion-abduction-twist" },
@@ -117,7 +117,7 @@ test("binds a single rig codec across the cut while preserving both sides' shown
       },
     };
     const codec: IAutoMoviePoseJointCodec.ICodec =
-      AutoMovieEngineKinematics.preparePoseJointCodec(humanRig(body));
+      AutoMovieCoreKinematics.preparePoseJointCodec(humanRig(body));
     const oneCodec: number = reads;
     assert.ok(oneCodec > 0);
     reads = leftSeconds.length = rightSeconds.length = 0;
@@ -148,9 +148,9 @@ test("binds a single rig codec across the cut while preserving both sides' shown
     assert.ok(Math.abs((4 * first - second) / (2 * epsilon) - 2) < 1e-6);
     assert.deepEqual(display(duration), posed(enter(cut + duration)));
 
-    const arm: number = AutoMovieEngineBoneIndex.leftUpperArm;
+    const arm: number = AutoMovieCoreBoneIndex.leftUpperArm;
     // At half time Bollo's zero-rate offset retains (1/2)^4 * 3 of the arc.
-    const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+    const expected: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
       codec.rotation(arm, enteredAngles),
       codec.rotation(arm, outgoingAngles),
     )(3 / 16);
@@ -159,7 +159,7 @@ test("binds a single rig codec across the cut while preserving both sides' shown
     const shown: IAutoMovieQuaternion = codec.rotation(arm, [
       joint.flexion!, joint.abduction!, joint.twist!,
     ]);
-    assert.ok(AutoMovieEngineQuaternion.angle(shown, expected) < 1e-8);
+    assert.ok(AutoMovieCoreQuaternion.angle(shown, expected) < 1e-8);
     assert.equal(reads, oneCodec);
     repeated.push((): void => {
       assert.deepEqual(display(duration / 2), half);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -22,7 +22,7 @@ export function humanFaceCentresEye(
 ): IAutoMovieHumanSegmentFrame {
   return humanFaceCentresFromZX(
     globe,
-    AutoMovieEngineSolidVector.sub(exocanthion, endocanthion),
+    AutoMovieCoreSolidVector.sub(exocanthion, endocanthion),
     forward,
   );
 }

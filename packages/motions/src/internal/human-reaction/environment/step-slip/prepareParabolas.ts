@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { ZERO } from "../../../reference-frames/ZERO";
@@ -21,8 +21,8 @@ export function prepareParabolas(
     times.push(turn.time);
     if (turn.time < duration)
       append(
-        AutoMovieEngineVector3.add(root, turn.delta), duration - turn.time, ZERO,
-        AutoMovieEngineVector3.subtract(delta, turn.delta),
+        AutoMovieCoreVector3.add(root, turn.delta), duration - turn.time, ZERO,
+        AutoMovieCoreVector3.subtract(delta, turn.delta),
       );
   }
   if (turn?.time !== duration) times.push(duration);
@@ -39,7 +39,7 @@ export function prepareParabolas(
   ): void {
     // For constant acceleration, travel/span is the opening rate plus half
     // the acceleration times the span. The held Engine exit supplies travel.
-    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const mean: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       travel,
       1 / span,
     );

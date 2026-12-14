@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieErrorRange,
   IAutoMovieMotionError,
@@ -88,7 +88,7 @@ export function prepareHumanBowHair(
     }, checked, bar, frog, tip);
   const hair: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "bow.hairLength",
-    AutoMovieEngineVector3.distance(frog.value.position, tip.value.position),
+    AutoMovieCoreVector3.distance(frog.value.position, tip.value.position),
     metres,
   );
   const at: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
@@ -137,20 +137,20 @@ export function prepareHumanBowHair(
     y: raisedBy.value,
     z: 0,
   };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 1, y: 0, z: 0 },
   )(tilt);
-  const hairAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const hairAxis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     { x: 0, y: 0, z: 1 },
   );
   const point: IAutoMovieVector3 = { x: at.value * length.value, y: 0, z: 0 };
-  const opening: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const opening: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     point,
     hairAxis,
     -from.value * hair.value,
   );
-  const finish: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const finish: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     point,
     hairAxis,
     -to.value * hair.value,
@@ -160,7 +160,7 @@ export function prepareHumanBowHair(
       type: "offset",
       of: string,
       transform: {
-        position: AutoMovieEngineVector3.add(opening, lift),
+        position: AutoMovieCoreVector3.add(opening, lift),
         rotation: turn,
       },
     };
@@ -178,13 +178,13 @@ export function prepareHumanBowHair(
           of: string,
           transform: { position: opening, rotation: turn },
         },
-        approach: AutoMovieEngineVector3.distance(
+        approach: AutoMovieCoreVector3.distance(
           frog.value.position,
           raised.value.position,
         ),
         path: {
           type: "polyline",
-          points: [opening, finish, AutoMovieEngineVector3.add(finish, lift)],
+          points: [opening, finish, AutoMovieCoreVector3.add(finish, lift)],
         },
       },
     },

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -41,7 +41,7 @@ describe("createClimbingRope", (): void => {
     const line = rope.affordance("line");
     assert.equal(line.kind, "bar");
     assert.deepEqual(line.frame.translation, { x: 0, y: 7, z: 0 });
-    const along = AutoMovieEngineQuaternion.rotateVector(line.frame.rotation, AutoMovieEngineVector3.create(1, 0, 0));
+    const along = AutoMovieCoreQuaternion.rotateVector(line.frame.rotation, AutoMovieCoreVector3.create(1, 0, 0));
     near(along.y, 1, "+X up the rope");
     near(line.length,6, "length");
     near(line.radius,0.02, "radius");

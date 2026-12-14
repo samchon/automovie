@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,21 +31,21 @@ export function readHeldSupportMaterial(
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(pose);
   const reference: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[hand]]!;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    bones[AutoMovieCoreBoneIndex[hand]]!;
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     reference.worldRotation,
   );
   const local: IHeldSupportMaterial[] = readHeldSupportHandMaterial(body, bones, hand).map(
     (segment: IHeldSupportMaterial): IHeldSupportMaterial => {
       const pose: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             segment.pose.position,
             reference.worldPosition,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           inverse,
           segment.pose.rotation,
         ),
@@ -58,14 +58,14 @@ export function readHeldSupportMaterial(
       (part: IHeldSupportMaterial): IHeldSupportMaterial => ({
         shape: part.shape,
         pose: {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             wrist.point,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               wrist.rotation,
               part.pose.position,
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             wrist.rotation,
             part.pose.rotation,
           ),

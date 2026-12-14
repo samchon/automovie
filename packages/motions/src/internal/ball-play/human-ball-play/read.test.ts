@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieCoreAir } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanPerformanceState,
@@ -51,7 +51,7 @@ function flight(
   launch: number,
   end: number,
 ): IAutoMovieMotionHumanPropFlight.IFlight {
-  const at = AutoMovieEngineAir.prepareProjectile(PROJECTILE);
+  const at = AutoMovieCoreAir.prepareProjectile(PROJECTILE);
   return {
     prop: BALL.subject,
     launch,
@@ -153,7 +153,7 @@ test("times a flight's contact at its end and a continuation leg's from its laun
         {
           start: 0.5,
           segment: { kind: "rest", start: 0.5, position: BOUNCE.point },
-          at: AutoMovieEngineAir.prepareProjectile(PROJECTILE),
+          at: AutoMovieCoreAir.prepareProjectile(PROJECTILE),
           end: 0.75,
           contact: { ...BOUNCE, outcome: "roll" },
         },

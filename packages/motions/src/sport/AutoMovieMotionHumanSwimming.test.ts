@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -112,7 +112,7 @@ describe("sport swim supine clearance", () => {
         const frames = take.bones(ACTOR);
         const start = frames(0);
         const direction = humanFrameForward(yaw);
-        const hip = start[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+        const hip = start[AutoMovieCoreBoneIndex.hips]!.worldPosition;
         const steps: number = Math.ceil(take.end * 240);
         let clearance: number = Infinity;
         let hipDepth: number = Infinity;
@@ -120,25 +120,25 @@ describe("sport swim supine clearance", () => {
         for (let i: number = 0; i <= steps; ++i) {
           const t: number = (take.end * i) / steps;
           const display = frames(t);
-          const head = display[AutoMovieEngineBoneIndex[mouth.bone]]!;
-          const lips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const head = display[AutoMovieCoreBoneIndex[mouth.bone]]!;
+          const lips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             head.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               head.worldRotation,
               mouth.point,
             ),
           );
           clearance = Math.min(clearance, lips.y - water);
           const moved: IAutoMovieVector3 =
-            display[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+            display[AutoMovieCoreBoneIndex.hips]!.worldPosition;
           hipDepth = Math.min(hipDepth, water - moved.y);
-          const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             hip,
-            AutoMovieEngineVector3.scale(direction, -speed * t),
+            AutoMovieCoreVector3.scale(direction, -speed * t),
           );
           drift = Math.max(
             drift,
-            AutoMovieEngineVector3.distance(moved, expected),
+            AutoMovieCoreVector3.distance(moved, expected),
           );
         }
         assert.ok((() =>

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMoviePhysicalShapeCapsule,
@@ -18,11 +18,11 @@ export namespace ClothCapsuleExchangeFixture {
   export function poles(plan: IPlan, t: number): readonly [IAutoMovieVector3, IAutoMovieVector3] {
     const shape = plan.prop.entity.bodies[0]!.shapes[0]!;
     if (shape.kind !== "capsule") throw new Error("Expected the capsule fixture.");
-    const link: IAutoMovieRigidTransform = AutoMovieEngineEntity.prepare(plan.prop.entity).pose(
+    const link: IAutoMovieRigidTransform = AutoMovieCoreEntity.prepare(plan.prop.entity).pose(
       plan.prop.pose(t),
     ).links.root;
-    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-      AutoMovieEngineRigidTransform.prepareCompose(link)(shape.transform),
+    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
+      AutoMovieCoreRigidTransform.prepareCompose(link)(shape.transform),
     );
     return [
       place({ x: 0, y: -shape.halfLength, z: 0 }),

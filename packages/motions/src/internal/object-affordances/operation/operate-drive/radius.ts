@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanOperateDrive,
   IAutoMovieVector3,
@@ -18,13 +18,13 @@ export function radius(
   point: IAutoMovieVector3,
 ): number {
   return line.axis === undefined
-    ? AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
+    ? AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(
           { ...point, y: 0 },
           { ...line.point, y: 0 },
         ),
       )
-    : AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(point, operateDriveFoot(line, point)),
+    : AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(point, operateDriveFoot(line, point)),
       );
 }

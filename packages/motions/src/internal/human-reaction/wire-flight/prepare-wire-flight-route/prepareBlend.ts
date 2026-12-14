@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBlend } from "./IBlend";
@@ -10,10 +10,10 @@ export function prepareBlend(ta: number, tb: number): IBlend {
     b: IAutoMovieVector3,
     t: number,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       a,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(b, a),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(b, a),
         (t - ta) / span,
       ),
     );

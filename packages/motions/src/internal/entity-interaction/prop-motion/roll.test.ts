@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import type { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { roll } from "./roll";
@@ -54,7 +54,7 @@ const ENTITY: IAutoMovieEntity<"body"> = {
 };
 
 /** A 0.25 m ball rolled at 2.4 m/s along +X from 4 s on a level floor. */
-const MOTION: AutoMovieEnginePhysicalProp.IRoll = {
+const MOTION: AutoMovieCorePhysicalProp.IRoll = {
   surface: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, friction: 0.5, resistance: 0.12 },
   from: { position: { x: 0, y: 0.25, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   velocity: { x: 2.4, y: 0, z: 0 },

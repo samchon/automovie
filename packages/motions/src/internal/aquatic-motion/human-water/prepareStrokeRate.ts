@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieVector3,
@@ -24,7 +24,7 @@ export function prepareStrokeRate(
         return {
           first: knot,
           delta: {
-            velocity: AutoMovieEngineVector3.subtract(
+            velocity: AutoMovieCoreVector3.subtract(
               next.velocity,
               knot.velocity,
             ),
@@ -37,7 +37,7 @@ export function prepareStrokeRate(
     .slice(0, -1)
     .map((time: number, k: number): number => 1 / (times[k + 1]! - time));
   const locate: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       times.length,
       (k: number): number => times[k]!,
       "next",
@@ -49,23 +49,23 @@ export function prepareStrokeRate(
     const k: number = locate(t);
     const u: number = (t - times[k]!) * inverseSpans[k]!;
     const speed: number = x[1]!;
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const travel: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       direction,
       speed,
     );
     let acceleration: number = 0;
     for (const { first, delta } of spans[k]!) {
-      const relative: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const relative: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         travel,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           first.velocity,
-          AutoMovieEngineVector3.scale(delta.velocity, u),
+          AutoMovieCoreVector3.scale(delta.velocity, u),
         ),
       );
       acceleration -=
         (first.resistance + delta.resistance * u) *
-        AutoMovieEngineVector3.length(relative) *
-        AutoMovieEngineVector3.dot(relative, direction);
+        AutoMovieCoreVector3.length(relative) *
+        AutoMovieCoreVector3.dot(relative, direction);
     }
     return { dx: [speed, acceleration] };
   };

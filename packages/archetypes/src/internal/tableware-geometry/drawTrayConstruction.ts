@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -70,38 +70,38 @@ export function drawTrayConstruction<Id extends AutoMovieArchetypeTray.Affordanc
   const tall: number = d.height - TRAY_WALL;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(d.width, TRAY_WALL, d.depth),
-    AutoMovieEngineVector3.create(0, TRAY_WALL / 2, 0),
+    AutoMovieCoreVector3.create(d.width, TRAY_WALL, d.depth),
+    AutoMovieCoreVector3.create(0, TRAY_WALL / 2, 0),
     { color },
   );
   for (const [id, size, at] of [
     [
       "wallFront",
-      AutoMovieEngineVector3.create(d.width, tall, TRAY_WALL),
-      AutoMovieEngineVector3.create(0, up, hz - TRAY_WALL / 2),
+      AutoMovieCoreVector3.create(d.width, tall, TRAY_WALL),
+      AutoMovieCoreVector3.create(0, up, hz - TRAY_WALL / 2),
     ],
     [
       "wallBack",
-      AutoMovieEngineVector3.create(d.width, tall, TRAY_WALL),
-      AutoMovieEngineVector3.create(0, up, -hz + TRAY_WALL / 2),
+      AutoMovieCoreVector3.create(d.width, tall, TRAY_WALL),
+      AutoMovieCoreVector3.create(0, up, -hz + TRAY_WALL / 2),
     ],
     [
       "wallLeft",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         TRAY_WALL,
         tall,
         d.depth - 2 * TRAY_WALL,
       ),
-      AutoMovieEngineVector3.create(hx - TRAY_WALL / 2, up, 0),
+      AutoMovieCoreVector3.create(hx - TRAY_WALL / 2, up, 0),
     ],
     [
       "wallRight",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         TRAY_WALL,
         tall,
         d.depth - 2 * TRAY_WALL,
       ),
-      AutoMovieEngineVector3.create(-hx + TRAY_WALL / 2, up, 0),
+      AutoMovieCoreVector3.create(-hx + TRAY_WALL / 2, up, 0),
     ],
   ] as const)
     builder.box(id, size, at, { color });
@@ -109,7 +109,7 @@ export function drawTrayConstruction<Id extends AutoMovieArchetypeTray.Affordanc
     id: "inside",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, TRAY_WALL, 0),
+      AutoMovieCoreVector3.create(0, TRAY_WALL, 0),
     ),
     extent: null,
     width: d.width - 2 * TRAY_WALL,

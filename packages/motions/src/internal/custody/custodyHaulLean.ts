@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanCustody,
@@ -20,7 +20,7 @@ export function custodyHaulLean(
   const { waist, shoulder }: IHaulAngles = (
     pulled ? PULL_ANGLES : PUSH_ANGLES
   )[props.load];
-  const share: number = AutoMovieEngineMath.clamp(
+  const share: number = AutoMovieCoreMath.clamp(
     (props.height - measure.waistHeight) /
       (measure.shoulderHeight - measure.waistHeight),
     0,

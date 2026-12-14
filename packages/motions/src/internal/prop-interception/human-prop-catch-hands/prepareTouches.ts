@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -36,7 +36,7 @@ export function prepareTouches(
 ): (t: number, frame: IAutoMovieRigidTransform) => boolean {
   const { body } = readHumanPerformancePerson(self, subject).performer;
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const index: number = AutoMovieEngineBoneIndex[hand];
+  const index: number = AutoMovieCoreBoneIndex[hand];
   const requested: readonly AutoMovieHumanoidBone[] = [hand];
   const collides: boolean = body.colliders.bones.includes(hand);
   const shown: ReturnType<typeof prepareHumanPerformanceBones> =
@@ -47,9 +47,9 @@ export function prepareTouches(
     const fitted: IAutoMovieResolvedBone | undefined = shown(t)[index];
     if (fitted === undefined || !collides) return false;
 
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre),
     );
     const only: (IAutoMovieResolvedBone | undefined)[] = [];
     only[index] = fitted;

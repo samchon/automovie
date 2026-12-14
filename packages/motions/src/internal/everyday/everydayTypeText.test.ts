@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionError,
@@ -32,7 +32,7 @@ describe("everydayTypeText", () => {
           x: 0,
           y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
           z:
-            body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+            body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z +
             body.measure.forearm +
             0.5 * body.measure.hand,
         },
@@ -40,8 +40,8 @@ describe("everydayTypeText", () => {
       },
       points: {},
       affordances: [
-        { id: "homeRow", kind: "surface", frame: AutoMovieEngineTransform.identity(), extent: null },
-        { id: "keys", kind: "surface", frame: AutoMovieEngineTransform.identity(), extent: null, width: 0.25 },
+        { id: "homeRow", kind: "surface", frame: AutoMovieCoreTransform.identity(), extent: null },
+        { id: "keys", kind: "surface", frame: AutoMovieCoreTransform.identity(), extent: null, width: 0.25 },
       ],
     };
     const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams> =
@@ -89,7 +89,7 @@ describe("everydayTypeText", () => {
             x: 0,
             y: body.measure.shoulderHeight - body.measure.upperArm - 0.005,
             z:
-              body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.z +
+              body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.z +
               body.measure.forearm +
               0.5 * body.measure.hand,
           },
@@ -97,8 +97,8 @@ describe("everydayTypeText", () => {
         },
         points: {},
         affordances: [
-          { id: "homeRow", kind: "surface", frame: AutoMovieEngineTransform.identity(), extent: null },
-          { id: "keys", kind: "surface", frame: AutoMovieEngineTransform.identity(), extent: null, width: 0.25 },
+          { id: "homeRow", kind: "surface", frame: AutoMovieCoreTransform.identity(), extent: null },
+          { id: "keys", kind: "surface", frame: AutoMovieCoreTransform.identity(), extent: null, width: 0.25 },
         ],
       };
       const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayTypeText({

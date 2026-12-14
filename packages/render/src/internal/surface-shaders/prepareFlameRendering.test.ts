@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineFlame, AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreFlame, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieFlameCue, IAutoMovieModel, IAutoMovieSceneNode, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -86,7 +86,7 @@ describe("prepareFlameRendering", (): void => {
     assert.equal(mesh.geometry.getAttribute("position"), position);
     assert.deepEqual(
       Array.from(position.array),
-      Array.from(new Float32Array(AutoMovieEngineFlame.sampleAutoMovieFlame(candle, 1.5).mesh.positions)),
+      Array.from(new Float32Array(AutoMovieCoreFlame.sampleAutoMovieFlame(candle, 1.5).mesh.positions)),
     );
   });
 
@@ -114,7 +114,7 @@ describe("prepareFlameRendering", (): void => {
         },
       }),
     );
-    const luminance: number = 20 / AutoMovieEngineFlame.compileAutoMovieFlameFlicker(bound, 4).mean;
+    const luminance: number = 20 / AutoMovieCoreFlame.compileAutoMovieFlameFlicker(bound, 4).mean;
     assert.deepEqual(flame(prop).material.color.toArray(), [luminance, 0.75 * luminance, 0.5 * luminance]);
   });
 
@@ -122,7 +122,7 @@ describe("prepareFlameRendering", (): void => {
     const ember: IAutoMovieFlameCue = { ...candle, size: { kind: "ember", radius: 0.01 }, on: undefined };
     const prop: IAutoMovieRenderModelObject = mounted();
     prepareFlameRendering(props([ember], prop)).apply(0.25);
-    const scale: number = (1000 * AutoMovieEngineFlame.sampleAutoMovieFlame(ember, 0.25).area) / (Math.PI * 0.01 * 0.01);
+    const scale: number = (1000 * AutoMovieCoreFlame.sampleAutoMovieFlame(ember, 0.25).area) / (Math.PI * 0.01 * 0.01);
     assert.deepEqual(flame(prop).material.color.toArray(), [scale, 0.5 * scale, 0.25 * scale]);
   });
 
@@ -193,7 +193,7 @@ describe("shape preparation", (): void => {
       {
         id: "wick",
         kind: "socket",
-        frame: AutoMovieEngineTransform.identity(),
+        frame: AutoMovieCoreTransform.identity(),
         extent: null,
       },
     ];
@@ -211,7 +211,7 @@ describe("shape preparation", (): void => {
             {
               id: "prop",
               model: model.id,
-              transform: AutoMovieEngineTransform.identity(),
+              transform: AutoMovieCoreTransform.identity(),
               motion: null,
               pose: null,
             },
@@ -243,8 +243,8 @@ describe("shape preparation", (): void => {
       }
       function checkPose(time: number): void {
         mounted.apply(time);
-        const exact: AutoMovieEngineFlame.ISampleAutoMovieFlameResult =
-          AutoMovieEngineFlame.sampleAutoMovieFlame(
+        const exact: AutoMovieCoreFlame.ISampleAutoMovieFlameResult =
+          AutoMovieCoreFlame.sampleAutoMovieFlame(
             {
               id: cue.id,
               seed: cue.seed,

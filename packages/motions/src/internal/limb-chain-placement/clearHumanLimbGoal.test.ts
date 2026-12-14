@@ -2,9 +2,9 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanColliders,
@@ -19,7 +19,7 @@ import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 /** The clearance asked, metres. */
 const CLEARANCE: number = 0.05;
 
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const IDENTITY: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 
 const LOCAL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -96,8 +96,8 @@ describe("clearHumanLimbGoal", () => {
     })[0]!;
     // How much nearer each probe lies to the grown shape than to the shape.
     const falls: number[][] = SHAPES.map((shape: IAutoMoviePhysicalShape, index: number) => {
-      const before = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, PROBE);
-      const after = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      const before = AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, PROBE);
+      const after = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
         grown.shapes[index]!,
         PROBE,
       );

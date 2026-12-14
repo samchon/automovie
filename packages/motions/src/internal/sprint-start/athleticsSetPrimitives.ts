@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
@@ -54,15 +54,15 @@ export function athleticsSetPrimitives(
             chest: flexed.chest(posture.joints, flexion),
           },
         };
-        const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const hips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           hipsAt(w),
-          AutoMovieEngineVector3.scale(push, d * d),
+          AutoMovieCoreVector3.scale(push, d * d),
         );
         return {
           ...pitched,
-          root: AutoMovieEngineVector3.subtract(
+          root: AutoMovieCoreVector3.subtract(
             hips,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               humanPostureHeading(pitched),
               hipsRest,
             ),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBone } from "@automovie/interface";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePlaced } from "./prepare-human-fit-balance-at/preparePlaced";
@@ -11,13 +11,13 @@ describe("prepareHumanFitBalance", async () => {
   const read = prepareHumanFitBalance(body);
   const s: number = Math.SQRT1_2;
   const bones: IAutoMovieResolvedBone[] = [];
-  bones[AutoMovieEngineBoneIndex.leftFoot] = {
+  bones[AutoMovieCoreBoneIndex.leftFoot] = {
     bone: "leftFoot",
     localRotation: { x: 0, y: 0, z: 0, w: 1 },
     worldPosition: { x: 0.1, y: 0.08, z: 0 },
     worldRotation: { x: 0, y: s, z: 0, w: s },
   };
-  bones[AutoMovieEngineBoneIndex.rightFoot] = {
+  bones[AutoMovieCoreBoneIndex.rightFoot] = {
     bone: "rightFoot",
     localRotation: { x: 0, y: 0, z: 0, w: 1 },
     worldPosition: { x: -0.1, y: 0.08, z: 0 },

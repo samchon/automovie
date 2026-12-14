@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -46,7 +46,7 @@ export function prepareLandingsEquineSpanishWalk<
       return {
         bones,
         landings,
-        after: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        after: AutoMovieCoreKeyframeSearch.prepareFirstAfter(
           times.length,
           (index: number): number => times[index]!,
         ),

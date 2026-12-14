@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionWarp,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -123,9 +123,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
   )(landTime);
   const input: IAutoMovieMotionHumanPreparedInput | undefined = beneath?.input;
   const { chain, parent } = body.chains[limb]!;
-  const effectorIndex: number = AutoMovieEngineBoneIndex[chain.effector];
-  const lowerIndex: number = AutoMovieEngineBoneIndex[chain.lower];
-  const parentIndex: number = AutoMovieEngineBoneIndex[parent!];
+  const effectorIndex: number = AutoMovieCoreBoneIndex[chain.effector];
+  const lowerIndex: number = AutoMovieCoreBoneIndex[chain.lower];
+  const parentIndex: number = AutoMovieCoreBoneIndex[parent!];
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
@@ -166,9 +166,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
     return { success: true, value: observed.value };
   }
   function pointOf(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, lever),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, lever),
     );
   }
   function point(t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
@@ -216,10 +216,10 @@ export function prepareHumanWarpEffector<Instant extends string>(
     landed.value.posture,
   );
   const displacement: ReturnType<
-    typeof AutoMovieEngineMotionWarp.prepareDisplacement
-  > = AutoMovieEngineMotionWarp.prepareDisplacement(translated);
+    typeof AutoMovieCoreMotionWarp.prepareDisplacement
+  > = AutoMovieCoreMotionWarp.prepareDisplacement(translated);
   const share: (t: number) => number =
-    AutoMovieEngineMotionWarp.prepareShare(start, landTime);
+    AutoMovieCoreMotionWarp.prepareShare(start, landTime);
   // The world shift of the effector at a second from where it is then.
   function shift(t: number, posture: IAutoMovieMotionHumanPosture, now: IAutoMovieVector3, aim: IAutoMovieRigidTransform): IAutoMovieVector3 {
     const whole: IAutoMovieVector3 = displacement(
@@ -227,11 +227,11 @@ export function prepareHumanWarpEffector<Instant extends string>(
       aim,
     ).translation;
     return mode !== "scale"
-      ? AutoMovieEngineVector3.scale(
-          AutoMovieEngineQuaternion.rotateVector(turn(posture), whole),
+      ? AutoMovieCoreVector3.scale(
+          AutoMovieCoreQuaternion.rotateVector(turn(posture), whole),
           skew?.(t) ?? share(t),
         )
-      : AutoMovieEngineVector3.subtract(moved(now, whole, t), now);
+      : AutoMovieCoreVector3.subtract(moved(now, whole, t), now);
   }
   const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
     body,
@@ -277,20 +277,20 @@ export function prepareHumanWarpEffector<Instant extends string>(
     const { pose, bones, point: now }: IEffectorWarpSample = sample;
     const origin: IAutoMovieResolvedBone = bones[effectorIndex]!;
     const { frame, offset }: IHumanWarpOffset = movement;
-    const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(now, offset);
+    const desired: IAutoMovieVector3 = AutoMovieCoreVector3.add(now, offset);
     const relative: (
       world: IAutoMovieRigidTransform,
     ) => IAutoMovieRigidTransform = frame === undefined
       ? (world: IAutoMovieRigidTransform): IAutoMovieRigidTransform => world
-      : AutoMovieEngineRigidTransform.prepareRelative(frame.transform);
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      : AutoMovieCoreRigidTransform.prepareRelative(frame.transform);
+    const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       origin.worldPosition,
       offset,
     );
-    const moving: boolean = AutoMovieEngineVector3.length(offset) > FIT_TOLERANCE;
+    const moving: boolean = AutoMovieCoreVector3.length(offset) > FIT_TOLERANCE;
     const elbow: IAutoMovieVector3 = bones[lowerIndex]!.worldPosition;
     const bend: IAutoMovieVector3 = moving
-      ? (natural(wrist) ?? AutoMovieEngineVector3.add(elbow, offset))
+      ? (natural(wrist) ?? AutoMovieCoreVector3.add(elbow, offset))
       : elbow;
     const goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } = {
       point: wrist,
@@ -315,7 +315,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         rotation: local.rotation,
         bend: frame === undefined
           ? bend
-          : AutoMovieEngineRigidTransform.prepareLocalPoint(frame.transform)(
+          : AutoMovieCoreRigidTransform.prepareLocalPoint(frame.transform)(
               bend,
             ),
       },
@@ -353,7 +353,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
   ): IAutoMovieResult<IKeyFit, IAutoMovieMotionError, null> {
     const tolerance: number = t === landTime
       ? FIT_TOLERANCE
-      : AutoMovieEngineFilmTolerance.REFINEMENT / 2;
+      : AutoMovieCoreFilmTolerance.REFINEMENT / 2;
     let next: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } =
       goal;
     let error: number = Infinity;
@@ -375,11 +375,11 @@ export function prepareHumanWarpEffector<Instant extends string>(
       warnings.push(...(result.warnings ?? []));
       const fitted: IAutoMovieSeededChainFit = result.value;
       const closed: IAutoMovieResolvedBone = posed(fitted.pose)[effectorIndex]!;
-      const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         desired,
         pointOf(closed),
       );
-      error = AutoMovieEngineVector3.length(miss);
+      error = AutoMovieCoreVector3.length(miss);
       if (fitted.seed === null) break;
       if (error <= tolerance)
         return {
@@ -394,8 +394,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
         };
       next = {
         ...next,
-        point: AutoMovieEngineVector3.add(next.point, miss),
-        bend: AutoMovieEngineVector3.add(next.bend, miss),
+        point: AutoMovieCoreVector3.add(next.point, miss),
+        bend: AutoMovieCoreVector3.add(next.bend, miss),
       };
     }
     return humanValidationFailure(context, [{
@@ -442,7 +442,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         if (!offset.success) return offset;
         const sample: IEffectorWarpSample = sampled.value;
         const movement: IHumanWarpOffset = offset.value;
-        const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(now, movement.offset);
+        const desired: IAutoMovieVector3 = AutoMovieCoreVector3.add(now, movement.offset);
         const read: IAutoMovieMotionHumanPosture = lay(
           t,
           movement.frame === undefined ? [] : [movement.frame],
@@ -451,8 +451,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
         const displayed: IAutoMovieVector3 = pointOf(
           posed(assemble(read).pose)[effectorIndex]!,
         );
-        const error: number = AutoMovieEngineVector3.distance(desired, displayed) /
-          AutoMovieEngineFilmTolerance.REFINEMENT;
+        const error: number = AutoMovieCoreVector3.distance(desired, displayed) /
+          AutoMovieCoreFilmTolerance.REFINEMENT;
         return error <= 1 ? error : {
           success: true,
           value: {

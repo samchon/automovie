@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineNaturalSpline,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreNaturalSpline,
+} from "@automovie/core";
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
 const smoothstep: (t: number) => number =
-  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
 
 /**
  * Construct a C2 radial fade window on the trunk chart about a port loop:
@@ -29,7 +29,7 @@ export function buildHumanBreastProjectionWindow(
   const share: (c: number) => number =
     loop.shape === undefined
       ? (): number => 1
-      : AutoMovieEngineNaturalSpline.periodic(loop.shape);
+      : AutoMovieCoreNaturalSpline.periodic(loop.shape);
   return (s: number, t: number): number => {
     const x: number = (s - s0) / as;
     const y: number = (t - t0) / at;

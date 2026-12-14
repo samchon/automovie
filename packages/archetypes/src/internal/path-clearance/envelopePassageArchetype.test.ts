@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -111,7 +111,7 @@ function state(seconds: number): AutoMovieArchetypeTrajectory.IState {
     reverse: false,
     placement: {
       translation: { x: 8 + 2 * t, y: 2, z: 20 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90 * Math.max(0, t - 1)),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90 * Math.max(0, t - 1)),
       scale: SCALE,
     },
   };

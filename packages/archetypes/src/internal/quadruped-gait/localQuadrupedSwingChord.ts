@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -14,8 +14,8 @@ export function localQuadrupedSwingChord(
   point: IAutoMovieVector3,
   frame: IAutoMovieTransform,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(point, frame.translation),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(frame.rotation),
+    AutoMovieCoreVector3.subtract(point, frame.translation),
   );
 }

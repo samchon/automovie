@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -52,9 +52,9 @@ export function prepareHumanHandTraceElbow(
     body,
     limb,
   );
-  const upper: number = AutoMovieEngineBoneIndex[chain.upper];
-  const lower: number = AutoMovieEngineBoneIndex[chain.lower];
-  const hand: number = AutoMovieEngineBoneIndex[chain.effector];
+  const upper: number = AutoMovieCoreBoneIndex[chain.upper];
+  const lower: number = AutoMovieCoreBoneIndex[chain.lower];
+  const hand: number = AutoMovieCoreBoneIndex[chain.effector];
   const assemble = prepareAssembleHumanPosture(body);
   const bonesOf = preparePoseBones(body);
   const pointOf = humanHandPreparePoint(body, side, surface);
@@ -128,8 +128,8 @@ export function prepareHumanHandTraceElbow(
           rotation: trial.value.shown.wrist.rotation,
         });
         if (!reached.success) return withContactWarnings(reached, desired, trial);
-        return AutoMovieEngineVector3.distance(desired.value, reached.value) >
-          AutoMovieEngineFilmTolerance.REFINEMENT / 2
+        return AutoMovieCoreVector3.distance(desired.value, reached.value) >
+          AutoMovieCoreFilmTolerance.REFINEMENT / 2
           ? withContactWarnings(at(reached.value), desired, trial, reached)
           : withContactWarnings({ success: true, value: trial.value }, desired, trial, reached);
 
@@ -166,7 +166,7 @@ export function prepareHumanHandTraceElbow(
         { bones, wrist }: ITraceArmRead,
       ): IAutoMovieResult<string | readonly IAutoMovieMotionError[] | undefined, IAutoMovieMotionError, null> {
         if (ranges.some(([bone, range]) =>
-          range(laid.joints[bone]!) > AutoMovieEngineRomTolerance,
+          range(laid.joints[bone]!) > AutoMovieCoreRomTolerance,
         ))
           return { success: true, value: "a displayed joint leaves its range of motion" };
         const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
@@ -183,9 +183,9 @@ export function prepareHumanHandTraceElbow(
             return withContactWarnings({ success: true, value: placed.errors }, placed);
           }
           warnings = placed.warnings;
-          gap = AutoMovieEngineVector3.distance(elbow, placed.value);
+          gap = AutoMovieCoreVector3.distance(elbow, placed.value);
         }
-        if (gap > AutoMovieEngineFilmTolerance.REFINEMENT)
+        if (gap > AutoMovieCoreFilmTolerance.REFINEMENT)
           return { success: true, value: `the displayed elbow misses the ${rule.type} rule by ${(gap * 1000).toFixed(3)} mm`, ...(warnings === undefined ? {} : { warnings }) };
         if (tangle(bones) > 0) return { success: true, value: "the displayed arm crosses the body's clearance", ...(warnings === undefined ? {} : { warnings }) };
         return { success: true, value: undefined, ...(warnings === undefined ? {} : { warnings }) };
@@ -231,31 +231,31 @@ function poleGap(
   elbow: IAutoMovieVector3,
   pole: IAutoMovieVector3,
 ): number {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     wrist,
     shoulder,
   );
-  if (AutoMovieEngineVector3.length(line) <= Number.EPSILON) return Infinity;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(line);
+  if (AutoMovieCoreVector3.length(line) <= Number.EPSILON) return Infinity;
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(line);
   const fromElbow: IAutoMovieVector3 = radial(elbow);
   const fromPole: IAutoMovieVector3 = radial(pole);
-  const radius: number = AutoMovieEngineVector3.length(fromElbow);
-  const lever: number = AutoMovieEngineVector3.length(fromPole);
+  const radius: number = AutoMovieCoreVector3.length(fromElbow);
+  const lever: number = AutoMovieCoreVector3.length(fromPole);
   if (lever <= Number.EPSILON) return Infinity;
-  return AutoMovieEngineVector3.distance(
+  return AutoMovieCoreVector3.distance(
     fromElbow,
-    AutoMovieEngineVector3.scale(fromPole, radius / lever),
+    AutoMovieCoreVector3.scale(fromPole, radius / lever),
   );
 
   function radial(point: IAutoMovieVector3): IAutoMovieVector3 {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       shoulder,
     );
-    return AutoMovieEngineVector3.addScaled(
+    return AutoMovieCoreVector3.addScaled(
       offset,
       axis,
-      -AutoMovieEngineVector3.dot(offset, axis),
+      -AutoMovieCoreVector3.dot(offset, axis),
     );
   }
 }

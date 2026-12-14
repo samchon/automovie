@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -26,9 +26,9 @@ export function preparePlaceEquinePitch(): (
   tilt: IEquinePitchTilt | undefined,
 ) => IAutoMovieTransform {
   const turnUp: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   const turnSide: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL);
+    AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL);
   return (
     placement: IAutoMovieTransform,
     yaw: number,
@@ -41,16 +41,16 @@ export function preparePlaceEquinePitch(): (
     )
       return placement;
     return {
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(placement.rotation, {
           x: 0,
           y: tilt?.y ?? 0,
           z: tilt?.z ?? 0,
         }),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(placement.rotation, turnUp(yaw)),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(placement.rotation, turnUp(yaw)),
         turnSide((-(tilt?.pitch ?? 0) * 180) / Math.PI),
       ),
       scale: AutoMovieArchetypeFrame.UNIT,

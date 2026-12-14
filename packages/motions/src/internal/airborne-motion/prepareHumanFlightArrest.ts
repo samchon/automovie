@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -30,7 +30,7 @@ export function prepareHumanFlightArrest<Instant extends string>(
     props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const bound: number = props.deceleration ?? 2 * g;
   const hold: number = props.hold ?? 0.4;
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =

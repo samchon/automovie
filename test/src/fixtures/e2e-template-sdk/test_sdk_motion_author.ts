@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -134,7 +134,7 @@ export function test_sdk_motion_author(): void {
                 // Turn the fingertip's +Y into the bell and the palm down.
                 offset: {
                   position: { x: 0, y: 0, z: 0 },
-                  rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                  rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
                     x: 1,
                     y: 0,
                     z: 0,
@@ -170,14 +170,14 @@ export function test_sdk_motion_author(): void {
 
   // The performer stands at (0.4, 0, 0.2) turned 30 degrees about +Y; the
   // bell is 0.45 m ahead and 0.15 m to its right (-X), 1.25 m up.
-  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const yaw: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 0,
     y: 1,
     z: 0,
   })(30);
-  const bell: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const bell: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     { x: 0.4, y: 1.25, z: 0.2 },
-    AutoMovieEngineQuaternion.rotateVector(yaw, { x: -0.15, y: 0, z: 0.45 }),
+    AutoMovieCoreQuaternion.rotateVector(yaw, { x: -0.15, y: 0, z: 0.45 }),
   );
   const target: IAutoMovieMotionTarget = {
     kind: "point",
@@ -261,7 +261,7 @@ export function test_sdk_motion_author(): void {
     "right",
     "indexTip",
   )(press).point;
-  const gap: number = AutoMovieEngineVector3.distance(fingertip, bell);
+  const gap: number = AutoMovieCoreVector3.distance(fingertip, bell);
   TestValidator.predicate(
     `the displayed right index fingertip is within 4 cm of the bell at the press: ${(gap * 100).toFixed(1)} cm`,
     gap < 0.04,

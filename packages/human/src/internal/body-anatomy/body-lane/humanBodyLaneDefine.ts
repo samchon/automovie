@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
@@ -128,7 +128,7 @@ export function humanBodyLaneDefine(
     input.sides.left.leg.bones.hip,
     input.sides.right.leg.bones.hip,
   ];
-  const perineum: number = AutoMovieEngineSolidVector.distance(hips[0], hips[1]) / 2;
+  const perineum: number = AutoMovieCoreSolidVector.distance(hips[0], hips[1]) / 2;
 
   const handAttachments: IAutoMovieHumanHandAttachment.IConnection[] = [];
   for (const name of ["left", "right"] as const) {
@@ -153,7 +153,7 @@ export function humanBodyLaneDefine(
         let nearest: number = Infinity;
         for (const other of list)
           if (other !== branch)
-            nearest = Math.min(nearest, AutoMovieEngineSolidVector.distance(base, sourceOf(other).centres[0]!));
+            nearest = Math.min(nearest, AutoMovieCoreSolidVector.distance(base, sourceOf(other).centres[0]!));
         tree = humanBodyTreeJoin(
           tree,
           fold(

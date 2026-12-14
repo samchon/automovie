@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,8 +30,8 @@ export function createCrosstieArchetype(
   const width: number = d.width!;
   builder.box(
     "crosstie",
-    AutoMovieEngineVector3.create(length, height, width),
-    AutoMovieEngineVector3.create(0, height / 2, width / 2),
+    AutoMovieCoreVector3.create(length, height, width),
+    AutoMovieCoreVector3.create(0, height / 2, width / 2),
     {
       color: "#5b4636",
     },

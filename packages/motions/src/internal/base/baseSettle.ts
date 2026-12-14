@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -94,35 +94,35 @@ export function baseSettle(
       ...(anchor.warnings ?? []),
     ];
     const reference: IAutoMovieRigidTransform = anchor.value;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       reference.rotation,
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       entry.root,
       reference.position,
     );
-    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const position: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
       offset,
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(inverse, humanPostureHeading(entry)),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(inverse, humanPostureHeading(entry)),
     );
     const velocity: IAutoMovieVector3 | undefined =
       opening === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.rotateVector(
+        : AutoMovieCoreQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.subtract(
                 context.entry.velocity.linear,
                 opening.velocity,
               ),
-              AutoMovieEngineVector3.cross(opening.angularVelocity, offset),
+              AutoMovieCoreVector3.cross(opening.angularVelocity, offset),
             ),
           );
     const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
-    const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
+    const passes: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
     for (const [i, point] of via.entries()) {
       const time: number = start + ((i + 1) * (end - start)) / (via.length + 1);
       const parent: ReturnType<typeof frame.at> = frame.at(time);
@@ -135,10 +135,10 @@ export function baseSettle(
       passes.push({
         type: "pass",
         time,
-        value: AutoMovieEngineRigidTransform.prepareRelative(parent.value)(target.value).position,
+        value: AutoMovieCoreRigidTransform.prepareRelative(parent.value)(target.value).position,
       });
     }
-    const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
+    const weight: AutoMovieCoreMotionKeyCurve.IKey[] = [
       { type: "stop", time: start, value: 0 },
       { type: "stop", time: end, value: 1 },
     ];

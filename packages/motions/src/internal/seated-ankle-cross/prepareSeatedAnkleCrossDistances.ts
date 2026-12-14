@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -18,7 +18,7 @@ export function prepareSeatedAnkleCrossDistances(
 ) => number)[][] {
   return fixed.map((a: IAutoMoviePhysicalShape) =>
     moving.map((b: IAutoMoviePhysicalShape) =>
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+      AutoMovieCorePhysics.preparePhysicalShapePairDistance(a, b),
     ),
   );
 }

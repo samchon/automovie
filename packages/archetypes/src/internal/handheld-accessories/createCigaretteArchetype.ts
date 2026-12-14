@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,15 +30,15 @@ export function createCigaretteArchetype(
   builder.rod(
     "filter",
     radius,
-    AutoMovieEngineVector3.create(0, radius, 0),
-    AutoMovieEngineVector3.create(0, radius, filter),
+    AutoMovieCoreVector3.create(0, radius, 0),
+    AutoMovieCoreVector3.create(0, radius, filter),
     { color: "#c98f4e" },
   );
   builder.rod(
     "paper",
     radius,
-    AutoMovieEngineVector3.create(0, radius, filter),
-    AutoMovieEngineVector3.create(0, radius, length),
+    AutoMovieCoreVector3.create(0, radius, filter),
+    AutoMovieCoreVector3.create(0, radius, length),
     { color: "#f1efe8" },
   );
   builder.affordance({
@@ -46,9 +46,9 @@ export function createCigaretteArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, filter + 0.01),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, radius, filter + 0.01),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -59,8 +59,8 @@ export function createCigaretteArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, radius, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
   });
@@ -69,8 +69,8 @@ export function createCigaretteArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, radius, length),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, radius, length),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

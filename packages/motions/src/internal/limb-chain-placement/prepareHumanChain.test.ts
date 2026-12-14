@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanChain } from "./prepareHumanChain";
@@ -27,7 +27,7 @@ describe("prepareHumanChain", async () => {
     assert.deepEqual(rightLeg.limbs, ["rightLeg"]);
     assert.deepEqual(
       rightLeg.links[0]!.rest.position,
-      body.bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.rest.translation,
+      body.bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.rest.translation,
     );
   });
 });

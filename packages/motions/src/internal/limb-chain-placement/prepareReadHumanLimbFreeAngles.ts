@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
+import type { AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -12,7 +12,7 @@ import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 
 /**
  * The limb's joint angles at a swivel and branch before the range of motion
- * applies (`AutoMovieEngineMotionKinematics.fitHingedChainAtFree`: Tolani,
+ * applies (`AutoMovieCoreMotionKinematics.fitHingedChainAtFree`: Tolani,
  * Goswami and Badler's theta_1 to
  * theta_7), with no placement: the request is a placement's own (`prepareHumanLimbAt`). A left limb is read
  * as the right limb of its mirror image, so its angles are that right limb's,
@@ -34,7 +34,7 @@ export function prepareReadHumanLimbFreeAngles(
   goal: IAutoMovieHumanLimbGoal,
   swivel: number,
   branch: number,
-) => AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
+) => AutoMovieCoreMotionKinematics.IHingedChainFreeFit | null {
   const read = prepareReadHumanLimbRequest(body, limb);
   const placerOf = prepareHumanLimbPlacer(body, limb);
   return (
@@ -42,7 +42,7 @@ export function prepareReadHumanLimbFreeAngles(
     goal: IAutoMovieHumanLimbGoal,
     swivel: number,
     branch: number,
-  ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null => {
+  ): AutoMovieCoreMotionKinematics.IHingedChainFreeFit | null => {
     const seen: IHumanLimbRead = read(pose, goal);
     return placerOf(seen).placer.free(seen.request, swivel, branch);
   };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
@@ -19,7 +19,7 @@ test("refits a timed flight only when its stance inputs change", () => {
   const canonical = AutoMovieHumanCanonicalBody.prepare(m1, { id: "m1", mass: 75 });
   const source = AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile);
   const rest = source.rest.slice();
-  const index = AutoMovieEngineBoneIndex.leftUpperLeg;
+  const index = AutoMovieCoreBoneIndex.leftUpperLeg;
   const hip = rest[index]!;
   let hipReads = 0;
   rest[index] = {

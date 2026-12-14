@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftRelief,
@@ -57,7 +57,7 @@ function bearing(props: IProps): IAutoMovieLoftRelief.IBearing {
   const { rows, columns, stations, phases }: IProps = props;
   const a: AutoMovieVector3Tuple = props.axis;
   const b: AutoMovieVector3Tuple = props.stand!.turn;
-  const c: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
+  const c: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a, b);
   const turn: number[] = [];
   const tilt: number[] = [];
   for (let i: number = 0; i < rows; ++i) {
@@ -79,13 +79,13 @@ function bearing(props: IProps): IAutoMovieLoftRelief.IBearing {
       const n: AutoMovieVector3Tuple = props.stand!.normal(s, t);
       turn.push(
         Math.atan2(
-          AutoMovieEngineSolidVector.dot(n, b),
-          AutoMovieEngineSolidVector.dot(n, a),
+          AutoMovieCoreSolidVector.dot(n, b),
+          AutoMovieCoreSolidVector.dot(n, a),
         ),
       );
       tilt.push(
         Math.asin(
-          Math.max(-1, Math.min(1, AutoMovieEngineSolidVector.dot(n, c))),
+          Math.max(-1, Math.min(1, AutoMovieCoreSolidVector.dot(n, c))),
         ),
       );
     }

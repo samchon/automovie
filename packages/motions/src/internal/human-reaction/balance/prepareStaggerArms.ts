@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmAngles,
@@ -53,8 +53,8 @@ export function prepareStaggerArms(
   const end: number = recovery.steps.at(-1)!.land;
   const rising: number = swing - onset;
   const lowering: number = duration - end;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carry: ReturnType<typeof prepareHumanArmJointCarry> =
     prepareHumanArmJointCarry(body);
   function raised(t: number): number {

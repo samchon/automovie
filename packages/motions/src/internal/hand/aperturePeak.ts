@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -39,7 +39,7 @@ export function aperturePeak(
     openingTravel = Math.max(openingTravel, digitTravel(entry, open));
     closingTravel = Math.max(closingTravel, digitTravel(open, held));
   }
-  const { rate: jerk } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { rate: jerk } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rate: number = jerk(0.5) / 900;
   const earliest: number = approach.start + openingTravel * rate;
   const latest: number = closed - closingTravel * rate;

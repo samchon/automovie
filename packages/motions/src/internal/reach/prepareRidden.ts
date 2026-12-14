@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -31,13 +31,13 @@ export function prepareRidden(
     frame: IAutoMovieRigidTransform,
   ): IHumanLimbKey["goal"] {
     const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
+      AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
     return {
       ...goal,
       point: local(goal.point),
       bend: local(goal.bend),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(frame.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(frame.rotation),
         goal.rotation,
       ),
     };

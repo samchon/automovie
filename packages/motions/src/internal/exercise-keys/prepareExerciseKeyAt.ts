@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
@@ -25,11 +25,11 @@ export function prepareExerciseKeyAt(
   if (pin === "gripLeft" || pin === "gripRight") {
     const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
       body.surfaces.sockets[pin];
-    const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    const index: number = AutoMovieCoreBoneIndex[socket.bone];
     const point: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         socket,
       );
     return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
@@ -39,7 +39,7 @@ export function prepareExerciseKeyAt(
       return point(bone);
     };
   }
-  const index: number = AutoMovieEngineBoneIndex[pin];
+  const index: number = AutoMovieCoreBoneIndex[pin];
   return (resolved: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const found: IAutoMovieVector3 | undefined =
       resolved[index]?.worldPosition;

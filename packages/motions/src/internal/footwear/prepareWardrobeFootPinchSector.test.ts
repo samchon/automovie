@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanHand, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -34,14 +34,14 @@ test("recovers a clear twist when nominal floor contact fails and widens a raise
   assert.ok(lifted.turn.to - lifted.turn.from > floor.turn.to - floor.turn.from);
 
   const pivot = { x: 0, y: nominal.point.y, z: contact.z };
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   for (const degrees of [floor.turn.from, 0, floor.turn.to]) {
-    const rotation = AutoMovieEngineQuaternion.multiply(floor.wrist.rotation, turn(degrees));
-    const point = AutoMovieEngineVector3.subtract(pivot, AutoMovieEngineQuaternion.rotateVector(rotation, contact));
-    assert.ok(point.y + envelope.lowest() >= AutoMovieEngineFilmTolerance.RIGID);
+    const rotation = AutoMovieCoreQuaternion.multiply(floor.wrist.rotation, turn(degrees));
+    const point = AutoMovieCoreVector3.subtract(pivot, AutoMovieCoreQuaternion.rotateVector(rotation, contact));
+    assert.ok(point.y + envelope.lowest() >= AutoMovieCoreFilmTolerance.RIGID);
   }
-  const reached = AutoMovieEngineVector3.add(
-    floor.wrist.point, AutoMovieEngineQuaternion.rotateVector(floor.wrist.rotation, contact),
+  const reached = AutoMovieCoreVector3.add(
+    floor.wrist.point, AutoMovieCoreQuaternion.rotateVector(floor.wrist.rotation, contact),
   );
-  assert.ok(AutoMovieEngineVector3.distance(reached, pivot) < 1e-12);
+  assert.ok(AutoMovieCoreVector3.distance(reached, pivot) < 1e-12);
 });

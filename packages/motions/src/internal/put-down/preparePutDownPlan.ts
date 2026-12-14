@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -110,7 +110,7 @@ export function preparePutDownPlan(
       body,
       handBones,
     )({ ...held, limbs: hanging }).pose,
-  )[AutoMovieEngineBoneIndex[handBone]]!;
+  )[AutoMovieCoreBoneIndex[handBone]]!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
   function travelOf(wrist: IPutDownWrist): IPutDownTravel {
     return preparePutDownTravel(
@@ -124,7 +124,7 @@ export function preparePutDownPlan(
       setback?.value ?? 0,
       aperture === undefined
         ? undefined
-        : AutoMovieEngineVector3.add(wrist.chosen.point, aperture),
+        : AutoMovieCoreVector3.add(wrist.chosen.point, aperture),
       route,
     );
   }
@@ -198,9 +198,9 @@ export function preparePutDownPlan(
     tool = point.value;
   }
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
-    point: AutoMovieEngineVector3.add(
+    point: AutoMovieCoreVector3.add(
       place,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         rotation,
         humanHandPrepareOffset(body, side, "grip")().point,
       ),
@@ -223,9 +223,9 @@ export function preparePutDownPlan(
     });
     if (attitude !== undefined)
       placementLimits.push({
-        contact: AutoMovieEngineVector3.add(
+        contact: AutoMovieCoreVector3.add(
           offset.position,
-          AutoMovieEngineQuaternion.rotateVector(offset.rotation, {
+          AutoMovieCoreQuaternion.rotateVector(offset.rotation, {
             x: 0,
             y: body.measure.hand,
             z: 0,
@@ -237,7 +237,7 @@ export function preparePutDownPlan(
   const mouth: IAutoMovieVector3 | undefined =
     aperture === undefined
       ? undefined
-      : AutoMovieEngineVector3.add(place, aperture);
+      : AutoMovieCoreVector3.add(place, aperture);
   const targets: readonly IAutoMovieVector3[] =
     aperture === undefined
       ? []
@@ -268,14 +268,14 @@ export function preparePutDownPlan(
   for (const [index, target] of targets.entries()) {
     const film: number = context.offset + (travel.stops === undefined ? free : travel.stops[index]!);
     const reached: ReturnType<typeof reaches> = reaches(
-      AutoMovieEngineVector3.add(place, target),
+      AutoMovieCoreVector3.add(place, target),
       film,
     );
     warnings.push(...(reached.warnings ?? []));
     if (!reached.success) return { ...reached, warnings };
     if (admitStop === undefined) continue;
     const aligned: ReturnType<typeof admitStop> = admitStop(
-      { ...frame, point: AutoMovieEngineVector3.add(frame.point, target) },
+      { ...frame, point: AutoMovieCoreVector3.add(frame.point, target) },
       bottom,
       film,
     );
@@ -312,14 +312,14 @@ export function preparePutDownPlan(
   const placed: ReturnType<typeof reaches> = reaches(
     displacement === undefined
       ? place
-      : AutoMovieEngineVector3.add(place, displacement(down)),
+      : AutoMovieCoreVector3.add(place, displacement(down)),
     context.offset + down,
   );
   warnings.push(...(placed.warnings ?? []));
   if (!placed.success) return { ...placed, warnings };
   if (displacement !== undefined) {
     const released: ReturnType<typeof reaches> = reaches(
-      AutoMovieEngineVector3.add(place, displacement(opened)),
+      AutoMovieCoreVector3.add(place, displacement(opened)),
       context.offset + opened,
     );
     warnings.push(...(released.warnings ?? []));
@@ -332,8 +332,8 @@ export function preparePutDownPlan(
   const rising: number =
     travel.free === undefined ? opened : duration - travel.free.retreat;
   const leaving: number = duration - rising;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const stood: (
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -481,9 +481,9 @@ export function preparePutDownPlan(
             : read < opened
               ? 1
               : 1 - returned(read);
-        wrist = AutoMovieEngineVector3.add(
+        wrist = AutoMovieCoreVector3.add(
           wrist,
-          AutoMovieEngineVector3.scale(displacement(read), follow),
+          AutoMovieCoreVector3.scale(displacement(read), follow),
         );
       }
       return {

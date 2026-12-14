@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -66,13 +66,13 @@ export function certifyLegs(
     const chain = context.body.chains[limb];
     if (track === undefined || chain === undefined || track.pivot !== undefined)
       return withContactWarnings(unsupported(context, `the ${side} leg has no grounded native ankle path`), observed);
-    const hip = AutoMovieEngineVector3.subtract(
-      preparePoseBones(context.body, [joint])(pose)[AutoMovieEngineBoneIndex[joint]]!.worldPosition,
+    const hip = AutoMovieCoreVector3.subtract(
+      preparePoseBones(context.body, [joint])(pose)[AutoMovieCoreBoneIndex[joint]]!.worldPosition,
       opening.root,
     );
     const ankleAt = prepareReadPreparedVector(track.position);
-    const reach = AutoMovieEngineVector3.length(chain.lowerOffset) + AutoMovieEngineVector3.length(chain.effectorOffset);
-    const admitted = reach + AutoMovieEngineFilmTolerance.SITE;
+    const reach = AutoMovieCoreVector3.length(chain.lowerOffset) + AutoMovieCoreVector3.length(chain.effectorOffset);
+    const admitted = reach + AutoMovieCoreFilmTolerance.SITE;
     const times = [...new Set([offset.start, end, ...root.position.times, ...track.position.times, ...offset.position.times])]
       .filter((t): boolean => t >= offset.start && t <= end).sort((a, b): number => a - b);
     const degree = Math.max(
@@ -81,9 +81,9 @@ export function certifyLegs(
       track.position.degree,
     ) as IAutoMovieMotionHumanPreparedCurve["degree"];
     function relative(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(rootAt(t), offsetAt(t)),
+      return AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(rootAt(t), offsetAt(t)),
           hip,
         ),
         ankleAt(t),

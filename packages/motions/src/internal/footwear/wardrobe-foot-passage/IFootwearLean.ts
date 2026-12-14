@@ -1,6 +1,6 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 export interface IFootwearLean {
-  nearest: AutoMovieEngineMath.IBracketedMinimumResult;
+  nearest: AutoMovieCoreMath.IBracketedMinimumResult;
   fit: (reach: number, shallow: boolean) => number;
 }

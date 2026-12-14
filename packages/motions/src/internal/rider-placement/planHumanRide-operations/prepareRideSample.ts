@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -23,7 +23,7 @@ export function prepareRideSample(
   opening: IAutoMovieRigidTransform,
   openingAdmitted: boolean,
 ): (time: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> {
-  const h: number = AutoMovieEngineMotionFrame.STEP;
+  const h: number = AutoMovieCoreMotionFrame.STEP;
   const perAcceleration: number = 1 / (h * h);
   function at(t: number): ReturnType<typeof carrier> {
     return t === 0 ? { success: true, value: opening } : carrier(t);

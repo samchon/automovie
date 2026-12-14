@@ -40,7 +40,7 @@
     }
   },
   "dependencies": {
-    "@automovie/engine": "workspace:^",
+    "@automovie/core": "workspace:^",
     "@automovie/ingest": "workspace:^",
     "@automovie/interface": "workspace:^",
     "three": "catalog:three"

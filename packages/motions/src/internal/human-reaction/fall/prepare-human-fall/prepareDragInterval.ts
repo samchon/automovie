@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionTrajectory,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionTrajectory,
+} from "@automovie/core";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieResult,
@@ -20,13 +20,13 @@ export function prepareDragInterval(
 ): IAutoMovieResult<IDescent, IAutoMovieTrajectoryIntegrationError> {
   const { x, y, z } = launch.velocity;
   const integrated: IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieTrajectoryIntegrationError> =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
       start: 0,
       end,
       x0: [0, 0, 0, x, y, z],
       tolerance: {
         relative: 0,
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT / 100,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT / 100,
       },
       f: (t: number, state: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const vx: number = state[3]!;
@@ -39,7 +39,7 @@ export function prepareDragInterval(
             vy,
             vz,
             -scale * vx,
-            -AutoMovieEngineGravity.STANDARD - scale * vy,
+            -AutoMovieCoreGravity.STANDARD - scale * vy,
             -scale * vz,
           ],
         };

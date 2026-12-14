@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
@@ -82,7 +82,7 @@ export function admitHumanMeetingLinkHand(
     other.body.surfaces.regions;
   if (
     !Object.hasOwn(regions, site) ||
-    other.body.rest[AutoMovieEngineBoneIndex[regions[site].bone]] === undefined
+    other.body.rest[AutoMovieCoreBoneIndex[regions[site].bone]] === undefined
   )
     return refuseHumanMotion({
       kind: "affordance",

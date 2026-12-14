@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -48,8 +48,8 @@ export function createHeavyBagArchetype(
   builder.rod(
     "bag",
     radius,
-    AutoMovieEngineVector3.create(0, top, 0),
-    AutoMovieEngineVector3.create(0, top - d.height, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, top - d.height, 0),
     {
       color: "#2b2b2e",
     },
@@ -58,9 +58,9 @@ export function createHeavyBagArchetype(
     id: "target",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top - d.height / 2, radius),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top - d.height / 2, radius),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.diameter,
@@ -70,7 +70,7 @@ export function createHeavyBagArchetype(
     id: "hook",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
   });

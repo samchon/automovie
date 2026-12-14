@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -50,7 +50,7 @@ describe("createSurfboardArchetype", (): void => {
       const patch: IAutoMovieAffordance = model.affordance(id);
       assert.equal(patch.kind, "surface", id);
       assert.ok(vclose(patch.frame.translation, at), id);
-      assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(patch.frame.rotation, UP), UP), id);
+      assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(patch.frame.rotation, UP), UP), id);
     }
     for (const [id, sign] of [
       ["leftRail", 1],

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,7 +8,7 @@ export function prepareMove(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): (weight: number) => IAutoMovieVector3 {
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
+  const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
   return (weight: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(apart, weight));
+    AutoMovieCoreVector3.add(a, AutoMovieCoreVector3.scale(apart, weight));
 }

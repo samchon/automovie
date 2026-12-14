@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -153,21 +153,21 @@ export namespace StrikingLimb {
       : ["leftFoot", "rightFoot"];
     function seen(bones: Bones, bone: End): IAutoMovieVector3 {
       const world: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       if (!punch) return world;
       const chest: IAutoMovieResolvedBone = (bones[
-        AutoMovieEngineBoneIndex.upperChest
-      ] ?? bones[AutoMovieEngineBoneIndex.chest])!;
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(chest.worldRotation),
-        AutoMovieEngineVector3.subtract(world, chest.worldPosition),
+        AutoMovieCoreBoneIndex.upperChest
+      ] ?? bones[AutoMovieCoreBoneIndex.chest])!;
+      return AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(chest.worldRotation),
+        AutoMovieCoreVector3.subtract(world, chest.worldPosition),
       );
     }
     let best: End = candidates[0]!;
     let far: number = -1;
     for (const bone of candidates) {
-      const moved: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(seen(mid, bone), seen(start, bone)),
+      const moved: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(seen(mid, bone), seen(start, bone)),
       );
       if (moved > far) {
         far = moved;
@@ -250,14 +250,14 @@ export namespace StrikingLimb {
         readonly [number, number],
       ] = humanWeaponGirthLegRadii(body);
       const ball: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
       > =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
         );
-      const hip: number = AutoMovieEngineBoneIndex[BONES[s].upperLeg];
-      const kneeAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerLeg];
-      const ankle: number = AutoMovieEngineBoneIndex[BONES[s].foot];
+      const hip: number = AutoMovieCoreBoneIndex[BONES[s].upperLeg];
+      const kneeAt: number = AutoMovieCoreBoneIndex[BONES[s].lowerLeg];
+      const ankle: number = AutoMovieCoreBoneIndex[BONES[s].foot];
       return (bones: Bones): ICapsule[] => {
         const foot: IAutoMovieResolvedBone = bones[ankle]!;
         const knee: IAutoMovieVector3 = bones[kneeAt]!.worldPosition;
@@ -287,8 +287,8 @@ export namespace StrikingLimb {
       };
     }
     const fist: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
     );
     const [upper, [r]]: [
@@ -296,17 +296,17 @@ export namespace StrikingLimb {
       readonly [number, number],
       readonly [number, number],
     ] = humanWeaponGirthArmRadii(body);
-    const shoulder: number = AutoMovieEngineBoneIndex[BONES[s].upperArm];
-    const elbowAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerArm];
-    const wrist: number = AutoMovieEngineBoneIndex[BONES[s].hand];
+    const shoulder: number = AutoMovieCoreBoneIndex[BONES[s].upperArm];
+    const elbowAt: number = AutoMovieCoreBoneIndex[BONES[s].lowerArm];
+    const wrist: number = AutoMovieCoreBoneIndex[BONES[s].hand];
     return (bones: Bones): ICapsule[] => {
       const hand: IAutoMovieResolvedBone = bones[wrist]!;
       const elbow: IAutoMovieVector3 = bones[elbowAt]!.worldPosition;
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         fist(hand).point,
         hand.worldPosition,
       );
-      const span: number = AutoMovieEngineVector3.length(reach);
+      const span: number = AutoMovieCoreVector3.length(reach);
       return [
         {
           name: "upper arm",
@@ -325,9 +325,9 @@ export namespace StrikingLimb {
         {
           name: "fist",
           a: hand.worldPosition,
-          b: AutoMovieEngineVector3.add(
+          b: AutoMovieCoreVector3.add(
             hand.worldPosition,
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               reach,
               Math.max(0, span - r) / Math.max(1e-9, span),
             ),
@@ -353,20 +353,20 @@ export namespace StrikingLimb {
    * Returns: Metres, negative inside.
    */
   export function surface(point: IAutoMovieVector3, capsule: ICapsule): number {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       capsule.b,
       capsule.a,
     );
-    const length: number = AutoMovieEngineVector3.length(axis);
+    const length: number = AutoMovieCoreVector3.length(axis);
     function at(u: number): number {
       return (
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             point,
             length > 1e-12
-              ? AutoMovieEngineVector3.add(
+              ? AutoMovieCoreVector3.add(
                   capsule.a,
-                  AutoMovieEngineVector3.scale(axis, u / length),
+                  AutoMovieCoreVector3.scale(axis, u / length),
                 )
               : capsule.a,
           ),
@@ -378,13 +378,13 @@ export namespace StrikingLimb {
     if (length <= 1e-12) return at(0);
     const k: number = (capsule.tail - capsule.radius) / length;
     if (Math.abs(k) >= 1) return Math.min(at(0), at(length));
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       capsule.a,
     );
-    const s: number = AutoMovieEngineVector3.dot(from, axis) / length;
+    const s: number = AutoMovieCoreVector3.dot(from, axis) / length;
     const h: number = Math.sqrt(
-      Math.max(0, AutoMovieEngineVector3.dot(from, from) - s * s),
+      Math.max(0, AutoMovieCoreVector3.dot(from, from) - s * s),
     );
     return at(
       Math.min(length, Math.max(0, s + (k * h) / Math.sqrt(1 - k * k))),

@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionProfile,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -96,12 +96,12 @@ export function prepareRailCatch<Instant extends string>(
   if (!placed.success) return withDrift(placed);
   const rail: IAutoMovieRigidTransform = placed.value;
   const axis: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(rail.rotation, { x: 1, y: 0, z: 0 });
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieCoreQuaternion.rotateVector(rail.rotation, { x: 1, y: 0, z: 0 });
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     velocity,
     start,
   );
-  const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(pose.root, offset);
+  const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(pose.root, offset);
   const region: "palmLeft" | "palmRight" =
     effector.side === "left" ? "palmLeft" : "palmRight";
   const surface: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
@@ -109,48 +109,48 @@ export function prepareRailCatch<Instant extends string>(
     entry.pose,
   );
   const palm: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       surface,
-    )(hand[AutoMovieEngineBoneIndex[surface.bone]]!);
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(palm, offset);
-  const miss: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(pivot, rail.position),
+    )(hand[AutoMovieCoreBoneIndex[surface.bone]]!);
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(palm, offset);
+  const miss: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(pivot, rail.position),
   );
-  if (miss > AutoMovieEngineFilmTolerance.SITE)
+  if (miss > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(withDrift(humanValidationFailure(context, [{
       kind: "reach", axis: "catch.holds", value: miss,
       feasible: {
-        kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m",
+        kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m",
       },
       reason: "the displayed palm does not reach the rail on the incoming drift",
       fix: "align the hand and name its contact instant",
     }], start, pivot)), placed);
 
-  const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     axis,
-    AutoMovieEngineVector3.subtract(root, pivot),
+    AutoMovieCoreVector3.subtract(root, pivot),
   );
-  const radius: number = AutoMovieEngineVector3.length(tangent);
-  if (radius <= AutoMovieEngineFilmTolerance.REFINEMENT) return withContactWarnings(refuseHold(), placed);
+  const radius: number = AutoMovieCoreVector3.length(tangent);
+  if (radius <= AutoMovieCoreFilmTolerance.REFINEMENT) return withContactWarnings(refuseHold(), placed);
   const radiansPerSecond: number =
-    AutoMovieEngineVector3.dot(velocity, tangent) / (radius * radius);
+    AutoMovieCoreVector3.dot(velocity, tangent) / (radius * radius);
   const duration: number = stop - start;
-  const residual: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const residual: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       velocity,
-      AutoMovieEngineVector3.scale(tangent, radiansPerSecond),
+      AutoMovieCoreVector3.scale(tangent, radiansPerSecond),
     ),
   );
-  if (radiansPerSecond === 0 || residual * duration > AutoMovieEngineFilmTolerance.REFINEMENT)
+  if (radiansPerSecond === 0 || residual * duration > AutoMovieCoreFilmTolerance.REFINEMENT)
     return withContactWarnings(withDrift(humanValidationFailure(context, [{
       kind: "parameter", axis: "catch.velocity", value: velocity,
       reason: "the incoming root motion must be tangent to the rail hinge",
       fix: "approach along the tangent to the arc around the rail",
     }], start, root)), placed);
 
-  const rate: number = radiansPerSecond / AutoMovieEngineQuaternion.DEG2RAD;
+  const rate: number = radiansPerSecond / AutoMovieCoreQuaternion.DEG2RAD;
   const travel: number = rate * duration / 2;
-  const braked: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> = AutoMovieEngineMotionProfile.prepare(
+  const braked: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> = AutoMovieCoreMotionProfile.prepare(
     {
       type: "braked",
       from: 0,
@@ -170,7 +170,7 @@ export function prepareRailCatch<Instant extends string>(
     return withDrift({ success: false, value: null, errors: braked.errors.map(locate), ...notices });
   const profile: IAutoMovieMotionProfile.IPlan = braked.value;
   const rotate: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const atCatch: IAutoMovieMotionHumanPosture = { ...pose, root };
   const terminal: IAutoMovieMotionHumanPosture = turned(travel);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
@@ -200,7 +200,7 @@ export function prepareRailCatch<Instant extends string>(
   });
   return { success: true, value, ...notices };
 
-  function locate(source: IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
+  function locate(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "parameter",
@@ -225,7 +225,7 @@ export function prepareRailCatch<Instant extends string>(
   function drifting(time: number): IAutoMovieMotionHumanPosture {
     return {
       ...pose,
-      root: AutoMovieEngineVector3.addScaled(pose.root, velocity, time),
+      root: AutoMovieCoreVector3.addScaled(pose.root, velocity, time),
     };
   }
 

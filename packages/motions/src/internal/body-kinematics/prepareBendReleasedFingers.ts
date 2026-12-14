@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -41,9 +41,9 @@ export function prepareBendReleasedFingers(
       ] as const
     ).map((bone: AutoMovieHumanoidBone) => ({
       bone,
-      minimum: AutoMovieEngineKinematics.getConstraint(
+      minimum: AutoMovieCoreKinematics.getConstraint(
         bone,
-        body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ?? null,
+        body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
       )?.flexion?.min,
     }));
   return {

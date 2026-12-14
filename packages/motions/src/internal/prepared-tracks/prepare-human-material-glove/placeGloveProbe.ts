@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanGloveProbe } from "../../glove-fit/IHumanGloveProbe";
@@ -8,7 +8,7 @@ export function placeGloveProbe(
   frames: readonly IAutoMovieRigidTransform[],
   probe: IHumanGloveProbe,
 ): IAutoMovieRigidTransform {
-  return AutoMovieEngineRigidTransform.prepareCompose(frames[probe.slot]!)(
+  return AutoMovieCoreRigidTransform.prepareCompose(frames[probe.slot]!)(
     probe.local,
   );
 }

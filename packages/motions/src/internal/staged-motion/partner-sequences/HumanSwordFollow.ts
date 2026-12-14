@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionTrajectory,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -84,22 +84,22 @@ export function HumanSwordFollow(
     const other: IAutoMovieMotionHumanPerformerReader = person!.value;
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       other.body.surfaces.regions[target.region];
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     )(
       other.prepareBones([region.bone])(context.offset + contact)[
-        AutoMovieEngineBoneIndex[region.bone]
+        AutoMovieCoreBoneIndex[region.bone]
       ]!,
     ).point;
   })();
   const unit: IAutoMovieSuperposeMinimumJerk.IUnit = {
-    displacement: AutoMovieEngineVector3.subtract(point, planned),
+    displacement: AutoMovieCoreVector3.subtract(point, planned),
     start: 0,
     end: contact,
   };
   const course: ReturnType<
-    typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
-  > = AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
+    typeof AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition
+  > = AutoMovieCoreMotionTrajectory.prepareSuperposeMinimumJerkPosition([
     unit,
   ]);
   const value: IHumanSwordFollowFollower = {

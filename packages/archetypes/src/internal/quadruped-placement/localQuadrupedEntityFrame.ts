@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -17,14 +17,14 @@ export function localQuadrupedEntityFrame(
   link: IAutoMovieRigidTransform,
   frame: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     link.rotation,
   );
   return {
-    position: AutoMovieEngineQuaternion.rotateVector(
+    position: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(frame.position, link.position),
+      AutoMovieCoreVector3.subtract(frame.position, link.position),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(inverse, frame.rotation),
   };
 }

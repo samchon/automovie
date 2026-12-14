@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadEarRidge,
@@ -66,7 +66,7 @@ export function humanHeadEarRidgeAxisOf(
       ),
     };
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(input);
+      AutoMovieCoreViewOutline.create(input);
     if (!preparedResult.success)
       throw new Error(`Ear source path ${name}: ${humanResultReason(preparedResult)}`);
     return preparedResult.value;
@@ -80,7 +80,7 @@ export function humanHeadEarRidgeAxisOf(
   if (parent === undefined)
     return {
       coordinates,
-      axis: AutoMovieEngineViewAxis.minimal(
+      axis: AutoMovieCoreViewAxis.minimal(
         stations.map(
           (station: number, i: number): IAutoMovieViewAxis.IAxisKnot => ({
             station,
@@ -97,7 +97,7 @@ export function humanHeadEarRidgeAxisOf(
         (
           outline: IAutoMovieViewOutline.IOutline,
         ): IAutoMovieViewOutline.IReading => {
-          const read = AutoMovieEngineViewOutlineRead.at(outline, station);
+          const read = AutoMovieCoreViewOutlineRead.at(outline, station);
           if (!read.success || read.value.stationJet === null)
             throw new Error(`Ear source ${name} has no regular path frame`);
           return read.value;

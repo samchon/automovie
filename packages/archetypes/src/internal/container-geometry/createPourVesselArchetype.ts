@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -65,7 +65,7 @@ export function createPourVesselArchetype(
     height,
     pitcher ? radius * 0.32 : 0,
   );
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0, 0);
   const color: string = pitcher ? "#7ca396" : "#ece2c9";
   builder.convex(
     "floor",
@@ -119,16 +119,16 @@ export function createPourVesselArchetype(
     builder.rod(
       `handle-${mount.id}`,
       bar,
-      AutoMovieEngineVector3.create(0, mount.height, -rear + wall / 2),
-      AutoMovieEngineVector3.create(0, mount.height, -reach),
+      AutoMovieCoreVector3.create(0, mount.height, -rear + wall / 2),
+      AutoMovieCoreVector3.create(0, mount.height, -reach),
       { color },
     );
   }
   builder.rod(
     "handle",
     bar,
-    AutoMovieEngineVector3.create(0, low, -reach),
-    AutoMovieEngineVector3.create(0, high, -reach),
+    AutoMovieCoreVector3.create(0, low, -reach),
+    AutoMovieCoreVector3.create(0, high, -reach),
     { color, round: true },
   );
   builder.affordance({
@@ -136,9 +136,9 @@ export function createPourVesselArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, center, -reach),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, center, -reach),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "hook",
@@ -150,7 +150,7 @@ export function createPourVesselArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
   });

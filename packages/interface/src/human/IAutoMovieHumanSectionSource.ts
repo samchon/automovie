@@ -12,7 +12,7 @@ export interface IAutoMovieHumanSectionSource {
   /**
    * The part's axis as the construction tree's record, metres. The operator's
    * frame is the engine's own reading of it
-   * (`AutoMovieEngineConstructionViews.frame`), so the part lofted here is the
+   * (`AutoMovieCoreConstructionViews.frame`), so the part lofted here is the
    * part the tree realizes.
    */
   axis: IAutoMovieConstructionAxis;

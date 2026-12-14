@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -58,7 +58,7 @@ export function gripArrivalRates(
   const posture: IAutoMovieMotionHumanPosture = center.value;
   const shown: IAutoMoviePose = assemble(lay(closed, [], posture)).pose;
   const bend: IAutoMovieVector3 =
-    bones(shown)[AutoMovieEngineBoneIndex[joint]]!.worldPosition;
+    bones(shown)[AutoMovieCoreBoneIndex[joint]]!.worldPosition;
   const rotation: IAutoMovieQuaternion =
     prepareReadPreparedRotation(track.rotation)(closed);
   const fit: ReturnType<typeof prepareFitHumanLimb> =
@@ -79,11 +79,11 @@ export function gripArrivalRates(
       assemble(lower.value).pose,
       {
         ...goal,
-        point: AutoMovieEngineVector3.addScaled(point, velocity, delta),
+        point: AutoMovieCoreVector3.addScaled(point, velocity, delta),
       },
       [],
       undefined,
-      { ...near, tolerance: AutoMovieEngineRomTolerance },
+      { ...near, tolerance: AutoMovieCoreRomTolerance },
       context.offset + closed + delta,
     );
     if (!fitted.success) return withContactWarnings(fitted, lower);
@@ -114,10 +114,10 @@ export function gripArrivalRates(
   // The wrist has no axial twist channel. The elbow swivel and forearm
   // twist continue its fixed world attitude while the wrist translates.
   const rates: IGripArrivalRates = {
-    swivel: scale * AutoMovieEngineMath.shortestDegrees(
+    swivel: scale * AutoMovieCoreMath.shortestDegrees(
       after.swivel - before.swivel,
     ),
-    twist: scale * AutoMovieEngineMath.shortestDegrees(
+    twist: scale * AutoMovieCoreMath.shortestDegrees(
       (after.twist ?? 0) - (before.twist ?? 0),
     ),
   };

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -112,15 +112,15 @@ export function prepare(
       reason: "the slider needs both travels within its stops",
       fix: "set its starting and ending travels within the slider's stops",
     }, film);
-  const deltaAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const deltaAxis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     slider.frame.rotation,
     PREPARE_HUMAN_FASTEN_GEOMETRY_X,
   );
-  const initial: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const initial: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     deltaAxis,
     from,
   );
-  const localDelta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const localDelta: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     deltaAxis,
     to - from,
   );
@@ -132,10 +132,10 @@ export function prepare(
   if (!located.success) return located;
   const frame: IAutoMovieRigidTransform = located.value;
   const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   const worldDirection: (direction: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareDirection(frame);
-  const first: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    AutoMovieCoreRigidTransform.prepareDirection(frame);
+  const first: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     thumb.frame.translation,
     initial,
   );
@@ -157,20 +157,20 @@ export function prepare(
     );
     if (!received.success) return received;
     const index: IAutoMovieAffordance = received.value;
-    const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const gap: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       thumb.frame.translation,
       index.frame.translation,
     );
-    const width: number = AutoMovieEngineVector3.length(gap);
+    const width: number = AutoMovieCoreVector3.length(gap);
     if (
       index.rides !== slider.id ||
       index.follows !== undefined ||
       width <= touch ||
-      AutoMovieEngineVector3.dot(gap, normal) < PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION * width ||
-      AutoMovieEngineVector3.dot(gap, prepareHumanFastenGeometryOutward(index)) > -PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION * width
+      AutoMovieCoreVector3.dot(gap, normal) < PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION * width ||
+      AutoMovieCoreVector3.dot(gap, prepareHumanFastenGeometryOutward(index)) > -PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION * width
     )
       return fastenAffordance(axis, fastener.pull, "the two pull faces must oppose along their gap and ride the same slider", "set each site's +Y outward along the line between the sites", film);
-    opposite = AutoMovieEngineVector3.add(index.frame.translation, initial);
+    opposite = AutoMovieCoreVector3.add(index.frame.translation, initial);
     indexSite = index.id;
   } else {
     const openingAxis: string = "fastener.opening";
@@ -226,10 +226,10 @@ export function prepare(
         film,
       );
       if (!cleared.success) return cleared;
-      opposite = AutoMovieEngineVector3.add(index.frame.translation, initial);
+      opposite = AutoMovieCoreVector3.add(index.frame.translation, initial);
       indexSite = index.id;
     }
-    if (AutoMovieEngineVector3.dot(worldDirection(normal), AutoMovieEngineVector3.subtract(wrist, world(first))) <= touch)
+    if (AutoMovieCoreVector3.dot(worldDirection(normal), AutoMovieCoreVector3.subtract(wrist, world(first))) <= touch)
       return fastenAffordance(axis, thumb.id, "the button's working face points away from the approaching hand", "move the hand to the +Y side of the face", film);
   }
   const value: IPrepareHumanFastenGeometryHumanFastenGeometry = {
@@ -241,7 +241,7 @@ export function prepare(
     index: world(opposite),
     delta: worldDirection(localDelta),
     forward: worldDirection(
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         thumb.frame.rotation,
         PREPARE_HUMAN_FASTEN_GEOMETRY_X,
       ),

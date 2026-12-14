@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
@@ -30,7 +30,7 @@ export function meetRotation(
               : { between: ["in", "forward"], share: 0.5 },
           palm: "down",
         };
-  return AutoMovieEngineQuaternion.multiply(
+  return AutoMovieCoreQuaternion.multiply(
     frame,
     humanHandPrepareFacing(side, facing)(0),
   );

@@ -1,12 +1,12 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { prepareCarryHumanPosture } from "./prepareCarryHumanPosture";
 
-const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yaw = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: yaw(0) } as never;
 const posture: IAutoMovieMotionHumanPosture = {
   root: { x: 1, y: 0.9, z: 0 },

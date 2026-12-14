@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -35,9 +35,9 @@ export function prepareHumanTrunkPoseFooting(
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> => {
     const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
     const left: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!;
     const right: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!;
     return {
       left: { ankle: left.worldPosition, rotation: left.worldRotation },
       right: { ankle: right.worldPosition, rotation: right.worldRotation },

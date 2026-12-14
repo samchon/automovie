@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -122,11 +122,11 @@ function prepareWay(
       ? undefined
       : held(site.rotation, start.rotation);
   const point: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(start.point, site.point);
+    AutoMovieCoreVector3.prepareLerp(start.point, site.point);
   const turn: ((ratio: number) => IAutoMovieQuaternion) | undefined =
     attitude === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareSlerp(start.rotation, attitude);
+      : AutoMovieCoreQuaternion.prepareSlerp(start.rotation, attitude);
   return (ratio: number): IHumanArmTrajectoryModelSite => ({
     ...site,
     point: point(ratio),

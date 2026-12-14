@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieAffordanceCouplingTable,
@@ -57,7 +57,7 @@ function wheels(): {
   builder.affordance({
     id: "wheel",
     kind: "wheel",
-    frame: AutoMovieArchetypeFrame.upright(AutoMovieEngineVector3.create(0.381, 0.95, 0.25)),
+    frame: AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(0.381, 0.95, 0.25)),
     extent: null,
     travel: LOCK,
   });

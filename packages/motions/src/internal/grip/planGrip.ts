@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -286,7 +286,7 @@ export function planGrip<Instant extends string>(
                 type: "world",
                 transform: {
                   ...grasp.socket!,
-                  position: AutoMovieEngineVector3.addScaled(
+                  position: AutoMovieCoreVector3.addScaled(
                     grasp.socket!.position,
                     velocity,
                     (braked! - closed) / 2,
@@ -463,10 +463,10 @@ export function planGrip<Instant extends string>(
       const displayed = reached.socket!;
       if (
         later.some(moves) &&
-        (AutoMovieEngineVector3.distance(planned.position, displayed.position) >
-          AutoMovieEngineFilmTolerance.REFINEMENT ||
-          (AutoMovieEngineQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
-            Math.PI > AutoMovieEngineRomTolerance)
+        (AutoMovieCoreVector3.distance(planned.position, displayed.position) >
+          AutoMovieCoreFilmTolerance.REFINEMENT ||
+          (AutoMovieCoreQuaternion.angle(planned.rotation, displayed.rotation) * 180) /
+            Math.PI > AutoMovieCoreRomTolerance)
       ) {
         // Keep the body that admitted the receipt while binding the carry.
         const acquired: IGrasp = {
@@ -552,7 +552,7 @@ export function planGrip<Instant extends string>(
             angles: prepareHumanCurve({
               type: "vector",
               keys: track.angles.times.map(
-                (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                (time: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                   type: "stop",
                   time,
                   value: time < closed && track.angles.times.length > 1

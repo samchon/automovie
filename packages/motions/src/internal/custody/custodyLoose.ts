@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -67,8 +67,8 @@ export function custodyLoose<Instant extends string>(
   if (!to.success) return to;
   const from: ReturnType<typeof local> = local("from", props.from);
   if (!from.success) return from;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(to.value, from.value),
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(to.value, from.value),
   );
   const frame: IAutoMovieRigidTransform = reader.frame(
     context.offset + release,
@@ -91,10 +91,10 @@ export function custodyLoose<Instant extends string>(
         time: release,
         point: frame.position,
         rotation: frame.rotation,
-        velocity: AutoMovieEngineVector3.add(
+        velocity: AutoMovieCoreVector3.add(
           hand.value.velocity,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, along),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, along),
             props.speed,
           ),
         ),

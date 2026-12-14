@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSwingTwistBasis,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSwingTwistBasis,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieQuaternion,
@@ -29,8 +29,8 @@ export function readMountFootTurn(
 ): IAutoMovieQuaternion | undefined {
   const across: number = ball.point.x - heel.point.x;
   if (across === 0) return undefined;
-  return AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+  return AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
     Math.atan2(-across, ball.point.z - heel.point.z) *
-      AutoMovieEngineSwingTwistBasis.DEG,
+      AutoMovieCoreSwingTwistBasis.DEG,
   );
 }

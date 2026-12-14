@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
@@ -10,28 +10,28 @@ export const HUMAN_SWUNG_LEG_LEGS: Record<AutoMovieHumanSide, readonly IHumanSwu
   left: [
     {
       bone: "leftUpperLeg",
-      index: AutoMovieEngineBoneIndex.leftUpperLeg,
+      index: AutoMovieCoreBoneIndex.leftUpperLeg,
       pinned: true,
       knee: false,
       foot: false,
     },
     {
       bone: "leftLowerLeg",
-      index: AutoMovieEngineBoneIndex.leftLowerLeg,
+      index: AutoMovieCoreBoneIndex.leftLowerLeg,
       pinned: true,
       knee: true,
       foot: false,
     },
     {
       bone: "leftFoot",
-      index: AutoMovieEngineBoneIndex.leftFoot,
+      index: AutoMovieCoreBoneIndex.leftFoot,
       pinned: false,
       knee: false,
       foot: true,
     },
     {
       bone: "leftToes",
-      index: AutoMovieEngineBoneIndex.leftToes,
+      index: AutoMovieCoreBoneIndex.leftToes,
       pinned: false,
       knee: false,
       foot: false,
@@ -40,28 +40,28 @@ export const HUMAN_SWUNG_LEG_LEGS: Record<AutoMovieHumanSide, readonly IHumanSwu
   right: [
     {
       bone: "rightUpperLeg",
-      index: AutoMovieEngineBoneIndex.rightUpperLeg,
+      index: AutoMovieCoreBoneIndex.rightUpperLeg,
       pinned: true,
       knee: false,
       foot: false,
     },
     {
       bone: "rightLowerLeg",
-      index: AutoMovieEngineBoneIndex.rightLowerLeg,
+      index: AutoMovieCoreBoneIndex.rightLowerLeg,
       pinned: true,
       knee: true,
       foot: false,
     },
     {
       bone: "rightFoot",
-      index: AutoMovieEngineBoneIndex.rightFoot,
+      index: AutoMovieCoreBoneIndex.rightFoot,
       pinned: false,
       knee: false,
       foot: true,
     },
     {
       bone: "rightToes",
-      index: AutoMovieEngineBoneIndex.rightToes,
+      index: AutoMovieCoreBoneIndex.rightToes,
       pinned: false,
       knee: false,
       foot: false,

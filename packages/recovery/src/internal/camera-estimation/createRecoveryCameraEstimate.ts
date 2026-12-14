@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryCameraChartCreation,
@@ -323,7 +323,7 @@ export function createRecoveryCameraEstimate(
     const fractions: number[] = [];
     const hullOf: (
       points: readonly IAutoMovieVector3[],
-    ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+    ) => IAutoMovieVector3[] = AutoMovieCoreMath.prepareConvexHull2D();
     for (const [at, points] of [inlierFirst, inlierSecond].entries()) {
       const view: (typeof input.views)[number] = input.views[at]!;
       const hull: IAutoMovieVector3[] = hullOf(

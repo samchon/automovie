@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieQuaternion,
@@ -29,7 +29,7 @@ export function prepareOf(
   t: number,
   read?: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanSupportCarry.ICarry {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
   return (
@@ -37,16 +37,16 @@ export function prepareOf(
     read?: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanSupportCarry.ICarry => {
     const current: IAutoMovieRigidTransform = read ?? frame(t);
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(current.rotation, inverse),
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(current.rotation, inverse),
     );
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           current.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(p, origin.position),
+            AutoMovieCoreVector3.subtract(p, origin.position),
           ),
         ),
       turn,

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
@@ -28,16 +28,16 @@ export function prepareChinLiftTrack(
 
   // The clock steps for windows shorter than 1e-12 seconds.
   const start: number = stroke - prepare < 1e-12 ? stroke : prepare;
-  const rest: AutoMovieEngineMotionKeyCurve.IVectorKey["value"] = {
+  const rest: AutoMovieCoreMotionKeyCurve.IVectorKey["value"] = {
     x: 0,
     y: 0,
     z: 0,
   };
-  const raised: AutoMovieEngineMotionKeyCurve.IVectorKey["value"] = {
+  const raised: AutoMovieCoreMotionKeyCurve.IVectorKey["value"] = {
     ...rest,
     x: GESTURE_JOINTS_ANGLES.chinLift * extent,
   };
-  const angles: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
+  const angles: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
   if (start < stroke) angles.push({ type: "stop", time: start, value: rest });
   angles.push({ type: "stop", time: stroke, value: raised });
   if (retract < end) {

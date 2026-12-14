@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalHullFaces,
@@ -51,7 +51,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
   const sphere: ReturnType<typeof prepareHumanArmSweepHalfStepSphere> =
     prepareHumanArmSweepHalfStepSphere(s);
   const nearest: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    typeof AutoMovieCorePhysics.preparePhysicalShapeNearest
   > = prepareNearest(s);
   const box: ReturnType<typeof prepareHumanArmShapeBoxDistance> | undefined =
     s.shape.kind === "hull" ? prepareHumanArmShapeBoxDistance(s) : undefined;
@@ -69,7 +69,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
     const reserve: number =
       g0 > 0 && g1 < c.n - 1 &&
       c.sites[a]![g0] === undefined && c.sites[a]![g1] === undefined
-        ? AutoMovieEngineFilmTolerance.REFINEMENT
+        ? AutoMovieCoreFilmTolerance.REFINEMENT
         : 0;
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
@@ -104,7 +104,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
           const boxed: number =
             (box(start.point) +
               box(end.point) -
-              AutoMovieEngineVector3.distance(start.point, end.point)) /
+              AutoMovieCoreVector3.distance(start.point, end.point)) /
               2 -
             r;
           if (boxed >= lower || lower - boxed <= deepest) continue;
@@ -148,9 +148,9 @@ type IStep = (
 
 function prepareNearest(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> {
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeNearest> {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeNearest(shape.shape);
   } catch (error) {
     return (): never => {
       throw error;
@@ -181,9 +181,9 @@ function preparePlanes(
   s: IAutoMovieMotionHumanArmGeometry.IShape,
   hull: IAutoMoviePhysicalHullFaces.IHull,
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     s.pose.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       s.pose.rotation,
       s.shape.transform.position,
     ),
@@ -191,8 +191,8 @@ function preparePlanes(
   const cx: number = centre.x;
   const cy: number = centre.y;
   const cz: number = centre.z;
-  const inv: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    AutoMovieEngineQuaternion.multiply(
+  const inv: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    AutoMovieCoreQuaternion.multiply(
       s.pose.rotation,
       s.shape.transform.rotation,
     ),

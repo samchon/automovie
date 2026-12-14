@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysicalRotationVector,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalRotationVector,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,15 +14,15 @@ import type {
 export function prepareRelateHumanRotation(
   from: readonly number[],
 ): (to: readonly number[]) => readonly number[] {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse({
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse({
     x: from[0]!,
     y: from[1]!,
     z: from[2]!,
     w: from[3]!,
   });
   return (to: readonly number[]): readonly number[] => {
-    const r: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
-      AutoMovieEngineQuaternion.multiply(inverse, {
+    const r: IAutoMovieVector3 = AutoMovieCorePhysicalRotationVector.log(
+      AutoMovieCoreQuaternion.multiply(inverse, {
         x: to[0]!,
         y: to[1]!,
         z: to[2]!,

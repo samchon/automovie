@@ -1,7 +1,7 @@
 import { nclose, throwsError } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -122,7 +122,7 @@ describe("prepareBlendHumanJoint", () => {
     };
     const bones: (IAutoMovieBone | undefined)[] = [];
     for (const row of [first, elbow, neck, spine])
-      bones[AutoMovieEngineBoneIndex[row.bone]] = row;
+      bones[AutoMovieCoreBoneIndex[row.bone]] = row;
     const body: Parameters<typeof prepareBlendHumanJoint>[0] = {
       skeleton: {
         id: "selected-joints",

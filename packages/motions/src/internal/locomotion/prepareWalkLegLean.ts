@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -26,6 +26,6 @@ export function prepareWalkLegLean(
   return (heading: number) => {
     const { at }: IGeometry = geometry(heading);
     return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-      at(hip, ankle, AutoMovieEngineVector3.distance(ankle, hip));
+      at(hip, ankle, AutoMovieCoreVector3.distance(ankle, hip));
   };
 }

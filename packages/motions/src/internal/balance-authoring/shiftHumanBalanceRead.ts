@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
@@ -13,7 +13,7 @@ export function shiftHumanBalanceRead(reading: IAuthoredHumanBalanceRead, shift:
     ...reading,
     placed: {
       ...reading.placed,
-      centre: AutoMovieEngineVector3.add(reading.placed.centre, shift),
+      centre: AutoMovieCoreVector3.add(reading.placed.centre, shift),
     },
   };
 }

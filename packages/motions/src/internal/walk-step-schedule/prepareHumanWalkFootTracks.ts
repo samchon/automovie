@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -88,16 +88,16 @@ export function prepareHumanWalkFootTracks(
   const offsets: Record<IAutoMovieMotionHumanFoot.Socket, (toes: number) => IAutoMovieVector3> =
     { heel, ball, toe };
   const lever: number = Math.max(
-    AutoMovieEngineVector3.length(heel(0)),
-    AutoMovieEngineVector3.length(ball(0)),
-    AutoMovieEngineVector3.length(toe(0)),
+    AutoMovieCoreVector3.length(heel(0)),
+    AutoMovieCoreVector3.length(ball(0)),
+    AutoMovieCoreVector3.length(toe(0)),
   );
   const lowest: ReturnType<typeof prepareWalkFootTakeoff> =
     prepareWalkFootTakeoff(body, side);
   const ankleRange: ReturnType<typeof prepareWalkLegAnkleRange> =
     prepareWalkLegAnkleRange(body);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (plan, hip, pelvis, start, end): IHumanWalkFootTracks => {
     const terrain: IHumanWalkPlan["ground"] = plan.ground;
     const clearanceAt: IWalkFootSwing["clearanceAt"] =
@@ -164,10 +164,10 @@ export function prepareHumanWalkFootTracks(
         from = rock(LEAVING);
         const plantarflexion: number = rate / (step.lifts - pushAt);
         leave = {
-          ankle: AutoMovieEngineQuaternion.rotateVector(
+          ankle: AutoMovieCoreQuaternion.rotateVector(
             from.rotation,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.cross(toeLever, LEFT),
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.cross(toeLever, LEFT),
               (plantarflexion * Math.PI) / 180,
             ),
           ),
@@ -194,8 +194,8 @@ export function prepareHumanWalkFootTracks(
         );
         const relative: IAutoMovieQuaternion = step.rotation === undefined
           ? limited
-          : AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(landing.rotation),
+          : AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.inverse(landing.rotation),
               limited,
             );
         strike = Math.min(0, -humanFootPitch(relative));
@@ -239,15 +239,15 @@ export function prepareHumanWalkFootTracks(
         // limiting the ankle, and carry the exact stance poses at both ends.
         const weight: number = share(Math.min(u, 1 - u) / WALK_REACH_FADE);
         const turned: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareSlerp(rotation, ranged)(weight);
+          AutoMovieCoreQuaternion.prepareSlerp(rotation, ranged)(weight);
         const placed: IWalkFootEnd = { ankle, rotation: turned, toes };
-        const local: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        const local: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
           departure(toes),
           arrival(toes),
         )(share(u));
-        const correction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineQuaternion.rotateVector(rotation, local),
-          AutoMovieEngineQuaternion.rotateVector(turned, local),
+        const correction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          AutoMovieCoreQuaternion.rotateVector(rotation, local),
+          AutoMovieCoreQuaternion.rotateVector(turned, local),
         );
         if (clearanceAt !== undefined) {
           const shifted: IWalkFootEnd = {
@@ -264,7 +264,7 @@ export function prepareHumanWalkFootTracks(
         return {
           rotation: turned,
           toes,
-          ankle: AutoMovieEngineVector3.add(ankle, {
+          ankle: AutoMovieCoreVector3.add(ankle, {
             ...correction,
             y: lowest({ ankle, rotation, toes }).point.y - lowest(placed).point.y,
           }),

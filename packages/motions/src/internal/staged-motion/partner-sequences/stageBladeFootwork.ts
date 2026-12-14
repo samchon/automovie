@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -127,9 +127,9 @@ function plan(
         left: leftFoot(left),
         right: rightFoot(right),
       };
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         entry.root,
-        AutoMovieEngineVector3.scale(travel, (left + right) / 2),
+        AutoMovieCoreVector3.scale(travel, (left + right) / 2),
       );
 
       // Fit the root height against both placements to keep their reach
@@ -178,7 +178,7 @@ function prepareLeg(
   return (ankle: IAutoMovieVector3, planted: boolean): IAutoMovieHumanLimbGoal =>
     prepareStrikingLegGoal(
       { ...ankle },
-      AutoMovieEngineVector3.add(ankle, bend),
+      AutoMovieCoreVector3.add(ankle, bend),
       { ...rotation },
       planted,
       planted ? { ...contact } : undefined,
@@ -194,9 +194,9 @@ function preparePlacement(
   lift: number,
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       foot.ankle,
-      AutoMovieEngineVector3.scale(travel, ratio),
+      AutoMovieCoreVector3.scale(travel, ratio),
     );
     return {
       ankle: { ...ankle, y: ankle.y + lift * pulse(ratio) },

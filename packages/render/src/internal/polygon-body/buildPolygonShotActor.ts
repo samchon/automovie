@@ -1,4 +1,4 @@
-import { AutoMovieEngineProduction } from "@automovie/engine";
+import { AutoMovieCoreProduction } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieProductionRenderLayer,
@@ -68,7 +68,7 @@ export function buildPolygonShotActor(
           `Polygon actor ${subject} belongs to shot ${shotId}`,
           "Apply the actor to a layer of its source shot.");
       const seconds: number =
-        AutoMovieEngineProduction.productionFrameBoundaryToSeconds({
+        AutoMovieCoreProduction.productionFrameBoundaryToSeconds({
           frame: layer.sourceFrame,
           frameRate,
         });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
@@ -18,7 +18,7 @@ const HALF: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
 function bones(...names: AutoMovieHumanoidBone[]): (IAutoMovieResolvedBone | undefined)[] {
   const out: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const bone of names)
-    out[AutoMovieEngineBoneIndex[bone]] = {
+    out[AutoMovieCoreBoneIndex[bone]] = {
       bone,
       localRotation: HALF,
       worldPosition: { x: 1, y: 2, z: 3 },

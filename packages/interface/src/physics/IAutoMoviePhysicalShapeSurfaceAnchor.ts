@@ -8,7 +8,7 @@ export namespace IAutoMoviePhysicalShapeSurfaceAnchor {
    *
    * Point is world metres; normal is the normalized requested direction rotated
    * into world space, rather than necessarily a smooth-face normal.
-   * AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor allocates both
+   * AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor allocates both
    * vectors after applying the shape and bone transforms. Callers supply an
    * admitted shape, pose and nonzero direction. Tied box coordinates use a face
    * centre, capsule ties a segment midpoint and hull ties a mean of extreme

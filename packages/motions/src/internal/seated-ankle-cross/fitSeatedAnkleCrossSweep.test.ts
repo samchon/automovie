@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
@@ -25,7 +25,7 @@ function placed(slot: number, shape: IAutoMoviePhysicalShape, position: IAutoMov
     slot,
     shape,
     pose,
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
   };
 }
 

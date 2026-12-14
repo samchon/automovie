@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -18,15 +18,15 @@ export function prepareDrawn(
   ): readonly IAutoMovieRigidTransform[] => {
     const middle: IAutoMovieVector3 =
       places.length === 1
-        ? AutoMovieEngineVector3.create()
-        : AutoMovieEngineVector3.prepareLerp(
+        ? AutoMovieCoreVector3.create()
+        : AutoMovieCoreVector3.prepareLerp(
             places[0]!.position,
             places[1]!.position,
           )(0.5);
     const apart: number =
       places.length === 1
-        ? AutoMovieEngineVector3.length(places[0]!.position)
-        : AutoMovieEngineVector3.distance(
+        ? AutoMovieCoreVector3.length(places[0]!.position)
+        : AutoMovieCoreVector3.distance(
             places[0]!.position,
             places[1]!.position,
           );
@@ -34,7 +34,7 @@ export function prepareDrawn(
       ? places
       : places.map(
           (place: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-            position: AutoMovieEngineVector3.prepareLerp(
+            position: AutoMovieCoreVector3.prepareLerp(
               middle,
               place.position,
             )(slack / apart),

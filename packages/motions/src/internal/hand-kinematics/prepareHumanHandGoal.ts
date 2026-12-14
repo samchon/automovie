@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -62,7 +62,7 @@ export function prepareHumanHandGoal(
   // Each goal carries its own copy of the contact; a contact shorter than
   // 1e-9 metres is absent.
   const hasContact: boolean =
-    AutoMovieEngineVector3.length(local.point) >= 1e-9;
+    AutoMovieCoreVector3.length(local.point) >= 1e-9;
   const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
     prepareAssembleHumanHandTarget(body, side, fixed, surface, shape);
   return (
@@ -73,8 +73,8 @@ export function prepareHumanHandGoal(
     >,
     forward?: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.normalize(place.normal),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.normalize(place.normal),
       -1,
     );
     const rotation: IAutoMovieQuaternion = orient(

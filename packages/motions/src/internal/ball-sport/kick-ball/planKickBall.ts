@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -134,7 +134,7 @@ export function planKickBall(
     type: "offset",
     of: centre,
     transform: {
-      position: AutoMovieEngineVector3.scale(line, -distance),
+      position: AutoMovieCoreVector3.scale(line, -distance),
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
     axes: "world",
@@ -151,9 +151,9 @@ export function planKickBall(
   // instep and incline it inward (Asai et al., WCSF 2023, O114, 50 degrees).
   // The nominal toe-down pitch uses the 30-degree setup of Sasadai et al.
   // (P-239, Table 1) as a pose guide. The study measured ankle flexion.
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
-    AutoMovieEngineQuaternion.prepareFromEuler()({
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+    AutoMovieCoreQuaternion.prepareFromEuler()({
       order: "ZXY",
       z: 180 + (foot === "right" ? 50 : -50),
       x: -30,
@@ -229,8 +229,8 @@ export function planKickBall(
       effector,
       target: contact,
       outcome: { type: "land" },
-      through: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(rotation),
+      through: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(rotation),
         { x: 0, y: -1, z: 0 },
       ),
       peak: KICK_FOOT_PEAK,
@@ -249,11 +249,11 @@ export function planKickBall(
             type: "offset",
             of: { type: "root" },
             transform: {
-              position: AutoMovieEngineVector3.add(
+              position: AutoMovieCoreVector3.add(
                 context.body.rest[
                   foot === "left"
-                    ? AutoMovieEngineBoneIndex.leftUpperLeg
-                    : AutoMovieEngineBoneIndex.rightUpperLeg
+                    ? AutoMovieCoreBoneIndex.leftUpperLeg
+                    : AutoMovieCoreBoneIndex.rightUpperLeg
                 ]!,
                 { x: 0, y: 0, z: context.body.measure.thigh },
               ),

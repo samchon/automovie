@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
@@ -40,7 +40,7 @@ export function on(
   )(0);
   if (!read.success) return read;
   const frame: IAutoMovieRigidTransform = read.value;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );
   const turnUp: ReturnType<typeof prepareTurnUp> = prepareTurnUp();
@@ -53,9 +53,9 @@ export function on(
       of: site,
       axes: "world",
       transform: {
-        position: AutoMovieEngineVector3.subtract(point, frame.position),
+        position: AutoMovieCoreVector3.subtract(point, frame.position),
         rotation: turnUp(
-          AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+          AutoMovieCoreQuaternion.rotateVector(inverse, normal),
         ),
       },
     }),

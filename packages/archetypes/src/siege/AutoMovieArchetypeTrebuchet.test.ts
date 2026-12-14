@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineModelValidation, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -31,7 +31,7 @@ describe("AutoMovieArchetypeTrebuchet", (): void => {
     const engine = requireArchetypeFixture(AutoMovieArchetypeTrebuchet.create(undefined, 7));
     assert.equal(engine.id, "trebuchet");
     assert.equal(engine.name, "trebuchet");
-    assert.ok(AutoMovieEngineModelValidation.validateModel({ model: engine }).success);
+    assert.ok(AutoMovieCoreModelValidation.validateModel({ model: engine }).success);
 
     const affordanceIds: string[] = engine.affordances.map((a) => a.id).sort();
     assert.deepEqual(affordanceIds, ["arm", "counterweight", "frame", "pin", "pouch", "winch"]);
@@ -78,7 +78,7 @@ describe("AutoMovieArchetypeTrebuchet", (): void => {
     assert.ok(released.affordance("pouch").frame.translation.y > cocked.affordance("pouch").frame.translation.y);
 
     const counterweightPart = released.parts.find((p) => p.id === "counterweight")!;
-    const up = AutoMovieEngineQuaternion.rotateVector(counterweightPart.transform!.rotation, { x: 0, y: 1, z: 0 });
+    const up = AutoMovieCoreQuaternion.rotateVector(counterweightPart.transform!.rotation, { x: 0, y: 1, z: 0 });
     assert.ok(nclose(up.x, 0, 1e-9) && nclose(up.y, 1, 1e-9) && nclose(up.z, 0, 1e-9), "counterweight hangs plumb");
 
     const track = AutoMovieArchetypeTrebuchet.swing(engine, 1.5);

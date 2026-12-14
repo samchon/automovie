@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMoviePropBox,
   IAutoMovieRigidTransform,
@@ -24,7 +24,7 @@ export function projectSection(
   };
   if (box.depth < plane) return box;
   const points: IAutoMovieVector3[] = corners.map(
-    AutoMovieEngineRigidTransform.preparePoint(transform),
+    AutoMovieCoreRigidTransform.preparePoint(transform),
   );
   function include(x: number, y: number): void {
     box.minX = Math.min(box.minX, x);

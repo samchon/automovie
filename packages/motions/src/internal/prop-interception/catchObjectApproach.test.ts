@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
@@ -29,7 +29,7 @@ test("refuses throws that start in reach or move away", () => {
 });
 
 test("meets a self-toss on its descending pass", () => {
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   // With one second of rise, a toss returns to launch height after two seconds.
   assert.equal(requireMotionValue(tossFlight("toss", g, 0)), 2);
   // From half a gravity unit below the catch height, the toss meets it at its apex.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxis } from "@automovie/engine";
+import { AutoMovieCoreViewAxis } from "@automovie/core";
 import type {
   IAutoMovieHumanArmWalk,
   IAutoMovieHumanHandParent,
@@ -41,7 +41,7 @@ export function humanHandParentFromControls(
         station: number,
       ): IAutoMovieHumanHandParent.IOutput["stations"][number] => {
         const frame: IAutoMovieHumanHandParent.Frame = axis.at(station);
-        return { station, frame, normal: AutoMovieEngineViewAxis.normal(frame) };
+        return { station, frame, normal: AutoMovieCoreViewAxis.normal(frame) };
       },
     ),
   };

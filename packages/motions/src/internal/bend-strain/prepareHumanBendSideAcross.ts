@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Project the shoulder-to-point offset perpendicular to the unit swivel axis. */
@@ -7,13 +7,13 @@ export function prepareHumanBendSideAcross(
   axis: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       shoulder,
     );
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       v,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),
     );
   };
 }

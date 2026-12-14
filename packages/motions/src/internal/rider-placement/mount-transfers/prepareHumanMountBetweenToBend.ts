@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanMountFoot } from "./IHumanMountFoot";
@@ -17,9 +17,9 @@ export function prepareHumanMountBetweenToBend(
     const { ankle, yaw } = travel(s);
     return {
       ankle,
-      bend: AutoMovieEngineVector3.addScaled(
+      bend: AutoMovieCoreVector3.addScaled(
         from.bend,
-        AutoMovieEngineVector3.subtract(bend, from.bend),
+        AutoMovieCoreVector3.subtract(bend, from.bend),
         s,
       ),
       yaw,

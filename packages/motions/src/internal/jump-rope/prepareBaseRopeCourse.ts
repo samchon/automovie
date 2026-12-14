@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -118,20 +118,20 @@ export function prepareBaseRopeCourse(
   );
   if (!placed.success) return placed;
   const { position, rotation }: IAutoMovieRigidTransform = placed.value;
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     FORWARD,
   );
-  if (axis.y < Math.cos(AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD))
+  if (axis.y < Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD))
     return withContactWarnings(ropeCourseRefusal(action, "affordance", "route.line", route.line, "the named bar is not vertical", "turn the bar's length axis vertically"), placed);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     UP,
   );
   const minimum: number = position.y - axis.y * length / 2;
   const maximum: number = position.y + axis.y * length / 2;
   const atHeight = (height: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(
       position,
       axis,
       (height - position.y) / axis.y,
@@ -171,7 +171,7 @@ export function prepareBaseRopeCourse(
       const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, { side })(
         posed,
       ).position;
-      if (AutoMovieEngineVector3.distance(grip, atHeight(grip.y)) > AutoMovieEngineFilmTolerance.SITE)
+      if (AutoMovieCoreVector3.distance(grip, atHeight(grip.y)) > AutoMovieCoreFilmTolerance.SITE)
         return withContactWarnings(ropeCourseRefusal(context, "reach", "route.line", grip, "the displayed entry grip misses the line", "enter holding this rope before changing stations"), placed, preparedHold);
       heights[side] = grip.y;
     }
@@ -185,12 +185,12 @@ export function prepareBaseRopeCourse(
   const trailing: AutoMovieHumanSide = leading === "left" ? "right" : "left";
   const high: number = heights[leading];
   const low: number = paired ? heights[trailing] : high;
-  if (paired && high - low < AutoMovieEngineFilmTolerance.SITE)
+  if (paired && high - low < AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(ropeCourseRefusal(action, "reach", "hands", high - low, "the two entry hands need separate rope stations", "enter with one grip above the other"), placed, preparedHold);
 
   const ground: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: posed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-    right: posed[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+    left: posed[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+    right: posed[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
   };
   const defaults: IAutoMovieMotionHumanDefault.IUse[] = [step.use, beat.use];
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = { ...ground };
@@ -208,8 +208,8 @@ export function prepareBaseRopeCourse(
     const lateral: IAutoMovieVector3 = humanFrameForward(
       entry.posture.yaw + 90,
     );
-    feet.left = AutoMovieEngineVector3.addScaled(atHeight(level), lateral, split.value);
-    feet.right = AutoMovieEngineVector3.addScaled(atHeight(level), lateral, -split.value);
+    feet.left = AutoMovieCoreVector3.addScaled(atHeight(level), lateral, split.value);
+    feet.right = AutoMovieCoreVector3.addScaled(atHeight(level), lateral, -split.value);
   } else {
     for (const part of ["leftFoot", "rightFoot"] as const) {
       const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
@@ -217,10 +217,10 @@ export function prepareBaseRopeCourse(
       if (contact?.support.kind !== "prop" || !onLine(contact.support))
         return withContactWarnings(refuseEntryHold(part), placed, preparedHold);
     }
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(feet.left, feet.right)(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(feet.left, feet.right)(
       0.5,
     );
-    if (AutoMovieEngineVector3.distance(middle, atHeight(middle.y)) > AutoMovieEngineFilmTolerance.SITE)
+    if (AutoMovieCoreVector3.distance(middle, atHeight(middle.y)) > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(ropeCourseRefusal(action, "reach", "route.feet", middle, "the displayed feet do not straddle the line", "enter with a seated foot lock on this rope"), placed, preparedHold);
   }
   const lowest: number = Math.min(low, feet.left.y, feet.right.y);
@@ -253,7 +253,7 @@ export function prepareBaseRopeCourse(
   const lockAt = (side: AutoMovieHumanSide, shift: number): IAutoMovieMotionHumanBase.IHold => ({
     effector: { type: "foot", side },
     target: held.at(
-      AutoMovieEngineVector3.addScaled(feet[side], axis, shift / axis.y),
+      AutoMovieCoreVector3.addScaled(feet[side], axis, shift / axis.y),
       UP,
     ),
   });
@@ -329,8 +329,8 @@ export function prepareBaseRopeCourse(
       context,
       clock,
       (from: IAutoMovieVector3, into: IAutoMovieVector3): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.prepareLerp(from, into)(0.5),
+        AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.prepareLerp(from, into)(0.5),
           normal,
           clearance.value,
         ),

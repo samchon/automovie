@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanLimbFrameOrthogonal } from "./humanLimbFrameOrthogonal";
@@ -15,26 +15,26 @@ export function humanLimbFrameCarry(
 ): AutoMovieVector3Tuple {
   const a: AutoMovieVector3Tuple = humanLimbFrameUnit(from);
   const b: AutoMovieVector3Tuple = humanLimbFrameUnit(to);
-  const k: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(a, b);
-  const c: number = AutoMovieEngineSolidVector.dot(a, b);
-  const s: number = AutoMovieEngineSolidVector.norm(k);
+  const k: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a, b);
+  const c: number = AutoMovieCoreSolidVector.dot(a, b);
+  const s: number = AutoMovieCoreSolidVector.norm(k);
   if (s < 1e-12) return humanLimbFrameOrthogonal(u, b);
   // Rodrigues' rotation by the angle between the normals about k / |k|.
-  const axis: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const axis: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     k,
     1 / s,
   );
-  const turned: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(u, c),
-      AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.cross(axis, u),
+  const turned: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+    AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.scale(u, c),
+      AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.cross(axis, u),
         s,
       ),
     ),
-    AutoMovieEngineSolidVector.scale(
+    AutoMovieCoreSolidVector.scale(
       axis,
-      AutoMovieEngineSolidVector.dot(axis, u) * (1 - c),
+      AutoMovieCoreSolidVector.dot(axis, u) * (1 - c),
     ),
   );
   return humanLimbFrameOrthogonal(turned, b);

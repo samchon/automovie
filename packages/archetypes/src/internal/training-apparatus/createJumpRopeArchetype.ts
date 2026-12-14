@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -81,8 +81,8 @@ export function createJumpRopeArchetype(
   else builder.rod(
     "cord",
     JUMP_ROPE_CORD / 2,
-    AutoMovieEngineVector3.create(-inner, r, 0),
-    AutoMovieEngineVector3.create(inner, r, 0),
+    AutoMovieCoreVector3.create(-inner, r, 0),
+    AutoMovieCoreVector3.create(inner, r, 0),
     {
       color: "#d4a017",
     },
@@ -94,8 +94,8 @@ export function createJumpRopeArchetype(
     builder.rod(
       part,
       r,
-      AutoMovieEngineVector3.create(sign * inner, level, 0),
-      AutoMovieEngineVector3.create(sign * end, level, 0),
+      AutoMovieCoreVector3.create(sign * inner, level, 0),
+      AutoMovieCoreVector3.create(sign * end, level, 0),
       {
         color: "#2c2f33",
       },
@@ -105,7 +105,7 @@ export function createJumpRopeArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create((sign * (inner + end)) / 2, level, 0),
+        AutoMovieCoreVector3.create((sign * (inner + end)) / 2, level, 0),
       ),
       extent: null,
       grip: "power",

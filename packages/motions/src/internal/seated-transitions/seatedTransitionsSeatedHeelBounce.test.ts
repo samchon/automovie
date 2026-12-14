@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -19,7 +19,7 @@ describe("seatedTransitionsSeatedHeelBounce", () => {
         at: {
           x: 0,
           y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-          z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+          z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
         },
         yaw: 0,
         depth: 0.45,

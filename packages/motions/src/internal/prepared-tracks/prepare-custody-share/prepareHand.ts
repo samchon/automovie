@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -54,8 +54,8 @@ export function prepareHand<Instant extends string>(
   for (const { time, frame, pose } of instants) {
     const resolved: ReturnType<AutoMovieMotionHumanContactFreedom.Read> | undefined = freedom?.(
       time,
-      AutoMovieEngineRigidTransform.preparePoint(frame)(site.frame.translation),
-      AutoMovieEngineQuaternion.multiply(frame.rotation, bound.wrist.rotation),
+      AutoMovieCoreRigidTransform.preparePoint(frame)(site.frame.translation),
+      AutoMovieCoreQuaternion.multiply(frame.rotation, bound.wrist.rotation),
     );
     if (resolved?.warnings !== undefined) warnings.push(...resolved.warnings.map(located));
     if (resolved?.success === false) {
@@ -63,8 +63,8 @@ export function prepareHand<Instant extends string>(
       continue;
     }
     // The pole hangs down in the world, including when the load turns over.
-    const down: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
+    const down: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(frame.rotation),
       { x: 0, y: -context.body.measure.forearm, z: 0 },
     );
     keys.push({
@@ -76,7 +76,7 @@ export function prepareHand<Instant extends string>(
       goal: {
         point: bound.wrist.position,
         rotation: bound.wrist.rotation,
-        bend: AutoMovieEngineVector3.add(bound.wrist.position, down),
+        bend: AutoMovieCoreVector3.add(bound.wrist.position, down),
         contact: bound.contact,
         reach: "exact",
         freedom: resolved?.value ?? { type: "fixed" },

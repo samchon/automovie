@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
@@ -19,8 +19,8 @@ export function series(
   action: string,
   channel: string,
 ): IAutoMovieRandom {
-  return AutoMovieEngineRandom.createRandom(
-    AutoMovieEngineRandom.deriveSeed(
+  return AutoMovieCoreRandom.createRandom(
+    AutoMovieCoreRandom.deriveSeed(
       skill.seed,
       subject,
       action,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionBallistic,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionBallistic,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IFractureCapture } from "./IFractureCapture";
@@ -10,12 +10,12 @@ import type { IFractureCapture } from "./IFractureCapture";
 export function prepareFractureLeg(
   { frame, scope }: IFractureCapture,
   velocity: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> {
-  return AutoMovieEngineMotionBallistic.prepareFlight({
+): ReturnType<typeof AutoMovieCoreMotionBallistic.prepareFlight> {
+  return AutoMovieCoreMotionBallistic.prepareFlight({
     projectile: {
       origin: frame.position,
       velocity,
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: AutoMovieCoreGravity.DOWN,
       attitude: { kind: "fixed", rotation: frame.rotation },
     },
     radius: 0,

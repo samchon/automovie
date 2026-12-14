@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
@@ -49,15 +49,15 @@ export function createSeesawArchetype(
   });
   builder.box(
     "post",
-    AutoMovieEngineVector3.create(0.2, pivot, 0.2),
-    AutoMovieEngineVector3.create(0, pivot / 2, 0),
+    AutoMovieCoreVector3.create(0.2, pivot, 0.2),
+    AutoMovieCoreVector3.create(0, pivot / 2, 0),
     { color: "#c1121f" },
   );
   builder.affordance({
     id: "ground",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: 1,

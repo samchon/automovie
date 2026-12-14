@@ -88,7 +88,7 @@ export namespace IAutoMovieResolveRelationalGoal {
    * from its actual pose (at the window's start for `freeze`, at the instant
    * for `track`), then bend the performer's prior pose toward it by the
    * whole-body fit ({@link
-   * AutoMovieEnginePhysicalSimulation.prepareFitWholeBodyTarget}) from its held
+   * AutoMovieCorePhysicalSimulation.prepareFitWholeBodyTarget}) from its held
    * support, inside every declared ROM, with an optional approach for the
    * effector. Outside the window the prior is returned unchanged with no
    * residual.

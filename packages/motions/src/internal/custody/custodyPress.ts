@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -67,7 +67,7 @@ export function custodyPress(
   const normal: IAutoMovieVector3 =
     load.direction === "pull"
       ? forward
-      : AutoMovieEngineVector3.scale(forward, -1);
+      : AutoMovieCoreVector3.scale(forward, -1);
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [
     ...(entered.warnings ?? []),

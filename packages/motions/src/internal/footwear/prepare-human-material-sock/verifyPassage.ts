@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3 as vector,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGeometry,
+  AutoMovieCorePhysics,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3 as vector,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMeshRayCaster,
   IAutoMovieMotionHumanActionContext,
@@ -42,9 +42,9 @@ export function verifyPassage(
     body,
     track,
   );
-  const queries: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjkAdmitted(
-      AutoMovieEngineFilmTolerance.REFINEMENT,
+  const queries: AutoMovieCorePhysicsGjkTypes.IAdmittedQueries =
+    AutoMovieCorePhysics.preparePhysicalShapeGjkAdmitted(
+      AutoMovieCoreFilmTolerance.REFINEMENT,
     );
   const faces: number[][] = Array.from(
     { length: indices.length / 3 },
@@ -68,7 +68,7 @@ export function verifyPassage(
     back: IAutoMovieVector3,
     solids: readonly ISockObservedSolid[],
   ): string | undefined {
-    if (time === opening && (vector.length(front) > AutoMovieEngineFilmTolerance.SITE || back.z >= first))
+    if (time === opening && (vector.length(front) > AutoMovieCoreFilmTolerance.SITE || back.z >= first))
       return "the displayed toe must reach the cuff before the heel";
     for (const [index, probe] of probes.entries()) {
       if (probe.part === "shin") continue;
@@ -125,7 +125,7 @@ export function verifyPassage(
   const refit: ((positions: readonly number[]) => IAutoMovieMeshRayCaster) | undefined =
     cleared === undefined
       ? undefined
-      : AutoMovieEngineGeometry.createMeshRayRefitter({
+      : AutoMovieCoreGeometry.createMeshRayRefitter({
           positions: cleared.after.points.flatMap(vector.toTuple),
           indices,
           normals: null,
@@ -162,9 +162,9 @@ export function verifyPassage(
     for (const point of [next.front, next.back, ...next.solids.flatMap(({ pose }, index): IAutoMovieVector3[] =>
       probes[index]!.part === "shin"
         ? []
-        : [AutoMovieEngineRigidTransform.preparePoint(pose)(probes[index]!.interior)])]) {
+        : [AutoMovieCoreRigidTransform.preparePoint(pose)(probes[index]!.interior)])]) {
       const origin: readonly number[] = vector.toTuple(point);
-      if (!AutoMovieEnginePlanarGeometry.pointInPolygon(point, rim) ||
+      if (!AutoMovieCorePlanarGeometry.pointInPolygon(point, rim) ||
           ray.blocked(origin, [0, 0, -1], Infinity) ||
           !ray.blocked(origin, [0, 0, 1], Infinity))
         return refuse("opening", offset + after.time, "the displayed foot must stay within the sock's closed chamber", offset + after.time);

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -56,48 +56,48 @@ export function prepareLiftedFeet(
       const toe: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
       const next: IAutoMovieVector3 = goals[2 * i]!.goal;
-      const turn: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineVector3.subtract(heel, toe),
-        AutoMovieEngineVector3.subtract(goals[2 * i + 1]!.goal, next),
+      const turn: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
+        AutoMovieCoreVector3.subtract(heel, toe),
+        AutoMovieCoreVector3.subtract(goals[2 * i + 1]!.goal, next),
       );
       const hipPos: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[left
+        bones[AutoMovieCoreBoneIndex[left
           ? "leftUpperLeg"
           : "rightUpperLeg"]]!.worldPosition;
       const kneePos: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[left
+        bones[AutoMovieCoreBoneIndex[left
           ? "leftLowerLeg"
           : "rightLowerLeg"]]!.worldPosition;
       // Keep the swinging knee pole outside the sagittal midline when lifting
       // from a deep crouch so the swinging shin clears the planted thigh.
-      const hipsRot: IAutoMovieQuaternion = bones[AutoMovieEngineBoneIndex.hips]!.worldRotation;
-      const bodyLeft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const hipsRot: IAutoMovieQuaternion = bones[AutoMovieCoreBoneIndex.hips]!.worldRotation;
+      const bodyLeft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         hipsRot,
         { x: 1, y: 0, z: 0 },
       );
       const outward: IAutoMovieVector3 = left
         ? bodyLeft
-        : AutoMovieEngineVector3.scale(bodyLeft, -1);
-      const lateralOffset: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(kneePos, hipPos),
+        : AutoMovieCoreVector3.scale(bodyLeft, -1);
+      const lateralOffset: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(kneePos, hipPos),
         outward,
       );
       const bend: IAutoMovieVector3 =
         lateralOffset < 0.04
-          ? AutoMovieEngineVector3.addScaled(
+          ? AutoMovieCoreVector3.addScaled(
               kneePos,
               outward,
               0.04 - lateralOffset,
             )
           : kneePos;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         next,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn, AutoMovieEngineVector3.subtract(ankle.worldPosition, toe),
+        AutoMovieCoreQuaternion.rotateVector(
+          turn, AutoMovieCoreVector3.subtract(ankle.worldPosition, toe),
         ),
       );
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(turn, ankle.worldRotation);
+        AutoMovieCoreQuaternion.multiply(turn, ankle.worldRotation);
       if (directLegIk(left ? "left" : "right", bones, point, rotation, bend, joints)) {
         joints[left ? "leftToes" : "rightToes"] = [0, 0, 0];
       } else {

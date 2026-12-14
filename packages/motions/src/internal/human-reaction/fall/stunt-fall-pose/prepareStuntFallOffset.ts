@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -24,5 +24,5 @@ export function prepareStuntFallOffset(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    frames(posture)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    frames(posture)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
 }

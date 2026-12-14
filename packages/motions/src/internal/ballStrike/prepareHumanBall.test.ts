@@ -3,7 +3,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -35,7 +35,7 @@ describe("prepareHumanBall", () => {
       },
       frame: (t: number): IAutoMovieRigidTransform => ({
         position: { x: t, y: 0, z: 2 * t },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
           t === 0 ? 0 : 90,
         ),
       }),

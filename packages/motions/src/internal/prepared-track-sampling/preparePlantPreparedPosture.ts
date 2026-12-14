@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -58,7 +58,7 @@ export function preparePlantPreparedPosture(
   let neutralUnchanged: boolean = true;
   for (let i: number = 0; i < boneCount; ++i) {
     const bone: AutoMovieHumanoidBone = bones[i]!.bone;
-    const boneIdx: number = AutoMovieEngineBoneIndex[bone];
+    const boneIdx: number = AutoMovieCoreBoneIndex[bone];
     const channel: string = motionHumanChannel(bone);
     let limb: AutoMovieHumanLimb | undefined;
     let mask: number = 0;
@@ -123,7 +123,7 @@ export function preparePlantPreparedPosture(
     }
     return {
       skeleton: id,
-      root: AutoMovieEngineTransform.of(
+      root: AutoMovieCoreTransform.of(
         posture.root,
         humanPostureHeading(posture),
       ),
@@ -258,7 +258,7 @@ export function preparePlantPreparedPosture(
       for (let j: number = 0; j < fittedJoints.length; ++j) {
         const joint: IAutoMovieJointPose = fittedJoints[j]!;
         const { limb, write }: IJoint =
-          joints[AutoMovieEngineBoneIndex[joint.bone]]!;
+          joints[AutoMovieCoreBoneIndex[joint.bone]]!;
         if (limb !== undefined && plants[limb] !== undefined)
           placed[joint.bone] = write(
             placed[joint.bone],

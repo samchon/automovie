@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ export function prepareDanceFootworkLast(
     (key: IAutoMovieMotionHumanDanceFootKey): number => key.time,
   );
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       arrivals.length,
       (i: number): number => arrivals[i]!,
     );

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
@@ -24,5 +24,5 @@ export interface IRoll {
   /**
    * The turn about the palm's normal by an angle, degrees.
    */
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+  turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>;
 }

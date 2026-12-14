@@ -52,7 +52,7 @@ export interface IAutoMovieDrawingScheduleRow {
 
   /**
    * Occurrence ids, ascending, at most the engine's
-   * `AutoMovieEngineDrawingScheduleMaxMembers`.
+   * `AutoMovieCoreDrawingScheduleMaxMembers`.
    */
   members: string[];
 

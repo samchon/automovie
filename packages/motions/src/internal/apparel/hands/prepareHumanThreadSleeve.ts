@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -101,22 +101,22 @@ function prepareSleeve(
     );
     if (!handle.success) return withContactWarnings(handle, worn, collarAt, custody);
     const gripInProp: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareParent(held!.frame)({
+      AutoMovieCoreRigidTransform.prepareParent(held!.frame)({
         position: { x: 0, y: 0, z: 0 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       });
-    if (AutoMovieEngineVector3.distance(gripInProp.position, handle.value.frame.translation) >
-      AutoMovieEngineFilmTolerance.SITE)
+    if (AutoMovieCoreVector3.distance(gripInProp.position, handle.value.frame.translation) >
+      AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(refuseHumanMotion(wardrobeFinding("opening", props.held.site, "the named grip site must be held at entry"), context.entry.time), worn, collarAt, custody, handle);
   }
   const model: IAutoMovieRigidTransform = held === undefined
     ? reader.frame(context.entry.time)
-    : AutoMovieEngineRigidTransform.prepareParent(socket)(collar);
+    : AutoMovieCoreRigidTransform.prepareParent(socket)(collar);
   if (held === undefined) {
     const mounted = requireWardrobeSleeveMount(
       props.garment,
-      AutoMovieEngineVector3.distance(
-        AutoMovieEngineRigidTransform.prepareCompose(model)(socket).position,
+      AutoMovieCoreVector3.distance(
+        AutoMovieCoreRigidTransform.prepareCompose(model)(socket).position,
         collar.position,
       ),
     );
@@ -148,7 +148,7 @@ function prepareSleeve(
   const keeper: IAutoMovieRigidTransform | undefined =
     held === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareParent(held.frame)(model);
+      : AutoMovieCoreRigidTransform.prepareParent(held.frame)(model);
   const approach: number = Math.max(
     wardrobeTransferDuration(home, first),
     keeper === undefined
@@ -198,14 +198,14 @@ function prepareSleeve(
         };
       }
       const posture: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
-      const verify = prepareVerifyWardrobeGrip(context, side, AutoMovieEngineFilmTolerance.SITE);
+      const verify = prepareVerifyWardrobeGrip(context, side, AutoMovieCoreFilmTolerance.SITE);
       const readyPose = posture(ready);
       const failed = verify(readyPose, first, context.offset + ready) ??
         verify(posture(opening), passage(crossing), context.offset + opening) ??
         verify(posture(clear), last, context.offset + clear);
       if (failed !== undefined) return failed;
       if (holder !== undefined) {
-        const lost = prepareVerifyWardrobeGrip(context, holder, AutoMovieEngineFilmTolerance.SITE)(readyPose, keeper!, context.offset + ready);
+        const lost = prepareVerifyWardrobeGrip(context, holder, AutoMovieCoreFilmTolerance.SITE)(readyPose, keeper!, context.offset + ready);
         if (lost !== undefined) return lost;
       }
       const events: IAutoMovieMotionEvent[] = [

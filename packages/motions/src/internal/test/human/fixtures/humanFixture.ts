@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanCanonicalBody } from "@automovie/interface";
 
@@ -63,7 +63,7 @@ function prepareFixture(name: humanFixture.Name): IHumanFixture {
       id: name,
     });
   const { measure, surfaces } =
-    AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
+    AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
       prepared.skeleton,
       prepared.profile,
     );

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
+import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "../prepareVehicleImprint";
@@ -16,13 +16,13 @@ import { prepareVehicleImprint } from "../prepareVehicleImprint";
  * @param props The placed drive, its vehicle sheet and the authored road contacts.
  * @returns Prepared ground history or null with the contact findings,
  *   followed by the ground model's findings at the original contact indices.
- * @see AutoMovieEngineGroundImprint.prepare
+ * @see AutoMovieCoreGroundImprint.prepare
  * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
  * @evidence contracts/development/implementation.md#principled-implementation Uses the lowest point of the posed circular tread, and delegates ground deformation to the Engine.
  * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected wheels once and shares one placed link read per loaded start second.
  */
 export function imprint<Link extends string>(
   props: AutoMovieMotionVehicle.IImprint<Link>,
-): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   return prepareVehicleImprint(props);
 }

@@ -12,7 +12,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
    * Compliance is m/N, damping seconds, friction a Coulomb coefficient and gain
    * a dimensionless explicit response multiplier. The native binding builds
    * this borrowed surface record;
-   * AutoMovieEnginePhysics.prepareSolvePhysicalCompliantContacts combines
+   * AutoMovieCorePhysics.prepareSolvePhysicalCompliantContacts combines
    * material pairs and applies their response gains separately.
    * Material/profile admission owns nonnegative values and permitted gains.
    * Zero compliance alone does not initiate a soft pair; body identity prevents
@@ -41,7 +41,7 @@ export namespace IAutoMovieSolvePhysicalCompliantContacts {
    *
    * Point is world metres, normal a world unit vector from handle to other,
    * impulse N s and signed separation metres at the supplied native instant.
-   * AutoMovieEnginePhysics.prepareSolvePhysicalCompliantContacts emits a new
+   * AutoMovieCorePhysics.prepareSolvePhysicalCompliantContacts emits a new
    * record after applying rounded impulses; recordPhysicalContact maps collider
    * handles to scene endpoints and merges the observation. impulse is the
    * pre-gain solve while appliedImpulse records transferred normal components,

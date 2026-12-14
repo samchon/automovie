@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentItem,
@@ -134,7 +134,7 @@ export function createPassage(
       recipe.kind === "stairs" && from.translation.y > to.translation.y;
     const begin: IAutoMovieVector3 = (reversed ? to : from).translation;
     const end: IAutoMovieVector3 = (reversed ? from : to).translation;
-    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const difference: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       end,
       begin,
     );
@@ -149,9 +149,9 @@ export function createPassage(
       [toEndpoint, to],
     ] as const) {
       if (typeof endpoint === "string") continue;
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         landingFrame.rotation,
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 0, 1),
       );
       const alignment: number = Math.abs(
         (difference.x * normal.x + difference.z * normal.z) /
@@ -185,14 +185,14 @@ export function createPassage(
       );
 
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(0, 1, 0),
       )(
         Math.atan2(difference.x, difference.z) /
-          AutoMovieEngineQuaternion.DEG2RAD,
+          AutoMovieCoreQuaternion.DEG2RAD,
       );
     const pose: IAutoMovieTransform = {
-      ...AutoMovieEngineTransform.identity(),
+      ...AutoMovieCoreTransform.identity(),
       translation: begin,
       rotation,
     };
@@ -211,14 +211,14 @@ export function createPassage(
       };
       const id: string = `${context.id}/${flat ? `step${index + 1}` : "deck"}`;
       const top: IAutoMovieVector3[] = [
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           -recipe.width / 2,
           leg.fromHeight,
           leg.from,
         ),
-        AutoMovieEngineVector3.create(-recipe.width / 2, leg.toHeight, leg.to),
-        AutoMovieEngineVector3.create(recipe.width / 2, leg.toHeight, leg.to),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(-recipe.width / 2, leg.toHeight, leg.to),
+        AutoMovieCoreVector3.create(recipe.width / 2, leg.toHeight, leg.to),
+        AutoMovieCoreVector3.create(
           recipe.width / 2,
           leg.fromHeight,
           leg.from,
@@ -230,7 +230,7 @@ export function createPassage(
           flat ? "stair tread" : recipe.kind,
           {
             type: "mesh",
-            mesh: AutoMovieEngineGeometry.buildPolyhedron(
+            mesh: AutoMovieCoreGeometry.buildPolyhedron(
               passageSlabFaces(top, depth, flat ? 0 : undefined),
             ),
           },

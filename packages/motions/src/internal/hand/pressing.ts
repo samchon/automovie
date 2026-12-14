@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -119,9 +119,9 @@ export function pressing<Instant extends string>(
     rotation: entry.rotation,
   };
   const placeAt: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(rest);
+    AutoMovieCoreRigidTransform.preparePoint(rest);
   const turnAt: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareDirection(rest);
+    AutoMovieCoreRigidTransform.prepareDirection(rest);
   const wristAt: ReturnType<typeof prepareWristAt> =
     prepareWristAt(context, props.side);
   const pressed: readonly IPressedKey[] = keys.map(
@@ -166,15 +166,15 @@ export function pressing<Instant extends string>(
       }
       const frame: IAutoMovieRigidTransform = placed.value;
       const normal: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
               x: 0,
               y: 1,
               z: 0,
             });
       digits[key.goal] = {
             point: placeAt(
-              AutoMovieEngineRigidTransform.prepareLocalPoint(held)(
-                AutoMovieEngineVector3.addScaled(
+              AutoMovieCoreRigidTransform.prepareLocalPoint(held)(
+                AutoMovieCoreVector3.addScaled(
                   frame.position,
                   normal,
                   -key.travel * stop.depth,
@@ -182,7 +182,7 @@ export function pressing<Instant extends string>(
               ),
             ),
             normal: turnAt(
-              AutoMovieEngineRigidTransform.prepareLocalDirection(held)(
+              AutoMovieCoreRigidTransform.prepareLocalDirection(held)(
                 normal,
               ),
             ),

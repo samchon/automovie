@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -114,7 +114,7 @@ export function solveQuadrupedForeAttachment(
       if (middle === edge || middle === next) continue;
       let feasible: IQuadrupedForeSolution | undefined = at(middle, padding);
       if (feasible === undefined) continue;
-      AutoMovieEngineMath.bracketedBisection(
+      AutoMovieCoreMath.bracketedBisection(
         (turn: number): boolean => {
           const candidate: IQuadrupedForeSolution | undefined = at(
             turn,

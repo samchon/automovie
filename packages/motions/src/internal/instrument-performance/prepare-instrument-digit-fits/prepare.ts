@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -56,7 +56,7 @@ export function prepare(
   });
   const chains: AutoMovieHumanoidBone[][] = digits.map(
     ({ digit }: IInstrumentDigit): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(digit),
+      AutoMovieCoreKinematics.humanoidDigitBones(digit),
   );
   const unique = chains.filter(
     (chain: AutoMovieHumanoidBone[], index: number): boolean =>
@@ -70,11 +70,11 @@ export function prepare(
     return sensors.flatMap(({ digit, kind, read }): IDigitMiss[] => {
       const goal: IAutoMovieHumanDigitGoal | undefined = goals[digit];
       if (goal === undefined || goal.surface !== kind) return [];
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         goal.point,
         read(placed).point,
       );
-      const distance: number = AutoMovieEngineVector3.length(delta);
+      const distance: number = AutoMovieCoreVector3.length(delta);
       return distance > point.value ? [{ digit, delta, distance }] : [];
     });
   }
@@ -82,8 +82,8 @@ export function prepare(
     defaults: [point.use, ...(unique.length > 1 ? [touch.use] : [])],
     offsets(pose: IAutoMoviePose): ReadonlyMap<IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3> {
       const placed: IAutoMovieResolvedBones = bones(pose);
-      const hand = AutoMovieEngineRigidTransform.bone(placed[AutoMovieEngineBoneIndex[`${side}Hand`]]!);
-      const local = AutoMovieEngineRigidTransform.prepareLocalPoint(hand);
+      const hand = AutoMovieCoreRigidTransform.bone(placed[AutoMovieCoreBoneIndex[`${side}Hand`]]!);
+      const local = AutoMovieCoreRigidTransform.prepareLocalPoint(hand);
       return new Map(sensors.map(({ surface, read }): [IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3] =>
         [surface, local(read(placed).point)],
       ));
@@ -95,14 +95,14 @@ export function prepare(
       const fitters = sensors.map(({ digit, surface, kind }, index: number) => ({
         digit,
         kind,
-        fit: AutoMovieEngineKinematics.prepareFitDigitToTarget({
+        fit: AutoMovieCoreKinematics.prepareFitDigitToTarget({
           skeleton: body.skeleton,
           topology: body.topology,
           rig: body.poseResolution,
           bones: chains[index]!,
           effector: body.surfaces.regions[`${surface}${suffix}` as AutoMovieHumanoidRegion],
-          jointAxes: AutoMovieEngineHumanoidJointAxes,
-          restFrames: AutoMovieEngineHumanoidRestFrame,
+          jointAxes: AutoMovieCoreHumanoidJointAxes,
+          restFrames: AutoMovieCoreHumanoidRestFrame,
         }),
       }));
       // Keep the anatomical surface and projected joint ranges. At a playing

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 
 import { readHumanForceResistedOffset } from "./readHumanForceResistedOffset";
@@ -11,7 +11,7 @@ describe("readHumanForceResistedOffset", () => {
     assert.equal(readHumanForceResistedOffset({ mass: 50, force: 50, height: 1, edge: 0.2, gravity: 10 }), 0.1);
     // Standard gravity by default.
     const shift: number | null = readHumanForceResistedOffset({ mass: 50, force: 50, height: 1, edge: 0.2 });
-    assert.ok(shift !== null && Math.abs(shift - 1 / AutoMovieEngineGravity.STANDARD) < 1e-15);
+    assert.ok(shift !== null && Math.abs(shift - 1 / AutoMovieCoreGravity.STANDARD) < 1e-15);
   });
 
   test("resists up to the support edge and breaks beyond it", () => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSeamStation,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreSeamStation,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
@@ -40,15 +40,15 @@ export function humanFootGuideOf(
       line,
       station,
     );
-    const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       p,
       f.origin,
     );
 
     return {
       station,
-      across: AutoMovieEngineSolidVector.dot(r, f.v),
-      up: AutoMovieEngineSolidVector.dot(r, f.u),
+      across: AutoMovieCoreSolidVector.dot(r, f.v),
+      up: AutoMovieCoreSolidVector.dot(r, f.u),
     };
   });
 
@@ -69,11 +69,11 @@ export function humanFootGuideOf(
     t,
     kept.map((q: IKnot): number[] => [q.across, q.up]),
   );
-  const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(
+  const curvatures: number[][] = AutoMovieCoreSeamStation.curvatures(
     t,
     values,
   );
-  const slopes: number[][] = AutoMovieEngineSeamStation.slopes(
+  const slopes: number[][] = AutoMovieCoreSeamStation.slopes(
     t,
     values,
     curvatures,

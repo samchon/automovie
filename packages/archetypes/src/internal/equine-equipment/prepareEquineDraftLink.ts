@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -22,16 +22,16 @@ export function prepareEquineDraftLink(
   returnShare: number,
 ) => AutoMovieArchetype.IAdmission<IAutoMovieVector3> {
   return (draft, rest, axis, returnShare) => {
-    const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const difference: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       draft,
       rest,
     );
-    const forward: number = AutoMovieEngineVector3.dot(difference, axis);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const forward: number = AutoMovieCoreVector3.dot(difference, axis);
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       difference,
-      AutoMovieEngineVector3.scale(axis, forward),
+      AutoMovieCoreVector3.scale(axis, forward),
     );
-    const lateral: number = AutoMovieEngineVector3.length(across);
+    const lateral: number = AutoMovieCoreVector3.length(across);
     if (lateral > length) return refuse(draft, rest, "the trace cannot span across the guide");
     const half: number = Math.sqrt((length - lateral) * (length + lateral));
     const near: number = forward - half;
@@ -44,9 +44,9 @@ export function prepareEquineDraftLink(
       return refuse(draft, rest, "the sprung eye would run beyond its physical guide");
     return {
       success: true,
-      value: AutoMovieEngineVector3.add(
+      value: AutoMovieCoreVector3.add(
         rest,
-        AutoMovieEngineVector3.scale(axis, position),
+        AutoMovieCoreVector3.scale(axis, position),
       ),
     };
   };

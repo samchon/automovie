@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -28,10 +28,10 @@ export function prepareHumanTrunkPoseKneeAngles(
 ): (knee: number, heel: number, filmTime?: number) => IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> {
   const dorsiflexion: number = Math.min(
     ankle,
-    humanTrunkPoseFlexionLimit(AutoMovieEngineDefaultHumanoidRom.leftFoot),
+    humanTrunkPoseFlexionLimit(AutoMovieCoreDefaultHumanoidRom.leftFoot),
   );
   const hipRange: number = humanTrunkPoseFlexionLimit(
-    AutoMovieEngineDefaultHumanoidRom.leftUpperLeg,
+    AutoMovieCoreDefaultHumanoidRom.leftUpperLeg,
   );
   return (knee: number, heel: number, filmTime?: number): IAutoMovieResult<IHumanTrunkPoseKneeAngles, IAutoMovieMotionError, null> => {
     const shankTilt: number = dorsiflexion + heel;

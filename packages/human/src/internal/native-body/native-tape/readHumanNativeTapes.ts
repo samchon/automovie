@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreConstruction,
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
@@ -65,7 +65,7 @@ export function readHumanNativeTapes(
       part: IAutoMovieViewPart,
     ): (s: number, t: number) => IAutoMovieVector3 {
       const native: IAutoMovieConstructionProfileSource = requireValue(
-        AutoMovieEngineConstruction.constructionNativeProfile(part, {
+        AutoMovieCoreConstruction.constructionNativeProfile(part, {
           material: params.materialTag,
           binding: revision + ":" + part.name,
           revisions: {
@@ -98,7 +98,7 @@ export function readHumanNativeTapes(
       };
     }
     const skin: IAutoMovieLoftViewFullSource.IReader = requireValue(
-      AutoMovieEngineLoftViewFullSource.create({
+      AutoMovieCoreLoftViewFullSource.create({
         ...parts.trunk,
         reliefs: undefined,
       }),
@@ -119,7 +119,7 @@ export function readHumanNativeTapes(
       );
     }
     const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-      AutoMovieEngineMath.prepareConvexHull2D();
+      AutoMovieCoreMath.prepareConvexHull2D();
     function perimeter(points: IAutoMovieVector3[]): number {
       const hull: IAutoMovieVector3[] = hullOf(points);
       if (hull.length < 3) throw new Error("bare tape hull is not a loop");
@@ -176,7 +176,7 @@ export function readHumanNativeTapes(
             ? a
             : fb === 0
               ? b
-              : AutoMovieEngineMath.bracketedRoot(
+              : AutoMovieCoreMath.bracketedRoot(
                   (x: number): number => breast(x, t).y - apex.y,
                   a,
                   b,

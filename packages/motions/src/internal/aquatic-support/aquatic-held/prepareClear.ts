@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanAuditTangle } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -40,7 +40,7 @@ export function prepareClear(
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: AutoMovieEngineFilmTolerance.SELF,
+            maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
           reason: `the ${worst.a} lies ${(worst.depth * 1000).toFixed(1)} mm in the ${worst.b} at ${time.toFixed(3)} s while the hand holds its control`,

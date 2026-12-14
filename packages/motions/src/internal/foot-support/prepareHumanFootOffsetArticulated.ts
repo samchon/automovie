@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_FOOT_OFFSET_FLEXION } from "./HUMAN_FOOT_OFFSET_FLEXION";
@@ -14,9 +14,9 @@ export function prepareHumanFootOffsetArticulated(
   point: IAutoMovieVector3,
 ): (toes: number) => IAutoMovieVector3 {
   return (toes: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       joint,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         HUMAN_FOOT_OFFSET_FLEXION(toes),
         point,
       ),

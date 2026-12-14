@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
@@ -12,7 +12,7 @@ export function projection(s: ISurface, direction: IAutoMovieVector3): number[] 
     preparePoint(s);
   return [-s.x, s.x].flatMap((x: number): number[] =>
     [-s.z, s.z].map((z: number): number =>
-      AutoMovieEngineVector3.dot(place({ x, y: 0, z }), direction),
+      AutoMovieCoreVector3.dot(place({ x, y: 0, z }), direction),
     ),
   );
 }

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -51,7 +51,7 @@ describe("prepareHumanBodyFitFit", async () => {
   const bones = (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
     body.poseResolution.resolveMap(display(posture));
   const rest: IAutoMovieResolvedBones = bones(standing);
-  const wrist: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const wrist: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
   const fit = (goal?: IAutoMovieVector3): IAutoMovieMotionHumanBodyFitTypes.IResult =>
     readFit({ posture: standing, targets: goal === undefined ? [] : [{ bone: "leftHand", goal }] });
 
@@ -77,7 +77,7 @@ describe("prepareHumanBodyFitFit", async () => {
       const result: IAutoMovieMotionHumanBodyFitTypes.IResult = translate({
         posture: standing,
         targets: (["leftHand", "rightHand"] as const).map((bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          const at: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
           return { bone, goal: { ...at, x: at.x + offset } };
         }),
       });
@@ -98,7 +98,7 @@ describe("prepareHumanBodyFitFit", async () => {
       posture: standing,
       targets: (["leftHand", "rightHand"] as const).map(
         (bone: "leftHand" | "rightHand"): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-          const at: IAutoMovieVector3 = rest[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          const at: IAutoMovieVector3 = rest[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
           return { bone, goal: { ...at, x: at.x + 0.125, z: at.z - 0.0625 } };
         },
       ),
@@ -112,7 +112,7 @@ describe("prepareHumanBodyFitFit", async () => {
   test("keeps the preferred posture, feasible, with no target", () => {
     const still: IAutoMovieMotionHumanBodyFitTypes.IResult = fit();
     assert.ok(still.feasible);
-    assert.ok(vclose(bones(still.posture)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition, wrist, 1e-9));
+    assert.ok(vclose(bones(still.posture)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition, wrist, 1e-9));
   });
 
   test("lands the wrist on a reachable goal within the fit's tolerance, the other arm, no variable, still", () => {
@@ -122,11 +122,11 @@ describe("prepareHumanBodyFitFit", async () => {
     assert.ok(reached.feasible && reached.converged);
     // Residuals are in millimetres.
     assert.ok(reached.residuals[0]!.point <= 0.5);
-    assert.ok(AutoMovieEngineVector3.distance(shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition, goal) <= 0.0005);
+    assert.ok(AutoMovieCoreVector3.distance(shown[AutoMovieCoreBoneIndex.leftHand]!.worldPosition, goal) <= 0.0005);
     assert.ok(
       vclose(
-        shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        rest[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        shown[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+        rest[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
         1e-9,
       ),
     );
@@ -208,11 +208,11 @@ describe("prepareHumanBodyFitFit exterior", async () => {
     limbs: {},
   };
   const hipOf = (b: IAutoMovieMotionHumanBody, p: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    preparePoseBones(b)(prepareResolveHumanPosture(b)(p).pose)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    preparePoseBones(b)(prepareResolveHumanPosture(b)(p).pose)[AutoMovieCoreBoneIndex.hips]!.worldPosition;
   const hip: IAutoMovieVector3 = hipOf(body, posture);
   const carrier: IAutoMovieRigidTransform = {
     position: hip,
-    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
   };
 
   test("increases an explicit soft price until a reachable translation holds", (): void => {

@@ -1,5 +1,5 @@
-import { type AutoMovieEnginePhysics } from "@automovie/engine";
+import { type AutoMovieCorePhysics } from "@automovie/core";
 
 export type IMaterialBodyContact = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
+  typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact
 >;

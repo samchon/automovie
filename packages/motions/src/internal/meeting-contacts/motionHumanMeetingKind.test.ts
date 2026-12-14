@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionMeetingKind,
@@ -52,11 +52,11 @@ describe("motionHumanMeetingKind", async () => {
    * shoulder-to-contact line (law of cosines).
    */
   function elevation(role: IAutoMovieMotionMeetingRole, contact: IAutoMovieVector3): number {
-    const shoulder = role.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const shoulder = role.bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const upper: number = role.body.measure.upperArm;
     const lower: number = role.body.measure.forearm + role.body.measure.hand / 2;
-    const line = AutoMovieEngineVector3.subtract(contact, shoulder);
-    const length: number = AutoMovieEngineVector3.length(line);
+    const line = AutoMovieCoreVector3.subtract(contact, shoulder);
+    const length: number = AutoMovieCoreVector3.length(line);
     const fromHanging: number = Math.acos(-line.y / length);
     const bend: number =
       length >= upper + lower ? 0 : Math.acos((upper ** 2 + length ** 2 - lower ** 2) / (2 * upper * length));

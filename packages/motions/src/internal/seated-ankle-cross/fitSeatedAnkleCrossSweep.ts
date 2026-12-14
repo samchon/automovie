@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -41,13 +41,13 @@ export function fitSeatedAnkleCrossSweep(
 ) => number {
   // Each carrying collider's bounds and nearest-point readers, prepared once.
   const bounds = carrying.map((shape) =>
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape.shape),
+    AutoMovieCorePhysics.preparePhysicalShapeBounds(shape.shape),
   );
   const nearest = carrying.map((shape) =>
-    AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape),
+    AutoMovieCorePhysics.preparePhysicalShapeNearest(shape.shape),
   );
   const lowest = movingShapes.map((shape) =>
-    AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(shape),
+    AutoMovieCorePhysics.preparePhysicalShapeBoundsLowestFromParent(shape),
   );
   const contact = carrying.map((shape, index) =>
     sweepPlane(contactNormal, shape, bounds[index]!),
@@ -59,8 +59,8 @@ export function fitSeatedAnkleCrossSweep(
     const retained = projectedGap(contact[index], moving, readLowest);
     if (retained > sweep) return retained;
 
-    const center = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(moving.bounds.min, moving.bounds.max),
+    const center = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(moving.bounds.min, moving.bounds.max),
       0.5,
     );
     const witness = nearest[index]!(fixed.pose, center, center);

@@ -47,4 +47,4 @@ When support and a fixed grip share a key, check both on the same fitted pose. V
 
 A primitive that must search, such as a whole-body fit at a support key, measures each trial after the joint limits apply. Otherwise it settles on a pose the body cannot take.
 
-Bound coarse discovery over an axis or candidate space to a fixed probe count before refining a bracketed region, and refine no finer than the refinement resolution in `AutoMovieEngineFilmTolerance`. Never subdivide an unbracketed infeasible interval exponentially.
+Bound coarse discovery over an axis or candidate space to a fixed probe count before refining a bracketed region, and refine no finer than the refinement resolution in `AutoMovieCoreFilmTolerance`. Never subdivide an unbracketed infeasible interval exponentially.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -35,7 +35,7 @@ export function humanFootBones(
       ),
     ],
   )) {
-    const at: number = AutoMovieEngineBoneIndex[bone];
+    const at: number = AutoMovieCoreBoneIndex[bone];
     if (seen[at] === true) continue;
     seen[at] = true;
     out.push(bone);

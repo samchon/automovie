@@ -1,4 +1,4 @@
-import { AutoMovieEngineHumanoidSurfaceRays } from "@automovie/engine";
+import { AutoMovieCoreHumanoidSurfaceRays } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -44,8 +44,8 @@ export function measureRidePalmDepthHandles(
     },
   );
   if (rounded.length === 0) return {};
-  const surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools =
-    AutoMovieEngineHumanoidSurfaceRays.prepareTools(
+  const surfaces: AutoMovieCoreHumanoidSurfaceRays.ITools =
+    AutoMovieCoreHumanoidSurfaceRays.prepareTools(
       body.skeleton,
       body.profile,
     );

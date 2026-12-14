@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -68,7 +68,7 @@ export function planTreeClimb(
     );
   if (!pelvis.success) return pelvis;
   const hips: IAutoMovieVector3 = pelvis.value.position;
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: hips.x - tree.bole.foot.x,
     y: 0,
     z: hips.z - tree.bole.foot.z,
@@ -85,12 +85,12 @@ export function planTreeClimb(
       ground: true,
       point:
         at ??
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             tree.bole.foot,
-            AutoMovieEngineVector3.scale(toward, tree.bole.radius + STAND_OFF),
+            AutoMovieCoreVector3.scale(toward, tree.bole.radius + STAND_OFF),
           ),
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             right,
             side === "right" ? STANCE : -STANCE,
           ),
@@ -165,8 +165,8 @@ export function planTreeClimb(
         point,
         branch: {
           index: branch,
-          out: AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(point, support.root),
+          out: AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(point, support.root),
             support.direction,
           ),
         },

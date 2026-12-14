@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -38,12 +38,12 @@ export function refineHumanLimbSocketContact<T>(
   let nearestMiss = Infinity;
   for (let i = 0; i < REFINE_HUMAN_LIMB_SOCKET_CONTACT_PASSES; ++i) {
     const { position, rotation } = shown(current);
-    const socket = AutoMovieEngineVector3.add(
+    const socket = AutoMovieCoreVector3.add(
       position,
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
     );
-    const residual = AutoMovieEngineVector3.subtract(anchor, socket);
-    const miss = AutoMovieEngineVector3.length(residual);
+    const residual = AutoMovieCoreVector3.subtract(anchor, socket);
+    const miss = AutoMovieCoreVector3.length(residual);
     if (miss >= nearestMiss) break;
     nearest = { target: point, value: current };
     nearestMiss = miss;
@@ -52,7 +52,7 @@ export function refineHumanLimbSocketContact<T>(
       i === REFINE_HUMAN_LIMB_SOCKET_CONTACT_PASSES - 1
     )
       break;
-    point = AutoMovieEngineVector3.add(point, residual);
+    point = AutoMovieCoreVector3.add(point, residual);
     current = fit(point);
   }
   return nearest;

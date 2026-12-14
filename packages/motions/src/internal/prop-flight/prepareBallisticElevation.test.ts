@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -49,4 +49,4 @@ describe("prepareBallisticElevation", () => {
   });
 });
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;

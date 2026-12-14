@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import type { AutoMovieArchetypeSiegeEngine } from "../../../weapons/AutoMovieArchetypeSiegeEngine";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieModelPart,
@@ -91,7 +91,7 @@ export function siegeStructureFloor(
       for (const vertex of corners(part))
         critical(vertex.y - height, vertex.z, ratio);
     } else if (part.geometry.shape.type === "cylinder") {
-      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         part.transform!.rotation,
         { x: 0, y: 1, z: 0 },
       );
@@ -125,7 +125,7 @@ export function siegeStructureFloor(
           ...corners(part).map((point: IAutoMovieVector3): number => point.y),
         );
       else if (part.geometry.shape.type === "cylinder") {
-        const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           part.transform!.rotation,
           { x: 0, y: 1, z: 0 },
         );
@@ -167,9 +167,9 @@ function corners(part: IAutoMovieModelPart): IAutoMovieVector3[] {
     for (const y of [-1, 1] as const)
       for (const z of [-1, 1] as const)
         result.push(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             part.transform!.translation,
-            AutoMovieEngineQuaternion.rotateVector(part.transform!.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(part.transform!.rotation, {
               x: (x * shape.width) / 2,
               y: (y * shape.height) / 2,
               z: (z * shape.depth) / 2,

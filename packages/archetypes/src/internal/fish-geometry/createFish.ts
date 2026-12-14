@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -64,7 +64,7 @@ export function createFish(
     rings.push(
       Array.from({ length: 8 }, (_, j: number): IAutoMovieVector3 => {
         const angle: number = (j * Math.PI) / 4;
-        return AutoMovieEngineVector3.create(
+        return AutoMovieCoreVector3.create(
           w * Math.cos(angle),
           axis + h * Math.sin(angle),
           -k * step,
@@ -130,13 +130,13 @@ export function createFish(
     builder.convex(
       `${x === 1 ? "left" : "right"}-pectoral-fin`,
       [0, fin].flatMap((lift: number): IAutoMovieVector3[] => [
-        AutoMovieEngineVector3.create(root, low + lift, -step),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(root, low + lift, -step),
+        AutoMovieCoreVector3.create(
           root,
           low + lift,
           -step - PECTORAL * length,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           root + x * PECTORAL * length,
           low - gillDepth / 2 + lift,
           -step - PECTORAL * length,
@@ -151,7 +151,7 @@ export function createFish(
   for (let i: number = 1; i < count; i++)
     chain.push({
       id: `segment${i}`,
-      at: AutoMovieEngineVector3.create(0, axis, -i * step),
+      at: AutoMovieCoreVector3.create(0, axis, -i * step),
       parts: carried[i]!,
     });
   addChainHinges(builder, chain, BEND);
@@ -178,7 +178,7 @@ function thin(
   return [thickness / 2, -thickness / 2].flatMap(
     (x: number): IAutoMovieVector3[] =>
       outline.map(([z, y]: readonly [number, number]): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.create(x, y, z),
+        AutoMovieCoreVector3.create(x, y, z),
       ),
   );
 }

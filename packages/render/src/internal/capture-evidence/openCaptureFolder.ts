@@ -1,4 +1,4 @@
-import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
+import { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
   IAutoMovieCaptureFolderOpenProps,
   IAutoMovieCaptureRecord,
@@ -45,7 +45,7 @@ export async function openCaptureFolder(
   // 1. The compared round, before anything changes.
   let earlier: IAutoMovieCaptureRecord.IComparison | null = null;
   if (reference !== null) {
-    earlier = AutoMovieEngineCaptureRecord.comparison(
+    earlier = AutoMovieCoreCaptureRecord.comparison(
       await readCaptureRecordFile(
         storage,
         `${reference}/${CAPTURE_RECORD_FILE}`,
@@ -79,7 +79,7 @@ export async function openCaptureFolder(
   if (entries.includes(CAPTURE_RECORD_FILE)) {
     const recordPath: string = `${directory}/${CAPTURE_RECORD_FILE}`;
     const files: readonly string[] | null =
-      AutoMovieEngineCaptureRecord.ownedFiles(
+      AutoMovieCoreCaptureRecord.ownedFiles(
         await readCaptureRecordFile(storage, recordPath),
       );
     if (files === null)

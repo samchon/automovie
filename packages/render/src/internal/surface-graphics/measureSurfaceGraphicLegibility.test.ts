@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRenderNode } from "@automovie/engine";
+import { AutoMovieCoreRenderNode } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/IAutoMovieRenderSurfaceGraphicLegibility";
@@ -9,7 +9,7 @@ import { measureSurfaceGraphicLegibility } from "./measureSurfaceGraphicLegibili
 function stage(eyeY: number): [THREE.Scene, THREE.PerspectiveCamera] {
   const scene: THREE.Scene = new THREE.Scene();
   const root: THREE.Group = new THREE.Group();
-  root.name = AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName("kiosk", "screen");
+  root.name = AutoMovieCoreRenderNode.autoMovieSurfaceGraphicNodeName("kiosk", "screen");
   scene.add(root);
   scene.updateMatrixWorld();
   const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 10);

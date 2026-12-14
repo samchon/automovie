@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieError,
   IAutoMovieIntent,
@@ -155,7 +155,7 @@ export function prepareHumanScheduleAlignment(
       let stopped:
         | IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], null>
         | undefined;
-      const candidate: IAutoMovieRootSearch = AutoMovieEngineMath.bracketedRootSearch(
+      const candidate: IAutoMovieRootSearch = AutoMovieCoreMath.bracketedRootSearch(
         (t: number): number | null => {
           const trial = errorAt(t);
           if (!trial.success) {

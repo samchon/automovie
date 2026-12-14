@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -76,14 +76,14 @@ export function prepareOverlay(
           (channel === `${side}Arm` || channel === `${side}Hand`) &&
           holding[side],
         ownsEntry,
-        handed: ownsEntry ? undefined : handed[AutoMovieEngineBoneIndex[bone]],
+        handed: ownsEntry ? undefined : handed[AutoMovieCoreBoneIndex[bone]],
         retained: releaseAt.retains(bone),
         mix: mixJoint(bone),
       };
     });
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (over, without) => (
     t: number,
     carried: readonly IAutoMovieMotionHumanSegment.IHeld[],

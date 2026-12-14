@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanKneel,
@@ -112,9 +112,9 @@ export function* crouchCases(
       const settled: number = FamilyCaseKit.event(performance, "settled");
       const bones = performance.bones("a")(contact);
       const kneeAt =
-        bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
       const hipAt =
-        bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
       function shank(b: string): boolean {
         return b === "rightLowerLeg";
       }

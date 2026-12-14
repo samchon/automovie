@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -287,7 +287,7 @@ function equineDraft(
       : (x: number, z: number): AutoMovieArchetype.IAdmission<IArchetypeTowingPlane> => {
           const landing = footing.landing(
             { x, y: 0, z },
-            AutoMovieEngineQuaternion.identity(),
+            AutoMovieCoreQuaternion.identity(),
           );
           if (!landing.success) return landing;
           const { point, normal } = landing.value;
@@ -316,9 +316,9 @@ function equineDraft(
       lays.set(
         line.id,
         prepareSlackEquineHarness(
-          AutoMovieEngineVector3.distance(line.points[0]!, line.points.at(-1)!),
+          AutoMovieCoreVector3.distance(line.points[0]!, line.points.at(-1)!),
           SAG_POINTS,
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         ),
       );
 

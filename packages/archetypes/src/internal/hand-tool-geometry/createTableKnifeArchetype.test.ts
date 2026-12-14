@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -40,8 +40,8 @@ test("lays the cutting edge along +Z at mid-blade over the blade's length", (): 
   const knife = requireArchetypeFixture(createTableKnifeArchetype({ model: "eichenlaub" }, 1));
   const face: IAutoMovieAffordance = knife.affordance("face");
   near(face.frame.translation, { x: 0, y: 0.1 + 0.125 / 2, z: 0.017 / 2 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(face.kind, "ledge");
   assert.equal(face.length, 0.125);
   assert.equal(knife.affordance("grip").grip, "precision");

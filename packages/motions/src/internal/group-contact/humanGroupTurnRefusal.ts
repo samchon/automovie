@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import { AutoMovieCoreMotionBound } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieQuaternion,
@@ -54,7 +54,7 @@ export function humanGroupTurnRefusal(
       // atan(u) <= u for u >= 0. The full interval stays clear of gimbal lock.
       const excursion: number | undefined = w === 0 || speed === undefined
         ? undefined
-        : AutoMovieEngineMotionBound.chainSpeed(
+        : AutoMovieCoreMotionBound.chainSpeed(
             upper(2 * Math.abs(component / w)),
             [1, speed],
             [Math.abs(initial), upper(span)],

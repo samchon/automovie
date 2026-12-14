@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieRigidTransform,
@@ -19,7 +19,7 @@ export function prepareCarryPreparedFrame(
   ): IAutoMovieRigidTransform =>
     source === undefined
       ? frame
-      : AutoMovieEngineRigidTransform.prepareCompose(
+      : AutoMovieCoreRigidTransform.prepareCompose(
           inputs[source]!.transform,
         )(frame);
 }

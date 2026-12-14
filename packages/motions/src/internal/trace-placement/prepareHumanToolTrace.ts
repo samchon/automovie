@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -141,7 +141,7 @@ export function prepareHumanToolTrace(
   const bindElbow: ReturnType<typeof prepareToolTraceElbow> = elbow.value;
   const entryBones: IAutoMovieResolvedBones = posed(context.entry.pose);
   const entryHandBone: IAutoMovieResolvedBone =
-    entryBones[AutoMovieEngineBoneIndex[hand]]!;
+    entryBones[AutoMovieCoreBoneIndex[hand]]!;
   const entryHand: IAutoMovieRigidTransform = {
     position: entryHandBone.worldPosition,
     rotation: entryHandBone.worldRotation,
@@ -149,7 +149,7 @@ export function prepareHumanToolTrace(
   const tip: ReturnType<typeof heldTip> = heldTip(context, effector);
   if (!tip.success) return tip;
   const localTip: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(entryHand)(tip.value);
+    AutoMovieCoreRigidTransform.prepareLocalPoint(entryHand)(tip.value);
   const first: ReturnType<typeof beneath> = beneath(start);
   if (!first.success) return withContactWarnings(first, tip);
   const posture: IAutoMovieMotionHumanPosture = first.value;
@@ -160,18 +160,18 @@ export function prepareHumanToolTrace(
     readFrame.at((): IAutoMovieMotionHumanPosture => posture, start);
   if (!placed.success) return withContactWarnings(placed, tip, first);
   const opening: IAutoMovieRigidTransform = placed.value;
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(opening.rotation),
-    openingBones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(opening.rotation),
+    openingBones[AutoMovieCoreBoneIndex[hand]]!.worldRotation,
   );
-  const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lever: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     localTip,
   );
   const openingBend: IAutoMovieVector3 | undefined =
     props.elbow === undefined
-      ? AutoMovieEngineRigidTransform.prepareLocalPoint(opening)(
-          openingBones[AutoMovieEngineBoneIndex[forearm]]!.worldPosition,
+      ? AutoMovieCoreRigidTransform.prepareLocalPoint(opening)(
+          openingBones[AutoMovieCoreBoneIndex[forearm]]!.worldPosition,
         )
       : undefined;
   const input: string = `trace.${side}`;
@@ -192,7 +192,7 @@ export function prepareHumanToolTrace(
     if (targetResult.warnings !== undefined) warnings.push(...targetResult.warnings);
     const target: IAutoMovieRigidTransform = targetResult.value;
     const goal: IToolTraceGoal = {
-      point: AutoMovieEngineVector3.subtract(tip, lever),
+      point: AutoMovieCoreVector3.subtract(tip, lever),
       rotation,
     };
     const bend: ReturnType<typeof bindElbow> = bindElbow(

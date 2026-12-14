@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -35,7 +35,7 @@ export function joints(
           bone,
           blend: "replace",
           angles: keys.map(
-            (key: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            (key: IKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
               const [x, y, z] = key.posture.joints[bone] ?? [0, 0, 0];
               return { type: key.type, time: key.time, value: { x, y, z } };
             },

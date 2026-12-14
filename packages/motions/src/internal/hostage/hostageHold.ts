@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -76,10 +76,10 @@ export function hostageHold(
           phases,
           mode: "backpedal",
           path: [
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               walkOrigin(context.entry),
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw),
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.fromHeading(context.entry.posture.yaw),
                 -back,
               ),
             ),
@@ -98,7 +98,7 @@ export function hostageHold(
   const loosed: ReturnType<typeof readPartner> | undefined = retreats ? readPartner(phases.time("loosed")) : undefined;
   if (loosed?.success === false) return withContactWarnings(loosed, held);
   const partnerMoves: boolean = held !== undefined && loosed !== undefined &&
-    AutoMovieEngineVector3.distance(held.value.position, loosed.value.position) > 1e-6;
+    AutoMovieCoreVector3.distance(held.value.position, loosed.value.position) > 1e-6;
   const tracking: Partial<Pick<Parameters<typeof AutoMovieMotionHumanReach.arm>[1], "beneath" | "keep">> =
     partnerMoves
       ? { beneath: base, keep: { subjects: [] as const } }
@@ -135,7 +135,7 @@ export function hostageHold(
               },
               offset: {
                 position: { x: 0, y: 0, z: 0 },
-                rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
                   x: 0,
                   y: 1,
                   z: 0,

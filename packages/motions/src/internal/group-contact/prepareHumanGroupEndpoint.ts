@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
@@ -25,10 +25,10 @@ export function prepareHumanGroupEndpoint(
     return refuse(
       axis, [input.subject, input.region], "a contact must name a surface region of a group member",
     );
-  const index = AutoMovieEngineBoneIndex[surface.bone];
+  const index = AutoMovieCoreBoneIndex[surface.bone];
   if (body.rest[index] === undefined)
     return refuse(axis, input.region, "the contact region's bone must belong to the admitted rig");
-  const read = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+  const read = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
     surface,
   );
   return {

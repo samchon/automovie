@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -32,11 +32,11 @@ export function prepareHumanStanceSink(
     t * t + k * k + 2 * t * k * Math.cos((knee * Math.PI) / 180),
   );
   const left: ReturnType<typeof prepareLeg> = prepareLeg(
-    body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
     span,
   );
   const right: ReturnType<typeof prepareLeg> = prepareLeg(
-    body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!,
     span,
   );
   return (

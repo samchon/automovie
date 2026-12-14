@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,7 +54,7 @@ export function prepareCatchSphereHandSupportIn(
     joints,
   });
   const hand: IAutoMovieResolvedBone | undefined =
-    posed[AutoMovieEngineBoneIndex[socket.bone]];
+    posed[AutoMovieCoreBoneIndex[socket.bone]];
   if (hand === undefined) return (): undefined => undefined;
   const held: IAutoMovieResolvedBones = posed.map(
     (
@@ -64,12 +64,12 @@ export function prepareCatchSphereHandSupportIn(
         ? bone
         : undefined,
   );
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hand.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.point),
+    AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.point),
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, socket.normal),
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket.normal),
   );
   const distance = prepareHumanCollidersDistance(body)(held);
   const reach: number = body.measure.hand;
@@ -79,9 +79,9 @@ export function prepareCatchSphereHandSupportIn(
     bisectCatchSphereHandOffset(
       (offset: number): number =>
         distance(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             point,
-            AutoMovieEngineVector3.scale(normal, radius + offset),
+            AutoMovieCoreVector3.scale(normal, radius + offset),
           ),
         ).distance - radius,
       -radius,

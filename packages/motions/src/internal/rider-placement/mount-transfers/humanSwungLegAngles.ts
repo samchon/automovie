@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanSide, IAutoMoviePose } from "@automovie/interface";
 
 import { HUMAN_SWUNG_LEG_LEG_AT } from "./HUMAN_SWUNG_LEG_LEG_AT";
@@ -12,7 +12,7 @@ export function humanSwungLegAngles(side: AutoMovieHumanSide, pose: IAutoMoviePo
   const out: IHumanSwungLegJoints = {};
   const own: readonly (IHumanSwungLegLegBone | undefined)[] = HUMAN_SWUNG_LEG_LEG_AT[side];
   for (const joint of pose.joints)
-    if (own[AutoMovieEngineBoneIndex[joint.bone]] !== undefined)
+    if (own[AutoMovieCoreBoneIndex[joint.bone]] !== undefined)
       out[joint.bone] = [
         joint.flexion ?? 0,
         joint.abduction ?? 0,

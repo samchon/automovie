@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEnginePhysicalProjectile,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCorePhysicalProjectile,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceState,
@@ -38,7 +38,7 @@ import { prepareProp as humanPropSweepPrepareProp } from "./prepareProp";
  * the launcher holds or wears as the flight starts (they go with the launcher)
  * and, through its fitted approach, those a later launch that ends the flight
  * holds (a bat striking the incoming ball), and the floor, through the engine's
- * one resolver (`AutoMovieEnginePhysicalProjectile.firstContact`). The step keeps the prop from
+ * one resolver (`AutoMovieCorePhysicalProjectile.firstContact`). The step keeps the prop from
  * crossing the thinnest collider it may meet in one step, finger bones aside: a
  * finger is the stated blind spot. Displayed bones have no material speed
  * certificate here, so their colliders use the scan grid. The floor and a
@@ -106,7 +106,7 @@ export function prepareSweep(
   departing?: string,
 ) => IHumanPropSweepResult {
   const ground: IHumanPropSweepMet = {
-    collider: AutoMovieEnginePhysicalProjectile.planeCollider(
+    collider: AutoMovieCorePhysicalProjectile.planeCollider(
       "ground",
       { x: 0, y: 0, z: 0 },
       { x: 0, y: 1, z: 0 },
@@ -184,8 +184,8 @@ export function prepareSweep(
       ({ collider }: IHumanPropSweepMet): boolean =>
         collider.id !== leave || collider === ground.collider,
     );
-    const contact: AutoMovieEnginePhysicalProjectile.IFlightContact =
-      AutoMovieEnginePhysicalProjectile.firstContactFlight(
+    const contact: AutoMovieCorePhysicalProjectile.IFlightContact =
+      AutoMovieCorePhysicalProjectile.firstContactFlight(
         projectile,
         met.map(
           ({
@@ -205,7 +205,7 @@ export function prepareSweep(
           ),
         },
       );
-    const { hit, projectile: flown }: AutoMovieEnginePhysicalProjectile.IFlightContact =
+    const { hit, projectile: flown }: AutoMovieCorePhysicalProjectile.IFlightContact =
       contact;
     if (hit === null) return { projectile: flown, meeting: null };
     const id: string = hit.collider!;
@@ -216,7 +216,7 @@ export function prepareSweep(
     // A moving surface's velocity at the contact, which the bounce leaves
     // relative to; the floor and a prop standing still are at rest.
     const state: IAutoMovieProjectileState =
-      AutoMovieEngineAir.prepareProjectile(flown)(hit.time);
+      AutoMovieCoreAir.prepareProjectile(flown)(hit.time);
     return {
       projectile: flown,
       meeting: {

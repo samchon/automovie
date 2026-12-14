@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -40,13 +40,13 @@ export function courbetteEquineAirs<Id extends string, D extends string>(
     levade.start.trunk,
     { x: 0, y: 0, z: EQUINE_COURBETTE_LEAP },
   );
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     forward,
     cue.leaps,
   );
   const held: IEquineBodyPoseGoal = levade.goal(1);
   const period: number = cue.hold / cue.leaps;
-  const apex: number = (AutoMovieEngineGravity.STANDARD * period * period) / 8;
+  const apex: number = (AutoMovieCoreGravity.STANDARD * period * period) / 8;
   const hind: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
     "leftHind",
     "rightHind",
@@ -66,7 +66,7 @@ export function courbetteEquineAirs<Id extends string, D extends string>(
       const u: number = Math.min(1, seconds / period - k);
       const base: IEquineBodyPoseGoal = shiftEquineAirsGoal(
         held,
-        AutoMovieEngineVector3.scale(forward, k),
+        AutoMovieCoreVector3.scale(forward, k),
       );
       const limbs: Record<
         AutoMovieArchetypeQuadrupedBody.Limb,
@@ -83,7 +83,7 @@ export function courbetteEquineAirs<Id extends string, D extends string>(
       return {
         trunk: movedEquineStanceSupport(
           base.trunk,
-          AutoMovieEngineVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(
             { x: 0, y: 4 * apex * u * (1 - u), z: 0 },
             forward,
             u,

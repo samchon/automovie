@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,16 +58,16 @@ export function createTightrope(
   builder.rod(
     "wire",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(-half, height, 0),
-    AutoMovieEngineVector3.create(half, height, 0),
+    AutoMovieCoreVector3.create(-half, height, 0),
+    AutoMovieCoreVector3.create(half, height, 0),
     { color: "#c8c3b8" },
   );
   for (const side of [1, -1] as const)
     builder.rod(
       side === 1 ? "post-left" : "post-right",
       TIGHTROPE_POST,
-      AutoMovieEngineVector3.create(side * (half + TIGHTROPE_POST), 0, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(side * (half + TIGHTROPE_POST), 0, 0),
+      AutoMovieCoreVector3.create(
         side * (half + TIGHTROPE_POST),
         height + 0.1,
         0,
@@ -79,7 +79,7 @@ export function createTightrope(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     length: d.span,

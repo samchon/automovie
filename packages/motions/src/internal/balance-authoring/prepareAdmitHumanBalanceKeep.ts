@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +28,7 @@ export function prepareAdmitHumanBalanceKeep(
     if (!measured.success) return measured;
     const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] = measured.value;
     const margin: number =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(base)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(base)(
         centre,
       );
     if (margin < -HUMAN_BALANCE_RANGE)

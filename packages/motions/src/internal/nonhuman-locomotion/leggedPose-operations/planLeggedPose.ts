@@ -1,17 +1,17 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineMotionGroundFit,
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionSecondary,
-  AutoMovieEngineMotionStride,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreMotionGroundFit,
+  AutoMovieCoreMotionKeyCurve,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreMotionSecondary,
+  AutoMovieCoreMotionStride,
+  AutoMovieCoreMotionVehicle,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieArticulatedRig,
@@ -137,7 +137,7 @@ export function planLeggedPose<
     const edge: IAutoMovieMotionTrajectory.IState = t < from
       ? opening
       : closing;
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       edge.placement.rotation,
       {
         x: 0,
@@ -147,7 +147,7 @@ export function planLeggedPose<
     );
     return {
       ...edge.placement,
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         edge.placement.translation,
         ahead,
       ),
@@ -157,7 +157,7 @@ export function planLeggedPose<
   const limbs: ILeggedPoseLimb<Link>[] = [];
   const phaseTimes: Set<number> = new Set([from, last, ...trajectory.knots]);
   const travel: (((foot: IAutoMovieMotionStride.IFoot) => IAutoMovieVector3) | null)[] = [];
-  let traverse: AutoMovieEngineMotionKeyCurve.IPrepared | undefined;
+  let traverse: AutoMovieCoreMotionKeyCurve.IPrepared | undefined;
   // The entity checks decoded angles against inclusive bounds. Keep a
   // square-root-epsilon radian inside a stop so a quaternion round trip
   // cannot put a boundary value outside the rig. Preserve neutral and
@@ -231,7 +231,7 @@ export function planLeggedPose<
     const n: number = effector.chain.length;
     const length: number = chain.slice(1).reduce(
       (sum: number, link: IAutoMovieMotionChain.ILink): number =>
-        sum + AutoMovieEngineVector3.length(link.rest.position),
+        sum + AutoMovieCoreVector3.length(link.rest.position),
       0,
     );
     const reach: number = LEGGED_POSE_SOFTEN * length;
@@ -264,7 +264,7 @@ export function planLeggedPose<
       const end: number = start + first.footfalls[limbs.length]!.duty * period;
       if (end < from) windows[0] = { start, end };
     }
-    const placed: IAutoMovieMotionStride.IResult = AutoMovieEngineMotionStride.preparePlace({
+    const placed: IAutoMovieMotionStride.IResult = AutoMovieCoreMotionStride.preparePlace({
       carrier,
       // For a stance longer than the standing reach interval the stride
       // kernel retains its mount. Center the fore-aft excursion there too:
@@ -325,7 +325,7 @@ export function planLeggedPose<
     const long: boolean = passes.some(Boolean);
     if (long && traverse === undefined) {
       const ramp: number = LEGGED_POSE_SWING_KEYS[0]!;
-      const prepared: ReturnType<typeof AutoMovieEngineMotionKeyCurve.prepare> = AutoMovieEngineMotionKeyCurve.prepare(
+      const prepared: ReturnType<typeof AutoMovieCoreMotionKeyCurve.prepare> = AutoMovieCoreMotionKeyCurve.prepare(
         [
           { type: "stop", time: 0, value: 0 },
           { type: "velocity", time: ramp, value: ramp, velocity: 1 },
@@ -407,7 +407,7 @@ export function planLeggedPose<
       advances,
       parent,
       point: effector.contact.position,
-      reacher: AutoMovieEngineMotionChain.prepareReach({
+      reacher: AutoMovieCoreMotionChain.prepareReach({
         chain,
         point: effector.contact.position,
         solver: LEGGED_POSE_SOLVER,
@@ -481,7 +481,7 @@ export function planLeggedPose<
         );
       bones.push(bone);
       project.push(
-        AutoMovieEngineMotionChain.prepareProjectRotation(
+        AutoMovieCoreMotionChain.prepareProjectRotation(
           bone.joint.limit,
           bone.joint.axes,
         ),
@@ -522,8 +522,8 @@ export function planLeggedPose<
         (body: IAutoMovieLinkBody<Link>): boolean => body.link === last.bone,
       )?.body.centerOfMass ?? null;
     const end: IAutoMovieVector3 | null =
-      centre === null ? null : AutoMovieEngineVector3.scale(centre, 2);
-    if (end === null || AutoMovieEngineVector3.length(end) === 0)
+      centre === null ? null : AutoMovieCoreVector3.scale(centre, 2);
+    if (end === null || AutoMovieCoreVector3.length(end) === 0)
       return refuseLeggedPosture(
         "tail",
         props.tail,
@@ -539,7 +539,7 @@ export function planLeggedPose<
     if (
       reaches.some(
         (reach: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.length(reach) === 0,
+          AutoMovieCoreVector3.length(reach) === 0,
       )
     )
       return refuseLeggedPosture(
@@ -552,20 +552,20 @@ export function planLeggedPose<
     const tips: IAutoMovieVector3[] = [];
     let joint: IAutoMovieVector3 = bones[0]!.rest.translation;
     let turn: IAutoMovieQuaternion = bones[0]!.rest.rotation;
-    let rested: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    let rested: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     bones.forEach(
       (bone: IAutoMovieArticulatedRig.IBone<Link>, i: number): void => {
         if (i !== 0) {
-          turn = AutoMovieEngineQuaternion.multiply(turn, bone.rest.rotation);
-          rested = AutoMovieEngineQuaternion.multiply(
+          turn = AutoMovieCoreQuaternion.multiply(turn, bone.rest.rotation);
+          rested = AutoMovieCoreQuaternion.multiply(
             rested,
             bone.rest.rotation,
           );
         }
         rests.push(rested);
-        joint = AutoMovieEngineVector3.add(
+        joint = AutoMovieCoreVector3.add(
           joint,
-          AutoMovieEngineQuaternion.rotateVector(turn, reaches[i]!),
+          AutoMovieCoreQuaternion.rotateVector(turn, reaches[i]!),
         );
         tips.push(joint);
       },
@@ -573,7 +573,7 @@ export function planLeggedPose<
     // The rod each joint carries, from it to the tail's far end.
     const carries: number[] = new Array<number>(bones.length);
     for (let i = bones.length - 1, beyond = 0; i >= 0; --i) {
-      beyond += AutoMovieEngineVector3.length(reaches[i]!);
+      beyond += AutoMovieCoreVector3.length(reaches[i]!);
       carries[i] = beyond;
     }
     tailed = {
@@ -585,7 +585,7 @@ export function planLeggedPose<
       project,
       frequencies: carries.map(
         (length: number): number =>
-          Math.sqrt((3 * AutoMovieEngineGravity.STANDARD) / (2 * length)) /
+          Math.sqrt((3 * AutoMovieCoreGravity.STANDARD) / (2 * length)) /
           (2 * Math.PI),
       ),
     };
@@ -595,25 +595,25 @@ export function planLeggedPose<
   const nodAxis: IAutoMovieVector3 | null =
     neck === undefined
       ? null
-      : AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(rest.links[neck].rotation),
+      : AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(rest.links[neck].rotation),
           { x: 1, y: 0, z: 0 },
         );
   const nodded: ReturnType<
-    typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    typeof AutoMovieCoreQuaternion.prepareAxisAngle
   > | null =
     nodAxis === null
       ? null
-      : AutoMovieEngineQuaternion.prepareAxisAngle(nodAxis);
+      : AutoMovieCoreQuaternion.prepareAxisAngle(nodAxis);
   // Into a turn the body rolls about its long axis on the ground toward the
   // inside, by the steady-turn balance of its speed and curvature.
   const leaned: {
-    angle: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean>;
-    roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+    angle: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareLean>;
+    roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>;
   } | null = props.lean
     ? {
-        angle: AutoMovieEngineMotionVehicle.prepareLean(undefined),
-        roll: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 }),
+        angle: AutoMovieCoreMotionVehicle.prepareLean(undefined),
+        roll: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 }),
       }
     : null;
   // Fit support elevations at the feet's actual plants. A rigid sample
@@ -655,20 +655,20 @@ export function planLeggedPose<
     }
   }
   const fitted: ReturnType<
-    typeof AutoMovieEngineMotionGroundFit.preparePlacement
+    typeof AutoMovieCoreMotionGroundFit.preparePlacement
   > | null =
     ground === undefined
       ? null
-      : AutoMovieEngineMotionGroundFit.preparePlacement({
+      : AutoMovieCoreMotionGroundFit.preparePlacement({
           contacts: limbs.flatMap(({ sole }) => [sole, { ...sole, x: -sole.x }]),
         });
   const { share: jerk }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const base: IAutoMovieQuaternion[][] = limbs.map(
     (limb: ILeggedPoseLimb<Link>): IAutoMovieQuaternion[] =>
       limb.chain.map((): IAutoMovieQuaternion =>
-        AutoMovieEngineQuaternion.identity(),
+        AutoMovieCoreQuaternion.identity(),
       ),
   );
   // Include explicitly cued gaits that lie outside the table's speed order.
@@ -728,7 +728,7 @@ export function planLeggedPose<
             else if (gait.nodTiming !== "bob")
               reference =
                 stride.footfalls[fore?.[stride.lead] ?? 0]!.touchdown;
-            return AutoMovieEngineMotionStride.prepareHeadPitch(
+            return AutoMovieCoreMotionStride.prepareHeadPitch(
               gait.nodTiming,
               gait.nodHalf,
               reference,
@@ -739,7 +739,7 @@ export function planLeggedPose<
   // The index of the stride in progress at a time: the last that has
   // started, the first before any has.
   const strideBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       footfalls.strides.length,
       (index: number): number => footfalls.strides[index]!.start,
     );
@@ -819,17 +819,17 @@ export function planLeggedPose<
     const middle: number = chain.length - 3;
     if (middle < 1 || chain[middle]!.limit.type === "free") return { reach };
     const rest: IAutoMovieRigidTransform = chain[middle]!.rest;
-    const upper: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(rest.rotation), rest.position,
+    const upper: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(rest.rotation), rest.position,
     );
     const lower: IAutoMovieVector3 = chain[middle + 1]!.rest.position;
-    const a: number = AutoMovieEngineVector3.length(upper);
-    const b: number = AutoMovieEngineVector3.length(lower);
+    const a: number = AutoMovieCoreVector3.length(upper);
+    const b: number = AutoMovieCoreVector3.length(lower);
     if (a === 0 || b === 0) return { reach };
     const straight: IAutoMovieQuaternion = between(lower, upper);
     const held: IAutoMovieQuaternion = projections[k]![middle]!(straight);
-    const chord: number = held === straight ? a + b : AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.add(upper, AutoMovieEngineQuaternion.rotateVector(held, lower)),
+    const chord: number = held === straight ? a + b : AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.add(upper, AutoMovieCoreQuaternion.rotateVector(held, lower)),
     );
     const extension: number = reach - LEGGED_POSE_SOFTEN * (a + b - chord);
     if (middle === 1) return { reach: extension };
@@ -838,8 +838,8 @@ export function planLeggedPose<
     // the lateral offset as additional travel in the sagittal plane.
     const shoulder: IAutoMovieVector3 = chain[1]!.rest.position;
     const blade: IAutoMovieVector3 = { ...shoulder, x: 0 };
-    const span: number = extension - LEGGED_POSE_SOFTEN * AutoMovieEngineVector3.length(shoulder);
-    const sagittal: number = AutoMovieEngineVector3.length(blade);
+    const span: number = extension - LEGGED_POSE_SOFTEN * AutoMovieCoreVector3.length(shoulder);
+    const sagittal: number = AutoMovieCoreVector3.length(blade);
     if (sagittal === 0) return { reach: extension };
     return {
       reach: Math.hypot(shoulder.x, span + LEGGED_POSE_SOFTEN * sagittal),
@@ -908,8 +908,8 @@ export function planLeggedPose<
     if (leaned !== null)
       placement = {
         ...placement,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             placement.rotation,
             leaned.roll(
               -leaned.angle({
@@ -957,9 +957,9 @@ export function planLeggedPose<
         target,
         rotation,
         // The tip's joint, where the sole held at its attitude puts it.
-        tip: AutoMovieEngineVector3.subtract(
+        tip: AutoMovieCoreVector3.subtract(
           target,
-          AutoMovieEngineQuaternion.rotateVector(rotation, limb.point),
+          AutoMovieCoreQuaternion.rotateVector(rotation, limb.point),
         ),
       };
     }
@@ -995,16 +995,16 @@ export function planLeggedPose<
       if (limit.shoulder !== undefined) {
         // A scapula at its stop cannot follow the foreleg farther back.
         // Measure the remaining span from the shoulder it can carry.
-        const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(frame.rotation),
-          AutoMovieEngineVector3.subtract(tip, joint),
+        const line: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(frame.rotation),
+          AutoMovieCoreVector3.subtract(tip, joint),
         );
         if (line.y === 0 && line.z === 0) return;
         const desired: IAutoMovieQuaternion = between(limit.shoulder.blade, { ...line, x: 0 });
         const held: IAutoMovieQuaternion = projections[k]![0]!(desired);
         if (desired === held) return;
-        const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(frame.rotation, held), limit.shoulder.offset,
+        const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.multiply(frame.rotation, held), limit.shoulder.offset,
         );
         const distance: number = Math.hypot(joint.x + offset.x - tip.x, joint.z + offset.z - tip.z);
         const allowed: number = Math.sqrt(Math.max(0, limit.shoulder.span ** 2 - distance ** 2));
@@ -1087,37 +1087,37 @@ export function planLeggedPose<
     for (const i of n >= 4 ? [n - 4, n - 3] : [n - 3]) {
       const root: IAutoMovieVector3 = frames[i]!.position;
       const middle: IAutoMovieVector3 = frames[i + 1]!.position;
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         goal.tip,
         root,
       );
-      const side: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const side: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         middle,
         root,
       );
-      const squared: number = AutoMovieEngineVector3.dot(line, line);
+      const squared: number = AutoMovieCoreVector3.dot(line, line);
       if (
         squared === 0 ||
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             side,
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               line,
-              AutoMovieEngineVector3.dot(side, line) / squared,
+              AutoMovieCoreVector3.dot(side, line) / squared,
             ),
           ),
         ) <=
-          STRAIGHT * AutoMovieEngineVector3.length(side)
+          STRAIGHT * AutoMovieCoreVector3.length(side)
       )
         continue;
       // The tip's joint in the second link's frame, carried by the links
       // after it as FABRIK turned them.
       let point: IAutoMovieVector3 = chain[n - 1]!.rest.position;
       for (let j: number = n - 2; j > i + 1; --j)
-        point = AutoMovieEngineVector3.add(
+        point = AutoMovieCoreVector3.add(
           chain[j]!.rest.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.multiply(
               chain[j]!.rest.rotation,
               turned[j]!,
             ),
@@ -1151,10 +1151,10 @@ export function planLeggedPose<
       let bent: IAutoMovieRigidTransform = base;
       for (let j: number = i; j < n - 1; ++j)
         bent = limb.advances[j]!(bent, rotations[j]!);
-      rotations[n - 1] = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
+      rotations[n - 1] = AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(
+            AutoMovieCoreQuaternion.multiply(
               bent.rotation,
               chain[n - 1]!.rest.rotation,
             ),
@@ -1244,7 +1244,7 @@ export function planLeggedPose<
         const keyAt: ((t: number) => number) | null =
           fold === null
             ? null
-            : AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+            : AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
                 keys.length,
                 (index: number): number => keys[index]!.time,
               );
@@ -1339,7 +1339,7 @@ export function planLeggedPose<
   const roundoff: number = 4 * Number.EPSILON * props.withers / HUMAN_PATH_FINEST ** 2;
   const downward: number = Math.max(
     0,
-    AutoMovieEngineGravity.STANDARD - roundoff,
+    AutoMovieCoreGravity.STANDARD - roundoff,
   );
   const events: number[] = traverse === undefined
     ? []
@@ -1361,8 +1361,8 @@ export function planLeggedPose<
     const height: number = witness(mid).root.position.y;
     const apex: number = downward * (end - start) ** 2 / 8;
     if (Math.abs((a.root.position.y + b.root.position.y) / 2 + apex - height) <=
-        AutoMovieEngineFilmTolerance.REFINEMENT) return;
-    if (4 * apex <= AutoMovieEngineFilmTolerance.REFINEMENT) return;
+        AutoMovieCoreFilmTolerance.REFINEMENT) return;
+    if (4 * apex <= AutoMovieCoreFilmTolerance.REFINEMENT) return;
     section(start, mid);
     section(mid, end);
   }
@@ -1375,7 +1375,7 @@ export function planLeggedPose<
       const row: ILeggedPoseCarried<Link> = rows.get(t)!;
       // Keep the interpolation error of the sampled cap inside the reach.
       return row.root.position.y -
-        (row.body.translated ? AutoMovieEngineFilmTolerance.REFINEMENT : 0);
+        (row.body.translated ? AutoMovieCoreFilmTolerance.REFINEMENT : 0);
     }, downward);
   // Use the prepared profile itself. Taking another pointwise minimum
   // with a fresh reach cap would reintroduce downward velocity jumps.
@@ -1436,8 +1436,8 @@ export function planLeggedPose<
         );
       // Refine a rigid task at the film's positional resolution.
       const keyTolerance: number = close === null
-        ? AutoMovieEngineFilmTolerance.RIGID
-        : AutoMovieEngineFilmTolerance.REFINEMENT;
+        ? AutoMovieCoreFilmTolerance.RIGID
+        : AutoMovieCoreFilmTolerance.REFINEMENT;
       function hold(turns: readonly IAutoMovieQuaternion[]): IAutoMovieQuaternion[] {
         return turns.map(
           (turn: IAutoMovieQuaternion, j: number): IAutoMovieQuaternion =>
@@ -1474,9 +1474,9 @@ export function planLeggedPose<
           tip = display({ root, links: driven, travels: {} })[tipLink]!;
         }
         return {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             tip.position,
-            AutoMovieEngineQuaternion.rotateVector(tip.rotation, limb.point),
+            AutoMovieCoreQuaternion.rotateVector(tip.rotation, limb.point),
           ),
           rotation: tip.rotation,
         };
@@ -1499,8 +1499,8 @@ export function planLeggedPose<
           // same neutral reference throughout its support interval.
           if (!unevenGround || !supporting || close === null) {
             const shown: IAutoMovieRigidTransform = readSole(t, candidate);
-            if (AutoMovieEngineVector3.distance(shown.position, goal.target) <= keyTolerance &&
-                readLeggedAttitudeDegrees(shown.rotation, goal.rotation) <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE)
+            if (AutoMovieCoreVector3.distance(shown.position, goal.target) <= keyTolerance &&
+                readLeggedAttitudeDegrees(shown.rotation, goal.rotation) <= AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
               return candidate;
           }
           // The closed form cancels perturbations of its guides and can
@@ -1539,7 +1539,7 @@ export function planLeggedPose<
               t, close!(parent, turns, goal.tip, goal.rotation),
             );
             return Math.max(
-              AutoMovieEngineVector3.distance(frame.position, goal.target),
+              AutoMovieCoreVector3.distance(frame.position, goal.target),
               limb.length * RADIANS * readLeggedAttitudeDegrees(frame.rotation, goal.rotation),
             );
           }
@@ -1610,7 +1610,7 @@ export function planLeggedPose<
       [tail.parent],
     );
     const chained: IAutoMovieSecondaryChain.IResult =
-      AutoMovieEngineMotionSecondary.prepare({
+      AutoMovieCoreMotionSecondary.prepare({
         root: tail.root,
         joints: tail.tips.map(
           (tip: IAutoMovieVector3, i: number): IAutoMovieSecondaryChain.IJoint => ({
@@ -1679,20 +1679,20 @@ export function planLeggedPose<
       const root: IAutoMovieQuaternion = body.links[tail.links[0]!]!.rotation;
       const segments: readonly IAutoMovieSecondaryChain.ISegment[] =
         secondary.sample(t, tailAnchor(body.links[tail.parent]!)).segments;
-      let shown: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+      let shown: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
       tail.links.forEach((link: Link, i: number): void => {
-        const carriage: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const carriage: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           root,
           tail.rests[i]!,
         );
         const swing: IAutoMovieQuaternion = segments[i]!.swing;
-        const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(carriage);
-        const requested: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(carriage);
+        const requested: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             inverse,
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(shown),
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(shown),
                 swing,
               ),
               carriage,
@@ -1704,10 +1704,10 @@ export function planLeggedPose<
         // The next joint starts from the turn its parent actually reached.
         shown = admitted === requested
           ? swing
-          : AutoMovieEngineQuaternion.multiply(
+          : AutoMovieCoreQuaternion.multiply(
               shown,
-              AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.multiply(carriage, admitted),
+              AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.multiply(carriage, admitted),
                 inverse,
               ),
             );

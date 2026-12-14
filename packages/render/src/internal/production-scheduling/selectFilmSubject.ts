@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEditorial,
-  AutoMovieEnginePhysicalGeometry,
-} from "@automovie/engine";
+  AutoMovieCoreEditorial,
+  AutoMovieCorePhysicalGeometry,
+} from "@automovie/core";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
@@ -51,8 +51,8 @@ export function selectFilmSubject<VerdictSource>(
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
       const geometry: Awaited<
-        ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>
-      > = await AutoMovieEnginePhysicalGeometry.prepare();
+        ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>
+      > = await AutoMovieCorePhysicalGeometry.prepare();
       const production: IAutoMovieRenderFilmProduction<VerdictSource> =
         await film.create();
       const playback: IAutoMovieRenderFilmProduction<VerdictSource>["playback"] =
@@ -61,8 +61,8 @@ export function selectFilmSubject<VerdictSource>(
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       if (playback?.shots !== undefined) {
         try {
-          const cues: ReturnType<typeof AutoMovieEngineEditorial.prepareSequenceEventTimeline> =
-            AutoMovieEngineEditorial.prepareSequenceEventTimeline(
+          const cues: ReturnType<typeof AutoMovieCoreEditorial.prepareSequenceEventTimeline> =
+            AutoMovieCoreEditorial.prepareSequenceEventTimeline(
             playback.sequence,
             playback.shots,
           );

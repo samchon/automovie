@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
@@ -12,11 +12,11 @@ export function prepareOpposes(
 ): (at: IPads, between: IAutoMovieVector3) => boolean {
   const limit: number = Math.cos(Math.asin(HUMAN_PINCH_CONTACT / radius));
   return (at: IPads, between: IAutoMovieVector3): boolean => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(between);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(between);
     return (
-      -AutoMovieEngineVector3.dot(at.thumb.normal, at.index.normal) >= limit &&
-      AutoMovieEngineVector3.dot(at.index.normal, axis) >= limit &&
-      -AutoMovieEngineVector3.dot(at.thumb.normal, axis) >= limit
+      -AutoMovieCoreVector3.dot(at.thumb.normal, at.index.normal) >= limit &&
+      AutoMovieCoreVector3.dot(at.index.normal, axis) >= limit &&
+      -AutoMovieCoreVector3.dot(at.thumb.normal, axis) >= limit
     );
   };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -70,7 +70,7 @@ describe("ArchetypeShapes.prepare", (): void => {
       assert.ok(a.kind === "hull" && b.kind === "hull");
       assert.equal(a.hull, b.hull);
       assert.notEqual(a.points, b.points);
-      assert.deepEqual(a.hull, AutoMovieEnginePhysicalHullFaces.build(a.points));
+      assert.deepEqual(a.hull, AutoMovieCorePhysicalHullFaces.build(a.points));
       assert.equal(a.hull!.faces.length, faces);
       assert.equal(a.hull!.vertices.length, vertices);
     }

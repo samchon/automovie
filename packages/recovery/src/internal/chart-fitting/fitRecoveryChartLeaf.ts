@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernsteinSubdivision64 } from "@automovie/engine";
+import { AutoMovieCoreBernsteinSubdivision64 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
@@ -157,7 +157,7 @@ export function fitRecoveryChartLeaf(
         const rows: [number, number, number][][] = Array.from(
           { length: 4 },
           (_: unknown, j: number): [number, number, number][] =>
-            AutoMovieEngineBernsteinSubdivision64.restrict(
+            AutoMovieCoreBernsteinSubdivision64.restrict(
               Array.from(
                 { length: 4 },
                 (_: unknown, i: number): [number, number, number] =>
@@ -175,7 +175,7 @@ export function fitRecoveryChartLeaf(
         );
         for (let i: number = 0; i < 4; i++) {
           const column: [number, number, number][] =
-            AutoMovieEngineBernsteinSubdivision64.restrict(
+            AutoMovieCoreBernsteinSubdivision64.restrict(
               rows.map(
                 (row: [number, number, number][]): [number, number, number] =>
                   row[i]!,

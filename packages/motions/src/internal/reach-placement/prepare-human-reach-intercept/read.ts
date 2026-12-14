@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -95,7 +95,7 @@ export function read(
       start:
         first === 0
           ? lo
-          : AutoMovieEngineMath.bracketedBisection(
+          : AutoMovieCoreMath.bracketedBisection(
               owns,
               grid(first),
               grid(first - 1),
@@ -104,7 +104,7 @@ export function read(
       end:
         last === count
           ? hi
-          : AutoMovieEngineMath.bracketedBisection(
+          : AutoMovieCoreMath.bracketedBisection(
               owns,
               grid(last),
               grid(last + 1),
@@ -200,9 +200,9 @@ export function read(
       const frame: IAutoMovieRigidTransform = sample(t);
       return sphere === undefined
         ? frame.position
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             frame.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               frame.rotation,
               sphere.centre,
             ),

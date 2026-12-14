@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
@@ -74,7 +74,7 @@ export function prepareJumpPosture(
   const { end, flightEnd }: IPrepareJumpPosturePhase = phase;
   const centre: IAutoMovieVector3 = { ...phase.centre };
   const launch: IAutoMovieVector3 = { ...phase.launch };
-  const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
+  const fall: number = 0.5 * AutoMovieCoreGravity.STANDARD;
   /** Read the ballistic centre in world metres, seconds after take-off. */
   function centreAfter(flown: number): IAutoMovieVector3 {
     return {

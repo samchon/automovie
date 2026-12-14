@@ -1,4 +1,4 @@
-import type { IAutoMovieEngineKernelError } from "@automovie/engine";
+import type { IAutoMovieCoreKernelError } from "@automovie/core";
 
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 
@@ -6,7 +6,7 @@ import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 export function tripRange(
   { path, run }: AutoMovieMotionRail.ITrip,
   minimum: number,
-): IAutoMovieEngineKernelError<"head"> | null {
+): IAutoMovieCoreKernelError<"head"> | null {
   if (path.closed) return null;
   const maximum: number = path.length;
   for (const endpoint of ["from", "to"] as const) {

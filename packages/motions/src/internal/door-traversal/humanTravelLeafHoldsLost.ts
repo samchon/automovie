@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -54,7 +54,7 @@ export function humanTravelLeafHoldsLost(
   if (!opening.success) return opening;
   const taken: IAutoMovieRigidTransform = opening.value;
   const observations: IAutoMovieMotionError[] = [...(opening.warnings ?? [])];
-  const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unturned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     taken.rotation,
   );
   const gripped: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(
@@ -69,27 +69,27 @@ export function humanTravelLeafHoldsLost(
   if (!gripped.success) return withContactWarnings({ ...gripped, value: null }, opening);
   const chosen: IHumanGripChoiceChosen = gripped.value;
   // The wrist in the site's frame at the take, bound there.
-  const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const point: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     unturned,
-    AutoMovieEngineVector3.subtract(chosen.wrist.point, taken.position),
+    AutoMovieCoreVector3.subtract(chosen.wrist.point, taken.position),
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     unturned,
     chosen.wrist.rotation,
   );
   const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
   const handAt: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const projection: IAutoMovieMotionHumanPosture.Projection =
     context.body.projection;
   const forearm: number = context.body.measure.forearm;
   // The lean the reach takes the grasp with at the take: none within the
   // standing reach, else the least forward hinge about the hips that brings
   // the grip socket within it.
-  const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     chosen.wrist.point,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       chosen.wrist.rotation,
       humanHandPrepareOffset(context.body, props.side, "grip")().point,
     ),
@@ -136,13 +136,13 @@ export function humanTravelLeafHoldsLost(
 
   // The arm's fit to the bound grasp at a second, on the standing posture.
   function fit(t: number, now: IAutoMovieRigidTransform): IFit {
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       now.position,
-      AutoMovieEngineQuaternion.rotateVector(now.rotation, point),
+      AutoMovieCoreQuaternion.rotateVector(now.rotation, point),
     );
     const goal: IAutoMovieHumanLimbGoal = {
       point: at,
-      rotation: AutoMovieEngineQuaternion.multiply(now.rotation, rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(now.rotation, rotation),
       // The elbow hint a forearm's length below the wrist, as
       // `AutoMovieMotionHumanGrip.at` gives it.
       bend: { x: at.x, y: at.y - forearm, z: at.z },
@@ -153,8 +153,8 @@ export function humanTravelLeafHoldsLost(
     return { goal, bone, turn: now.rotation };
   }
   const first: IFit = fit(props.take, taken);
-  const held: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(first.turn),
+  const held: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(first.turn),
     first.bone.worldRotation,
   );
   // The hand's far end, a hand's length out, moves by the wrist's miss and
@@ -162,7 +162,7 @@ export function humanTravelLeafHoldsLost(
   const lever: number = context.body.measure.hand;
   // The wrist's miss the take itself leaves, which the reach's own recourse
   // closes and the swing is judged against.
-  const missed: number = AutoMovieEngineVector3.distance(
+  const missed: number = AutoMovieCoreVector3.distance(
     first.bone.worldPosition,
     first.goal.point,
   );
@@ -170,17 +170,17 @@ export function humanTravelLeafHoldsLost(
   // handle there: the wrist farther than `HOLD` past the take's own miss,
   // or the hand turned off the take's attitude carried with the site.
   function miss(now: IFit): IMiss {
-    const off: number = AutoMovieEngineVector3.distance(
+    const off: number = AutoMovieCoreVector3.distance(
       now.bone.worldPosition,
       now.goal.point,
     );
     const turned: number = angle(
-      AutoMovieEngineQuaternion.multiply(now.turn, held),
+      AutoMovieCoreQuaternion.multiply(now.turn, held),
       now.bone.worldRotation,
     );
     return {
       error: off + (lever * turned * Math.PI) / 180,
-      lost: off > missed + HUMAN_TRAVEL_LEAF_HOLDS_HOLD || turned > AutoMovieEngineRomTolerance,
+      lost: off > missed + HUMAN_TRAVEL_LEAF_HOLDS_HOLD || turned > AutoMovieCoreRomTolerance,
     };
   }
 
@@ -209,10 +209,10 @@ export function humanTravelLeafHoldsLost(
     frames.set(t, now);
     const turn: number = angle(now.rotation, taken.rotation);
     if (turn > largest.value) largest = { time: t, value: turn };
-    const reach: number = AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.add(
+    const reach: number = AutoMovieCoreVector3.distance(
+      AutoMovieCoreVector3.add(
         now.position,
-        AutoMovieEngineQuaternion.rotateVector(now.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(now.rotation, point),
       ),
       shoulder,
     );

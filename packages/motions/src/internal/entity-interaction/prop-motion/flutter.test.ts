@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import type { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { flutter } from "./flutter";
@@ -52,7 +52,7 @@ const ENTITY: IAutoMovieEntity<"body"> = {
 };
 
 /** A 20 cm card dropped from rest 1.5 m up at 9 s in still air. */
-const MOTION: AutoMovieEnginePhysicalProp.IFlutter = {
+const MOTION: AutoMovieCorePhysicalProp.IFlutter = {
   from: { position: { x: 0, y: 1.5, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   velocity: { x: 0, y: 0, z: 0 },
   chord: 0.2,

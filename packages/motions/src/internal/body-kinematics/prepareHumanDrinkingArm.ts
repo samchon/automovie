@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -64,8 +64,8 @@ export function prepareHumanDrinkingArm(
     ? "leftLowerArm"
     : "rightLowerArm";
   const hand: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const requested: readonly AutoMovieHumanoidBone[] = left
     ? ["leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg"]
     : ["rightUpperArm", "rightLowerArm", "rightHand", "rightUpperLeg"];
@@ -88,7 +88,7 @@ export function prepareHumanDrinkingArm(
   const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles(side);
   const range: IAutoMovieAngleRange | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       forearm,
       readHumanBone(body, forearm)?.constraint ?? null,
     )?.twist ?? null;
@@ -138,15 +138,15 @@ export function prepareHumanDrinkingArm(
           axis === undefined
             ? angle(bones[hand]!.worldRotation, goal)
             : degrees(
-                AutoMovieEngineVector3.dot(
-                  AutoMovieEngineVector3.normalize(
-                    AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreVector3.dot(
+                  AutoMovieCoreVector3.normalize(
+                    AutoMovieCoreQuaternion.rotateVector(
                       bones[hand]!.worldRotation,
                       axis,
                     ),
                   ),
-                  AutoMovieEngineVector3.normalize(
-                    AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreVector3.normalize(
+                    AutoMovieCoreQuaternion.rotateVector(
                       goal.rotation!,
                       axis,
                     ),

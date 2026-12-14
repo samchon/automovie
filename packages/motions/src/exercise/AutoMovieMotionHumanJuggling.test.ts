@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -41,12 +41,12 @@ describe("exercise juggling plan", () => {
       neutral.entry.pose,
     );
     const radius: number = 0.025;
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const ball: IAutoMovieMotionHumanProp = {
       subject: "ball",
       points: {},
       frame: {
-        position: AutoMovieEngineVector3.addScaled(
+        position: AutoMovieCoreVector3.addScaled(
           palm.point,
           palm.normal,
           radius,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -91,7 +91,7 @@ export function headed<Instant extends string>(
       success: false, value: null,
       errors: [...(head.success ? [] : head.errors), ...(goalFrame.success ? [] : goalFrame.errors)],
     }, tracked, head, goalFrame);
-  const travel: number = AutoMovieEngineVector3.distance(
+  const travel: number = AutoMovieCoreVector3.distance(
     head.value.position,
     goalFrame.value.position,
   );

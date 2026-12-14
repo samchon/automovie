@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadPrior,
@@ -31,7 +31,7 @@ export function humanHeadNosePartOf(
   const face: IAutoMovieHumanHeadPrior.IFace =
     HUMAN_HEAD_PRIOR_PRIOR.face;
   const knots: readonly number[] = face.profileKnots;
-  const dorsum: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+  const dorsum: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
     knots,
     face.dorsum,
   );
@@ -135,7 +135,7 @@ export function humanHeadNosePartOf(
   }
   function half(y: number): number {
     return (
-      AutoMovieEngineNaturalSpline.evaluate(dorsum, (y - plan.tip) / span) *
+      AutoMovieCoreNaturalSpline.evaluate(dorsum, (y - plan.tip) / span) *
       plan.noseWidth
     );
   }
@@ -162,12 +162,12 @@ export function humanHeadNosePartOf(
           {
             site: "nose.columella",
             station: stations[0]!,
-            value: AutoMovieEngineViewSection.ELLIPSE,
+            value: AutoMovieCoreViewSection.ELLIPSE,
           },
           {
             site: "nose.nasion",
             station: stations[stations.length - 1]!,
-            value: AutoMovieEngineViewSection.ELLIPSE,
+            value: AutoMovieCoreViewSection.ELLIPSE,
           },
         ],
       },

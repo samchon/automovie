@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 /**
@@ -7,5 +7,5 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 export function prepareHumanClearanceSubjectsYawed(): (
   degrees: number,
 ) => IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  return AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 }

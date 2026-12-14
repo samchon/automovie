@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -9,5 +9,5 @@ export function readHumanFootSocketHeight(
   { ankle, rotation }: IAutoMovieMotionHumanFoot.IPlacement,
   point: IAutoMovieVector3,
 ): number {
-  return ankle.y + AutoMovieEngineQuaternion.rotateVector(rotation, point).y;
+  return ankle.y + AutoMovieCoreQuaternion.rotateVector(rotation, point).y;
 }

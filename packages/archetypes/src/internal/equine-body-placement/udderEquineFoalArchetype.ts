@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -22,15 +22,15 @@ export function udderEquineFoalArchetype<Id extends string, D extends string>(
     mare.archetype,
     "trunk",
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(trunk.to, trunk.from),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(trunk.to, trunk.from),
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     trunk.from,
     trunk.to,
   )(EQUINE_FOAL_UDDER_SHARE);
-  const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
+  const down: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
   );
   const belly: number = surfaceQuadrupedBarrel(
     trunk.section,
@@ -39,7 +39,7 @@ export function udderEquineFoalArchetype<Id extends string, D extends string>(
   ).reach;
   return AutoMovieArchetypeFrame.point(
     mare.placement,
-    AutoMovieEngineVector3.addScaled(
+    AutoMovieCoreVector3.addScaled(
       centre,
       down,
       belly + EQUINE_FOAL_UDDER_HANG,

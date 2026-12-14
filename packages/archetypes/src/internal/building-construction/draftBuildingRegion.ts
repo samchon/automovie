@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
+import { AutoMovieCorePlanarRegion } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGeometryError,
@@ -45,7 +45,7 @@ export function draftBuildingRegion(
     ];
     center = { x: x + width / 2, y: z + depth / 2 };
   }
-  const triangulated = AutoMovieEnginePlanarRegion.triangulate(
+  const triangulated = AutoMovieCorePlanarRegion.triangulate(
     {
       outer: outer.map(buildingPlanPoint),
       holes: holes.map((ring): IAutoMovieProfilePoint[] =>

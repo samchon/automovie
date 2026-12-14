@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -28,7 +28,7 @@ export function prepareFingeredHumanArmClearance(
   // The side's digit bones, named once.
   const mine: Partial<Record<AutoMovieHumanoidBone, true>> = {};
   for (const bone of Object.keys(
-    AutoMovieEngineBoneIndex,
+    AutoMovieCoreBoneIndex,
   ) as AutoMovieHumanoidBone[])
     if (bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)) mine[bone] = true;
   return (

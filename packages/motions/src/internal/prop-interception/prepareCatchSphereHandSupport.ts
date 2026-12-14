@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,8 +36,8 @@ export function prepareCatchSphereHandSupport(
   const socket: ReturnType<typeof readCatchSpherePalm> =
     humanBearingPlane(body, readCatchSpherePalm(body, side));
   if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
-  const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
-    AutoMovieEngineQuaternion.identity();
+  const identity: ReturnType<typeof AutoMovieCoreQuaternion.identity> =
+    AutoMovieCoreQuaternion.identity();
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // A transformed palm with the chosen orientation keeps the same signed
   // clearance, so the point is calibrated from the actual local palm solid.
@@ -54,9 +54,9 @@ export function prepareCatchSphereHandSupport(
   return (radius: number): number | undefined =>
     bisectCatchSphereHandOffset(
       (offset: number): number => {
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           socket.point,
-          AutoMovieEngineVector3.scale(socket.normal, radius + offset),
+          AutoMovieCoreVector3.scale(socket.normal, radius + offset),
         );
         return segment(point, point).distance - radius;
       },

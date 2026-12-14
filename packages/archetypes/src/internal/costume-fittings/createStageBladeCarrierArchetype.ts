@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -26,29 +26,29 @@ export function createStageBladeCarrierArchetype(
     const thick: number = d.thickness! + HOLSTER_THROAT_LIP;
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         d.thickness!,
         length - HOLSTER_THROAT,
         d.width!,
       ),
-      AutoMovieEngineVector3.create(0, (length - HOLSTER_THROAT) / 2, 0),
+      AutoMovieCoreVector3.create(0, (length - HOLSTER_THROAT) / 2, 0),
       { color: "#4a3426" },
     );
     builder.box(
       "throat",
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         thick,
         HOLSTER_THROAT,
         d.width! + HOLSTER_THROAT_LIP,
       ),
-      AutoMovieEngineVector3.create(0, length - HOLSTER_THROAT / 2, 0),
+      AutoMovieCoreVector3.create(0, length - HOLSTER_THROAT / 2, 0),
       { color: "#8a8d91" },
     );
     builder.affordance({
       id: "mouth",
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
       ),
       extent: null,
     });
@@ -56,7 +56,7 @@ export function createStageBladeCarrierArchetype(
       id: "belt",
       kind: "hook",
       frame: facingWearerStageCarrierConstruction(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           -thick / 2,
           length - HOLSTER_THROAT / 2,
           0,

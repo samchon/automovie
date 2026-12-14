@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectory } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -126,7 +126,7 @@ describe("prepareAt", () => {
 
   for (const retained of [false, true])
     test(`reports an adjacent deck sample with ${retained ? "a retained frame" : "no frame"}`, (): void => {
-      const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+      const h: number = AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep();
       const finding: IAutoMovieMotionError = toHumanMotionError({
         kind: "affordance", axis: "deck", value: "cart",
         reason: "the deck cannot follow the cart",
@@ -224,7 +224,7 @@ describe("prepareAt", () => {
   test("differences over one engine plan-time step on either side", () => {
     // A prop that jumps 1 m just after 1 s spreads the jump over the two
     // points one step either side of it.
-    const h: number = AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    const h: number = AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep();
     const frame: IAutoMovieMotionHumanSupportFrame.IFrame = requireMotionValue(prepareAt({
       ...cart().context,
       prop: () => ({ frame: (t: number) => ({ position: { x: t > 1 ? 1 : 0, y: 0, z: 0 }, rotation: LEVEL }) }),

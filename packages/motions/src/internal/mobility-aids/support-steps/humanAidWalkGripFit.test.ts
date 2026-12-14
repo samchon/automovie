@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -12,13 +12,13 @@ import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
 
 describe("humanAidWalkGripFit", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const rodAlongZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const rodAlongZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
 
   test("fits a sustainable approach and finger closure on a reachable handle rod and refuses missing handles or unreachable rods", async () => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, {});
     const wrist = preparePoseBones(body, ["rightHand"])(ctx.entry.pose)[
-      AutoMovieEngineBoneIndex.rightHand
+      AutoMovieCoreBoneIndex.rightHand
     ]!.worldPosition;
 
     const start = {

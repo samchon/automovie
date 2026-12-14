@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineRenderMeasure,
-  AutoMovieEngineRenderSemanticMask,
-  AutoMovieEngineRenderSubject,
-  AutoMovieEngineRenderTarget,
-  AutoMovieEngineRenderTexture,
-} from "@automovie/engine";
+  AutoMovieCoreRenderMeasure,
+  AutoMovieCoreRenderSemanticMask,
+  AutoMovieCoreRenderSubject,
+  AutoMovieCoreRenderTarget,
+  AutoMovieCoreRenderTexture,
+} from "@automovie/core";
 import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieConstraintError,
@@ -53,16 +53,16 @@ export function assessRenderBudget(
     // The film's settings are a draw-scene fact no compiled shot carries, so
     // they join the subject here, where the inventory reads them.
     const subject: ReturnType<
-      typeof AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfCompiledShot
+      typeof AutoMovieCoreRenderSubject.autoMovieRenderSubjectOfCompiledShot
     > = {
-      ...AutoMovieEngineRenderSubject.autoMovieRenderSubjectOfCompiledShot({
+      ...AutoMovieCoreRenderSubject.autoMovieRenderSubjectOfCompiledShot({
         compiled: props.compiled,
         textures: props.textures,
         textureResidency: props.textureResidency,
       }),
       ...(props.film === undefined ? {} : { film: props.film }),
     };
-    const derived = AutoMovieEngineRenderSemanticMask.deriveAutoMovieSemanticMask(
+    const derived = AutoMovieCoreRenderSemanticMask.deriveAutoMovieSemanticMask(
       subject,
     );
     if (!derived.success)
@@ -82,8 +82,8 @@ export function assessRenderBudget(
       };
     const mask: IAutoMovieSemanticMask = derived.value;
     const measured: ReturnType<
-      typeof AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory
-    > = AutoMovieEngineRenderMeasure.measureAutoMovieRenderInventory({
+      typeof AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory
+    > = AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory({
       subject,
       mask,
       settings: props.settings,
@@ -114,12 +114,12 @@ export function assessRenderBudget(
       ),
     );
     const target: ReturnType<
-      typeof AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget
-    > = AutoMovieEngineRenderTarget.sealAutoMovieRenderTarget({
+      typeof AutoMovieCoreRenderTarget.sealAutoMovieRenderTarget
+    > = AutoMovieCoreRenderTarget.sealAutoMovieRenderTarget({
       renderer: props.renderer,
       settings: props.settings,
       assets: props.assets,
-      textureDigest: AutoMovieEngineRenderTexture.autoMovieRenderTextureDigest(
+      textureDigest: AutoMovieCoreRenderTexture.autoMovieRenderTextureDigest(
         (props.textures ?? []).filter(
           (source: IAutoMovieRenderTextureSource): boolean =>
             required.has(source.asset),
@@ -128,8 +128,8 @@ export function assessRenderBudget(
       ),
     });
     const evaluated: ReturnType<
-      typeof AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget
-    > = AutoMovieEngineRenderTarget.evaluateAutoMovieRenderBudget({
+      typeof AutoMovieCoreRenderTarget.evaluateAutoMovieRenderBudget
+    > = AutoMovieCoreRenderTarget.evaluateAutoMovieRenderBudget({
       inventory,
       budget: props.budget,
       mask,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -27,5 +27,5 @@ export function preparePlaceHumanHandSurface(
     at: IAutoMovieVector3,
     turn: IAutoMovieQuaternion,
   ): IAutoMovieMotionHumanHand.IWrist =>
-    placed(at, turn, AutoMovieEngineQuaternion.rotateVector(turn, local));
+    placed(at, turn, AutoMovieCoreQuaternion.rotateVector(turn, local));
 }

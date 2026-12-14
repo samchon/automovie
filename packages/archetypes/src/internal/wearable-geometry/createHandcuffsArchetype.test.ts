@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
@@ -52,15 +52,15 @@ describe("createHandcuffsArchetype", (): void => {
     for (const id of ["wear", "linkedWear"] as const) {
       const wear: IAutoMovieAffordance = cuffs.affordance(id);
       assert.equal(wear.kind, "socket");
-      const inward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const inward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         wear.frame.rotation,
         UP,
       );
       assert.ok(vclose(inward, { x: 0, y: 0, z: 1 }), `${id} faces into the bore`);
       // Across the bore from the socket is the single strand's inner face.
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         wear.frame.translation,
-        AutoMovieEngineVector3.scale(inward, 2 * bore),
+        AutoMovieCoreVector3.scale(inward, 2 * bore),
       );
       const ring: readonly string[] = Array.from(
         { length: 6 },
@@ -119,7 +119,7 @@ describe("createHandcuffsArchetype", (): void => {
     assert.equal(hold.kind, "handle");
     assert.ok(nclose(hold.frame.translation.x, 0) && nclose(hold.frame.translation.z, 0));
     assert.ok(
-      vclose(AutoMovieEngineQuaternion.rotateVector(hold.frame.rotation, { x: 1, y: 0, z: 0 }), {
+      vclose(AutoMovieCoreQuaternion.rotateVector(hold.frame.rotation, { x: 1, y: 0, z: 0 }), {
         x: 1,
         y: 0,
         z: 0,

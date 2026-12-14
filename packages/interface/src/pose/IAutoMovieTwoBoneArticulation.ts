@@ -2,13 +2,13 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 
 /**
  * The two bone-local articulation deltas
- * `AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation` produces.
+ * `AutoMovieCoreKinematicsChains.prepareTwoBoneChainArticulation` produces.
  *
  * Apply `upper` on the chain-root joint and `lower` on the mid joint; each is
  * multiplied after the bone's rest rotation, as `resolvePose` composes
  * articulation. The caller lowers them into clinical angles with its own axes
  * and rest frames.
- * `AutoMovieEngineMotionPlanting.prepareSolvePreparedChainPlant`, which
+ * `AutoMovieCoreMotionPlanting.prepareSolvePreparedChainPlant`, which
  * `prepareFitChainToTarget` runs for planted legs, applies it to hips and
  * knees.
  */

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -42,20 +42,20 @@ export function prepareHangingArmPenetration(
       trunk,
       (_segment, index: number): number => index,
     );
-  const armBounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[][] =
+  const armBounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>[][] =
     arms.map(({ shapes }) =>
-      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
     );
-  const trunkBounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[][] =
+  const trunkBounds: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>[][] =
     trunk.map(({ shapes }) =>
-      shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
     );
-  const pairs: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>[][][][] =
+  const pairs: ReturnType<typeof AutoMovieCorePhysics.prepareShapePairContact>[][][][] =
     arms.map((arm: IAutoMovieMotionHumanColliders.ISegment) =>
       trunk.map((core: IAutoMovieMotionHumanColliders.ISegment) =>
         arm.shapes.map((a: IAutoMoviePhysicalShape) =>
           core.shapes.map((b: IAutoMoviePhysicalShape) =>
-            AutoMovieEnginePhysics.prepareShapePairContact(a, b),
+            AutoMovieCorePhysics.prepareShapePairContact(a, b),
           ),
         ),
       ),

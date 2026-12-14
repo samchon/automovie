@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -50,10 +50,10 @@ export function build(
   const parent: (AutoMovieHumanoidBone | null | undefined)[] = [];
   const children: (AutoMovieHumanoidBone[] | undefined)[] = [];
   for (const bone of body.skeleton.bones as IAutoMovieBone[]) {
-    parent[AutoMovieEngineBoneIndex[bone.bone]] = bone.parent;
+    parent[AutoMovieCoreBoneIndex[bone.bone]] = bone.parent;
     if (bone.parent !== null)
-      children[AutoMovieEngineBoneIndex[bone.parent]] = [
-        ...(children[AutoMovieEngineBoneIndex[bone.parent]] ?? []),
+      children[AutoMovieCoreBoneIndex[bone.parent]] = [
+        ...(children[AutoMovieCoreBoneIndex[bone.parent]] ?? []),
         bone.bone,
       ];
   }
@@ -71,31 +71,31 @@ export function build(
       for (const shape of p.shapes)
         for (const corner of HumanColliderCorners(shape))
           probes.push(
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 corner,
               ),
             ),
           );
       const surface: number = probes.length;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         p.pose.rotation,
       );
       const joint: IAutoMovieVector3 =
-        body.rest[AutoMovieEngineBoneIndex[p.bone]]!;
-      for (const child of children[AutoMovieEngineBoneIndex[p.bone]] ?? [])
+        body.rest[AutoMovieCoreBoneIndex[p.bone]]!;
+      for (const child of children[AutoMovieCoreBoneIndex[p.bone]] ?? [])
         for (const share of [0.25, 0.5, 0.75])
           probes.push(
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               inverse,
-              AutoMovieEngineVector3.subtract(
-                AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.subtract(
+                AutoMovieCoreVector3.add(
                   joint,
-                  AutoMovieEngineVector3.scale(
-                    AutoMovieEngineVector3.subtract(
-                      body.rest[AutoMovieEngineBoneIndex[child]]!,
+                  AutoMovieCoreVector3.scale(
+                    AutoMovieCoreVector3.subtract(
+                      body.rest[AutoMovieCoreBoneIndex[child]]!,
                       joint,
                     ),
                     share,
@@ -107,16 +107,16 @@ export function build(
           );
       let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const probe of probes)
-        centre = AutoMovieEngineVector3.add(
+        centre = AutoMovieCoreVector3.add(
           centre,
-          AutoMovieEngineVector3.scale(probe, 1 / probes.length),
+          AutoMovieCoreVector3.scale(probe, 1 / probes.length),
         );
       let radius: number = 0;
       for (const probe of probes)
         radius = Math.max(
           radius,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(probe, centre),
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(probe, centre),
           ),
         );
 
@@ -124,16 +124,16 @@ export function build(
       // reader places it, lies from the segment's origin.
       let extent: number = 0;
       for (const probe of probes)
-        extent = Math.max(extent, AutoMovieEngineVector3.length(probe));
+        extent = Math.max(extent, AutoMovieCoreVector3.length(probe));
       for (const shape of p.shapes) {
         const ball: IAutoMovieMotionHumanColliders.IBall =
           HumanColliderBound(shape);
         extent = Math.max(
           extent,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 ball.centre,
               ),
@@ -146,7 +146,7 @@ export function build(
       let offset: number = 0;
       if (probes.length !== 0) {
         const distances = p.shapes.map((shape) =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN),
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN),
         );
         for (const probe of probes) {
           let near: number = Infinity;
@@ -172,15 +172,15 @@ export function build(
   // collider meets, skipping bones (a clavicle) that have none.
   const placedAt: IAutoMovieMotionHumanAuditTangleModel.IPart[] = [];
   for (const part of parts)
-    placedAt[AutoMovieEngineBoneIndex[part.bone]] = part;
+    placedAt[AutoMovieCoreBoneIndex[part.bone]] = part;
   function above(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
     let up: AutoMovieHumanoidBone | null =
-      parent[AutoMovieEngineBoneIndex[bone]] ?? null;
+      parent[AutoMovieCoreBoneIndex[bone]] ?? null;
     while (
       up !== null &&
-      placedAt[AutoMovieEngineBoneIndex[up]] === undefined
+      placedAt[AutoMovieCoreBoneIndex[up]] === undefined
     )
-      up = parent[AutoMovieEngineBoneIndex[up]] ?? null;
+      up = parent[AutoMovieCoreBoneIndex[up]] ?? null;
     return up;
   }
   // A digit hung directly on the hand (the thumb's metacarpal at the
@@ -193,7 +193,7 @@ export function build(
     forearm: IAutoMovieMotionHumanAuditTangleModel.IPart,
   ): boolean {
     const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
-      placedAt[AutoMovieEngineBoneIndex[autoMovieMotionHumanAuditTangleModelGroup(
+      placedAt[AutoMovieCoreBoneIndex[autoMovieMotionHumanAuditTangleModelGroup(
         digit.bone,
       )]];
     return (

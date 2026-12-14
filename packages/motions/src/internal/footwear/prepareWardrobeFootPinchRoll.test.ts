@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -41,7 +41,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
     kind: "handle",
     frame: {
       translation: { x: 0.0675, y: 0.057, z: -0.155 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
         x: 0,
         y: 0,
         z: 1,
@@ -56,7 +56,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
     position: { x: shoulder.x - 0.0675, y: 0, z: shoulder.z + 0.25 },
     rotation: IDENTITY,
   };
-  const pivot: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     shoe,
   )(pinch.frame.translation);
   const nominal: IAutoMovieMotionHumanHand.IWrist = {
@@ -77,19 +77,19 @@ describe("prepareWardrobeFootPinchRoll", async () => {
 
     assert.ok(turned.point.y > nominal.point.y + 0.05);
     assert.ok(
-      AutoMovieEngineVector3.distance(turned.point, shoulder) <
-        AutoMovieEngineVector3.distance(nominal.point, shoulder) - 0.04,
+      AutoMovieCoreVector3.distance(turned.point, shoulder) <
+        AutoMovieCoreVector3.distance(nominal.point, shoulder) - 0.04,
     );
     // The pinch point stays fixed in the hand frame across the pivot.
-    const localBefore: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(nominal.rotation),
-      AutoMovieEngineVector3.subtract(pivot, nominal.point),
+    const localBefore: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(nominal.rotation),
+      AutoMovieCoreVector3.subtract(pivot, nominal.point),
     );
-    const localAfter: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(turned.rotation),
-      AutoMovieEngineVector3.subtract(pivot, turned.point),
+    const localAfter: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(turned.rotation),
+      AutoMovieCoreVector3.subtract(pivot, turned.point),
     );
-    assert.ok(AutoMovieEngineVector3.distance(localBefore, localAfter) < 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(localBefore, localAfter) < 1e-12);
     // Outward X component along the wall normal is unchanged.
     assert.ok(Math.abs(turned.point.x - nominal.point.x) < 1e-12);
   });
@@ -99,7 +99,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
     const roll: ReturnType<typeof prepareWardrobeFootPinchRoll> =
       prepareWardrobeFootPinchRoll(context, "left", pinch, {
         lowest: (rotation: IAutoMovieQuaternion): number => {
-        const tip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const tip: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           rotation,
           { x: 0, y: 0, z: -0.14 },
         );
@@ -111,9 +111,9 @@ describe("prepareWardrobeFootPinchRoll", async () => {
       support,
       nominal,
     );
-    const tipWorld: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const tipWorld: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       turned.point,
-      AutoMovieEngineQuaternion.rotateVector(turned.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(turned.rotation, {
         x: 0,
         y: 0,
         z: -0.14,
@@ -122,7 +122,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
 
     assert.ok(turned.point.y > nominal.point.y);
     assert.ok(
-      tipWorld.y >= shoe.position.y + AutoMovieEngineFilmTolerance.RIGID - 1e-6,
+      tipWorld.y >= shoe.position.y + AutoMovieCoreFilmTolerance.RIGID - 1e-6,
     );
   });
 
@@ -169,7 +169,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
       prepareWardrobeFootPinchRoll(context, "left", pinch, {
         lowest: (rotation: IAutoMovieQuaternion): number => {
           ++clampedReads;
-          const tip: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const tip: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             rotation,
             { x: 0, y: 0, z: -0.14 },
           );
@@ -178,7 +178,7 @@ describe("prepareWardrobeFootPinchRoll", async () => {
       });
     clampedRoll(shoe, support, nominal);
     const maxReads: number =
-      2 + Math.ceil(Math.log2(180 / AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE));
+      2 + Math.ceil(Math.log2(180 / AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE));
     assert.ok(clampedReads >= 2 && clampedReads <= maxReads, `clampedReads=${clampedReads}`);
   });
 });

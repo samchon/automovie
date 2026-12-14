@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -53,12 +53,12 @@ export function prepareHumanCarriedNeckClear(
   // segment, the neck segment, the pelvis shape and the neck shape, prepared
   // once: the shapes are the bodies' fixed colliders.
   const distances: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+    typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance
   >[][][][] = pelvicSegments.map((a: IAutoMovieMotionHumanColliders.ISegment) =>
     neckSegments.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
       a.shapes.map((s) =>
         b.shapes.map((t) =>
-          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, t),
+          AutoMovieCorePhysics.preparePhysicalShapePairDistance(s, t),
         ),
       ),
     ),
@@ -79,11 +79,11 @@ export function prepareHumanCarriedNeckClear(
   );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
     const pelvis: IAutoMovieResolvedBone | undefined =
-    read.mine[AutoMovieEngineBoneIndex.hips];
+    read.mine[AutoMovieCoreBoneIndex.hips];
     const neck: IAutoMovieResolvedBone | undefined =
-    read.theirs[AutoMovieEngineBoneIndex.neck];
+    read.theirs[AutoMovieCoreBoneIndex.neck];
     const chest: IAutoMovieResolvedBone | undefined =
-    read.theirs[AutoMovieEngineBoneIndex.chest];
+    read.theirs[AutoMovieCoreBoneIndex.chest];
     if (pelvis === undefined || neck === undefined || chest === undefined)
     return read;
 
@@ -95,7 +95,7 @@ export function prepareHumanCarriedNeckClear(
       resolved && {
         ...resolved,
         worldPosition: read.fit.place(resolved.worldPosition),
-        worldRotation: AutoMovieEngineQuaternion.multiply(
+        worldRotation: AutoMovieCoreQuaternion.multiply(
           read.fit.turn,
           resolved.worldRotation,
         ),
@@ -120,7 +120,7 @@ export function prepareHumanCarriedNeckClear(
         distance(
           {
             ...pose,
-            position: AutoMovieEngineVector3.add(pose.position, offset),
+            position: AutoMovieCoreVector3.add(pose.position, offset),
           },
           other,
         ),
@@ -143,8 +143,8 @@ export function prepareHumanCarriedNeckClear(
     };
     const probe: number = -gap;
     const slope: number =
-    (least(AutoMovieEngineVector3.scale(backward, probe)) - gap) / probe;
-    const back: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    (least(AutoMovieCoreVector3.scale(backward, probe)) - gap) / probe;
+    const back: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       backward,
       slope > 0 ? -gap / slope : probe,
     );
@@ -154,7 +154,7 @@ export function prepareHumanCarriedNeckClear(
       fit: {
         ...read.fit,
         place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(place(point), back),
+          AutoMovieCoreVector3.add(place(point), back),
       },
     };
   };

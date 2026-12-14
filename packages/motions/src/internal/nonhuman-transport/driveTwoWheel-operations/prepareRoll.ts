@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
@@ -12,14 +12,14 @@ import type {
  * path `κs` and `κss`, `u' = (2 v a κ + v³ κs) / g` and `u'' = (2 a² κ + 2 v j
  * κ + 5 v² a κs + v⁴ κss) / g`, so `θ'' = u'' / (1 + u²) − 2 u u'² / (1 +
  * u²)²`. A tyre of crown `t` adds `δ = asin(c sin θ)`, `c = t / (h − t)`
- * (`AutoMovieEngineMotionVehicle.lean`), so `φ'' = θ'' (1 + δθ) + θ'² δθθ`
+ * (`AutoMovieCoreMotionVehicle.lean`), so `φ'' = θ'' (1 + δθ) + θ'² δθθ`
  * with `δθ = c cos θ / √(1 − c² sin² θ)` and `δθθ = c (c² − 1) sin θ / (1 −
  * c² sin² θ)^(3/2)`. `sign` flips the curvature on a reversed stretch.
  */
 export function prepareRoll(
   tyre: IAutoMovieMotionVehicle.ITyre | undefined,
 ): (state: IAutoMovieMotionTrajectory.IState, sign: number) => number {
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const c: number | undefined =
     tyre === undefined ? undefined : tyre.crown / (tyre.height - tyre.crown);
   return (state: IAutoMovieMotionTrajectory.IState, sign: number): number => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -96,7 +96,7 @@ export const humanSwordTakenTaken: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
         const origin: IAutoMovieVector3 = reader.frame(startTime).position;
         const release: IAutoMovieVector3 = reader.frame(releaseTime).position;
         const filmT: number = startTime + t;
-        return AutoMovieEngineVector3.subtract(
+        return AutoMovieCoreVector3.subtract(
           filmT < releaseTime ? reader.frame(filmT).position : release,
           origin,
         );
@@ -104,14 +104,14 @@ export const humanSwordTakenTaken: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
       function prepareFollow(): (t: number) => IAutoMovieVector3 {
         const origin: IAutoMovieVector3 = reader.frame(startTime).position;
         const release: IAutoMovieVector3 = reader.frame(releaseTime).position;
-        const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const held: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           release,
           origin,
         );
         return (t: number): IAutoMovieVector3 => {
           const filmT: number = startTime + t;
           return filmT < releaseTime
-            ? AutoMovieEngineVector3.subtract(
+            ? AutoMovieCoreVector3.subtract(
                 reader.frame(filmT).position,
                 origin,
               )

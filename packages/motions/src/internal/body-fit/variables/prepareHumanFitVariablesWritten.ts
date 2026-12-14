@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanJacobian,
@@ -39,7 +39,7 @@ export function prepareHumanFitVariablesWritten(
       else if (v.axis === "pitch") pitchIndex = i;
       else rollIndex = i;
     } else {
-      const boneIndex: number = AutoMovieEngineBoneIndex[v.bone];
+      const boneIndex: number = AutoMovieCoreBoneIndex[v.bone];
       const joint: ITurned | undefined = turnedAt[boneIndex];
       if (joint === undefined) {
         const made: ITurned = {

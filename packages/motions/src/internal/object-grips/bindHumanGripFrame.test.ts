@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
@@ -37,15 +37,15 @@ describe("bindHumanGripFrame", () => {
     test(`rides the ${side} grip socket rigidly on its bone`, () => {
       const bound = bindHumanGripFrame(body, { side });
       const socket = body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
-      assert.equal(bound.index, AutoMovieEngineBoneIndex[socket.bone]);
+      assert.equal(bound.index, AutoMovieCoreBoneIndex[socket.bone]);
       // The socket keeps one offset in its bone's frame whatever the pose,
       // and takes the bone's rotation.
       const local = (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
         const frame = bound.frame(bones);
         const bone = bones[bound.index]!;
         assert.deepEqual(frame.rotation, bone.worldRotation);
-        return AutoMovieEngineRigidTransform.prepareRelative(
-          AutoMovieEngineRigidTransform.bone(bone),
+        return AutoMovieCoreRigidTransform.prepareRelative(
+          AutoMovieCoreRigidTransform.bone(bone),
         )(frame).position;
       };
       const a = local(pose(0));
@@ -56,8 +56,8 @@ describe("bindHumanGripFrame", () => {
 
   test("reads a worn grip from its own bone", () => {
     const bound = bindHumanGripFrame(body, { side: "left", bone: "head" });
-    assert.equal(bound.index, AutoMovieEngineBoneIndex.head);
+    assert.equal(bound.index, AutoMovieCoreBoneIndex.head);
     const bones = pose(20);
-    assert.deepEqual(bound.frame(bones).position, bones[AutoMovieEngineBoneIndex.head]!.worldPosition);
+    assert.deepEqual(bound.frame(bones).position, bones[AutoMovieCoreBoneIndex.head]!.worldPosition);
   });
 });

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineConstructionPortCurve,
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionPortCurve,
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -20,11 +20,11 @@ export function readHumanBreastChords(
   attachment: IHumanBreastAttachmentInput,
   count: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> {
-  const host: ReturnType<typeof AutoMovieEngineLoftViewFullSource.create> =
-    AutoMovieEngineLoftViewFullSource.create(attachment.trunk);
+  const host: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
+    AutoMovieCoreLoftViewFullSource.create(attachment.trunk);
   if (!host.success) return host;
-  const source: ReturnType<typeof AutoMovieEngineLoftViewFullSource.create> =
-    AutoMovieEngineLoftViewFullSource.create(attachment.breast);
+  const source: ReturnType<typeof AutoMovieCoreLoftViewFullSource.create> =
+    AutoMovieCoreLoftViewFullSource.create(attachment.breast);
   const warnings: IAutoMovieGeometryError[] = [
     ...(host.warnings ?? []),
     ...(source.warnings ?? []),
@@ -37,8 +37,8 @@ export function readHumanBreastChords(
   if (!section.success) return { ...section, warnings };
   const ring: typeof section.value = section.value;
   const skin: AutoMovieVector3Tuple[] = [];
-  const loop: ReturnType<typeof AutoMovieEngineConstructionPortCurve.chart> =
-    AutoMovieEngineConstructionPortCurve.chart(attachment.loop, count);
+  const loop: ReturnType<typeof AutoMovieCoreConstructionPortCurve.chart> =
+    AutoMovieCoreConstructionPortCurve.chart(attachment.loop, count);
   for (const [s, t] of loop.addresses) {
     const sample: ReturnType<typeof host.value.point> = host.value.point(s, t);
     if (sample.warnings !== undefined) warnings.push(...sample.warnings);
@@ -53,8 +53,8 @@ export function readHumanBreastChords(
     jet: mound.jet,
   };
   const phases: ReturnType<
-    typeof AutoMovieEngineConstructionPortCurve.correspondence
-  > = AutoMovieEngineConstructionPortCurve.correspondence(
+    typeof AutoMovieCoreConstructionPortCurve.correspondence
+  > = AutoMovieCoreConstructionPortCurve.correspondence(
     { surface, station, into: 1 },
     skin,
     "angle",
@@ -66,7 +66,7 @@ export function readHumanBreastChords(
     const sample: ReturnType<typeof ring> = ring(phases.value[k]!);
     if (sample.warnings !== undefined) warnings.push(...sample.warnings);
     if (!sample.success) return { ...sample, warnings };
-    chords.push(AutoMovieEngineSolidVector.sub(sample.value, p));
+    chords.push(AutoMovieCoreSolidVector.sub(sample.value, p));
   }
   return { success: true, value: chords, warnings };
 }

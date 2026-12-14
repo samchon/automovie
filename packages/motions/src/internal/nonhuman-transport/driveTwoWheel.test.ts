@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
@@ -87,8 +87,8 @@ describe("driveTwoWheel", () => {
         const state = ARC.at(t);
         assert.equal(state.speed, V);
         const { root, travels } = pose(DRIVEN, ARC, t);
-        const up = AutoMovieEngineQuaternion.rotateVector(root.rotation, { x: 0, y: 1, z: 0 });
-        const left = AutoMovieEngineQuaternion.rotateVector(state.placement.rotation, { x: 1, y: 0, z: 0 });
+        const up = AutoMovieCoreQuaternion.rotateVector(root.rotation, { x: 0, y: 1, z: 0 });
+        const left = AutoMovieCoreQuaternion.rotateVector(state.placement.rotation, { x: 1, y: 0, z: 0 });
         assert.ok(near(Math.asin(up.x * left.x + up.y * left.y + up.z * left.z), PHI, 1e-9), `lean at ${t}`);
         assert.ok(near(travels.fork!, fork(1 / R, PHI), 1e-9), `fork at ${t}`);
       }

@@ -10,7 +10,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -106,8 +106,8 @@ describe("prepareMonkeyTraverseEntry", () => {
     const bones = preparePoseBones(body)(endPose);
     const shownRightHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position;
     const shownLeftHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" })(bones).position;
-    const shownRightFoot = bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
-    const shownLeftFoot = bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+    const shownRightFoot = bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
+    const shownLeftFoot = bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
 
     const projectOnBar = (p: { x: number }) => ({ x: p.x, y: 2.2, z: 0 });
     const exactRh = holds.at(projectOnBar(shownRightHand), { x: 0, y: -1, z: 0 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanLegMassPrior,
@@ -66,12 +66,12 @@ export function humanLegLawsOf(
       a.height - b.height,
   );
   const skin: IAutoMovieNaturalCubicSpline =
-    AutoMovieEngineNaturalSpline.create(
+    AutoMovieCoreNaturalSpline.create(
       rows.map((row: { height: number }): number => row.height),
       rows.map((row: { value: number }): number => row.value),
     );
   function frontShare(height: number): number {
-    return AutoMovieEngineNaturalSpline.evaluate(
+    return AutoMovieCoreNaturalSpline.evaluate(
       skin,
       Math.max(rows[0]!.height, Math.min(rows.at(-1)!.height, height)),
     );

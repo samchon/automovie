@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieResolvedBones,
@@ -20,17 +20,17 @@ export function prepareHumanFitGoalsRays(
     bones: IAutoMovieResolvedBones,
   ): [IAutoMovieVector3, IAutoMovieVector3] => {
     const vertex: IAutoMovieVector3 = atVertex(bones);
-    const u: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const u: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       atFirst(bones),
       vertex,
     );
-    const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const v: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       atLast(bones),
       vertex,
     );
     if (
-      AutoMovieEngineVector3.length(u) <= 0 ||
-      AutoMovieEngineVector3.length(v) <= 0
+      AutoMovieCoreVector3.length(u) <= 0 ||
+      AutoMovieCoreVector3.length(v) <= 0
     )
       throw new Error("An included angle needs two nonzero rays");
     return [u, v];

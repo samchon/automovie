@@ -1,3 +1,3 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
-export type IHumanMeetingBearingShapeQuery = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+export type IHumanMeetingBearingShapeQuery = ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;

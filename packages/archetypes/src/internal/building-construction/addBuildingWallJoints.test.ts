@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFraming } from "@automovie/engine";
+import { AutoMovieCoreFraming } from "@automovie/core";
 
 import { addBuildingWallJoints } from "./addBuildingWallJoints";
 import type { IBuildingAssembly } from "./IBuildingAssembly";
@@ -66,7 +66,7 @@ test("adds one storey-high joint element per hull, centred at mid-storey", (): v
   assert.deepEqual(target.environment.elements[0]?.transform.translation, { x: 0, y: 3 + 2.5 / 2, z: 0 });
   const model = target.environment.models[0];
   assert.ok(model);
-  const extent = AutoMovieEngineFraming.computeModelRestExtent(model);
+  const extent = AutoMovieCoreFraming.computeModelRestExtent(model);
   assert.ok(extent);
   const sizes: number[] = [extent.max.x - extent.min.x, extent.max.y - extent.min.y, extent.max.z - extent.min.z].sort(
     (a: number, b: number): number => a - b,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -47,7 +47,7 @@ export function jumpCapture(
     model.segments.map((segment): AutoMovieHumanoidBone => segment.bone),
   );
   const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   const comT: IAutoMovieVector3 = centre(readMassBones(startState.pose));
   const comL: IAutoMovieVector3 = centre(readMassBones(endState.pose));
   const solve: ReturnType<typeof prepareJumpFlightSolve> =
@@ -58,7 +58,7 @@ export function jumpCapture(
   // The landing's capture (Hof 2008, Hum Mov Sci 27:112; Pratt et al. 2006,
   // the capture point): the root touches down behind the footprints by the
   // flight's horizontal speed over the body's pendulum frequency, the one
-  // the balance audit reads (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`), so
+  // the balance audit reads (`AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum`), so
   // the extrapolated centre of mass, the centre plus its speed over that
   // frequency, lies over the feet as they land: the place a body can stop
   // over. The speed is the flight's own, the distance its centre covers
@@ -66,8 +66,8 @@ export function jumpCapture(
   // distance to a landing over the feet and `T` the flight's time (set by
   // the heights alone) the speed is `D / (T + 1 / omega)` in closed form.
   const omega: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(l),
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(l),
     );
   const ahead: number = Math.max(
     0,

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSoftBody,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -105,7 +105,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     return refuse("opening", props.opening, "solve the glove independently of the wearer");
 
   const cuff = readSoftClothCuff(
-    AutoMovieEngineSoftBody.measureDomainPieces(domain),
+    AutoMovieCoreSoftBody.measureDomainPieces(domain),
     marker,
   );
   if (cuff === undefined)
@@ -160,7 +160,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     y,
     axis,
   );
-  const relative = AutoMovieEngineRigidTransform.prepareRelative(materialFrame);
+  const relative = AutoMovieCoreRigidTransform.prepareRelative(materialFrame);
   function project(point: IAutoMovieVector3): IAutoMovieVector3 {
     const q: IAutoMovieVector3 = vector.subtract(point, measured.centre);
     return { x: vector.dot(q, x), y: vector.dot(q, y), z: vector.dot(q, axis) };
@@ -181,7 +181,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   const digitTracks: IAutoMovieMotionHumanPreparedJoint[] =
     (Object.keys(fingers) as AutoMovieHumanoidBone[]).map(
       (bone): IAutoMovieMotionHumanPreparedJoint => {
-        const angles: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
+        const angles: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [
           { type: "stop", time: 0, value: asVector(entry.posture.joints[bone]) },
           { type: "stop", time: ready, value: asVector(fingers[bone]) },
         ];
@@ -222,12 +222,12 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   const facePoints: IAutoMovieVector3[] = probes
     .filter(({ digit }): boolean => digit)
     .flatMap((probe): IAutoMovieVector3[] =>
-      probe.corners.map(AutoMovieEngineRigidTransform.preparePoint(placeGloveProbe(flatFrames, probe))));
-  const natural: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      probe.corners.map(AutoMovieCoreRigidTransform.preparePoint(placeGloveProbe(flatFrames, probe))));
+  const natural: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     home.rotation,
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const homePalm: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(home)(
+  const homePalm: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(home)(
     palm,
   );
   const lengths: number[] = facePoints.map((point): number =>
@@ -247,7 +247,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
       lastCuff = Math.max(lastCuff, points[index]!.z);
     }
   }
-  if (firstCuff < -AutoMovieEngineFilmTolerance.SITE || lastCuff > AutoMovieEngineFilmTolerance.SITE)
+  if (firstCuff < -AutoMovieCoreFilmTolerance.SITE || lastCuff > AutoMovieCoreFilmTolerance.SITE)
     return finish(refuse("opening", lastCuff - firstCuff, "keep the flexing cuff within one passage plane", offset + opening, measured.centre));
   if (stalls !== undefined && (context.beneath?.some((part): boolean => part.tracks.length !== 0) ?? false))
     return finish(refuse("opening", props.opening, "keep the body under a named-stall passage stationary"));
@@ -275,8 +275,8 @@ export function prepareHumanMaterialGlove<Instant extends string>(
     : undefined;
   if (clothRead?.success === false) return finish(clothRead);
   warnings.push(...(clothRead?.warnings ?? []));
-  const rear: number = firstCuff - Math.max(...lengths) - 2 * AutoMovieEngineFilmTolerance.SITE;
-  const inside: number = lastCuff - Math.min(...lengths) + 2 * AutoMovieEngineFilmTolerance.SITE;
+  const rear: number = firstCuff - Math.max(...lengths) - 2 * AutoMovieCoreFilmTolerance.SITE;
+  const inside: number = lastCuff - Math.min(...lengths) + 2 * AutoMovieCoreFilmTolerance.SITE;
   const outline: IAutoMovieVector3[] = rim.map(project);
   const widths: number[] = (["x", "y"] as const).map((coordinate): number => {
     const values: number[] = outline.map((point): number => point[coordinate]);
@@ -285,15 +285,15 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   const halfBreadth: number | undefined = humanHandHalfBreadth(body, side);
   if (halfBreadth !== undefined) {
     const gap: number = Math.hypot(...widths) - 2 * halfBreadth;
-    if (gap < 2 * AutoMovieEngineFilmTolerance.SITE)
+    if (gap < 2 * AutoMovieCoreFilmTolerance.SITE)
       return finish(refuse("opening", gap, "the cuff diagonal leaves insufficient clearance for the palm", offset + opening, measured.centre));
   }
   const acrossPalm: IAutoMovieVector3 = widths[0]! <= widths[1]! ? x : y;
   const rotate = prepareRotation(side);
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   const inHand = assigned === undefined
     ? undefined
-    : AutoMovieEngineRigidTransform.prepareRelative(home);
+    : AutoMovieCoreRigidTransform.prepareRelative(home);
   const initial: IHumanLimbKey = {
     type: "stop",
     time: 0,
@@ -313,15 +313,15 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   insertion: for (const angle of [0, 180, 45, -45, 90, -90, 135, -135]) {
     const rotation: IAutoMovieQuaternion = rotate({
       fingers: axis,
-      palm: AutoMovieEngineQuaternion.rotateVector(turn(angle), acrossPalm),
+      palm: AutoMovieCoreQuaternion.rotateVector(turn(angle), acrossPalm),
     });
-    const handOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const handOffset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       palm,
     );
     let depth: number = inside;
     if (assigned !== undefined && inHand !== undefined) {
-      const put = AutoMovieEngineRigidTransform.prepareCompose({
+      const put = AutoMovieCoreRigidTransform.prepareCompose({
         position: vector.subtract(measured.centre, handOffset),
         rotation,
       });
@@ -383,11 +383,11 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           ...digitTracks,
         ];
         const read = prepareGloveJoints(body, entry.posture, tracks);
-        const point = AutoMovieEngineRigidTransform.preparePoint(wrist(read(opening)))(
+        const point = AutoMovieCoreRigidTransform.preparePoint(wrist(read(opening)))(
           palm,
         );
         const miss: number = vector.length(project(point));
-        if (miss > AutoMovieEngineFilmTolerance.SITE) {
+        if (miss > AutoMovieCoreFilmTolerance.SITE) {
           blockedStall ??= refuse("opening", miss, "land the palm centre on the measured cuff at the opening cue", offset + opening, point).errors;
           continue;
         }

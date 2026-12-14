@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -12,11 +12,11 @@ export function rotateBetweenUnitDirections(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(from, to);
+  return AutoMovieCoreQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(
-      AutoMovieEngineVector3.length(axis),
-      AutoMovieEngineVector3.dot(from, to),
+      AutoMovieCoreVector3.length(axis),
+      AutoMovieCoreVector3.dot(from, to),
     ) *
       180) /
       Math.PI,

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedContact,
@@ -54,7 +54,7 @@ describe("floorCrawlDown", () => {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const display = motionActionContext.prepareDisplay(body);
     const hips = (t: number): IAutoMovieVector3 =>
-      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      display(read(t, [], undefined, context.entry.posture)).bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const atEntry: IAutoMovieVector3 = hips(0);
     const down: IAutoMovieVector3 = hips(1.25);
     assert.ok(atEntry.y - down.y > body.measure.shank / 2);

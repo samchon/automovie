@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -46,8 +46,8 @@ export function buildSpongeRammerFieldImplement(
   builder.rod(
     "rammer",
     head,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer, 0),
     {
       color: ash,
       share: (wood * rammer) / mass,
@@ -56,8 +56,8 @@ export function buildSpongeRammerFieldImplement(
   builder.rod(
     "staff",
     radius,
-    AutoMovieEngineVector3.create(0, FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer, 0),
-    AutoMovieEngineVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, FIELD_IMPLEMENTS_SPONGE_RAMMER.rammer, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
     {
       color: ash,
       share: (wood * staff) / mass,
@@ -66,8 +66,8 @@ export function buildSpongeRammerFieldImplement(
   builder.rod(
     "sponge",
     core + FIELD_IMPLEMENTS_SPONGE_RAMMER.loops,
-    AutoMovieEngineVector3.create(0, top, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#3b3631",
       share: (wood * sponge + FIELD_IMPLEMENTS_SPONGE_RAMMER.wool) / mass,
@@ -85,7 +85,7 @@ export function buildSpongeRammerFieldImplement(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
   });
@@ -96,9 +96,9 @@ export function buildSpongeRammerFieldImplement(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -107,7 +107,7 @@ export function buildSpongeRammerFieldImplement(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
     ),
     extent: null,
   });

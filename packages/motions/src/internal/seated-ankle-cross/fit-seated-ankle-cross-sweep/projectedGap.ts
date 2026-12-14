@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  type AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  type AutoMovieCorePhysics,
+} from "@automovie/core";
 
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
 import type { ISweepPlane } from "./ISweepPlane";
@@ -10,15 +10,15 @@ import { projectionScale } from "./projectionScale";
 export function projectedGap(
   plane: ISweepPlane | undefined,
   moving: ISeatedAnkleCrossShape,
-  lowest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent>,
+  lowest: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBoundsLowestFromParent>,
 ): number {
   if (plane === undefined) return -Infinity;
   const movingMinimum = lowest(
-    AutoMovieEngineQuaternion.rotateVectorY(
+    AutoMovieCoreQuaternion.rotateVectorY(
       plane.rotation,
       moving.pose.position,
     ),
-    AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
+    AutoMovieCoreQuaternion.multiply(plane.rotation, moving.pose.rotation),
   );
   // Both extrema use the same rotated axis. Bound roundoff against the terms
   // before cancellation, using a 64-operation binary64 error bound for the

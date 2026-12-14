@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -141,7 +141,7 @@ export function handClose<Instant extends string>(
     tracks: (Object.keys(target) as AutoMovieHumanoidBone[]).map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
         const held: DigitAngles = target[bone]!;
-        const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] =
+        const keys: AutoMovieCoreMotionKeyCurve.IVectorKey[] =
           aperture === undefined || peak === undefined
             ? [{ type: "stop", time: start, value: vector(held) }]
             : [

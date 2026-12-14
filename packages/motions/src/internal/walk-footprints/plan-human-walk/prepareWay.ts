@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
@@ -23,7 +23,7 @@ export function prepareWay(
   if (typeof facing === "object" && facing.type === "world") {
     const { position } = facing.transform;
     return (along: number): number => {
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         position,
         path.at(along),
       );

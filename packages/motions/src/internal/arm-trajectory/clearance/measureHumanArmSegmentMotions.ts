@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanArmMotionBoundChain } from "./IHumanArmMotionBoundChain";
@@ -20,15 +20,15 @@ export function measureHumanArmSegmentMotions(
 ): [IHumanArmSegmentMotion, IHumanArmSegmentMotion, IHumanArmSegmentMotion] {
   return [
     {
-      travel: AutoMovieEngineVector3.distance(from.shoulder, to.shoulder),
+      travel: AutoMovieCoreVector3.distance(from.shoulder, to.shoulder),
       chord: chord(from.upper, to.upper),
     },
     {
-      travel: AutoMovieEngineVector3.distance(from.elbow, to.elbow),
+      travel: AutoMovieCoreVector3.distance(from.elbow, to.elbow),
       chord: chord(from.lower, to.lower),
     },
     {
-      travel: AutoMovieEngineVector3.distance(from.wrist, to.wrist),
+      travel: AutoMovieCoreVector3.distance(from.wrist, to.wrist),
       chord: chord(from.hand, to.hand),
     },
   ];

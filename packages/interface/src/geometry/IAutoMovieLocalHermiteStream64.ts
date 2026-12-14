@@ -11,7 +11,7 @@ export namespace IAutoMovieLocalHermiteStream64 {
   /**
    * Immutable normalized millimetre paths at increasing physical stations.
    * planLocalHermite64 admits names, tolerance and safe budgets, then
-   * AutoMovieEngineLocalHermiteField64.prepare admits matching stations and
+   * AutoMovieCoreLocalHermiteField64.prepare admits matching stations and
    * open continuous paths. Keep the input unchanged until completion or
    * cancellation because field and planning closures retain these arrays and
    * policy values.

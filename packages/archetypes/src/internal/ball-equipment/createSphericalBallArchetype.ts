@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -67,7 +67,7 @@ export function createSphericalBallArchetype(
   builder.ball(
     "ball",
     diameter / 2,
-    AutoMovieEngineVector3.create(0, diameter / 2, 0),
+    AutoMovieCoreVector3.create(0, diameter / 2, 0),
     {
       color: BALL_BUILD_COLORS[kind],
     },

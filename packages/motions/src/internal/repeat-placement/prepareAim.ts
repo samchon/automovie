@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieRigidTransform,
@@ -35,23 +35,23 @@ export function prepareAim(
     let aimed: IAutoMovieHumanLimbGoal = goal;
     for (let round: number = 0; round < AIM_ROUNDS; ++round) {
       const placed: IAutoMovieRigidTransform = carried(aimed);
-      const now: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const now: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         placed.rotation,
         axis,
       );
-      const want: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(target, placed.position),
+      const want: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(target, placed.position),
       );
-      const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(now, want);
-      const sine: number = AutoMovieEngineVector3.length(cross);
-      const cosine: number = AutoMovieEngineVector3.dot(now, want);
+      const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(now, want);
+      const sine: number = AutoMovieCoreVector3.length(cross);
+      const cosine: number = AutoMovieCoreVector3.dot(now, want);
       const angle: number = (Math.atan2(sine, cosine) * 180) / Math.PI;
       if (sine < 1e-12) break;
       aimed = turned(
         aimed,
         aimed.point,
-        AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.scale(cross, 1 / sine),
+        AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.scale(cross, 1 / sine),
         )(angle),
       );
     }

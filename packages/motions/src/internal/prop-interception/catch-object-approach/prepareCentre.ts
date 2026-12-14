@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanThrowObjectLaunch,
   IAutoMovieVector3,
@@ -16,5 +16,5 @@ export function prepareCentre(
 ): (t: number) => IAutoMovieVector3 {
   const path = throwObjectLaunchPreparePath(launch);
   return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(path(Math.max(0, t - released)), offset);
+    AutoMovieCoreVector3.add(path(Math.max(0, t - released)), offset);
 }

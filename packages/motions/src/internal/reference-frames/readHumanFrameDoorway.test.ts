@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanObstacle,
   IAutoMovieVector3,
@@ -64,9 +64,9 @@ test("reads the sill in the world and swaps the two faces for the opposite appro
   near(direct.value.far.position, { x: 0, y: 0.15, z: 2.2 });
   near(opposite.value.near.position, direct.value.far.position);
   near(opposite.value.far.position, direct.value.near.position);
-  near(AutoMovieEngineQuaternion.rotateVector(direct.value.near.rotation, forward), forward);
+  near(AutoMovieCoreQuaternion.rotateVector(direct.value.near.rotation, forward), forward);
   near(
-    AutoMovieEngineQuaternion.rotateVector(opposite.value.near.rotation, forward),
+    AutoMovieCoreQuaternion.rotateVector(opposite.value.near.rotation, forward),
     { x: 0, y: 0, z: -1 },
   );
 });

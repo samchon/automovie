@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -11,5 +11,5 @@ export function prepareHumanFootPlacedHeight(
   local: IAutoMovieVector3,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => number {
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): number =>
-    foot.ankle.y + AutoMovieEngineQuaternion.rotateVectorY(foot.rotation, local);
+    foot.ankle.y + AutoMovieCoreQuaternion.rotateVectorY(foot.rotation, local);
 }

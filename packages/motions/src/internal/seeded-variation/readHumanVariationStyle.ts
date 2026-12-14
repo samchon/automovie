@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
@@ -21,8 +21,8 @@ export function readHumanVariationStyle(
     random:
       context.styleSeed === undefined
         ? humanSkillStream(context.skill, context.subject, "style", 0, key)
-        : AutoMovieEngineRandom.createRandom(
-            AutoMovieEngineRandom.deriveSeed(context.styleSeed, "style", key),
+        : AutoMovieCoreRandom.createRandom(
+            AutoMovieCoreRandom.deriveSeed(context.styleSeed, "style", key),
           ),
     index: 0,
   })[0]!;

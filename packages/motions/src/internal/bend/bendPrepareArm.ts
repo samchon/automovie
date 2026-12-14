@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -29,8 +29,8 @@ export function bendPrepareArm(
   const shoulder: IAutoMovieVector3 =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm
     ]!;
   const sign: number = side === "left" ? 1 : -1;
   const length: number = body.measure.upperArm;
@@ -43,18 +43,18 @@ export function bendPrepareArm(
     // An upright carrier needs only its world-up turn. A translation
     // without a turn needs no quaternion at all.
     if ((posture.pitch ?? 0) === 0 && (posture.roll ?? 0) === 0)
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         posture.root,
         posture.yaw === 0
           ? elbow
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.normalize(YAW(posture.yaw)),
+          : AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.normalize(YAW(posture.yaw)),
               elbow,
             ),
       );
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({
           yaw: posture.yaw,
           pitch: posture.pitch ?? 0,

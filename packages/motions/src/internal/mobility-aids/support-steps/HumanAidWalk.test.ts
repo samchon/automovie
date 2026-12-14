@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanPrepared,
@@ -18,7 +18,7 @@ import { HumanAidWalk } from "./HumanAidWalk";
 
 describe("HumanAidWalk", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const rodAlongZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const rodAlongZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
 
   /**
    * Stage the ordinary and braced cane with the same physical grip.
@@ -31,7 +31,7 @@ describe("HumanAidWalk", () => {
     const body = await humanFixtureBody("m-average");
     const baseCtx = motionActionContext(body, {});
     const wrist = preparePoseBones(body, ["rightHand"])(baseCtx.entry.pose)[
-      AutoMovieEngineBoneIndex.rightHand
+      AutoMovieCoreBoneIndex.rightHand
     ]!.worldPosition;
 
     const start = {

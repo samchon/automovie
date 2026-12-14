@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,8 +36,8 @@ export function prepareHumanAuditHeldSole(
   if (selection?.type === "point") {
     const ankle: number =
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot;
+        ? AutoMovieCoreBoneIndex.leftFoot
+        : AutoMovieCoreBoneIndex.rightFoot;
     const { point }: typeof selection = selection;
     return (
       bones: IAutoMovieResolvedBones,
@@ -45,9 +45,9 @@ export function prepareHumanAuditHeldSole(
       const foot: IAutoMovieResolvedBone = bones[ankle]!;
       return {
         key: "contact",
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           foot.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, point),
+          AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, point),
         ),
       };
     };

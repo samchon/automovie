@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
@@ -76,8 +76,8 @@ export function measureHumanAuditBalance(
   );
   const hold: number =
     1 /
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );

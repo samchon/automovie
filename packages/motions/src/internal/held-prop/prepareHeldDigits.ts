@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -62,7 +62,7 @@ export function prepareHeldDigits(
     context.entry.pose,
   );
   const hand: IAutoMovieResolvedBone =
-    bones[AutoMovieEngineBoneIndex[`${held.side}Hand`]]!;
+    bones[AutoMovieCoreBoneIndex[`${held.side}Hand`]]!;
   const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     held.side,
@@ -106,23 +106,23 @@ export function prepareHeldDigits(
       held.side,
       PADS[d.by.digit],
     )(bones);
-    const pad: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-      AutoMovieEngineVector3.subtract(surface.point, hand.worldPosition),
+    const pad: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(hand.worldRotation),
+      AutoMovieCoreVector3.subtract(surface.point, hand.worldPosition),
     );
     // The joint's pivot and its axis (a turn's `+Y`, a slide's `+X`) in the
     // hand's frame, from the hand bone's origin as the pad is.
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(grip, held.frame.position),
-      AutoMovieEngineQuaternion.rotateVector(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(grip, held.frame.position),
+      AutoMovieCoreQuaternion.rotateVector(
         held.frame.rotation,
         joint.frame.translation,
       ),
     );
     const turning: boolean = joint.kind === "hinge";
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(
           held.frame.rotation,
           joint.frame.rotation,
         ),
@@ -135,7 +135,7 @@ export function prepareHeldDigits(
       pad,
       pivot,
       axis,
-      turn: AutoMovieEngineQuaternion.prepareAxisAngle(axis),
+      turn: AutoMovieCoreQuaternion.prepareAxisAngle(axis),
       turning,
       start: drives[k]!.travel(0),
     });
@@ -152,16 +152,16 @@ export function prepareHeldDigits(
       const travel: number = w.drive.travel(t) - w.start;
       goals[w.digit] = {
         point: w.turning
-          ? AutoMovieEngineVector3.add(
+          ? AutoMovieCoreVector3.add(
               w.pivot,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 w.turn(travel),
-                AutoMovieEngineVector3.subtract(w.pad, w.pivot),
+                AutoMovieCoreVector3.subtract(w.pad, w.pivot),
               ),
             )
-          : AutoMovieEngineVector3.add(
+          : AutoMovieCoreVector3.add(
               w.pad,
-              AutoMovieEngineVector3.scale(w.axis, travel),
+              AutoMovieCoreVector3.scale(w.axis, travel),
             ),
         surface: "pad",
         on: `${held.side}Hand`,
@@ -231,7 +231,7 @@ interface IWorked {
   /**
    * The turn of a hinge by a travel in degrees about `axis`.
    */
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+  turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>;
 
   /**
    * Whether the articulation turns (a hinge) rather than slides.

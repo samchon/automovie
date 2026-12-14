@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieQuaternion,
@@ -18,13 +18,13 @@ export function prepareCarried(
 ): (goal: IAutoMovieHumanLimbGoal) => IAutoMovieRigidTransform {
   return (goal: IAutoMovieHumanLimbGoal): IAutoMovieRigidTransform => {
     const rotation: IAutoMovieQuaternion =
-      goal.rotation ?? AutoMovieEngineQuaternion.identity();
+      goal.rotation ?? AutoMovieCoreQuaternion.identity();
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(rotation, site.position),
+        AutoMovieCoreQuaternion.rotateVector(rotation, site.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(rotation, site.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(rotation, site.rotation),
     };
   };
 }

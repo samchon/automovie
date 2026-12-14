@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionBound,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionInterval,
@@ -74,12 +74,12 @@ export function admitHumanGroupPhases(
       ? 0
       : l === undefined || r === undefined
         ? undefined
-        : AutoMovieEngineMotionBound.chainSpeed(l.distance, [1], [r.distance]);
+        : AutoMovieCoreMotionBound.chainSpeed(l.distance, [1], [r.distance]);
     const angular: number | undefined = !posed
       ? 0
       : l === undefined || r === undefined
         ? undefined
-        : AutoMovieEngineMotionBound.chainSpeed(l.angle, [1], [r.angle]);
+        : AutoMovieCoreMotionBound.chainSpeed(l.angle, [1], [r.angle]);
     const travel: HumanGroupTravelWindow | undefined = speed === undefined
       ? undefined
       : prepareHumanGroupTravel(
@@ -140,7 +140,7 @@ export function admitHumanGroupPhases(
           time,
         );
       }
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         right.translation.offset(time),
         left.translation.offset(time),
       );
@@ -166,10 +166,10 @@ export function admitHumanGroupPhases(
       const distance: number | undefined = travel.travel(from, to);
       const swing: number | undefined = angular === 0
         ? 0
-        : AutoMovieEngineMotionBound.chainSpeed(
+        : AutoMovieCoreMotionBound.chainSpeed(
             0,
             [angular],
-            [AutoMovieEngineMath.adjacentFloat64(to - from, true)],
+            [AutoMovieCoreMath.adjacentFloat64(to - from, true)],
           );
       if (distance !== undefined && swing !== undefined && distance <= margin.distance && swing <= margin.angle)
         return;
@@ -177,7 +177,7 @@ export function admitHumanGroupPhases(
       if (
         distance === undefined ||
         swing === undefined ||
-        (distance <= AutoMovieEngineFilmTolerance.REFINEMENT && swing <= HUMAN_GROUP_ANGULAR_REFINEMENT) ||
+        (distance <= AutoMovieCoreFilmTolerance.REFINEMENT && swing <= HUMAN_GROUP_ANGULAR_REFINEMENT) ||
         middle <= from ||
         middle >= to
       ) {

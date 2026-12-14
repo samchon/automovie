@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -16,7 +16,7 @@ describe("planEquineLibertyRows", (): void => {
   const body = requireArchetypeFixture(prepareEquineBodyPose(horse));
   const nowhere: IAutoMovieVector3 = { x: Number.NaN, y: Number.NaN, z: Number.NaN };
   const start: IEquineStanceRowsState = {
-    trunk: { rotation: AutoMovieEngineQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
+    trunk: { rotation: AutoMovieCoreQuaternion.identity(), translation: { x: 0, y: 0, z: 0 } },
     anchors: {
       leftFore: body.chains.leftFore[4] ?? nowhere,
       rightFore: body.chains.rightFore[4] ?? nowhere,
@@ -26,7 +26,7 @@ describe("planEquineLibertyRows", (): void => {
   };
   const phases = { from: 0, entry: 1, hold: 2, exit: 1 };
   const mid = (a: IAutoMovieVector3 | undefined, b: IAutoMovieVector3 | undefined): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a ?? nowhere, b ?? nowhere), 0.5);
+    AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(a ?? nowhere, b ?? nowhere), 0.5);
   const hips: IAutoMovieVector3 = mid(body.chains.leftHind[0], body.chains.rightHind[0]);
   const shoulders: IAutoMovieVector3 = mid(body.chains.leftFore[0], body.chains.rightFore[0]);
 
@@ -43,7 +43,7 @@ describe("planEquineLibertyRows", (): void => {
   test("kneels both fores about the hips, each carpus folded on the floor", (): void => {
     const plan = requireArchetypeFixture(planEquineLibertyRows(body, start, { kind: "kneel", ...phases }));
     const pose = plan.goal(1);
-    assert.ok(AutoMovieEngineVector3.distance(pointEquineBodyPose(pose.trunk, hips), hips) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(pointEquineBodyPose(pose.trunk, hips), hips) <= 1e-9);
     assert.ok(Math.abs(pose.trunk.rotation.w) < 1);
     const [left, right] = [pose.limbs.leftFore, pose.limbs.rightFore];
     assert.ok(left.kind === "placed" && right.kind === "placed");
@@ -54,7 +54,7 @@ describe("planEquineLibertyRows", (): void => {
     for (const limb of ["leftHind", "rightHind"] satisfies ("leftHind" | "rightHind")[]) {
       const planted = pose.limbs[limb];
       assert.ok(planted.kind === "placed");
-      assert.ok(AutoMovieEngineVector3.distance(planted.anchor, start.anchors[limb]) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(planted.anchor, start.anchors[limb]) <= 1e-12);
     }
   });
 
@@ -72,12 +72,12 @@ describe("planEquineLibertyRows", (): void => {
   test("sits about the shoulders, both hinds folded under it and the tail lifted off the floor", (): void => {
     const plan = requireArchetypeFixture(planEquineLibertyRows(body, start, { kind: "sit", ...phases }));
     const pose = plan.goal(1);
-    assert.ok(AutoMovieEngineVector3.distance(pointEquineBodyPose(pose.trunk, shoulders), shoulders) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(pointEquineBodyPose(pose.trunk, shoulders), shoulders) <= 1e-9);
     assert.ok(pose.limbs.leftHind.kind === "folded" && pose.limbs.rightHind.kind === "folded");
     for (const limb of ["leftFore", "rightFore"] satisfies ("leftFore" | "rightFore")[]) {
       const planted = pose.limbs[limb];
       assert.ok(planted.kind === "placed");
-      assert.ok(AutoMovieEngineVector3.distance(planted.anchor, start.anchors[limb]) <= 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(planted.anchor, start.anchors[limb]) <= 1e-12);
     }
     assert.ok(Math.abs(plan.goal(0).tail ?? Number.NaN) <= 1e-12);
   });

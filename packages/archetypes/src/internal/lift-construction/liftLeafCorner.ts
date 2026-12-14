@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILiftBoxPart } from "./ILiftBoxPart";
@@ -9,7 +9,7 @@ import type { ILiftBoxPart } from "./ILiftBoxPart";
 export function liftLeafCorner(part: ILiftBoxPart): IAutoMovieVector3 {
   const { width, height, depth } = part.geometry.shape;
   const { x, y, z } = part.transform.translation;
-  return AutoMovieEngineVector3.create(
+  return AutoMovieCoreVector3.create(
     x - width / 2,
     y - height / 2,
     z - depth / 2,

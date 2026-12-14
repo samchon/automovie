@@ -45,7 +45,7 @@ export namespace IAutoMovieSolidMeshPlan {
   }
 
   /**
-   * What `AutoMovieEngineSolidMeshPlan.triangulate` returns: the plan, or a
+   * What `AutoMovieCoreSolidMeshPlan.triangulate` returns: the plan, or a
    * refusal whose `type` tells a planned triangle that left the kept source
    * partition from every other construction failure.
    */

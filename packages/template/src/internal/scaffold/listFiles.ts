@@ -13,7 +13,7 @@ export function listFiles(root: string): string[] {
   const out: string[] = [];
   function walk(dir: string): void {
     // UTF-16 code-unit order, the order of the engine's
-    // `AutoMovieEngineText.compareCodeUnits`. This package does not depend on
+    // `AutoMovieCoreText.compareCodeUnits`. This package does not depend on
     // the engine, so it keeps this one local copy.
     const entries: fs.Dirent[] = fs
       .readdirSync(dir, { withFileTypes: true })

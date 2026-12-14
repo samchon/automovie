@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -28,7 +28,7 @@ describe("ofEquineSaddleProp", (): void => {
     for (const part of prop.parts) {
       const source: IAutoMovieModelPart | undefined = saddled.parts.find((each: IAutoMovieModelPart): boolean => each.id === part.id);
       assert.ok(source !== undefined && source.transform !== null && part.transform !== null, part.id);
-      assert.ok(AutoMovieEngineVector3.distance(part.transform.translation, source.transform.translation) <= 1e-9, part.id);
+      assert.ok(AutoMovieCoreVector3.distance(part.transform.translation, source.transform.translation) <= 1e-9, part.id);
     }
   });
 
@@ -37,9 +37,9 @@ describe("ofEquineSaddleProp", (): void => {
     assert.ok(tree !== undefined && tree.transform !== null && tree.geometry.type === "primitive" && tree.geometry.shape.type === "box");
     const grip = prop.affordance("grip");
     // The tree is laid unrotated, so its near top edge is half its width out and half its height up.
-    assert.ok(AutoMovieEngineVector3.distance(grip.frame.translation, AutoMovieEngineVector3.add(tree.transform.translation, { x: tree.geometry.shape.width / 2, y: tree.geometry.shape.height / 2, z: 0 })) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(grip.frame.translation, AutoMovieCoreVector3.add(tree.transform.translation, { x: tree.geometry.shape.width / 2, y: tree.geometry.shape.height / 2, z: 0 })) <= 1e-9);
     assert.equal(grip.aperture, tree.geometry.shape.height);
-    assert.ok(AutoMovieEngineVector3.distance(prop.affordance("seat").frame.translation, { x: 0, y: 0, z: 0 }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(prop.affordance("seat").frame.translation, { x: 0, y: 0, z: 0 }) <= 1e-12);
   });
 
   test("weighs the saddle's read weight", (): void => {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -13,11 +13,11 @@ import type {
  */
 export function buildingFrame(
   translation: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity(),
+  rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity(),
 ): IAutoMovieTransform {
   return {
     translation,
     rotation,
-    scale: AutoMovieEngineVector3.create(1, 1, 1),
+    scale: AutoMovieCoreVector3.create(1, 1, 1),
   };
 }

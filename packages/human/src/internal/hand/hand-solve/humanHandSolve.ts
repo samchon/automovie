@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandFinger,
@@ -75,17 +75,17 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
     function map(q: readonly [number, number, number]): Vec3 {
       return humanHandMapHandPoint(q, measures, law.wrist);
     }
-    const axis: Vec3 = AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(joints.mcps[2]!, law.crease),
+    const axis: Vec3 = AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(joints.mcps[2]!, law.crease),
     );
-    const stylion: Vec3 = AutoMovieEngineSolidVector.sub(
+    const stylion: Vec3 = AutoMovieCoreSolidVector.sub(
       law.crease,
-      AutoMovieEngineSolidVector.scale(axis, HUMAN_ARM_BONES_STYLION_WRIST),
+      AutoMovieCoreSolidVector.scale(axis, HUMAN_ARM_BONES_STYLION_WRIST),
     );
     const palm: number = Math.max(
       ...webs.map((c: Vec3): number =>
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(map(c), stylion),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(map(c), stylion),
           axis,
         ),
       ),
@@ -98,15 +98,15 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
       humanHandFingersDigitsOf(hand, measures, law, joints).slice(1),
     );
     // The tube's sections face the shoulder, as its walk rises.
-    const fore: Vec3 = AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(law.crease, law.elbow),
+    const fore: Vec3 = AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(law.crease, law.elbow),
     );
     const wrist: number = law.girth(
-      AutoMovieEngineSolidVector.sub(
+      AutoMovieCoreSolidVector.sub(
         law.crease,
-        AutoMovieEngineSolidVector.scale(fore, HUMAN_ARM_BONES_STYLION_WRIST),
+        AutoMovieCoreSolidVector.scale(fore, HUMAN_ARM_BONES_STYLION_WRIST),
       ),
-      AutoMovieEngineSolidVector.scale(fore, -1),
+      AutoMovieCoreSolidVector.scale(fore, -1),
     );
     measures.along *=
       (given.palm - HUMAN_ARM_BONES_STYLION_WRIST) /
@@ -169,26 +169,26 @@ function knuckleSection(
   mcps: readonly Vec3[],
   fingers: readonly IAutoMovieHumanHandFinger[],
 ): IKnuckleSectionResult | null {
-  const middle: Vec3 = AutoMovieEngineSolidVector.scale(
-    AutoMovieEngineSolidVector.add(mcps[1]!, mcps[4]!),
+  const middle: Vec3 = AutoMovieCoreSolidVector.scale(
+    AutoMovieCoreSolidVector.add(mcps[1]!, mcps[4]!),
     0.5,
   );
-  const axis: Vec3 = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(mcps[2]!, crease),
+  const axis: Vec3 = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(mcps[2]!, crease),
   );
-  const line: Vec3 = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(mcps[4]!, mcps[1]!),
+  const line: Vec3 = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(mcps[4]!, mcps[1]!),
   );
-  const normal: Vec3 = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
+  const normal: Vec3 = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(
       axis,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         line,
-        AutoMovieEngineSolidVector.dot(axis, line),
+        AutoMovieCoreSolidVector.dot(axis, line),
       ),
     ),
   );
-  const other: Vec3 = AutoMovieEngineSolidVector.cross(normal, line);
+  const other: Vec3 = AutoMovieCoreSolidVector.cross(normal, line);
   const rings: Vec3[][] = shape.palmRings.map((ring: readonly Vec3[]): Vec3[] =>
     ring.map((q: Vec3): Vec3 => map(q)),
   );
@@ -200,28 +200,28 @@ function knuckleSection(
     for (let k: number = 1; k < rings.length; k++) {
       const p: Vec3 = rings[k - 1]![j]!;
       const q: Vec3 = rings[k]![j]!;
-      const fp: number = AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(p, middle),
+      const fp: number = AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(p, middle),
         normal,
       );
-      const fq: number = AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(q, middle),
+      const fq: number = AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(q, middle),
         normal,
       );
       if (fp === fq || fp * fq > 0) continue;
-      const x: Vec3 = AutoMovieEngineSolidVector.sub(
-        AutoMovieEngineSolidVector.add(
+      const x: Vec3 = AutoMovieCoreSolidVector.sub(
+        AutoMovieCoreSolidVector.add(
           p,
-          AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.sub(q, p),
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.sub(q, p),
             fp / (fp - fq),
           ),
         ),
         middle,
       );
       points.push([
-        AutoMovieEngineSolidVector.dot(x, line),
-        AutoMovieEngineSolidVector.dot(x, other),
+        AutoMovieCoreSolidVector.dot(x, line),
+        AutoMovieCoreSolidVector.dot(x, other),
       ]);
     }
   if (points.length < 3) return null;
@@ -235,10 +235,10 @@ function knuckleSection(
     const flat: [number, number][] = f
       .ring(f.first)
       .map((p: Vec3): [number, number] => {
-        const x: Vec3 = AutoMovieEngineSolidVector.sub(p, middle);
+        const x: Vec3 = AutoMovieCoreSolidVector.sub(p, middle);
         return [
-          AutoMovieEngineSolidVector.dot(x, line),
-          AutoMovieEngineSolidVector.dot(x, other),
+          AutoMovieCoreSolidVector.dot(x, line),
+          AutoMovieCoreSolidVector.dot(x, other),
         ];
       });
     points.push(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftSectionFrame,
@@ -24,27 +24,27 @@ export function humanRootLevelRadius(
   if (a <= 0 || b <= 0) throw new Error("root level caliper half underflow");
   return {
     value: (point: AutoMovieVector3Tuple): number => {
-      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         point,
         frame.origin,
       );
-      const u: number = AutoMovieEngineSolidVector.dot(q, frame.u) / a;
-      const v: number = AutoMovieEngineSolidVector.dot(q, frame.v) / b;
+      const u: number = AutoMovieCoreSolidVector.dot(q, frame.u) / a;
+      const v: number = AutoMovieCoreSolidVector.dot(q, frame.v) / b;
       return u * u + v * v;
     },
     gradient: (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         point,
         frame.origin,
       );
-      return AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(
+      return AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(
           frame.u,
-          (2 * (AutoMovieEngineSolidVector.dot(q, frame.u) / a)) / a,
+          (2 * (AutoMovieCoreSolidVector.dot(q, frame.u) / a)) / a,
         ),
-        AutoMovieEngineSolidVector.scale(
+        AutoMovieCoreSolidVector.scale(
           frame.v,
-          (2 * (AutoMovieEngineSolidVector.dot(q, frame.v) / b)) / b,
+          (2 * (AutoMovieCoreSolidVector.dot(q, frame.v) / b)) / b,
         ),
       );
     },

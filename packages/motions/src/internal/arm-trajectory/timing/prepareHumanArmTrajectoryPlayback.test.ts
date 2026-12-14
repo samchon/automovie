@@ -2,10 +2,10 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmTrajectory,
@@ -41,13 +41,13 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
     const handRadius = 1 / 128;
     const headRadius = 1 / 32;
     const wristAngles = [30, 10];
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const rounding = 128 * Number.EPSILON;
     const bases = setups.map((setup) => setup.basis(setup.bones.hand, "chain"));
     const { flexion, abduction } = bases[0]!;
-    const perpendicular = AutoMovieEngineVector3.cross(flexion, abduction);
+    const perpendicular = AutoMovieCoreVector3.cross(flexion, abduction);
     const localCorners = bases.map((axes) =>
-      AutoMovieEngineVector3.scale(axes.abduction, -lever),
+      AutoMovieCoreVector3.scale(axes.abduction, -lever),
     );
 
     // The base travels along the wrist's flexion axis, then stops with zero
@@ -58,8 +58,8 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
         seconds <= 2
           ? (seconds - crossing) / 4
           : 1 / 8 + (u - u ** 3 + u ** 4 / 2) / 4;
-      return AutoMovieEngineVector3.addScaled(
-        AutoMovieEngineVector3.addScaled(
+      return AutoMovieCoreVector3.addScaled(
+        AutoMovieCoreVector3.addScaled(
           { x: 0, y: 1.5, z: 0 },
           perpendicular,
           (arm * 2 - 1) / 4,
@@ -70,8 +70,8 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
     }
 
     const angle = (wristAngles[0]! * Math.PI) / 180;
-    const centre = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(
+    const centre = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(
         wrist(0, crossing),
         abduction,
         -lever * Math.cos(angle),
@@ -95,7 +95,7 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
         ...base,
         parent: {
           ...base.parent,
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             base.parent.position,
             wrist(arm, seconds),
           ),
@@ -166,15 +166,15 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
       placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">,
       arm: number,
     ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         placed.wrist,
-        AutoMovieEngineQuaternion.rotateVector(placed.hand, localCorners[arm]!),
+        AutoMovieCoreQuaternion.rotateVector(placed.hand, localCorners[arm]!),
       );
     }
 
     const laid = play(straight);
     function laidDistance(t: number): number {
-      return AutoMovieEngineVector3.distance(
+      return AutoMovieCoreVector3.distance(
         centre,
         handCentre(place[0]!(frames[0]!(t))(encode[0]!(laid[0]!(t))), 0),
       );
@@ -214,21 +214,21 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
         if (t >= hold)
           contactError = Math.max(
             contactError,
-            AutoMovieEngineVector3.distance(placed.wrist, sites[arm]!.point),
+            AutoMovieCoreVector3.distance(placed.wrist, sites[arm]!.point),
           );
         const point = handCentre(placed, arm);
         headClearance = Math.min(
           headClearance,
-          AutoMovieEngineVector3.distance(point, centre) - headRadius - handRadius,
+          AutoMovieCoreVector3.distance(point, centre) - headRadius - handRadius,
         );
         return point;
       });
       handClearance = Math.min(
         handClearance,
-        AutoMovieEngineVector3.distance(hands[0]!, hands[1]!) - 2 * handRadius,
+        AutoMovieCoreVector3.distance(hands[0]!, hands[1]!) - 2 * handRadius,
       );
     }
-    assert.ok(rangeError <= AutoMovieEngineRomTolerance, "the played forearms and wrists stay within their ranges");
+    assert.ok(rangeError <= AutoMovieCoreRomTolerance, "the played forearms and wrists stay within their ranges");
     assert.ok(contactError <= rounding, "both wrists keep exact contact throughout the hold");
     assert.ok(headClearance > 0, "both hands clear the head throughout the sweep");
     assert.ok(handClearance > 0, "the hands clear one another");

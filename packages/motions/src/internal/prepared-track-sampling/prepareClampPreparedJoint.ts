@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -59,17 +59,17 @@ export function prepareClampPreparedJoint(
   const axes: IAutoMovieJointAxes | undefined =
     body.poseResolution.jointAxes[bone];
   const rest: IAutoMovieRestFrame | undefined =
-    AutoMovieEngineHumanoidRestFrame[bone];
+    AutoMovieCoreHumanoidRestFrame[bone];
   const domain: IAutoMovieJointRotationDomain = {
     bone,
-    constraint: AutoMovieEngineKinematics.getConstraint(
+    constraint: AutoMovieCoreKinematics.getConstraint(
       bone,
-      body.bones[AutoMovieEngineBoneIndex[bone]]!.constraint,
+      body.bones[AutoMovieCoreBoneIndex[bone]]!.constraint,
     ),
   };
   const decompose: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
-  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation
+  > = AutoMovieCoreKinematics.prepareDecomposeJointRotation(
     axes,
     rest,
     domain,

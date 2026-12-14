@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type { IAutoMovieMotionSample } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
@@ -24,13 +24,13 @@ export interface IPlayer {
   sampleMotion: ReturnType<typeof prepareDeferredMotionSampler>;
 
   /** The clip's read position, carried between frame-ordered samples. */
-  readonly cursor: AutoMovieEngineMotionSampling.ISegmentCursor;
+  readonly cursor: AutoMovieCoreMotionSampling.ISegmentCursor;
 
   /** Moves the gaze channels onto the eye bones when the target asks. */
-  readonly look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt>;
+  readonly look: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveLookAt>;
 
   /** The skeleton's ROM clamp, or undefined when poses are applied raw. */
-  readonly clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> | undefined;
+  readonly clamp: ReturnType<typeof AutoMovieCoreKinematics.prepareClampPose> | undefined;
 
   /** Writes a pose onto the target's bones. */
   readonly place: ReturnType<typeof prepareApplyPose>;

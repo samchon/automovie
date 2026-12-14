@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,8 +47,8 @@ export function createDiscusArchetype(
   builder.rod(
     "disc",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.thickness, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, d.thickness, 0),
     { color: "#8a8d91" },
   );
   builder.affordance({
@@ -56,7 +56,7 @@ export function createDiscusArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.thickness / 2, 0),
+      AutoMovieCoreVector3.create(0, d.thickness / 2, 0),
     ),
     extent: null,
     grip: "hook",
@@ -66,9 +66,9 @@ export function createDiscusArchetype(
     id: "rim",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.thickness, d.diameter / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.thickness, d.diameter / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: d.diameter / 4,

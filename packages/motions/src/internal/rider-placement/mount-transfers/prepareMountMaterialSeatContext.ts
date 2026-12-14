@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -36,8 +36,8 @@ export function prepareMountMaterialSeatContext(
   if (body === undefined) return { ...bound, value: undefined };
   const frame: IAutoMovieRigidTransform =
     body.frame ??
-    AutoMovieEngineRigidTransform.prepareParent(body.named)(body.seat.frame);
-  const compose: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(
+    AutoMovieCoreRigidTransform.prepareParent(body.named)(body.seat.frame);
+  const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(
     frame,
   );
   function site(affordance: IAutoMovieAffordance): IPrepareMountMaterialSeatSite {

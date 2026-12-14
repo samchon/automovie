@@ -82,6 +82,6 @@ const CURLED: Finger = [85, 95, 90];
  * The flat hand's thumb carpometacarpal flexion, degrees: the retroposition
  * that lays the rest thumb in the palm's plane (measured on the rig: the thumb
  * tip 22-26 mm palmar of the knuckles' plane at 0, 3 mm at this angle), inside
- * the joint's admitted -25 (`AutoMovieEngineDefaultHumanoidRom`).
+ * the joint's admitted -25 (`AutoMovieCoreDefaultHumanoidRom`).
  */
 const FLAT_THUMB: number = -25;

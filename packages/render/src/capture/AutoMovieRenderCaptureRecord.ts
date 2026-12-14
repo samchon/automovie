@@ -1,4 +1,4 @@
-import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
+import { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
   IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
@@ -9,14 +9,14 @@ import type {
 export namespace AutoMovieRenderCaptureRecord {
   /** Read safe local names from a running or complete ownership journal. */
   export function ownedFiles(value: unknown): readonly string[] | null {
-    return AutoMovieEngineCaptureRecord.ownedFiles(value);
+    return AutoMovieCoreCaptureRecord.ownedFiles(value);
   }
 
   /** Read a complete round with comparable cells and any recorded audit. */
   export function comparison(
     value: unknown,
   ): IAutoMovieCaptureRecord.IComparison | null {
-    return AutoMovieEngineCaptureRecord.comparison(value);
+    return AutoMovieCoreCaptureRecord.comparison(value);
   }
 
   /**
@@ -28,6 +28,6 @@ export namespace AutoMovieRenderCaptureRecord {
   export function observe(
     value: unknown,
   ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
-    return AutoMovieEngineCaptureRecord.observe(value);
+    return AutoMovieCoreCaptureRecord.observe(value);
   }
 }

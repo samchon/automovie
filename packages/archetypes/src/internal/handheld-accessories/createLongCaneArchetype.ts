@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -49,8 +49,8 @@ export function createLongCaneArchetype(
   builder.rod(
     "shaft",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, 0.25, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, 0.25, 0),
     {
       color: "#c0262d",
     },
@@ -58,15 +58,15 @@ export function createLongCaneArchetype(
   builder.rod(
     "white",
     r,
-    AutoMovieEngineVector3.create(0, 0.25, 0),
-    AutoMovieEngineVector3.create(0, d.length - LONG_CANE_GRIP, 0),
+    AutoMovieCoreVector3.create(0, 0.25, 0),
+    AutoMovieCoreVector3.create(0, d.length - LONG_CANE_GRIP, 0),
     { color: "#f2f2f2" },
   );
   builder.rod(
     "handle",
     r * 1.4,
-    AutoMovieEngineVector3.create(0, d.length - LONG_CANE_GRIP, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, d.length - LONG_CANE_GRIP, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     { color: "#202020" },
   );
   builder.affordance({
@@ -74,9 +74,9 @@ export function createLongCaneArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, grip, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, grip, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -87,9 +87,9 @@ export function createLongCaneArchetype(
     id: "tip",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

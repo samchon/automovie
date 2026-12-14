@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IShapeFrame } from "./IShapeFrame";
@@ -13,9 +13,9 @@ export function projectShape(
   { shape, centre, inverse }: IShapeFrame,
   normal: IAutoMovieVector3,
 ): number {
-  const along: number = AutoMovieEngineVector3.dot(centre, normal);
+  const along: number = AutoMovieCoreVector3.dot(centre, normal);
   if (shape.kind === "sphere") return along - shape.radius;
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     inverse,
     normal,
   );
@@ -30,6 +30,6 @@ export function projectShape(
     );
   let least: number = Infinity;
   for (const point of shape.points)
-    least = Math.min(least, along + AutoMovieEngineVector3.dot(point, local));
+    least = Math.min(least, along + AutoMovieCoreVector3.dot(point, local));
   return least;
 }

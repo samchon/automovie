@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysicalHullFaces, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysicalHullFaces, AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieBodyMeasure, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -31,7 +31,7 @@ function refusedOn(params: AutoMovieArchetypeArmour.IParams, axis: string): void
 
 /** The clearance of a segment against the actual convex cells, without an aggregate cavity-filling hull. */
 function clearance(shapes: readonly IAutoMoviePhysicalShape[], a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.min(...shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(POSE, a, b).distance));
+  return Math.min(...shapes.map((shape) => AutoMovieCorePhysics.preparePhysicalShapeNearest(shape)(POSE, a, b).distance));
 }
 
 /** A connected wall interface has four actual shared corners and nonzero area. */
@@ -93,7 +93,7 @@ describe("createArmourArchetype", (): void => {
         let volume: number = 0;
         for (const shape of shapes) {
           assert.ok(shape.kind === "hull", `${label} ${shape.id} is a primitive proxy`);
-          const cell: number = AutoMovieEnginePhysics.hullMass(shape.points).volume;
+          const cell: number = AutoMovieCorePhysics.hullMass(shape.points).volume;
           assert.ok(cell > 0, `${label} ${shape.id} volume`);
           volume += cell;
         }
@@ -156,7 +156,7 @@ describe("createArmourArchetype", (): void => {
           assertBowlCourse(label, cells, thickness, headRadius !== undefined);
           if (headRadius !== undefined)
             for (const [id, corners] of cells) {
-              const inner: number = Math.min(...AutoMovieEnginePhysicalHullFaces.build(corners).faces.map((face) => face.offset));
+              const inner: number = Math.min(...AutoMovieCorePhysicalHullFaces.build(corners).faces.map((face) => face.offset));
               assert.ok(Math.abs(inner + headRadius + PAD) <= JOINT, `${label} ${id} cavity`);
             }
         }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineModelValidation, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreModelValidation, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -91,7 +91,7 @@ describe("createHolsterArchetype", (): void => {
       for (let i: number = 0; i < slots.length; i++)
         for (let j: number = i + 1; j < slots.length; j++)
           assert.ok(
-            AutoMovieEngineVector3.distance(slots[i]!.frame.translation, slots[j]!.frame.translation) >= r / Math.sqrt(n),
+            AutoMovieCoreVector3.distance(slots[i]!.frame.translation, slots[j]!.frame.translation) >= r / Math.sqrt(n),
             `${n}: ${slots[i]!.id} crowds ${slots[j]!.id}`,
           );
     }
@@ -138,7 +138,7 @@ describe("createHolsterArchetype", (): void => {
     assert.equal(lid.kind, "hinge");
     assert.ok(lid.travel! > 0);
     const open = requireArchetypeFixture(box.articulate({ lid: lid.travel! }));
-    for (const posed of [box, open]) assert.ok(AutoMovieEngineModelValidation.validateModel({ model: posed }).success);
+    for (const posed of [box, open]) assert.ok(AutoMovieCoreModelValidation.validateModel({ model: posed }).success);
     assert.ok(archetypeExtent(open, "y", ["lid"]).high > archetypeExtent(box, "y", ["lid"]).high);
     for (const id of ["strap", "belt"] as const) assert.equal(box.affordance(id).kind, "hook");
   });

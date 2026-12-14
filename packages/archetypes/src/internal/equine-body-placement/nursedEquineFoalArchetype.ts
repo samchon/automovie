@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -54,13 +54,13 @@ export function nursedEquineFoalArchetype<Id extends string, D extends string>(
   const mare: AutoMovieArchetypeRide.ISample<Id, Dimension> = lying.at(
     lying.duration,
   );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     mare.placement.rotation,
   );
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, mare.placement.translation),
+      AutoMovieCoreVector3.subtract(point, mare.placement.translation),
     );
   }
   const teat: IAutoMovieVector3 = local(udderEquineFoalArchetype(mare));
@@ -73,7 +73,7 @@ export function nursedEquineFoalArchetype<Id extends string, D extends string>(
     y: 0,
     z: Math.cos(turn),
   };
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     teat,
     facing,
     -EQUINE_FOAL_NURSE.out,
@@ -94,7 +94,7 @@ export function nursedEquineFoalArchetype<Id extends string, D extends string>(
       fix: "Place the foal farther behind the mare before requesting the approach.",
       location: { point: stood.placement.translation },
     })] };
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     stood.placement.rotation,
     { x: 0, y: 0, z: 1 },
   );

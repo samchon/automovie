@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import { findSelectiveSetDownPalmContact } from "./findSelectiveSetDownPalmContact";
 
@@ -121,7 +121,7 @@ function countedPalm(
 test("binds each palm-box pair once per search and reads every bracket", () => {
   // One direct binding fixes how many `transform` reads a pair costs.
   const single: ReturnType<typeof countedBox> = countedBox();
-  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(sphere("palm", 0), single.box);
+  AutoMovieCorePhysics.preparePhysicalShapePairDistance(sphere("palm", 0), single.box);
   const perPair: number = single.binds();
   assert.ok(perPair > 0);
 
@@ -153,7 +153,7 @@ test("binds the pairs of a refused bracket once", () => {
   const counted: ReturnType<typeof countedBox> = countedBox();
   const palm: ReturnType<typeof countedPalm> = countedPalm([sphere("palm", 0)]);
   const single: ReturnType<typeof countedBox> = countedBox();
-  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(sphere("palm", 0), single.box);
+  AutoMovieCorePhysics.preparePhysicalShapePairDistance(sphere("palm", 0), single.box);
   assert.equal(
     findSelectiveSetDownPalmContact(at(2), UP, counted.box, palm.palm, 1),
     undefined,

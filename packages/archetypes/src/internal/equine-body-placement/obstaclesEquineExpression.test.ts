@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -12,7 +12,7 @@ describe("obstaclesEquineExpression", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "bare" }, 57));
   const upright: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
     scale: { x: 1, y: 1, z: 1 },
   };
   const pose = { archetype: horse, placement: upright };
@@ -38,9 +38,9 @@ describe("obstaclesEquineExpression", (): void => {
       const shape = part.geometry.shape;
       assert.ok(shape.type === "capsule" || shape.type === "cylinder");
       assert.equal(obstacle.radius, shape.radius);
-      const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: shape.height / 2, z: 0 });
-      assert.ok(AutoMovieEngineVector3.distance(obstacle.from, AutoMovieEngineVector3.subtract(part.transform.translation, half)) <= 1e-9, part.id);
-      assert.ok(AutoMovieEngineVector3.distance(obstacle.to, AutoMovieEngineVector3.add(part.transform.translation, half)) <= 1e-9, part.id);
+      const half = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: shape.height / 2, z: 0 });
+      assert.ok(AutoMovieCoreVector3.distance(obstacle.from, AutoMovieCoreVector3.subtract(part.transform.translation, half)) <= 1e-9, part.id);
+      assert.ok(AutoMovieCoreVector3.distance(obstacle.to, AutoMovieCoreVector3.add(part.transform.translation, half)) <= 1e-9, part.id);
     }
   });
 
@@ -62,9 +62,9 @@ describe("obstaclesEquineExpression", (): void => {
       const here = moved[index];
       assert.ok(there !== undefined && here !== undefined);
       if (obstacle.kind !== "bar" || there.kind !== "bar" || here.kind !== "bar") continue;
-      assert.ok(AutoMovieEngineVector3.distance(there.from, AutoMovieEngineVector3.add(obstacle.from, { x: 0, y: 0, z: 3 })) <= 1e-9, obstacle.id);
+      assert.ok(AutoMovieCoreVector3.distance(there.from, AutoMovieCoreVector3.add(obstacle.from, { x: 0, y: 0, z: 3 })) <= 1e-9, obstacle.id);
       // Moving the base back by 3 m puts the other 3 m further ahead in its space.
-      assert.ok(AutoMovieEngineVector3.distance(here.from, there.from) <= 1e-9, obstacle.id);
+      assert.ok(AutoMovieCoreVector3.distance(here.from, there.from) <= 1e-9, obstacle.id);
     }
   });
 });

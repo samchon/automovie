@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
@@ -13,7 +13,7 @@ import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
 /**
  * A joint's articulation from its clinical triple, clamped to the skeleton's
- * range (`AutoMovieEngineKinematics.clampJointToSkeleton`), using the same
+ * range (`AutoMovieCoreKinematics.clampJointToSkeleton`), using the same
  * clinical articulation as the
  * displayed posture, so the arm planned is the arm shown.
  * Parameter setup: The arm.
@@ -29,17 +29,17 @@ export function prepareReadHumanArmJointRotation(
     bone,
     "jointToQuaternion axes",
   );
-  const frame: (typeof AutoMovieEngineHumanoidRestFrame)[AutoMovieHumanoidBone] =
-    AutoMovieEngineHumanoidRestFrame[bone];
+  const frame: (typeof AutoMovieCoreHumanoidRestFrame)[AutoMovieHumanoidBone] =
+    AutoMovieCoreHumanoidRestFrame[bone];
   const clamp = prepareClampHumanArmJoint(setup, bone);
-  const rotation = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+  const rotation = AutoMovieCoreKinematicsJointRotation.prepareJointToQuaternionOnBasis(
     basis,
     frame,
   );
   return (of: readonly [number, number, number]): IAutoMovieQuaternion => {
     const [flexion, abduction, twist]: [number, number, number] =
       clamp(of);
-    return AutoMovieEngineQuaternion.normalize(
+    return AutoMovieCoreQuaternion.normalize(
       rotation({ flexion, abduction, twist }),
     );
   };

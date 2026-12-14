@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -66,7 +66,7 @@ describe("prepareStagger", () => {
           }
         }
       }
-      assert.ok(worst <= AutoMovieEngineFilmTolerance.SITE, detail);
+      assert.ok(worst <= AutoMovieCoreFilmTolerance.SITE, detail);
     });
 
   test("catches a stated push with a perturbation's cuts", async () => {

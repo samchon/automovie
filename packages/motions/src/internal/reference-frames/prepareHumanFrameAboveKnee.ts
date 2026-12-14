@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,20 +54,20 @@ export function prepareHumanFrameAboveKnee(
   function skin(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.prepareCompose(link(posture))(placed);
+    return AutoMovieCoreRigidTransform.prepareCompose(link(posture))(placed);
   }
   if (normal === "surface") return { ...point, value: skin };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   function upright(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
     const surface: IAutoMovieRigidTransform = skin(posture);
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       surface.rotation,
       { x: 0, y: 0, z: 1 },
     );
     return frameHumanSurface(
       surface.position,
       up,
-      AutoMovieEngineVector3.normalize(squareHumanFrameVector(along, up)),
+      AutoMovieCoreVector3.normalize(squareHumanFrameVector(along, up)),
     );
   }
   return { ...point, value: upright };

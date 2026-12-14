@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
@@ -7,7 +7,7 @@ import { HUMAN_F1_TRUNK_LENGTH_FLOOR } from "./HUMAN_F1_TRUNK_LENGTH_FLOOR";
 
 /** Unit tangent from F1's trunk floor to its crown axis point. */
 export const HUMAN_F1_TRUNK_LENGTH_TANGENT: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-  AutoMovieEngineSolidVector.sub(
+  AutoMovieCoreSolidVector.sub(
     humanF1PlacementPoint("axisCrown"),
     HUMAN_F1_TRUNK_LENGTH_FLOOR,
   ),

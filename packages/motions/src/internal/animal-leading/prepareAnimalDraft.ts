@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   IAutoMovieMotionAnimalDraft,
   IAutoMovieMotionError,
@@ -46,7 +46,7 @@ export function prepareAnimalDraft<
   const cart: IAutoMovieMotionVehicleDrive.IResult<Cart> =
     AutoMovieMotionVehicle.tow({
       ...props.cart,
-      leader: AutoMovieEngineEntity.prepareReader(plan),
+      leader: AutoMovieCoreEntity.prepareReader(plan),
       start: plan.start,
       end: plan.end,
     });

@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeStageJacket } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -646,7 +646,7 @@ describe("dressing wardrobe template plan thread", () => {
     const socket = stock.affordances!.find(({ id }) => id === "wear")!;
     const jacket: IAutoMovieMotionHumanProp = {
       ...stock,
-      frame: AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(socket))({
+      frame: AutoMovieCoreRigidTransform.prepareParent(wardrobeAffordanceFrame(socket))({
         ...collar,
         position: { ...collar.position, z: collar.position.z + 0.04 },
       }),
@@ -706,9 +706,9 @@ describe("dressing wardrobe template plan thread", () => {
     const posed: IAutoMovieResolvedBones =
       body.poseResolution.resolveMap(standing.entry.pose);
     const shoulder: IAutoMovieVector3 =
-      posed[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      posed[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const other: IAutoMovieVector3 =
-      posed[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      posed[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const jacket: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "jacket",
       requireArchetypeFixture(AutoMovieArchetypeStageJacket.create({

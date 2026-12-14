@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
 import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisRanges";
@@ -13,13 +13,13 @@ import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisR
 export function prepareHumanArmReachJointsAliased(
   ranges: IHumanArmReachJointsAxisRanges | null,
 ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-  const flexion = AutoMovieEngineMath.prepareNearestAngleAlias(
+  const flexion = AutoMovieCoreMath.prepareNearestAngleAlias(
     ranges?.flexion ?? null,
   );
-  const abduction = AutoMovieEngineMath.prepareNearestAngleAlias(
+  const abduction = AutoMovieCoreMath.prepareNearestAngleAlias(
     ranges?.abduction ?? null,
   );
-  const twist = AutoMovieEngineMath.prepareNearestAngleAlias(
+  const twist = AutoMovieCoreMath.prepareNearestAngleAlias(
     ranges?.twist ?? null,
   );
   return (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({

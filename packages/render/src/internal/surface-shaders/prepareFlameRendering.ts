@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFlame,
-  AutoMovieEngineRenderNode,
-} from "@automovie/engine";
+  AutoMovieCoreFlame,
+  AutoMovieCoreRenderNode,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieFlameCue,
@@ -75,7 +75,7 @@ export function prepareFlameRendering(
 
   try {
     for (const cue of cues) {
-      const name: string = AutoMovieEngineRenderNode.autoMovieFlameNodeName(
+      const name: string = AutoMovieCoreRenderNode.autoMovieFlameNodeName(
         cue.node,
         cue.id,
       );
@@ -133,7 +133,7 @@ export function prepareFlameRendering(
           cue.on === undefined ||
           (cue.on.start <= seconds && seconds < cue.on.end);
         if (!mesh.visible) return;
-        const sample: AutoMovieEngineFlame.ISampleAutoMovieFlameResult =
+        const sample: AutoMovieCoreFlame.ISampleAutoMovieFlameResult =
           samplers[index]!(cue, seconds);
         const position: THREE.BufferAttribute = readBufferAttribute(
           mesh.geometry,

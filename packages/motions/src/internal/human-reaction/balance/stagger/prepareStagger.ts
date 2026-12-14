@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieErrorRange,
   IAutoMovieMotionError,
@@ -50,7 +50,7 @@ export function prepareStagger(
     // its forwardmost sole point. Tiny pushes inside it need not yield an
     // admissible step, so a failed near-zero trial cannot rule out recovery.
     const extent: number = Math.max(0, ...[...outlines.left, ...outlines.right].map((point: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(point, centre), admitted.push),
+      AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, centre), admitted.push),
     ));
     const standing: number = Math.min(speed, w * extent);
     const resolution: number = speed / 1024;
@@ -71,7 +71,7 @@ export function prepareStagger(
     const range: IAutoMovieErrorRange | null = witness === undefined ? null : {
       kind: "range" as const,
       minimum: witness,
-      maximum: AutoMovieEngineMath.bracketedCrossing({
+      maximum: AutoMovieCoreMath.bracketedCrossing({
         f: missed,
         past: (value: number): boolean => value > 0,
         low: witness,

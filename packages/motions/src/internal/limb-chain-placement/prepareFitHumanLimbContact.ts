@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreMotionKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -43,7 +43,7 @@ export function prepareFitHumanLimbContact(
   side: AutoMovieHumanSide,
   leg: boolean,
 ): (
-  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+  fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
   fit: Fit,
   continuing?: IAutoMovieSwivelNear,
@@ -53,7 +53,7 @@ export function prepareFitHumanLimbContact(
     leg,
   );
   return (
-    fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+    fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
     goal: IAutoMovieHumanLimbGoal,
     fit: Fit,
     continuing?: IAutoMovieSwivelNear,
@@ -67,9 +67,9 @@ export function prepareFitHumanLimbContact(
         goal.contact,
         goal.rotation,
         fit,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(goal.rotation, continuing.aim),
+          AutoMovieCoreQuaternion.rotateVector(goal.rotation, continuing.aim),
         ),
       );
       if (inside(warm.seed, continuing)) return warm;
@@ -91,7 +91,7 @@ export function prepareFitHumanLimbContact(
 type Fit = (
   point: IAutoMovieVector3,
   continued?: IAutoMovieSwivelNear,
-  capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
+  capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
 ) => IAutoMovieSeededChainFit;
 
 /**
@@ -116,7 +116,7 @@ function captured(
 /**
  * Whether a continued fit's seed lies on its seed's branch strictly inside the
  * bracket the continuation refines (`hingedSwivelNear`, a step either way for
- * each frame it spans, `AutoMovieEngineHingedArmSwivel.reach`), clear of its
+ * each frame it spans, `AutoMovieCoreHingedArmSwivel.reach`), clear of its
  * edges by the refinement's resolution.
  */
 function inside(
@@ -127,8 +127,8 @@ function inside(
   const turn: number = seed.swivel - continuing.swivel;
   return (
     Math.abs(turn - 360 * Math.round(turn / 360)) <
-    AutoMovieEngineHingedArmSwivel.reach(continuing) -
-      2 * AutoMovieEngineHingedArmSwivel.RESOLUTION
+    AutoMovieCoreHingedArmSwivel.reach(continuing) -
+      2 * AutoMovieCoreHingedArmSwivel.RESOLUTION
   );
 }
 
@@ -140,7 +140,7 @@ function prepareContacted(
   side: AutoMovieHumanSide,
   leg: boolean,
 ): (
-  fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+  fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
   contact: IAutoMovieVector3,
   asked: IAutoMovieQuaternion,
@@ -150,7 +150,7 @@ function prepareContacted(
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftToes" : "rightToes";
   return (
-    fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+    fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
     goal: IAutoMovieHumanLimbGoal,
     contact: IAutoMovieVector3,
     asked: IAutoMovieQuaternion,
@@ -159,9 +159,9 @@ function prepareContacted(
   ): IAutoMovieSeededChainFit => {
     let chosen: IContactPrefix | undefined;
     let { fitted, frame }: ICaptured = captured(fit, start, undefined);
-    const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       goal.point,
-      AutoMovieEngineQuaternion.rotateVector(asked, contact),
+      AutoMovieCoreQuaternion.rotateVector(asked, contact),
     );
 
   // Every re-aim of the instant continues the seed its own first fit chose,
@@ -177,7 +177,7 @@ function prepareContacted(
       ? undefined
       : {
           ...fitted.seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
         };
     let point: IAutoMovieVector3 = start;
     const history: IReaimIteration[] = [];
@@ -190,15 +190,15 @@ function prepareContacted(
     for (let i: number = 0; i < PASSES; ++i) {
       const reached: IAutoMovieQuaternion =
       frame?.rotation ?? fitter.rotation(fitted.pose);
-      const aim: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const aim: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         anchor,
-        AutoMovieEngineQuaternion.rotateVector(reached, contact),
+        AutoMovieCoreQuaternion.rotateVector(reached, contact),
       );
-      const miss: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const miss: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         aim,
         point,
       );
-      const missSize: number = AutoMovieEngineVector3.length(miss);
+      const missSize: number = AutoMovieCoreVector3.length(miss);
       if (missSize < nearestMiss) {
         nearest = fitted;
         nearestPoint = point;
@@ -236,9 +236,9 @@ function prepareContacted(
           ...nearest,
           seed: {
             ...nearest.seed,
-            aim: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(asked),
-              AutoMovieEngineVector3.subtract(nearestPoint, goal.point),
+            aim: AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.inverse(asked),
+              AutoMovieCoreVector3.subtract(nearestPoint, goal.point),
             ),
           },
         };
@@ -289,24 +289,24 @@ function mixed(
   if (history.length === 0) return aim;
   const differences: IReaimDifference[] = history.map(
     (kept: IReaimIteration): IReaimDifference => ({
-      residual: AutoMovieEngineVector3.subtract(miss, kept.miss),
-      image: AutoMovieEngineVector3.subtract(aim, kept.image),
+      residual: AutoMovieCoreVector3.subtract(miss, kept.miss),
+      image: AutoMovieCoreVector3.subtract(aim, kept.image),
     }),
   );
   function single(): IAutoMovieVector3 {
     const first: IReaimDifference = differences[0]!;
-    const size: number = AutoMovieEngineVector3.dot(
+    const size: number = AutoMovieCoreVector3.dot(
       first.residual,
       first.residual,
     );
     if (size <= 1e-18) return aim;
     const mixing: number = Math.max(
       -MIXING,
-      Math.min(MIXING, AutoMovieEngineVector3.dot(first.residual, miss) / size),
+      Math.min(MIXING, AutoMovieCoreVector3.dot(first.residual, miss) / size),
     );
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       aim,
-      AutoMovieEngineVector3.scale(first.image, mixing),
+      AutoMovieCoreVector3.scale(first.image, mixing),
     );
   }
   if (differences.length === 1) return single();
@@ -320,21 +320,21 @@ function mixed(
     let v: IAutoMovieVector3 = difference.residual;
     const column: number[] = [];
     for (const q of basis) {
-      const c: number = AutoMovieEngineVector3.dot(q, v);
+      const c: number = AutoMovieCoreVector3.dot(q, v);
       column.push(c);
-      v = AutoMovieEngineVector3.subtract(
+      v = AutoMovieCoreVector3.subtract(
         v,
-        AutoMovieEngineVector3.scale(q, c),
+        AutoMovieCoreVector3.scale(q, c),
       );
     }
-    const norm: number = AutoMovieEngineVector3.length(v);
+    const norm: number = AutoMovieCoreVector3.length(v);
     if (
       norm <=
-      1e-9 * Math.max(1e-12, AutoMovieEngineVector3.length(difference.residual))
+      1e-9 * Math.max(1e-12, AutoMovieCoreVector3.length(difference.residual))
     )
       continue;
     column.push(norm);
-    basis.push(AutoMovieEngineVector3.scale(v, 1 / norm));
+    basis.push(AutoMovieCoreVector3.scale(v, 1 / norm));
     kept.push(difference);
     r.push(column);
   }
@@ -344,16 +344,16 @@ function mixed(
   const n: number = kept.length;
   const gamma: number[] = new Array<number>(n).fill(0);
   for (let k: number = n - 1; k >= 0; --k) {
-    let s: number = AutoMovieEngineVector3.dot(basis[k]!, miss);
+    let s: number = AutoMovieCoreVector3.dot(basis[k]!, miss);
     for (let j: number = k + 1; j < n; ++j) s -= r[j]![k]! * gamma[j]!;
     gamma[k] = s / r[k]![k]!;
   }
   if (gamma.some((g: number): boolean => Math.abs(g) > MIXING)) return single();
   let next: IAutoMovieVector3 = aim;
   kept.forEach((difference: IReaimDifference, k: number): void => {
-    next = AutoMovieEngineVector3.subtract(
+    next = AutoMovieCoreVector3.subtract(
       next,
-      AutoMovieEngineVector3.scale(difference.image, gamma[k]!),
+      AutoMovieCoreVector3.scale(difference.image, gamma[k]!),
     );
   });
   return next;

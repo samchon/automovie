@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { solvePitchEquineLibertyRows } from "./solvePitchEquineLibertyRows";
@@ -20,7 +20,7 @@ describe("solvePitchEquineLibertyRows", (): void => {
     for (const up of [true, false]) {
       const pitch: number = solvePitchEquineLibertyRows(offset, FORWARD, 0.3, up);
       // A positive pitch turns +z toward +y: about -x.
-      const turned = AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 })(pitch), offset);
+      const turned = AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 })(pitch), offset);
       assert.ok(Math.abs(turned.y - 0.3) <= 1e-12, `${up}`);
     }
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -14,5 +14,5 @@ export function humanInteractionMeshSideTriple(
   b: IAutoMovieVector3,
   c: IAutoMovieVector3,
 ): number {
-  return AutoMovieEngineVector3.dot(a, AutoMovieEngineVector3.cross(b, c));
+  return AutoMovieCoreVector3.dot(a, AutoMovieCoreVector3.cross(b, c));
 }

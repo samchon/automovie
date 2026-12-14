@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { IHumanEquestrianRhythmFixed } from "./IHumanEquestrianRhythmFixed";
 import type { IHumanEquestrianRhythmInput } from "./IHumanEquestrianRhythmInput";
@@ -36,8 +36,8 @@ export function prepareHumanEquestrianRhythm(
   }
   let turn: (t: number) => number = (): number => 0;
   if (look !== undefined) {
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     turn = (t: number): number =>
       share(1 - Math.min(1, Math.abs(t - look.peak) / look.half));
   }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -28,11 +28,11 @@ describe("prepareHumanTrunkWithinTuck", async () => {
     prepareHumanHeadTargetPoint(context, "forehead");
   const hip: IHumanTrunkPoseAxis = prepareHumanTrunkPoseAxis(body)(standing);
   const radius = (point: IAutoMovieVector3): number => {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, hip.point);
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, hip.point);
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         offset,
-        AutoMovieEngineVector3.scale(hip.axis, AutoMovieEngineVector3.dot(offset, hip.axis)),
+        AutoMovieCoreVector3.scale(hip.axis, AutoMovieCoreVector3.dot(offset, hip.axis)),
       ),
     );
   };
@@ -40,13 +40,13 @@ describe("prepareHumanTrunkWithinTuck", async () => {
   // metres nearer the axis than the forehead.
   const nearer = (short: number): IAutoMovieVector3 => {
     const from: IAutoMovieVector3 = forehead(standing);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(from, hip.point);
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(hip.axis, AutoMovieEngineVector3.dot(offset, hip.axis));
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(offset, along);
-    const length: number = AutoMovieEngineVector3.length(across);
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(hip.point, along),
-      AutoMovieEngineVector3.scale(across, (length - short) / length),
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(from, hip.point);
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(hip.axis, AutoMovieCoreVector3.dot(offset, hip.axis));
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(offset, along);
+    const length: number = AutoMovieCoreVector3.length(across);
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(hip.point, along),
+      AutoMovieCoreVector3.scale(across, (length - short) / length),
     );
   };
   const flexion = (posture: IAutoMovieMotionHumanPosture, joint: "neck" | "head"): number =>

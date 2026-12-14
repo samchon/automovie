@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRomTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -27,15 +27,15 @@ import { readHumanBone } from "./readHumanBone";
  * The least shoulder abduction that keeps a carrying arm's forearm clear of
  * the trunk, degrees: the arm hung with its elbow flexed by the carry's angle
  * on the body's quiet stance (`stand`), its forearm's colliders at least the
- * skin the tangle audit allows (`AutoMovieEngineFilmTolerance.SELF`) from
+ * skin the tangle audit allows (`AutoMovieCoreFilmTolerance.SELF`) from
  * every collider of the trunk, so a carry place never leaves the forearm in
  * the waist. Found as the crossing of the forearm's signed clearance (its
  * least signed distance to the trunk less that skin, continuous in the
  * abduction) between none and the shoulder's range, closed by the Illinois
- * false position (`AutoMovieEngineMath.bracketedCrossing`, the bracketed root
+ * false position (`AutoMovieCoreMath.bracketedCrossing`, the bracketed root
  * search the motion skill asks for in place of bisecting a yes-or-no reading)
  * until the bracket is no wider than the resolution to which a solver
- * resolves a joint's angle (`AutoMovieEngineRomTolerance`); the clear end is
+ * resolves a joint's angle (`AutoMovieCoreRomTolerance`); the clear end is
  * kept. A forearm that clears at none keeps none, and one that clears nowhere
  * within the range takes the range. It depends on the body, the side and the
  * flexion alone, so a command solves it once and passes it on.
@@ -111,7 +111,7 @@ export function solveHumanCarryAbduction(
                           arm: i,
                           other: j,
                           distance:
-                            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                            AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                               a,
                               b,
                             ),
@@ -151,10 +151,10 @@ export function solveHumanCarryAbduction(
       if (a !== undefined && b !== undefined)
         least = Math.min(least, distance(a, b));
     }
-    return least - AutoMovieEngineFilmTolerance.SELF;
+    return least - AutoMovieCoreFilmTolerance.SELF;
   }
   const range: number =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       upperArm,
       readHumanBone(body, upperArm)?.constraint ?? null,
     )?.abduction?.max ?? 90;
@@ -162,12 +162,12 @@ export function solveHumanCarryAbduction(
   if (plumb >= 0) return 0;
   const widest: number = clearance(range);
   if (widest < 0) return range;
-  return AutoMovieEngineMath.bracketedCrossing({
+  return AutoMovieCoreMath.bracketedCrossing({
     f: clearance,
     past: (value: number): boolean => value >= 0,
     low: 0,
     high: range,
     known: { low: plumb, high: widest },
-    tolerance: AutoMovieEngineRomTolerance,
+    tolerance: AutoMovieCoreRomTolerance,
   }).high;
 }

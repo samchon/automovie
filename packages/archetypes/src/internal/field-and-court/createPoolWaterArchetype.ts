@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -74,7 +74,7 @@ export function createPoolWaterArchetype(
           {
             id: "water",
             name: "Pool water",
-            baseColor: AutoMovieEngineMath.srgbHexToLinearColor("#439dc6"),
+            baseColor: AutoMovieCoreMath.srgbHexToLinearColor("#439dc6"),
             metallic: 0,
             roughness: 0.42,
             emissive: null,

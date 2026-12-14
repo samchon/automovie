@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import type { AutoMovieCoreMotionFlight } from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionPose,
@@ -11,9 +11,9 @@ import { readPropeller } from "./readPropeller";
 /** Bind the attempted course and attach diagnostics to its authored inputs. */
 export function bindFlight<Link extends string>(
   entity: IAutoMovieEntity<Link>,
-  course: AutoMovieEngineMotionFlight.IResult,
+  course: AutoMovieCoreMotionFlight.IResult,
   propeller: Link | undefined,
-  prepareTurn: (plan: AutoMovieEngineMotionFlight.IPlan) => (t: number) => number,
+  prepareTurn: (plan: AutoMovieCoreMotionFlight.IPlan) => (t: number) => number,
   coursePath: "$input" | "$input.course",
 ): AutoMovieMotionAircraft.IResult<Link> {
   const sign = propeller === undefined ? 0 : readPropeller(entity, propeller);

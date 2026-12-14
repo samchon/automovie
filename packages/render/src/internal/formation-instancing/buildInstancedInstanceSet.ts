@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePopulationFormation,
-  AutoMovieEnginePopulationRuntime,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePopulationFormation,
+  AutoMovieCorePopulationRuntime,
+} from "@automovie/core";
 import type {
   IAutoMovieColor,
   IAutoMovieCompiledFormationLod,
@@ -101,7 +101,7 @@ export function buildInstancedInstanceSet(
           trait.name,
       );
       const slotOf: (slot: number) => IAutoMovieInstanceSlot =
-        AutoMovieEnginePopulationRuntime.prepareInstanceSlot(input.instanceSet);
+        AutoMovieCorePopulationRuntime.prepareInstanceSlot(input.instanceSet);
       const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
           const slots: IAutoMovieInstanceSlot[] = Array.from(
@@ -205,7 +205,7 @@ export function buildInstancedInstanceSet(
                       );
                       if (paint === undefined) {
                         const linear: IAutoMovieColor =
-                          AutoMovieEngineMath.srgbHexToLinearColor(
+                          AutoMovieCoreMath.srgbHexToLinearColor(
                             slot.palette,
                           );
                         paint = new THREE.Color(linear.r, linear.g, linear.b);
@@ -395,7 +395,7 @@ export function buildInstancedInstanceSet(
                 (prototype.projectionRadius * maximumScale * viewportHeight) /
                 (effectiveHalfY * cameraDepth);
               const selected: IAutoMovieCompiledFormationLod =
-                AutoMovieEnginePopulationFormation.selectFormationLod({
+                AutoMovieCorePopulationFormation.selectFormationLod({
                   lod: prototype.lod,
                   distance,
                   projectedPixels,

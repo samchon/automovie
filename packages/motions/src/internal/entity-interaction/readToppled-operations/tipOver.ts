@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPrecisionDeck,
@@ -27,9 +27,9 @@ export function tipOver(
     (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
       shape.kind === "hull"
         ? shape.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 point,
               ),

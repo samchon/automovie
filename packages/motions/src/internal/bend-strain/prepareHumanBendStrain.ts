@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieJointAxes,
@@ -68,15 +68,15 @@ export function prepareHumanBendStrain(
     | undefined =
     handAxes === undefined
       ? undefined
-      : AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+      : AutoMovieCoreKinematics.prepareDecomposeJointRotation(
           handAxes,
           side === "left"
-            ? AutoMovieEngineHumanoidRestFrame.leftHand
-            : AutoMovieEngineHumanoidRestFrame.rightHand,
+            ? AutoMovieCoreHumanoidRestFrame.leftHand
+            : AutoMovieCoreHumanoidRestFrame.rightHand,
           { bone, constraint: hand },
         );
   const splits: (q: IAutoMovieQuaternion) => IAutoMovieSwingTwistResult =
-    AutoMovieEngineMath.prepareDecomposeSwingTwist(lowerAxes.twist);
+    AutoMovieCoreMath.prepareDecomposeSwingTwist(lowerAxes.twist);
   const about: (q: IAutoMovieQuaternion) => number = prepareAbout(
     lowerAxes.twist,
   );
@@ -106,9 +106,9 @@ export function prepareHumanBendStrain(
       // The canonical rig rests unrotated, so the hand's rotation in the
       // forearm's frame is the turn the forearm and the wrist share.
       const split: IAutoMovieSwingTwistResult = splits(
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(lowerWorld()),
+        AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreQuaternion.inverse(lowerWorld()),
             rotation,
           ),
         ),
@@ -125,7 +125,7 @@ export function prepareHumanBendStrain(
       // hand's own chart), whose signs name the same motion on either hand,
       // where a sign read about a rig axis is the other hand's opposite.
       const bent: IHumanBendSearchAngles | undefined = bending?.(
-        AutoMovieEngineQuaternion.normalize(split.swing),
+        AutoMovieCoreQuaternion.normalize(split.swing),
       );
       const unmade: number =
         pastTwist(about(split.twist)) +

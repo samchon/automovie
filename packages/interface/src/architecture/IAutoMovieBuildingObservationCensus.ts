@@ -4,7 +4,7 @@ import type { IAutoMovieBuiltEnvelopeFace } from "./IAutoMovieBuiltEnvelopeFace"
 /**
  * The complete observation topology of one building unit.
  *
- * Produced by `AutoMovieEngineBuiltEnvironment.environmentBuildingCensus`, one
+ * Produced by `AutoMovieCoreBuiltEnvironment.environmentBuildingCensus`, one
  * per building sorted by building id. The three face lists partition this
  * building's envelope faces by aspect, in boundary-id order. `spaces` lists
  * only descendant spaces that state a volume, while `connectors` reads every

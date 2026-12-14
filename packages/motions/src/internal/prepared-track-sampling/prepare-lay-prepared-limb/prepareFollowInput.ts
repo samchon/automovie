@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPreparedLimb,
@@ -23,7 +23,7 @@ export function prepareFollowInput(
 ) => IAutoMovieRigidTransform {
   const shareAt: (t: number) => number = prepareReadPreparedScalar(weight);
   const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(reference);
+    AutoMovieCoreRigidTransform.prepareRelative(reference);
   const rotation: IAutoMovieQuaternion = reference.rotation;
   return (t, inputs, nominal): IAutoMovieRigidTransform => {
     const share: number = Math.min(1, shareAt(t));
@@ -35,26 +35,26 @@ export function prepareFollowInput(
       live.rotation.z === rotation.z &&
       live.rotation.w === rotation.w
     ) {
-      if (AutoMovieEngineVector3.equals(live.position, reference.position))
+      if (AutoMovieCoreVector3.equals(live.position, reference.position))
         return nominal;
       return {
-        position: AutoMovieEngineVector3.addScaled(
+        position: AutoMovieCoreVector3.addScaled(
           nominal.position,
-          AutoMovieEngineVector3.subtract(live.position, reference.position),
+          AutoMovieCoreVector3.subtract(live.position, reference.position),
           share,
         ),
         rotation: nominal.rotation,
       };
     }
     const carried: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(live)(relative(nominal));
+      AutoMovieCoreRigidTransform.prepareCompose(live)(relative(nominal));
     return share === 1
       ? carried
       : {
-          position: AutoMovieEngineVector3.prepareLerp(nominal.position, carried.position)(
+          position: AutoMovieCoreVector3.prepareLerp(nominal.position, carried.position)(
             share,
           ),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(nominal.rotation, carried.rotation)(
+          rotation: AutoMovieCoreQuaternion.prepareSlerp(nominal.rotation, carried.rotation)(
             share,
           ),
         };

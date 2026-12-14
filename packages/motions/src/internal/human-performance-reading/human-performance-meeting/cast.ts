@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 
 /**
  * A mutual act's whole cast in one order, so each role of it finds the one
@@ -7,5 +7,5 @@ import { AutoMovieEngineText } from "@automovie/engine";
  * Returns: The subject ids in code-unit order.
  */
 export function cast(subjects: readonly string[]): readonly string[] {
-  return [...subjects].sort(AutoMovieEngineText.compareCodeUnits);
+  return [...subjects].sort(AutoMovieCoreText.compareCodeUnits);
 }

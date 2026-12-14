@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -26,20 +26,20 @@ export function prepareCarriedQuadrupedSwingChord(
   touched: IAutoMovieTransform,
 ): (current: IAutoMovieTransform, amount: number, share?: number) => IAutoMovieVector3 {
   const localAt: (amount: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
+    AutoMovieCoreVector3.prepareLerp(
       localQuadrupedSwingChord(lifting, released),
       localQuadrupedSwingChord(landing, touched),
     );
   const groundAt: (amount: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(lifting, landing);
+    AutoMovieCoreVector3.prepareLerp(lifting, landing);
   return (
     current: IAutoMovieTransform,
     amount: number,
     share: number = weightQuadrupedSwingChord(amount),
   ): IAutoMovieVector3 => {
-    const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const body: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       current.translation,
-      AutoMovieEngineQuaternion.rotateVector(current.rotation, localAt(amount)),
+      AutoMovieCoreQuaternion.rotateVector(current.rotation, localAt(amount)),
     );
     // The ground chord gives way to the body path away from the footholds.
     const ground: IAutoMovieVector3 = groundAt(amount);

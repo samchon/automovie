@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -31,9 +31,9 @@ export function atGripPoint(
                 ...(aperture === undefined ? {} : { aperture }),
                 frame: {
                   ...site.frame,
-                  translation: AutoMovieEngineVector3.add(
+                  translation: AutoMovieCoreVector3.add(
                     site.frame.translation,
-                    AutoMovieEngineQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.rotateVector(
                       site.frame.rotation,
                       { x: shift, y: 0, z: 0 },
                     ),

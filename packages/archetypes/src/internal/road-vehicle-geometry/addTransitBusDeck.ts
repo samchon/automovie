@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { TRANSIT_BUS_DARK } from "./TRANSIT_BUS_DARK";
 import { TRANSIT_BUS_DECK_DEPTH } from "./TRANSIT_BUS_DECK_DEPTH";
@@ -17,8 +17,8 @@ export function addTransitBusDeck(
   for (const side of [-1, 1] as const)
     builder.box(
       "deck-edge-" + id + "-" + side,
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WELL_WIDTH, TRANSIT_BUS_DECK_DEPTH, end - start),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(TRANSIT_BUS_WELL_WIDTH, TRANSIT_BUS_DECK_DEPTH, end - start),
+      AutoMovieCoreVector3.create(
         side * (TRANSIT_BUS_HALF_WIDTH - TRANSIT_BUS_WELL_WIDTH / 2),
         TRANSIT_BUS_FLOOR - TRANSIT_BUS_DECK_DEPTH / 2,
         (start + end) / 2,

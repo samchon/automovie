@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -67,7 +67,7 @@ export function prepareWalkFootSwing(
   const toAngles: IHumanFootHeadingPitch =
     humanFootHeadingPitch(props.to.rotation);
   const leaving: number = fromAngles.heading;
-  const headingDelta: number = AutoMovieEngineMath.wrapDegrees(
+  const headingDelta: number = AutoMovieCoreMath.wrapDegrees(
     toAngles.heading - leaving,
   );
   const left: number = fromAngles.pitch;
@@ -76,7 +76,7 @@ export function prepareWalkFootSwing(
   const rollDelta: number = humanFootRoll(props.to.rotation) - rolled;
   const lowAt: NonNullable<IWalkFootSwing["clearanceAt"]> =
     props.clearanceAt ?? prepareLevelClearance(body, side);
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     props.to.ankle,
     props.from.ankle,
   );
@@ -162,14 +162,14 @@ export function prepareWalkFootSwing(
     }
   }
   const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carriedRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(carriedTime);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(carriedTime);
   const levelRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(levelTime);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(levelTime);
   const turnRate: (t: number) => number =
-    AutoMovieEngineMotionSampling.prepareCarriedRate(turnTime);
+    AutoMovieCoreMotionSampling.prepareCarriedRate(turnTime);
   return (ratio: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     const u: number = Math.min(1, Math.max(0, ratio));
     const travel: number = Math.min(1, u / (1 - landing));

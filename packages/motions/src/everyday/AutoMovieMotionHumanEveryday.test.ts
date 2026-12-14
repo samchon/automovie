@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -126,16 +126,16 @@ describe("everyday lean on plan", () => {
           displayed,
           { target },
         )(0)).position;
-        const slip: number = AutoMovieEngineVector3.distance(actual, expected);
+        const slip: number = AutoMovieCoreVector3.distance(actual, expected);
         assert.ok(
-          slip <= AutoMovieEngineFilmTolerance.SLIP,
+          slip <= AutoMovieCoreFilmTolerance.SLIP,
           `${target.site} at ${time}: ${slip} m`,
         );
       }
     }
     assert.ok(
       nclose(
-        AutoMovieEngineVector3.distance(sample(0.75).root, atContact.root),
+        AutoMovieCoreVector3.distance(sample(0.75).root, atContact.root),
         0,
       ),
     );
@@ -354,7 +354,7 @@ describe("everyday gesture geometry", () => {
     const bones = take.bones(ACTOR)((start + end) / 2);
     const palm = humanHandPrepareFrame(body, side, "palm", "flat")(bones);
     const shoulder =
-      bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
     assert.ok((() => Math.abs(palm.point.y - shoulder.y) <= 0.01 && palm.normal.z > 0.98)(), `${side} palm at the displayed shoulder level`);
   }
 
@@ -413,7 +413,7 @@ describe("everyday gesture geometry", () => {
         const bone = `${side}${joint}` as const;
         const step = 1 / 120;
         function at(t: number) {
-          return bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+          return bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
         }
         for (const [a, b] of [
           [0, start],
@@ -423,7 +423,7 @@ describe("everyday gesture geometry", () => {
           for (let t: number = a; t + step <= b + 1e-9; t += step)
             peak = Math.max(
               peak,
-              AutoMovieEngineVector3.distance(at(t), at(t + step)) / step,
+              AutoMovieCoreVector3.distance(at(t), at(t + step)) / step,
             );
           assert.ok((() => peak <= WAVE_TRANSPORT_SPEED)(), `${bone} transport stays within its rate`);
         }
@@ -465,15 +465,15 @@ describe("everyday gesture geometry", () => {
     const start: number = FamilyCaseKit.event(take, "strokeStart");
     const end: number = FamilyCaseKit.event(take, "strokeEnd");
     const bones = take.bones(ACTOR);
-    function at(t: number, bone: keyof typeof AutoMovieEngineBoneIndex) {
-      return bones(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    function at(t: number, bone: keyof typeof AutoMovieCoreBoneIndex) {
+      return bones(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     }
 
     const mid: number = (start + end) / 2;
     const wrist: IAutoMovieVector3 = at(mid, "rightHand");
     assert.ok(
-      AutoMovieEngineVector3.distance(at(mid, "rightMiddleDistal"), wrist) <
-        AutoMovieEngineVector3.distance(at(mid, "rightMiddleProximal"), wrist),
+      AutoMovieCoreVector3.distance(at(mid, "rightMiddleDistal"), wrist) <
+        AutoMovieCoreVector3.distance(at(mid, "rightMiddleProximal"), wrist),
       "the middle finger folds back toward the wrist",
     );
 
@@ -666,28 +666,28 @@ describe("perform mutual gaze", () => {
     const miss = (bones: IAutoMovieResolvedBones, partner: IAutoMovieResolvedBones): number => {
       // The other's face: its region's point on the bone it rides, posed.
       const region = body.surfaces.regions.face;
-      const carrier: IAutoMovieResolvedBone = partner[AutoMovieEngineBoneIndex[region.bone]]!;
-      const face: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const carrier: IAutoMovieResolvedBone = partner[AutoMovieCoreBoneIndex[region.bone]]!;
+      const face: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         carrier.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           carrier.worldRotation,
           region.point,
         ),
       );
       let most: number = 0;
       for (const eye of ["leftEye", "rightEye"] as const) {
-        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[eye]]!;
-        const line: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[eye]]!;
+        const line: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           bone.worldRotation,
           { x: 0, y: 0, z: 1 },
         );
-        const want: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(face, bone.worldPosition),
+        const want: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(face, bone.worldPosition),
         );
         most = Math.max(
           most,
           (Math.acos(
-            Math.min(1, Math.max(-1, AutoMovieEngineVector3.dot(line, want))),
+            Math.min(1, Math.max(-1, AutoMovieCoreVector3.dot(line, want))),
           ) *
             180) /
             Math.PI,
@@ -786,8 +786,8 @@ describe("actions stand take", () => {
         );
         function relative(t: number): IAutoMovieRigidTransform {
           const wrist: IAutoMovieResolvedBone =
-            wristAt(t)[AutoMovieEngineBoneIndex[hand]]!;
-          return AutoMovieEngineRigidTransform.prepareRelative({
+            wristAt(t)[AutoMovieCoreBoneIndex[hand]]!;
+          return AutoMovieCoreRigidTransform.prepareRelative({
             position: wrist.worldPosition,
             rotation: wrist.worldRotation,
           })(propAt(t));
@@ -795,10 +795,10 @@ describe("actions stand take", () => {
         const opener: IAutoMovieRigidTransform = relative(0);
         for (const t of [0.19, 0.65, 1.2]) {
           const shown: IAutoMovieRigidTransform = relative(t);
-          assert.ok(AutoMovieEngineVector3.distance(opener.position, shown.position) <=
-              AutoMovieEngineFilmTolerance.SITE &&
-              AutoMovieEngineQuaternion.angle(opener.rotation, shown.rotation) <=
-                (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180, `${load.subject} keeps its grip at ${t} s`);
+          assert.ok(AutoMovieCoreVector3.distance(opener.position, shown.position) <=
+              AutoMovieCoreFilmTolerance.SITE &&
+              AutoMovieCoreQuaternion.angle(opener.rotation, shown.rotation) <=
+                (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180, `${load.subject} keeps its grip at ${t} s`);
         }
       }
     }

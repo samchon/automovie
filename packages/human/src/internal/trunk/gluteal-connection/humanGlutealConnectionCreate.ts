@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -61,8 +61,8 @@ export function humanGlutealConnectionCreate(
     input.footprint[2],
     input.footprint[input.lateral === 1 ? 3 : 1],
   ];
-  const section: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> =
-    AutoMovieEngineLoftSectionNative.phase({
+  const section: ReturnType<typeof AutoMovieCoreLoftSectionNative.phase> =
+    AutoMovieCoreLoftSectionNative.phase({
       extents,
       shoulders: [
         input.shoulder,

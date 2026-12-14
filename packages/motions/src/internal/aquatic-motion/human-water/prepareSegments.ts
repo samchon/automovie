@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionHydrodynamics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionHydrodynamics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWater,
@@ -22,20 +22,20 @@ export function prepareSegments(
   const segments: ISegment[] = [];
   const { surface, density } = water;
   for (const [i, segment] of body.profile.segments.entries()) {
-    const volume: number = AutoMovieEngineMotionHydrodynamics.volume(segment);
+    const volume: number = AutoMovieCoreMotionHydrodynamics.volume(segment);
     if (volume <= 0) continue;
     const { bone, point } = body.massModel.segments[i]!;
-    const slot: number = AutoMovieEngineBoneIndex[bone];
+    const slot: number = AutoMovieCoreBoneIndex[bone];
     segments.push({
       volume,
       centreAt: (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
         const posed: IAutoMovieResolvedBone = bones[slot]!;
-        return AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.add(
           posed.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(posed.worldRotation, point),
+          AutoMovieCoreQuaternion.rotateVector(posed.worldRotation, point),
         );
       },
-      resolve: AutoMovieEngineMotionHydrodynamics.prepareResolve({
+      resolve: AutoMovieCoreMotionHydrodynamics.prepareResolve({
         volume,
         surface,
         density,

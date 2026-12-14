@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieModelPart,
@@ -174,7 +174,7 @@ function equineFord<Id extends string, D extends string>(
   const climbAt: number = land + transition;
   const end: IAutoMovieTransform = entry.plan.at(float).placement;
   const ahead: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(end, "z");
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: ahead.x,
     y: 0,
     z: ahead.z,
@@ -184,12 +184,12 @@ function equineFord<Id extends string, D extends string>(
   // The floating carriage: the neutral back `immersion` below the water.
   const level: number = water - swim.immersion - topEquineFordBarReads(animal);
   const yaw: IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
   function carriage(t: number): IAutoMovieTransform {
     return {
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         { x: end.translation.x, y: level, z: end.translation.z },
-        AutoMovieEngineVector3.scale(forward, swim.speed * (t - float)),
+        AutoMovieCoreVector3.scale(forward, swim.speed * (t - float)),
       ),
       rotation: { ...yaw },
       scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -452,9 +452,9 @@ function equineFord<Id extends string, D extends string>(
       const bridged: IAutoMovieTransform = bridge(
         {
           ...left,
-          translation: AutoMovieEngineVector3.add(
+          translation: AutoMovieCoreVector3.add(
             left.translation,
-            AutoMovieEngineVector3.scale(forward, swim.speed * elapsed),
+            AutoMovieCoreVector3.scale(forward, swim.speed * elapsed),
           ),
         },
         placement,
@@ -534,7 +534,7 @@ function equineFord<Id extends string, D extends string>(
             {
               root: {
                 ...pose.root,
-                translation: AutoMovieEngineVector3.add(pose.root.translation, {
+                translation: AutoMovieCoreVector3.add(pose.root.translation, {
                   x: 0,
                   y: lift,
                   z: 0,
@@ -617,7 +617,7 @@ function equineFord<Id extends string, D extends string>(
       ).translation;
       const landing = footing.landing(
         point,
-        AutoMovieEngineQuaternion.identity(),
+        AutoMovieCoreQuaternion.identity(),
       );
       warnings.push(...(landing.warnings ?? []));
       if (landing.success) value.push(landing.value.point.y);

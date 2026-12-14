@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createRingArchetype } from "./createRingArchetype";
@@ -74,7 +74,7 @@ describe("createRingArchetype", (): void => {
     ] satisfies ["northRope" | "southRope" | "eastRope" | "westRope", number, number][]) {
       const rope = ring.affordance(id);
       assert.deepEqual(rope.frame.translation, { x: (x * SIZE) / 2, y: PLATFORM + LEVELS[3], z: (z * SIZE) / 2 });
-      const out = AutoMovieEngineQuaternion.rotateVector(rope.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
+      const out = AutoMovieCoreQuaternion.rotateVector(rope.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0));
       near(out.x, -x, `${id} faces in along x`);
       near(out.z, -z, `${id} faces in along z`);
       assert.equal(rope.aperture, ROPE);

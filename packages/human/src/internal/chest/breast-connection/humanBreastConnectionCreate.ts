@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftSectionNative } from "@automovie/engine";
+import { AutoMovieCoreLoftSectionNative } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -63,8 +63,8 @@ export function humanBreastConnectionCreate(
     input.footprint[2],
     input.footprint[input.lateral === 1 ? 1 : 3],
   ];
-  const shape: ReturnType<typeof AutoMovieEngineLoftSectionNative.phase> =
-    AutoMovieEngineLoftSectionNative.phase({
+  const shape: ReturnType<typeof AutoMovieCoreLoftSectionNative.phase> =
+    AutoMovieCoreLoftSectionNative.phase({
       extents,
       shoulders: [
         input.shoulder,

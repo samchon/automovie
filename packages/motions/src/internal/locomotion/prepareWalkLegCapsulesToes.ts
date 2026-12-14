@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieVector3,
@@ -21,9 +21,9 @@ export function prepareWalkLegCapsulesToes(
   const left: IAutoMovieVector3 = prepared.left.toes;
   const right: IAutoMovieVector3 = prepared.right.toes;
   return (leg) =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       leg.ankle,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         leg.rotation,
         leg.side === "left" ? left : right,
       ),

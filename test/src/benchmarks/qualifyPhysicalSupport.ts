@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEnginePhysicalSimulation as Simulation,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  AutoMovieCorePhysicalSimulation as Simulation,
+} from "@automovie/core";
 import type {
   IAutoMovieFootfallPattern,
   IAutoMovieMotionHumanBody,
@@ -339,18 +339,18 @@ function quietMetrics(
         frame.bodies[body.id]![joint.child]!;
       anchor = Math.max(
         anchor,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
+            AutoMovieCorePhysics.preparePhysicalSupportPoint(
               joint.parentFrame.position,
             )(parent),
-            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            AutoMovieCorePhysics.preparePhysicalSupportPoint(
               joint.childFrame.position,
             )(child),
           ),
         ),
       );
-      for (const coordinate of AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(
+      for (const coordinate of AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(
         joint,
       )(parent, child))
         limit = Math.max(limit, coordinate.violation);
@@ -364,7 +364,7 @@ function quietMetrics(
           .filter((sample: FloorSample): boolean => bones.includes(sample.bone))
           .map((sample: FloorSample): number => sample.seconds),
       );
-      const readEndpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      const readEndpoint = AutoMovieCorePhysics.preparePhysicalSupportPoint(
         limb.localPoint,
       );
       const origin: IAutoMovieVector3 = endpoint(first);
@@ -389,9 +389,9 @@ function quietMetrics(
         if (!contacts.has(frame.time)) ++missing;
         for (const bone of bones) {
           const relative: IAutoMovieRigidTransform["rotation"] =
-            AutoMovieEngineQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
               poses[bone]!.rotation,
-              AutoMovieEngineQuaternion.inverse(first.bodies[body.id]![bone]!.rotation),
+              AutoMovieCoreQuaternion.inverse(first.bodies[body.id]![bone]!.rotation),
             );
           angle = Math.max(
             angle,
@@ -438,19 +438,19 @@ function quietMetrics(
     for (const segment of profile.segments) {
       const pose: Frame["bodies"][string][string] =
         frame.bodies[body.id]![segment.bone]!;
-      const arm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const arm: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         pose.rotation,
         segment.centerOfMass,
       );
       const fraction: number = segment.mass / profile.mass;
-      position = AutoMovieEngineVector3.add(
+      position = AutoMovieCoreVector3.add(
         position,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(pose.position, arm), fraction),
+        AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(pose.position, arm), fraction),
       );
-      velocity = AutoMovieEngineVector3.add(
+      velocity = AutoMovieCoreVector3.add(
         velocity,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(pose.velocity, AutoMovieEngineVector3.cross(pose.angularVelocity, arm)),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(pose.velocity, AutoMovieCoreVector3.cross(pose.angularVelocity, arm)),
           fraction,
         ),
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -39,8 +39,8 @@ export function beamSeesawArchetype(
     });
   builder.box(
     "beam",
-    AutoMovieEngineVector3.create(0.12, 0.08, length),
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0.12, 0.08, length),
+    AutoMovieCoreVector3.create(0, 0, 0),
     { color: "#ffb703" },
   );
   for (const end of [1, -1] satisfies SeesawBeamEnd[]) {
@@ -53,9 +53,9 @@ export function beamSeesawArchetype(
       id: end > 0 ? "frontSeat" : "rearSeat",
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, SEAT, seatZ - end * 0.15),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(-end, 0, 0),
+        AutoMovieCoreVector3.create(0, SEAT, seatZ - end * 0.15),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(-end, 0, 0),
       ),
       extent: null,
       width: 0.3,
@@ -65,8 +65,8 @@ export function beamSeesawArchetype(
     builder.rod(
       `${name}HandleBar`,
       0.015,
-      AutoMovieEngineVector3.create(-0.15, SEAT + RISE, handleZ),
-      AutoMovieEngineVector3.create(0.15, SEAT + RISE, handleZ),
+      AutoMovieCoreVector3.create(-0.15, SEAT + RISE, handleZ),
+      AutoMovieCoreVector3.create(0.15, SEAT + RISE, handleZ),
       { color: "#333333" },
     );
     for (const hand of ["Left", "Right"] satisfies SeesawHandSide[]) {
@@ -78,9 +78,9 @@ export function beamSeesawArchetype(
         symmetry: "round",
         grip: "power",
         frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(x, SEAT + RISE, handleZ),
-          AutoMovieEngineVector3.create(0, 0, end),
-          AutoMovieEngineVector3.create(1, 0, 0),
+          AutoMovieCoreVector3.create(x, SEAT + RISE, handleZ),
+          AutoMovieCoreVector3.create(0, 0, end),
+          AutoMovieCoreVector3.create(1, 0, 0),
         ),
         extent: null,
         length: 0.1,

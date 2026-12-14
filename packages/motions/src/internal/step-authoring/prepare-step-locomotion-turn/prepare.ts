@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -40,11 +40,11 @@ export function prepare(
     opening,
   );
   if (!opened.success) return opened;
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
     entry.velocity.linear,
   );
-  if (first === undefined || AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.subtract(first, entry.posture.root)),
+  if (first === undefined || AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.horizontal(AutoMovieCoreVector3.subtract(first, entry.posture.root)),
     velocity,
   ) <= 0)
     return humanValidationFailure(context, [{
@@ -92,16 +92,16 @@ export function prepare(
       display(plan.posture(0)),
     );
     for (const bone of ["hips", "leftFoot", "rightFoot"] as const) {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = AutoMovieCoreBoneIndex[bone];
       const entered: IAutoMovieVector3 = before[index]!.worldPosition;
       const fitted: IAutoMovieVector3 = shown[index]!.worldPosition;
-      const jump: number = AutoMovieEngineVector3.distance(fitted, entered);
-      if (jump > AutoMovieEngineFilmTolerance.JUMP)
+      const jump: number = AutoMovieCoreVector3.distance(fitted, entered);
+      if (jump > AutoMovieCoreFilmTolerance.JUMP)
         errors.push(...prepareStepLocomotionTurnFail(
           context,
           "entry",
           bone,
-          `the fitted gait jumps ${jump.toFixed(4)} m at the displayed cut (limit ${AutoMovieEngineFilmTolerance.JUMP} m, vertical change ${(fitted.y - entered.y).toFixed(4)} m)`,
+          `the fitted gait jumps ${jump.toFixed(4)} m at the displayed cut (limit ${AutoMovieCoreFilmTolerance.JUMP} m, vertical change ${(fitted.y - entered.y).toFixed(4)} m)`,
         ).errors);
     }
     for (const { part, sockets, contact } of anchors) {
@@ -118,7 +118,7 @@ export function prepare(
       const opening: IAutoMovieVector3 = sockets(shown).find(
         ({ socket }): boolean => socket === contact.socket,
       )!.point;
-      if (AutoMovieEngineVector3.distance(opening, contact.point) > AutoMovieEngineFilmTolerance.SLIP)
+      if (AutoMovieCoreVector3.distance(opening, contact.point) > AutoMovieCoreFilmTolerance.SLIP)
         errors.push(...prepareStepLocomotionTurnFail(context, "support", part, "the fitted gait moves the displayed floor contact at the cut").errors);
     }
     return errors.length === 0

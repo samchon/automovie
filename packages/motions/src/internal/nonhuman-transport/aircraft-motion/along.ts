@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFlight } from "@automovie/engine";
+import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
 import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
@@ -16,7 +16,7 @@ export function along<Link extends string>(
   const { entity, propeller }: AutoMovieMotionAircraft.IAlong<Link> = props;
   return bindFlight(
     entity,
-    AutoMovieEngineMotionFlight.along(props),
+    AutoMovieCoreMotionFlight.along(props),
     propeller,
     ({ start, end }) => {
       const rate: number = 6 * PROPELLER_SPEEDS.cruise;

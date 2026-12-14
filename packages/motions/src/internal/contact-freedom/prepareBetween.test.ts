@@ -1,18 +1,18 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareBetween } from "./prepareBetween";
 
 const LINE: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ASKED: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const ASKED: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
 const tilt = (degrees: number): IAutoMovieQuaternion =>
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(degrees);
-const view = (q: IAutoMovieQuaternion): IAutoMovieVector3 => AutoMovieEngineQuaternion.rotateVector(q, LINE);
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(degrees);
+const view = (q: IAutoMovieQuaternion): IAutoMovieVector3 => AutoMovieCoreQuaternion.rotateVector(q, LINE);
 const degreesBetween = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
-  (Math.atan2(AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(a, b)), AutoMovieEngineVector3.dot(a, b)) * 180) /
+  (Math.atan2(AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(a, b)), AutoMovieCoreVector3.dot(a, b)) * 180) /
   Math.PI;
 
 test("follows the hand's view of the line while its angle from the asked view lies within the band", (): void => {

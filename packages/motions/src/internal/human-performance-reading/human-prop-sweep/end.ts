@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieProjectileState,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ export function end(
 ): IAutoMovieVector3 {
   return tip === undefined || state.rotation === undefined
     ? state.position
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         state.position,
-        AutoMovieEngineQuaternion.rotateVector(state.rotation, tip),
+        AutoMovieCoreQuaternion.rotateVector(state.rotation, tip),
       );
 }

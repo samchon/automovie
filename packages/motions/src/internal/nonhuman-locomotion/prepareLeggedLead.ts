@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
@@ -30,12 +30,12 @@ export function prepareLeggedLead(
   // The first stretch that starts after a distance, and the first that has not
   // ended before it: a stretch holds it when the second comes first.
   const nextBy: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       regions.length,
       (index: number): number => regions[index]!.from,
     );
   const holdingBy: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       regions.length,
       (index: number): number => regions[index]!.to,
     );

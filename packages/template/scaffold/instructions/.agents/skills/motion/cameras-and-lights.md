@@ -12,7 +12,7 @@ Light from the set and story day's sources. Across cuts within a continuous even
 
 Check whether contrast or shadow hides a face, gesture or object the beat needs.
 
-Place the sun of an exterior, or of window light, at the story's site, date and hour. Solve its position with `AutoMovieEngineEnvironment.solveSunPosition` from `@automovie/engine`, and turn it into a world direction with `AutoMovieEngineEnvironment.sunDirection` from the set's north and up. Stage the sun as a directional light from that direction as its JSDoc sets. Use the same direction for any daylight instant the scene declares for that hour. A sun below the horizon lights nothing directly.
+Place the sun of an exterior, or of window light, at the story's site, date and hour. Solve its position with `AutoMovieCoreEnvironment.solveSunPosition` from `@automovie/core`, and turn it into a world direction with `AutoMovieCoreEnvironment.sunDirection` from the set's north and up. Stage the sun as a directional light from that direction as its JSDoc sets. Use the same direction for any daylight instant the scene declares for that hour. A sun below the horizon lights nothing directly.
 
 If atmospheric visibility changes what the audience sees, record where it obscures figures, depth or light. Carry that purpose into the selected finish.
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
@@ -64,19 +64,19 @@ export function createHobble(
       builder,
       id,
       wall,
-      AutoMovieEngineVector3.create(x, -EQUINE_HOBBLE_CUFF.width / 2, 0),
-      AutoMovieEngineVector3.create(x, EQUINE_HOBBLE_CUFF.width / 2, 0),
+      AutoMovieCoreVector3.create(x, -EQUINE_HOBBLE_CUFF.width / 2, 0),
+      AutoMovieCoreVector3.create(x, EQUINE_HOBBLE_CUFF.width / 2, 0),
       "#4a2f1b",
     );
   builder.span(
     "strap",
     builder.anchor(
       "leftCuff",
-      AutoMovieEngineVector3.create(half - ring, 0, 0),
+      AutoMovieCoreVector3.create(half - ring, 0, 0),
     ),
     builder.anchor(
       "rightCuff",
-      AutoMovieEngineVector3.create(-half + ring, 0, 0),
+      AutoMovieCoreVector3.create(-half + ring, 0, 0),
     ),
     EQUINE_HOBBLE_STRAP,
     { color: "#4a2f1b" },

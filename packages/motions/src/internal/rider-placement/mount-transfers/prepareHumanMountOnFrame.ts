@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -34,8 +34,8 @@ export function prepareHumanMountOnFrame(
     ...body.relaxed,
     ...body.upright.joints,
   };
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rootOf: ReturnType<typeof seatedPrepareRoot> = seatedPrepareRoot(body);
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();

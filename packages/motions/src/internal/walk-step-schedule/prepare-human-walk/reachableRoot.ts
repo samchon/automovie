@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedRoot,
@@ -59,15 +59,15 @@ export function reachableRoot(
     return Math.sqrt(
       thigh ** 2 +
         shank ** 2 +
-        2 * thigh * shank * Math.cos(knee * AutoMovieEngineQuaternion.DEG2RAD),
+        2 * thigh * shank * Math.cos(knee * AutoMovieCoreQuaternion.DEG2RAD),
     );
   }
   const reach: (distance: number) => number = prepareWalkReachSwingSaturate(
     span(WALK_REACH_SHORT_KNEE + PREPARE_WALK_REACH_SWING_EASE),
     span(WALK_REACH_SHORT_KNEE),
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function drop(t: number, step?: IHumanWalkStep): number {
     const weight: number =
       step === undefined
@@ -115,12 +115,12 @@ export function reachableRoot(
     ({ heading }: IHumanWalkStep, i: number): boolean => {
       const x: number = places[i + 1]!.x - places[i]!.x;
       const z: number = places[i + 1]!.z - places[i]!.z;
-      const yaw: number = heading * AutoMovieEngineQuaternion.DEG2RAD;
+      const yaw: number = heading * AutoMovieCoreQuaternion.DEG2RAD;
       return x * Math.sin(yaw) + z * Math.cos(yaw) >= 0;
     },
   );
   const find: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       supports.length,
       (i: number): number => supports[i]!,
       "next",
@@ -150,7 +150,7 @@ export function reachableRoot(
       finest: HUMAN_ARM_TRAJECTORY_STEP / 2,
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
       evaluate: (t: number): readonly number[] => {
         const i: number = find(t);

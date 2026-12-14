@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionConveyor,
-  AutoMovieEngineMotionCycle,
-} from "@automovie/engine";
+  AutoMovieCoreMotionConveyor,
+  AutoMovieCoreMotionCycle,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionConveyor,
   IAutoMovieMotionError,
@@ -43,7 +43,7 @@ export function conveyor<Link extends string>(
       fix: "name each rail once",
     });
   }
-  const clock = AutoMovieEngineMotionCycle.prepareFromTime({
+  const clock = AutoMovieCoreMotionCycle.prepareFromTime({
     name: "tread",
     start: props.epoch,
     frequency: props.speed / props.pitch,
@@ -62,7 +62,7 @@ export function conveyor<Link extends string>(
     return velocity * (t - props.epoch);
   }
   const band: IAutoMovieMotionConveyor.IResult =
-    AutoMovieEngineMotionConveyor.prepare({
+    AutoMovieCoreMotionConveyor.prepare({
       path: props.path,
       travel,
       orientation: { type: "level" },

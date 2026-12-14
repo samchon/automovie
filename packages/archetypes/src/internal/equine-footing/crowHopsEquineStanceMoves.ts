@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
 import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPoseGoal";
@@ -33,9 +33,9 @@ export function crowHopsEquineStanceMoves<Id extends string, D extends string>(
   });
   const events: IEquineStanceRowsEvent[] = [];
   const timeOf: (travel: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // A buck event at entry time t falls where the buck's share is minimum-jerk(t); each hop reaches that share on its way up and again on its way down, rising events on the first and falling ones on the second, and the run's own entry clock is minimum-jerk too.
   for (let k: number = 0; k < cue.count; ++k)
     for (const event of hop.events) {

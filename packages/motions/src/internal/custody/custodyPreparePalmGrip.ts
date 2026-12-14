@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreGeometry,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -29,13 +29,13 @@ export function custodyPreparePalmGrip(
     side,
     "palm",
   )(context.entry.pose);
-  const axes: ReturnType<typeof AutoMovieEngineGeometry.normalizeSurfaceFrame> =
-    AutoMovieEngineGeometry.normalizeSurfaceFrame({
+  const axes: ReturnType<typeof AutoMovieCoreGeometry.normalizeSurfaceFrame> =
+    AutoMovieCoreGeometry.normalizeSurfaceFrame({
       origin: hand.point,
       forward: hand.forward,
       normal: hand.normal,
     });
-  const palm: IAutoMovieQuaternion = AutoMovieEngineMath.quaternionFromBasis(
+  const palm: IAutoMovieQuaternion = AutoMovieCoreMath.quaternionFromBasis(
     axes.y,
     axes.normal,
     axes.x,
@@ -44,13 +44,13 @@ export function custodyPreparePalmGrip(
     target: { type: "site", entity: prop, site },
   })(0);
   if (!grip.success) return grip;
-  const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(palm),
+  const relative: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(palm),
     grip.value.rotation,
   );
   return {
     ...grip,
     value: (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(rotation, relative),
+      AutoMovieCoreQuaternion.multiply(rotation, relative),
   };
 }

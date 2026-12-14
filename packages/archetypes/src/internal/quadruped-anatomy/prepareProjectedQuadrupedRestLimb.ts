@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarSupport,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePlanarSupport,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieArticulatedRig,
@@ -32,7 +32,7 @@ export function prepareProjectedQuadrupedRestLimb(
   const second = segment(1);
   const third = segment(2);
   const fourth = segment(3);
-  const links: AutoMovieEnginePlanarSupport.IProps["links"] = {
+  const links: AutoMovieCorePlanarSupport.IProps["links"] = {
     first: first.link,
     second: second.link,
     third: third.link,
@@ -46,7 +46,7 @@ export function prepareProjectedQuadrupedRestLimb(
     third: bounds(third, neutralBend),
     fourth: bounds(fourth, principal(fourth.heading - third.heading)),
   };
-  const standing: AutoMovieEnginePlanarSupport.IPreferredDistal = {
+  const standing: AutoMovieCorePlanarSupport.IPreferredDistal = {
     third: third.heading,
     fourth: fourth.heading,
   };
@@ -69,7 +69,7 @@ export function prepareProjectedQuadrupedRestLimb(
     lift: number,
     proximal: number,
     side: number,
-    distal: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    distal: AutoMovieCorePlanarSupport.IPreferredDistal,
   ): number {
     const toe: number = Math.sin(distal.fourth);
     const clearance: number = links.fourth.radius *
@@ -92,12 +92,12 @@ export function prepareProjectedQuadrupedRestLimb(
       bone,
     )?.geometry;
     const node = rig.bones.find((candidate) => candidate.bone === bone);
-    const vector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const vector: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       points[index + 1]!,
       points[index]!,
     );
     const lateralError: number = Math.abs(vector.x);
-    const length: number = AutoMovieEngineVector3.length(vector);
+    const length: number = AutoMovieCoreVector3.length(vector);
     if (
       lateralError > 64 * Number.EPSILON * length ||
       geometry?.type !== "primitive" ||
@@ -122,7 +122,7 @@ export function prepareProjectedQuadrupedRestLimb(
   function bounds(
     link: ReturnType<typeof segment>,
     reference: number,
-  ): AutoMovieEnginePlanarSupport.IBounds {
+  ): AutoMovieCorePlanarSupport.IBounds {
     // FK reads the solved heading through a chain of unit rotations. Reserve
     // representable room for that round trip inside the clinical interval.
     const roundoff: number = Math.min(
@@ -142,12 +142,12 @@ export function prepareProjectedQuadrupedRestLimb(
   function project(
     root: IAutoMovieVector3,
     pitch: number,
-    terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    terminal: AutoMovieCorePlanarSupport.ITerminal,
+    preferred: AutoMovieCorePlanarSupport.IPreferredDistal,
     folded: boolean = false,
   ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
     return solve(
-      AutoMovieEnginePlanarSupport.project,
+      AutoMovieCorePlanarSupport.project,
       root,
       pitch,
       terminal,
@@ -159,11 +159,11 @@ export function prepareProjectedQuadrupedRestLimb(
   function close(
     root: IAutoMovieVector3,
     pitch: number,
-    terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    terminal: AutoMovieCorePlanarSupport.ITerminal,
+    preferred: AutoMovieCorePlanarSupport.IPreferredDistal,
   ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
     return solve(
-      AutoMovieEnginePlanarSupport.close,
+      AutoMovieCorePlanarSupport.close,
       root,
       pitch,
       terminal,
@@ -172,20 +172,20 @@ export function prepareProjectedQuadrupedRestLimb(
   }
 
   function solve(
-    solveKey: typeof AutoMovieEnginePlanarSupport.project,
+    solveKey: typeof AutoMovieCorePlanarSupport.project,
     root: IAutoMovieVector3,
     pitch: number,
-    terminal: AutoMovieEnginePlanarSupport.ITerminal,
-    preferred: AutoMovieEnginePlanarSupport.IPreferredDistal,
+    terminal: AutoMovieCorePlanarSupport.ITerminal,
+    preferred: AutoMovieCorePlanarSupport.IPreferredDistal,
     folded: boolean = false,
   ): AutoMovieArchetype.IAdmission<IQuadrupedProjectedRestGoal> {
-    const proximal: AutoMovieEnginePlanarSupport.IBounds = bounds(
+    const proximal: AutoMovieCorePlanarSupport.IBounds = bounds(
       first,
       first.heading - (pitch * Math.PI) / 180,
     );
     // In the low support the knee or elbow folds down on its standing
     // side. A distal preference alone also admits an inverted thigh.
-    const heading: AutoMovieEnginePlanarSupport.IBounds = folded
+    const heading: AutoMovieCorePlanarSupport.IBounds = folded
       ? {
           minimum: Math.max(
             proximal.minimum,
@@ -200,13 +200,13 @@ export function prepareProjectedQuadrupedRestLimb(
     // Fold the carpus back from standing. A reflected carpus or a digit
     // turned past the opposing bar can close one support but cannot rise
     // on the same joint branch.
-    const carriage: AutoMovieEnginePlanarSupport.IBounds = folded && bend < 0
+    const carriage: AutoMovieCorePlanarSupport.IBounds = folded && bend < 0
       ? {
           ...relative.third,
           maximum: Math.min(relative.third.maximum, neutralBend),
         }
       : relative.third;
-    const digit: AutoMovieEnginePlanarSupport.IBounds = folded
+    const digit: AutoMovieCorePlanarSupport.IBounds = folded
       ? {
           minimum: Math.max(relative.fourth.minimum, -Math.PI),
           maximum: Math.min(relative.fourth.maximum, Math.PI),
@@ -247,7 +247,7 @@ export function prepareProjectedQuadrupedRestLimb(
       warnings,
     };
 
-    function locate(source: AutoMovieEnginePlanarSupport.IError): IAutoMovieArchetypeError {
+    function locate(source: AutoMovieCorePlanarSupport.IError): IAutoMovieArchetypeError {
       return {
         ...createArchetypeError({
           kind: "articulation", archetype, axis: "folded", path: "$input.folded",

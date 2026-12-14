@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionCrowd,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCrowd,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieMotionError,
@@ -28,7 +28,7 @@ import { prepareDesired as humanCrowdPrepareDesired } from "./prepareDesired";
  * A crowd that keeps no formation, steered: each member (or each walking group,
  * as one agent) heads for its goals at its own drawn speed and avoids the
  * others and the obstacles, by one plan-time pass of the engine's
- * `AutoMovieEngineMotionCrowd`. The pass gives each member a trajectory; the member's own
+ * `AutoMovieCoreMotionCrowd`. The pass gives each member a trajectory; the member's own
  * walk or run then keeps station on it (`walkStation`), so its feet are still
  * whole steps.
  *
@@ -85,14 +85,14 @@ export function steer(
     (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): IAutoMovieCrowdAgent => {
       const { at, radius }: ICrowdPlacement = placement[i]!;
       const goal: ReturnType<IAutoMovieMotionHumanCrowd.IRequest["goals"]> = request.goals(m);
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(at, m.place.at);
+      const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, m.place.at);
       const { speed, delay }: IAutoMovieMotionHumanCrowd.IDesired = desire(m);
       return {
         at,
         goal: "x" in goal
-          ? AutoMovieEngineVector3.add(goal, shift)
+          ? AutoMovieCoreVector3.add(goal, shift)
           : goal.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(point, shift),
+              AutoMovieCoreVector3.add(point, shift),
             ),
         radius,
         speed,
@@ -111,7 +111,7 @@ export function steer(
       ...(o.motion === undefined ? {} : { motion: o.motion }),
     }),
   );
-  const pass: IAutoMovieSteerCrowd.IResult = AutoMovieEngineMotionCrowd.steer({
+  const pass: IAutoMovieSteerCrowd.IResult = AutoMovieCoreMotionCrowd.steer({
     agents,
     obstacles,
     start: Math.min(request.start, request.end - 1e-3),

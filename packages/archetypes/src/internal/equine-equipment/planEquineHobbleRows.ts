@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquineHobble } from "../../animals/AutoMovieArchetypeEquineHobble";
@@ -56,15 +56,15 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
         goal.trunk,
         goal.limbs[limb],
       );
-      return AutoMovieEngineVector3.addScaled(
+      return AutoMovieCoreVector3.addScaled(
         chain[3]!,
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(chain[2]!, chain[3]!),
+        AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(chain[2]!, chain[3]!),
         ),
         AutoMovieArchetypeEquineHobble.ABOVE,
       );
     }
-    return AutoMovieEngineVector3.distance(cuff("leftFore"), cuff("rightFore"));
+    return AutoMovieCoreVector3.distance(cuff("leftFore"), cuff("rightFore"));
   }
   if (cue.count < 1 || cue.length <= 0 || cue.strap <= 0)
     return refuseArchetypeOperation({
@@ -86,7 +86,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     anchor: IAutoMovieVector3,
     hops: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(anchor, forward, hops);
+    return AutoMovieCoreVector3.addScaled(anchor, forward, hops);
   }
   function carried(
     trunk: AutoMovieArchetypeFrame.IMotion,
@@ -94,7 +94,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
   ): AutoMovieArchetypeFrame.IMotion {
     return movedEquineStanceSupport(
       trunk,
-      AutoMovieEngineVector3.scale(forward, share),
+      AutoMovieCoreVector3.scale(forward, share),
     );
   }
 
@@ -138,19 +138,19 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     (before: IEquineStanceRowsState, index: number): IEquineHobbleRowsForeHop | undefined => {
       if (index % EQUINE_HOBBLE_PIECES !== 0) return undefined;
       const after: IEquineStanceRowsState = states[index + 1]!;
-      const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
         before.anchors.leftHind,
         before.anchors.rightHind,
       )(0.5);
-      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
         before.anchors.leftFore,
         before.anchors.rightFore,
       )(0.5);
       return {
         pivot,
-        reach: AutoMovieEngineVector3.distance({ ...pivot, y: 0 }, { ...middle, y: 0 }),
-        left: AutoMovieEngineVector3.prepareLerp(before.anchors.leftFore, after.anchors.leftFore),
-        right: AutoMovieEngineVector3.prepareLerp(before.anchors.rightFore, after.anchors.rightFore),
+        reach: AutoMovieCoreVector3.distance({ ...pivot, y: 0 }, { ...middle, y: 0 }),
+        left: AutoMovieCoreVector3.prepareLerp(before.anchors.leftFore, after.anchors.leftFore),
+        right: AutoMovieCoreVector3.prepareLerp(before.anchors.rightFore, after.anchors.rightFore),
       };
     },
   );
@@ -181,7 +181,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     );
   const events: IEquineStanceRowsEvent[] = [];
   const timeOf: (travel: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   for (let s: number = 0; s < steps; ++s) {
     const limbs: readonly AutoMovieArchetypeQuadrupedBody.Limb[] =
       s % EQUINE_HOBBLE_PIECES === 0

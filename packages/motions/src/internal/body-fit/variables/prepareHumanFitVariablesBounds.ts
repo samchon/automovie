@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   IAutoMovieFlexedCeiling,
   IAutoMovieMotionHumanJacobian,
@@ -33,7 +33,7 @@ export function prepareHumanFitVariablesBounds(
   const bounds = variables.map(
     (v: IAutoMovieMotionHumanJacobian.IVariable, i: number) => {
       const joint =
-        v.kind === "angle" ? AutoMovieEngineDefaultHumanoidRom[v.bone] : undefined;
+        v.kind === "angle" ? AutoMovieCoreDefaultHumanoidRom[v.bone] : undefined;
       const flexed: IAutoMovieFlexedCeiling | null =
         v.kind !== "angle" || joint === undefined
           ? null

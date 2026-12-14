@@ -2,10 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -32,7 +32,7 @@ import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieEngineQuaternion.identity(),
+  rotation: AutoMovieCoreQuaternion.identity(),
 };
 
 describe("HumanRideHands", () => {
@@ -95,7 +95,7 @@ describe("HumanRideHands", () => {
           length: 0.12,
           frame: {
             translation: leftGrip,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
             scale: { x: 1, y: 1, z: 1 },
           },
         },
@@ -108,7 +108,7 @@ describe("HumanRideHands", () => {
           length: 0.12,
           frame: {
             translation: rightGrip,
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
             scale: { x: 1, y: 1, z: 1 },
           },
         },
@@ -170,21 +170,21 @@ describe("HumanRideHands", () => {
     );
     const upright: IAutoMovieResolvedBones = readBones(resolve(riding).pose);
     const armLen: number =
-      AutoMovieEngineVector3.distance(
-        upright[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        upright[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
+      AutoMovieCoreVector3.distance(
+        upright[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+        upright[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
       ) +
-      AutoMovieEngineVector3.distance(
-        upright[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition,
-        upright[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+      AutoMovieCoreVector3.distance(
+        upright[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition,
+        upright[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
       );
     const held: IAutoMovieResolvedBones = readBones(resolve(atHold).pose);
-    const leftDist: number = AutoMovieEngineVector3.distance(
-      held[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+    const leftDist: number = AutoMovieCoreVector3.distance(
+      held[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
       leftGrip,
     );
-    const rightDist: number = AutoMovieEngineVector3.distance(
-      held[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    const rightDist: number = AutoMovieCoreVector3.distance(
+      held[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       rightGrip,
     );
     assert.ok(nclose(leftDist, HUMAN_MOUNT_RIDER_ARM * armLen, 1e-4));

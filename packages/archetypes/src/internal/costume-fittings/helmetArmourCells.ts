@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -86,7 +86,7 @@ export function helmetArmourCells(
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const sourceAngle: number = canonical * step;
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+        AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
           ((angle - sourceAngle) * 180) / Math.PI,
         );
       const front: number = Math.cos(angle + step / 2);
@@ -124,7 +124,7 @@ export function helmetArmourCells(
       const a: number = canonical * step;
       const b: number = (canonical + 1) * step;
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+        AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
           ((index - canonical) * step * 180) / Math.PI,
         );
       const key: string = `brim-${canonical}`;

@@ -1,3 +1,3 @@
-import type { AutoMovieEngineKinematics } from "@automovie/engine";
+import type { AutoMovieCoreKinematics } from "@automovie/core";
 
-export type Fit = ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>;
+export type Fit = ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget>;

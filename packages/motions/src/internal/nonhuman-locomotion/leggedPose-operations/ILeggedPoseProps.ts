@@ -9,13 +9,13 @@ import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTable
 
 /**
  * The entity's pose along a footfall plan: the feet planted and swung by the
- * stride kernel (`AutoMovieEngineMotionStride.preparePlace`) over the plan's
+ * stride kernel (`AutoMovieCoreMotionStride.preparePlace`) over the plan's
  * stances, the body fitted to the ground over its feet
- * (`AutoMovieEngineMotionGroundFit.preparePlacement`) and sunk by the gait's bob,
+ * (`AutoMovieCoreMotionGroundFit.preparePlacement`) and sunk by the gait's bob,
  * the head nodded about its neck, each limb's chain brought to its foot, the sole
  * held at its planted heading and aligned to a supplied surface normal. A free
  * chain of three links or more is reached by FABRIK under the rig's joint
- * limits (`AutoMovieEngineMotionChain.prepareReach`) only at its key times, every
+ * limits (`AutoMovieCoreMotionChain.prepareReach`) only at its key times, every
  * touchdown and lift-off and the eighths of each swing, and is closed onto its
  * foot in closed form between them (`leggedArticulation`). Other multi-link
  * chains fit their joint tracks at contact, trajectory and refinement keys.

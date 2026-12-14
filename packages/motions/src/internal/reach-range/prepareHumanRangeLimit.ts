@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -16,7 +16,7 @@ export function prepareHumanRangeLimit(
   bone: AutoMovieHumanoidBone,
 ): (motion: IAutoMovieMotionHumanRange.Motion) => number | null {
   const joint: IAutoMovieJointConstraint | undefined =
-    AutoMovieEngineDefaultHumanoidRom[bone];
+    AutoMovieCoreDefaultHumanoidRom[bone];
   if (joint === undefined) return (): null => null;
   return (motion: IAutoMovieMotionHumanRange.Motion): number | null => {
     const axis: IAutoMovieAngleRange | null =

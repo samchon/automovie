@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanGrasp,
@@ -62,7 +62,7 @@ describe("prepareHumanGripMaterial", () => {
   it("refuses a hand pushed into the wall", () => {
     // 10 mm inward along the approach puts the palm inside the material.
     const pushed: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.addScaled(wrist.point, target.approach, 0.01),
+      point: AutoMovieCoreVector3.addScaled(wrist.point, target.approach, 0.01),
       rotation: wrist.rotation,
     };
     assert.equal(read(pushed, closed), false);

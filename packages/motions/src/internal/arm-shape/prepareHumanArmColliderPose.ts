@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanColliders,
@@ -38,11 +38,11 @@ export function prepareHumanArmColliderPose(
           : placed.hand;
     return {
       ...pose,
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         o,
-        AutoMovieEngineQuaternion.rotateVector(w, pose.position),
+        AutoMovieCoreQuaternion.rotateVector(w, pose.position),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(w, pose.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(w, pose.rotation),
     };
   };
 }

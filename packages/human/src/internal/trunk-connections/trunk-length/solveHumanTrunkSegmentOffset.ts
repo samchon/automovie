@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
@@ -26,12 +26,12 @@ export function solveHumanTrunkSegmentOffset(
     throw new Error(segmentName + " length must be positive");
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(localTangent);
   const offsetTuple: AutoMovieVector3Tuple = [offset[0], offset[1], offset[2]];
-  const along: number = AutoMovieEngineSolidVector.dot(offsetTuple, tangent);
-  const square: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const along: number = AutoMovieCoreSolidVector.dot(offsetTuple, tangent);
+  const square: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     offsetTuple,
-    AutoMovieEngineSolidVector.scale(tangent, along),
+    AutoMovieCoreSolidVector.scale(tangent, along),
   );
-  const across: number = AutoMovieEngineSolidVector.dot(square, square);
+  const across: number = AutoMovieCoreSolidVector.dot(square, square);
   if (targetLengthMm * targetLengthMm <= across)
     throw new Error(
       segmentName +
@@ -42,8 +42,8 @@ export function solveHumanTrunkSegmentOffset(
   const next: number = Math.sqrt(targetLengthMm * targetLengthMm - across);
   return next === along
     ? offsetTuple
-    : AutoMovieEngineSolidVector.add(
+    : AutoMovieCoreSolidVector.add(
         square,
-        AutoMovieEngineSolidVector.scale(tangent, next),
+        AutoMovieCoreSolidVector.scale(tangent, next),
       );
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSweepRotation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSweepRotation,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -22,9 +22,9 @@ export function frameHumanSurface(
   y: IAutoMovieVector3,
   z: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
+  const x: IAutoMovieVector3 = AutoMovieCoreVector3.cross(y, z);
   const out: number[] = [0, 0, 0, 1];
-  AutoMovieEngineSweepRotation.fromBasis(
+  AutoMovieCoreSweepRotation.fromBasis(
     [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
     0,
     3,

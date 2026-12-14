@@ -7,20 +7,20 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineText,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionFrame,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreText,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -438,12 +438,12 @@ describe("base brace", () => {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const support = AutoMovieMotionHumanBalance.prepareSupport(context);
     const centre = AutoMovieMotionHumanBalance.prepareCentre(context);
-    const hull = AutoMovieEngineMath.prepareConvexHull2D();
+    const hull = AutoMovieCoreMath.prepareConvexHull2D();
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const initial: number = width(support({ posture: entry }).points);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const sternum = body.surfaces.regions.sternum;
-    const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       sternum,
     );
     const palms = (["left", "right"] as const).map((side) =>
@@ -457,16 +457,16 @@ describe("base brace", () => {
       assert.ok(posture.root.y < entry.root.y, `pelvis lowers at ${t} s`);
       assert.ok(width(points) > initial);
       assert.ok(
-        AutoMovieEngineMath.preparePointInHull(hull(points))(
+        AutoMovieCoreMath.preparePointInHull(hull(points))(
           centre({ posture }).centre,
         ),
       );
       const pose = display(posture);
       const chest = point(
-        body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[sternum.bone]]!,
+        body.poseResolution.resolveMap(pose)[AutoMovieCoreBoneIndex[sternum.bone]]!,
       );
       for (const palm of palms)
-        assert.ok(nclose(palm(pose).point.z - chest.z, advance, AutoMovieEngineFilmTolerance.SITE));
+        assert.ok(nclose(palm(pose).point.z - chest.z, advance, AutoMovieCoreFilmTolerance.SITE));
     }
 
     const refusal = readMotionFinding(
@@ -528,9 +528,9 @@ describe("base brace bearing", () => {
     );
     const bracedBones = body.poseResolution.resolveMap(display(braced));
     const sternum = body.surfaces.regions.sternum;
-    const chest: IAutoMovieVector3 = AutoMovieEngineKinematics
+    const chest: IAutoMovieVector3 = AutoMovieCoreKinematics
       .prepareResolveAutoMovieHumanoidSurfacePoint(sternum)(
-        bracedBones[AutoMovieEngineBoneIndex[sternum.bone]]!,
+        bracedBones[AutoMovieCoreBoneIndex[sternum.bone]]!,
       );
 
     // The wall stands 25 mm ahead of the brace's raised palms at the set key.
@@ -563,7 +563,7 @@ describe("base brace bearing", () => {
         width: padSize,
         depth: padSize,
         // +X points up along the wall and +Y points out toward the performer.
-        frame: AutoMovieEngineTransform.of(point, { x: -0.5, y: -0.5, z: 0.5, w: 0.5 }),
+        frame: AutoMovieCoreTransform.of(point, { x: -0.5, y: -0.5, z: 0.5, w: 0.5 }),
       })),
     };
     const targets: NonNullable<IAutoMovieMotionHumanBase.IBrace["palms"]> = {
@@ -605,8 +605,8 @@ describe("base brace bearing", () => {
       assert.equal(window.end, 1);
       assert.ok(window.material);
       assert.equal(window.material.bone, `${side}Hand`);
-      assert.ok(window.material.clearance >= -AutoMovieEngineFilmTolerance.RIGID);
-      assert.ok(window.material.clearance <= AutoMovieEngineFilmTolerance.SITE);
+      assert.ok(window.material.clearance >= -AutoMovieCoreFilmTolerance.RIGID);
+      assert.ok(window.material.clearance <= AutoMovieCoreFilmTolerance.SITE);
       assert.ok(Math.abs(window.material.point.x) <= padSize / 2);
       assert.ok(Math.abs(window.material.point.z) <= padSize / 2);
       const mass = body.massModel.segments
@@ -622,11 +622,11 @@ describe("base brace bearing", () => {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     const support = AutoMovieMotionHumanBalance.prepareSupport(context);
     const centre = AutoMovieMotionHumanBalance.prepareCentre(context);
-    const hull = AutoMovieEngineMath.prepareConvexHull2D();
+    const hull = AutoMovieCoreMath.prepareConvexHull2D();
     const soles = [body.surfaces.sockets.soleLeft, body.surfaces.sockets.soleRight]
       .map((site) => ({
-        index: AutoMovieEngineBoneIndex[site.bone],
-        point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(site),
+        index: AutoMovieCoreBoneIndex[site.bone],
+        point: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(site),
       }));
     const palms = pads.map(({ side, point }) => ({
       side,
@@ -639,7 +639,7 @@ describe("base brace bearing", () => {
       ),
     }));
     const opposed: number = -Math.cos(
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+      (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
     );
     for (const t of [set, (set + motion.end) / 2, motion.end - 1e-6]) {
       const posture: IAutoMovieMotionHumanPosture = read(
@@ -652,7 +652,7 @@ describe("base brace bearing", () => {
         posture.root.y < context.entry.posture.root.y,
         `pelvis lowers at ${t} s`,
       );
-      assert.ok(AutoMovieEngineMath.preparePointInHull(
+      assert.ok(AutoMovieCoreMath.preparePointInHull(
         hull(support({ posture }).points),
       )(centre({ posture }).centre));
       const pose: IAutoMoviePose = display(posture);
@@ -662,7 +662,7 @@ describe("base brace bearing", () => {
           vclose(
             point(bones[index]!),
             point(bracedBones[index]!),
-            AutoMovieEngineFilmTolerance.SLIP,
+            AutoMovieCoreFilmTolerance.SLIP,
           ),
         );
       }
@@ -673,14 +673,14 @@ describe("base brace bearing", () => {
           shown.point.y - palm.point.y,
         );
         assert.ok(
-          gap <= AutoMovieEngineFilmTolerance.SITE,
+          gap <= AutoMovieCoreFilmTolerance.SITE,
           `${palm.side} palm bears on its pad at ${t} s (gap ${gap} m)`,
         );
-        assert.ok(AutoMovieEngineVector3.dot(shown.normal, normal) <= opposed);
+        assert.ok(AutoMovieCoreVector3.dot(shown.normal, normal) <= opposed);
         assert.ok(Math.abs(shown.point.x - palm.point.x) <= padSize / 2);
         assert.ok(Math.abs(shown.point.y - palm.point.y) <= padSize / 2);
         assert.ok(
-          shown.point.z - palm.point.z <= AutoMovieEngineFilmTolerance.RIGID,
+          shown.point.z - palm.point.z <= AutoMovieCoreFilmTolerance.RIGID,
         );
       }
     }
@@ -937,11 +937,11 @@ describe("base climb descent", () => {
         "leftHand",
         "rightHand",
       ] as const) {
-        const index: number = AutoMovieEngineBoneIndex[part];
-        assert.ok(AutoMovieEngineVector3.distance(
+        const index: number = AutoMovieCoreBoneIndex[part];
+        assert.ok(AutoMovieCoreVector3.distance(
           shown(up.end - 1e-5)[index]!.worldPosition,
           shown(up.end + 1e-5)[index]!.worldPosition,
-        ) <= AutoMovieEngineFilmTolerance.JUMP, part);
+        ) <= AutoMovieCoreFilmTolerance.JUMP, part);
         const release: number = cue(motion, `${part}Release1`);
         const placed: number = cue(motion, `${part}Contact1`);
         assert.ok(release < placed);
@@ -971,11 +971,11 @@ describe("base climb descent", () => {
         "ballRight",
       ] as const) {
         const socket = body.surfaces.sockets[name];
-        const at: IAutoMovieVector3 = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-          shown(take.end)[AutoMovieEngineBoneIndex[socket.bone]]!,
+        const at: IAutoMovieVector3 = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+          shown(take.end)[AutoMovieCoreBoneIndex[socket.bone]]!,
         );
         assert.ok(
-          Math.abs(at.y) <= AutoMovieEngineFilmTolerance.SITE,
+          Math.abs(at.y) <= AutoMovieCoreFilmTolerance.SITE,
           `${name} stands at ${at.y} m`,
         );
       }
@@ -1132,15 +1132,15 @@ describe("base climb grips", () => {
           const affordance: IAutoMovieAffordance = ladder.affordances!.find(
             ({ id }) => id === site,
           )!;
-          const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             ladder.frame.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               ladder.frame.rotation,
               affordance.frame.translation,
             ),
           );
-          const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(
+          const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.multiply(
               ladder.frame.rotation,
               affordance.frame.rotation,
             ),
@@ -1149,14 +1149,14 @@ describe("base climb grips", () => {
           const socket = body.surfaces.sockets[contact.part === "leftHand"
             ? "gripLeft"
             : "gripRight"];
-          const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             socket,
           );
-          const index: number = AutoMovieEngineBoneIndex[socket.bone];
+          const index: number = AutoMovieCoreBoneIndex[socket.bone];
           const shown: IAutoMovieVector3 = point(before[index]!).point;
-          const distance: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.cross(
-              AutoMovieEngineVector3.subtract(shown, center),
+          const distance: number = AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.cross(
+              AutoMovieCoreVector3.subtract(shown, center),
               axis,
             ),
           );
@@ -1169,8 +1169,8 @@ describe("base climb grips", () => {
             center, axis, shown,
             root: authored?.root,
             goal: authored?.limbs[`${side}Arm`],
-            shoulder: before[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition,
-            elbow: before[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
+            shoulder: before[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition,
+            elbow: before[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition,
             wrist: before[index]!.worldPosition,
             rotation: before[index]!.worldRotation,
             reach: body.measure.upperArm + body.measure.forearm,
@@ -1305,9 +1305,9 @@ describe("base climb hands", () => {
     );
     const spacing: IAutoMovieVector3 = { x: 0.22, y: 0, z: 0 };
     const first: IAutoMovieVector3 = fixtureGrip.position;
-    const second: IAutoMovieVector3 = AutoMovieEngineVector3.add(first, spacing);
-    const nextShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      entry[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+    const second: IAutoMovieVector3 = AutoMovieCoreVector3.add(first, spacing);
+    const nextShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      entry[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
       spacing,
     );
     const socket = body.surfaces.sockets.gripLeft.point;
@@ -1319,7 +1319,7 @@ describe("base climb hands", () => {
       z: second.z + socket.x,
     };
     assert.ok(
-      AutoMovieEngineVector3.distance(nextShoulder, nextWrist) <
+      AutoMovieCoreVector3.distance(nextShoulder, nextWrist) <
         body.measure.upperArm + body.measure.forearm,
       "the terminal wrist lies within the opposite shoulder's reach",
     );
@@ -1470,7 +1470,7 @@ describe("base climb hands", () => {
     assert.ok(
       vclose(
         terminal.root,
-        AutoMovieEngineVector3.add(posture.root, spacing),
+        AutoMovieCoreVector3.add(posture.root, spacing),
         1e-9,
       ),
     );
@@ -1479,20 +1479,20 @@ describe("base climb hands", () => {
       vclose(
         grip("right", mid).position,
         first,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(
       vclose(
         grip("left", transfer).position,
         second,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     assert.ok(vclose(read(mid).root, firstRead.root, 1e-9));
     assert.ok(
-      AutoMovieEngineQuaternion.angle(grip("right", lead).rotation, fixtureGrip.rotation) <=
-        AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
+      AutoMovieCoreQuaternion.angle(grip("right", lead).rotation, fixtureGrip.rotation) <=
+        AutoMovieCoreFilmTolerance.SITE_ATTITUDE * AutoMovieCoreQuaternion.DEG2RAD,
     );
 
     const refusal = readMotionFinding(AutoMovieMotionHumanBase.climb(hanging, put));
@@ -1555,7 +1555,7 @@ describe("base climb rope bilateral", () => {
     const firstRegrip: number = Math.min(...moves.map(({ time }) => time));
     const firstLocked: IAutoMovieResolvedBones = both.bones(initialLock);
     const raised: IAutoMovieResolvedBones = both.bones(firstRegrip);
-    for (const toe of [AutoMovieEngineBoneIndex.leftToes, AutoMovieEngineBoneIndex.rightToes])
+    for (const toe of [AutoMovieCoreBoneIndex.leftToes, AutoMovieCoreBoneIndex.rightToes])
       assert.ok(nclose(raised[toe]!.worldPosition.y - firstLocked[toe]!.worldPosition.y, route.rise, 2 * tolerance));
 
     const down = placed(continued(both), { ...route, rise: -route.rise });
@@ -1587,7 +1587,7 @@ describe("base climb rope refuses incline", () => {
       placed(at, route),
     );
     const pitch: number = 4;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
@@ -1608,7 +1608,7 @@ describe("base climb rope refuses incline", () => {
       root: {
         ...root,
         translation: tipped(root.translation),
-        rotation: AutoMovieEngineQuaternion.multiply(turn, root.rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(turn, root.rotation),
       },
     };
     const hanging: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -1635,17 +1635,17 @@ describe("base climb rope refuses incline", () => {
       grip("right", bones),
     ];
     const left: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
     const right: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
-    const lock: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
+    const lock: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       left, right,
     )(0.5);
     assert.ok(left.x > line.x && right.x < line.x);
     const sockets: readonly IAutoMovieVector3[] = [...hands, lock];
     for (const socket of sockets)
       assert.ok(vclose(
-        socket, AutoMovieEngineVector3.addScaled(line, guide, station(socket)),
+        socket, AutoMovieCoreVector3.addScaled(line, guide, station(socket)),
         tolerance,
       ));
     for (const part of [
@@ -1687,18 +1687,18 @@ describe("base climb rope refuses incline", () => {
     }
 
     function tipped(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         line,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(point, line),
+          AutoMovieCoreVector3.subtract(point, line),
         ),
       );
     }
 
     function station(point: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(point, line),
+      return AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(point, line),
         guide,
       );
     }
@@ -1806,7 +1806,7 @@ describe("base climb rope template entry", () => {
       const hand: IAutoMovieVector3 = grip(side, shown);
       assert.ok(Math.hypot(hand.x - line.x, hand.z - line.z) <= tolerance);
       assert.ok(
-        shown[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition.y > tolerance,
+        shown[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition.y > tolerance,
       );
     }
     assert.equal(following.context.entry.base.kind, "hanging");
@@ -1908,7 +1908,7 @@ describe("base climb rope translation", () => {
             start: 0, end: lead,
             position: [0, lead].map((time) => ({
               type: "velocity", time, velocity: rate,
-              value: AutoMovieEngineVector3.addScaled(root.translation, rate, time),
+              value: AutoMovieCoreVector3.addScaled(root.translation, rate, time),
             })),
             rotation: [{ type: "stop", time: 0, value: root.rotation }],
           });
@@ -2014,17 +2014,17 @@ describe("base climb rope translation", () => {
       const film = offset + time;
       const pose = shown(film);
       const point = part === "rightHand" ? grip("right", pose) :
-        pose[AutoMovieEngineBoneIndex[part === "leftFoot" ? "leftToes" : "rightToes"]]!.worldPosition;
+        pose[AutoMovieCoreBoneIndex[part === "leftFoot" ? "leftToes" : "rightToes"]]!.worldPosition;
       const prop = bar(film);
       check(
         vclose(
           prop.position,
-          AutoMovieEngineVector3.addScaled(rope.frame.position, rate, film),
+          AutoMovieCoreVector3.addScaled(rope.frame.position, rate, film),
           tolerance,
         ),
         `the bar follows its authored translation at film second ${film}`,
       );
-      return AutoMovieEngineVector3.subtract(point, prop.position);
+      return AutoMovieCoreVector3.subtract(point, prop.position);
     }
   });
 });
@@ -2129,12 +2129,12 @@ describe("base climb tree round trip", () => {
     const bones: ReturnType<typeof body.poseResolution.resolveMap> =
       body.poseResolution.resolveMap(descent.context.entry.pose);
     const left: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
     const right: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
     for (const point of [left, right])
       assert.ok(
-        Math.hypot(point.x, point.y - 1.49) <= AutoMovieEngineFilmTolerance.SELF,
+        Math.hypot(point.x, point.y - 1.49) <= AutoMovieCoreFilmTolerance.SELF,
         "each terminal toe bears on the branch crown",
       );
     assert.ok(left.z < right.z, "the left plant lies farther out on the branch");
@@ -2174,23 +2174,23 @@ describe("base climb tree round trip", () => {
         ),
       );
       const toe: IAutoMovieVector3 =
-        transferBones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition;
+        transferBones[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition;
       const grip: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(
         body,
         { side },
       )(transferBones).position;
-      const toeMiss: number = AutoMovieEngineVector3.distance(toe, entered);
-      const gripMiss: number = AutoMovieEngineVector3.distance(grip, {
+      const toeMiss: number = AutoMovieCoreVector3.distance(toe, entered);
+      const gripMiss: number = AutoMovieCoreVector3.distance(grip, {
         x: 0,
         y: 1.4,
         z: gripZ,
       });
       assert.ok(
-        toeMiss <= AutoMovieEngineFilmTolerance.SELF,
+        toeMiss <= AutoMovieCoreFilmTolerance.SELF,
         `${side} toe misses its retained branch placement by ${toeMiss} m`,
       );
       assert.ok(
-        gripMiss <= AutoMovieEngineFilmTolerance.SELF,
+        gripMiss <= AutoMovieCoreFilmTolerance.SELF,
         `${side} grip misses its branch station by ${gripMiss} m`,
       );
     }
@@ -2271,12 +2271,12 @@ describe("base coast rail", () => {
     const posture = { ...entry.entry.posture, root, limbs: {} };
     const display = motionActionContext.prepareDisplay(body);
     const surface = body.surfaces.regions.palmLeft;
-    const palmOf = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const palmOf = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       surface,
     );
-    const palmIndex = AutoMovieEngineBoneIndex[surface.bone];
+    const palmIndex = AutoMovieCoreBoneIndex[surface.bone];
     const palm = palmOf(display(posture).bones[palmIndex]!);
-    const radial = AutoMovieEngineVector3.subtract(root, palm);
+    const radial = AutoMovieCoreVector3.subtract(root, palm);
     const angularRate = 0.5;
     const velocity = {
       x: 0,
@@ -2286,9 +2286,9 @@ describe("base coast rail", () => {
     const arrival = 0.5;
     const length = 0.75;
     const stopped = arrival + length;
-    const rail = AutoMovieEngineVector3.add(
+    const rail = AutoMovieCoreVector3.add(
       palm,
-      AutoMovieEngineVector3.scale(velocity, arrival),
+      AutoMovieCoreVector3.scale(velocity, arrival),
     );
     const caught: IAutoMovieMotionHumanBase.ICoastCatch<"arrival" | "rest"> = {
       holds: [
@@ -2337,9 +2337,9 @@ describe("base coast rail", () => {
     for (const time of [1.4, arrival, 0.17, 0.89, stopped, 1.4]) {
       const current = read(time, [], undefined, context.entry.posture);
       if (time < arrival) {
-        const expected = AutoMovieEngineVector3.add(
+        const expected = AutoMovieCoreVector3.add(
           root,
-          AutoMovieEngineVector3.scale(velocity, time),
+          AutoMovieCoreVector3.scale(velocity, time),
         );
         assert.ok(vclose(current.root, expected, 1e-8), "the approach is linear");
         continue;
@@ -2472,9 +2472,9 @@ describe("base dip", () => {
       const shown = feet.map(display(posture));
       for (const side of ["left", "right"] as const)
         assert.ok(vclose(
-          shown[AutoMovieEngineBoneIndex[`${side}Foot`]]!.worldPosition,
+          shown[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
           context.entry.feet[side].ankle,
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ));
     }
     assert.equal(motion.events.find(({ name }) => name === "deepest")?.time, 0.5);
@@ -2539,12 +2539,12 @@ describe("base elevated heel", () => {
       }),
     );
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const outward = AutoMovieEngineVector3.scale(support.normal, -1);
+    const outward = AutoMovieCoreVector3.scale(support.normal, -1);
     const opposition = -Math.cos(
-      AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
+      AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
     );
     assert.ok(support.point.y > 0.025, "the station is elevated");
-    const entryAlignment = AutoMovieEngineVector3.dot(entryHeel.normal, outward);
+    const entryAlignment = AutoMovieCoreVector3.dot(entryHeel.normal, outward);
     assert.ok(
       entryAlignment > opposition,
       `the entry heel requires an attitude adjustment (normal dot ${entryAlignment})`,
@@ -2554,7 +2554,7 @@ describe("base elevated heel", () => {
       fixed: true,
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: { face: { point: support.point, normal: outward } },
       affordances: [
@@ -2564,9 +2564,9 @@ describe("base elevated heel", () => {
           width: 0.06,
           depth: 0.06,
           extent: null,
-          frame: AutoMovieEngineTransform.of(
+          frame: AutoMovieCoreTransform.of(
             support.point,
-            AutoMovieEngineMath.rotationBetween(up, outward),
+            AutoMovieCoreMath.rotationBetween(up, outward),
           ),
         },
       ],
@@ -2614,19 +2614,19 @@ describe("base elevated heel", () => {
       const shownHeel = heel(pose);
       const shownToe = body.poseResolution.resolveMap(
         pose,
-      )[AutoMovieEngineBoneIndex.leftToes]!;
-      assert.ok(AutoMovieEngineVector3.distance(shownHeel.point, support.point) <=
-        AutoMovieEngineFilmTolerance.SITE, `heel on the fixture at ${time} s`);
+      )[AutoMovieCoreBoneIndex.leftToes]!;
+      assert.ok(AutoMovieCoreVector3.distance(shownHeel.point, support.point) <=
+        AutoMovieCoreFilmTolerance.SITE, `heel on the fixture at ${time} s`);
       assert.ok(
-        AutoMovieEngineVector3.dot(shownHeel.normal, outward) <= opposition,
+        AutoMovieCoreVector3.dot(shownHeel.normal, outward) <= opposition,
         `heel opposes the fixture normal at ${time} s`,
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(shownToe.worldPosition, support.point) > 0.05,
+        AutoMovieCoreVector3.distance(shownToe.worldPosition, support.point) > 0.05,
         `toe joint is clear of the heel station at ${time} s`,
       );
-      assert.ok(AutoMovieEngineVector3.distance(floor(pose).point, floorEntry) <=
-        AutoMovieEngineFilmTolerance.SLIP, `opposite floor foot holds at ${time} s`);
+      assert.ok(AutoMovieCoreVector3.distance(floor(pose).point, floorEntry) <=
+        AutoMovieCoreFilmTolerance.SLIP, `opposite floor foot holds at ${time} s`);
     }
 
     const moving: IAutoMovieMotionHumanProp = {
@@ -2660,8 +2660,8 @@ describe("base elevated heel", () => {
 
     function surface(site: IAutoMovieHumanoidSurfaces.IFrame):
         (pose: IAutoMoviePose) => IAutoMovieHumanoidSurfaces.IPlaceResult {
-      const index = AutoMovieEngineBoneIndex[site.bone];
-      const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      const index = AutoMovieCoreBoneIndex[site.bone];
+      const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         site,
       );
       return (pose) => place(body.poseResolution.resolveMap(pose)[index]!);
@@ -2760,7 +2760,7 @@ describe("base fly", () => {
       [1.75, { ...corner, x: origin.x + 2.5859375 }],
     ];
     for (const [time, point] of positions)
-      assert.ok(vclose(airAt(time).root, point, AutoMovieEngineFilmTolerance.REFINEMENT), `root follows the single distance clock at ${time}s`);
+      assert.ok(vclose(airAt(time).root, point, AutoMovieCoreFilmTolerance.REFINEMENT), `root follows the single distance clock at ${time}s`);
 
     const lift: IAutoMovieMotionHumanPrepared = plan(standing, {
       ...flight,
@@ -2769,7 +2769,7 @@ describe("base fly", () => {
     const liftAt = prepareRead(lift);
     const departure: number = event(lift, "release");
     assert.ok(foot(liftAt(departure - 1e-6), "heelLeft").y > foot(liftAt(0.25), "heelLeft").y + 0.001 &&
-        vclose(foot(liftAt(departure - 1e-6), "ballLeft"), foot(liftAt(0.25), "ballLeft"), AutoMovieEngineFilmTolerance.SITE), "the heel pivots up under a planted ball before release");
+        vclose(foot(liftAt(departure - 1e-6), "ballLeft"), foot(liftAt(0.25), "ballLeft"), AutoMovieCoreFilmTolerance.SITE), "the heel pivots up under a planted ball before release");
     assert.ok(nclose(liftAt(departure - 1e-6).yaw, 0, 1e-5) &&
         nclose(liftAt(0.75).yaw, 90, 1e-5), "heading stays on the plant and turns in the air");
 
@@ -2788,12 +2788,12 @@ describe("base fly", () => {
       ), "both plants hold from landing through the end");
     const touchPose: IAutoMovieMotionHumanPosture = landAt(touch);
     const heldPose: IAutoMovieMotionHumanPosture = landAt(2.375);
-    assert.ok(vclose(touchPose.root, target, AutoMovieEngineFilmTolerance.REFINEMENT) &&
-        vclose(heldPose.root, target, AutoMovieEngineFilmTolerance.REFINEMENT), "the root rests at the exact route endpoint at landing");
+    assert.ok(vclose(touchPose.root, target, AutoMovieCoreFilmTolerance.REFINEMENT) &&
+        vclose(heldPose.root, target, AutoMovieCoreFilmTolerance.REFINEMENT), "the root rests at the exact route endpoint at landing");
     for (const socket of ["ballLeft", "ballRight"] as const) {
       const placed: IAutoMovieVector3 = foot(touchPose, socket);
-      assert.ok(nclose(placed.y, 0, AutoMovieEngineFilmTolerance.SITE) &&
-          vclose(foot(heldPose, socket), placed, AutoMovieEngineFilmTolerance.SITE), `${socket} touches the floor and stays there`);
+      assert.ok(nclose(placed.y, 0, AutoMovieCoreFilmTolerance.SITE) &&
+          vclose(foot(heldPose, socket), placed, AutoMovieCoreFilmTolerance.SITE), `${socket} touches the floor and stays there`);
     }
 
     assert.deepEqual(refusal({ ...flight, route: [origin] }), [
@@ -2831,10 +2831,10 @@ describe("base fly", () => {
       const demand = body.poseResolution.prepareBones([site.bone]);
       const bone: IAutoMovieResolvedBone = demand.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[site.bone]]!;
-      return AutoMovieEngineVector3.add(
+      )[AutoMovieCoreBoneIndex[site.bone]]!;
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, site.point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, site.point),
       );
     }
     function refusal<Instant extends string>(
@@ -2874,12 +2874,12 @@ describe("base footwork", () => {
     const name: AutoMovieHumanoidSocket = `${point}${suffix}`;
     const socket = body.surfaces.sockets[name];
     const resolved = body.poseResolution.prepareBones([socket.bone]);
-    const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    const index: number = AutoMovieCoreBoneIndex[socket.bone];
     return (pose: IAutoMoviePose): IAutoMovieVector3 => {
       const bones: IAutoMovieResolvedBones = resolved.map(pose);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         bones[index]!.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           bones[index]!.worldRotation,
           socket.point,
         ),
@@ -2890,7 +2890,7 @@ describe("base footwork", () => {
   function target(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
     return {
       type: "world",
-      transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
     };
   }
 
@@ -2964,7 +2964,7 @@ describe("base footwork", () => {
       composition: AutoMovieMotionHumanChain.subject("a").play({ name: "box-footwork", anchor: "steps", template, params: {} }).node,
     });
     const pose: (t: number) => IAutoMoviePose = take.pose("a");
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const marks: readonly IMark[] = [
       { time: 0.75, ball: left, point: leftForward },
       { time: 1.50, ball: right, point: rightForward },
@@ -2981,7 +2981,7 @@ describe("base footwork", () => {
       Math.min(leftHeel(posed).y, left(posed).y, leftToe(posed).y);
     const leftRise: number = soleHeight(between) - soleHeight(context.entry.pose);
     const leftBallRise: number = left(between).y - leftEntry.y;
-    const rightDrift: number = AutoMovieEngineVector3.distance(
+    const rightDrift: number = AutoMovieCoreVector3.distance(
       right(between),
       rightEntry,
     );
@@ -2995,7 +2995,7 @@ describe("base footwork", () => {
     const leftAnkle: IAutoMoviePose["joints"][number] | undefined =
       returnSwing.joints.find((joint) => joint.bone === "leftFoot");
     assert.ok(leftAnkle !== undefined &&
-        (leftAnkle.flexion ?? 0) <= AutoMovieEngineAnkleDorsiflexion.unloaded + AutoMovieEngineFilmTolerance.RANGE, "the returning left foot stays within unloaded dorsiflexion");
+        (leftAnkle.flexion ?? 0) <= AutoMovieCoreAnkleDorsiflexion.unloaded + AutoMovieCoreFilmTolerance.RANGE, "the returning left foot stays within unloaded dorsiflexion");
     const nearLanding: IAutoMoviePose = pose(2.2495);
     const landed: IAutoMoviePose = pose(2.25);
     assert.ok(vclose(left(nearLanding), left(landed), tolerance) &&
@@ -3080,7 +3080,7 @@ describe("base footwork", () => {
       y: 0,
       z: (SHARE * (rightFoot.ankle.z - leftFoot.ankle.z)) / 2,
     };
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const shift = (time: number): IAutoMovieVector3 => {
       const root: IAutoMovieVector3 = at(time).root;
       return { x: root.x - entry.x, y: 0, z: root.z - entry.z };
@@ -3091,7 +3091,7 @@ describe("base footwork", () => {
         vclose(right(pose), right(context.entry.pose), tolerance);
     };
     assert.ok(vclose(shift(phases.time("toLeft")), across, tolerance) &&
-        vclose(shift(phases.time("centred")), AutoMovieEngineVector3.scale(across, -1), tolerance) &&
+        vclose(shift(phases.time("centred")), AutoMovieCoreVector3.scale(across, -1), tolerance) &&
         vclose(shift(phases.end), ZERO, tolerance) &&
         at(phases.time("toLeft")).root.y <= entry.y + tolerance, "the hips reach each shift and come back centred, no higher than they stood");
     assert.ok([0.25, 0.5, 1, 1.5, 1.75, 2].every(balls), "both balls stay where they stood throughout");
@@ -3127,10 +3127,10 @@ describe("base glide", () => {
       soles.right.bone,
     ]);
     const solePoints = {
-      left: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      left: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         soles.left,
       ),
-      right: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      right: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         soles.right,
       ),
     };
@@ -3177,20 +3177,20 @@ describe("base glide", () => {
       assert.ok(
         nclose(
           posture.roll,
-          -Math.atan(0.4 / AutoMovieEngineGravity.STANDARD) * 180 / Math.PI,
+          -Math.atan(0.4 / AutoMovieCoreGravity.STANDARD) * 180 / Math.PI,
           1e-4,
         ),
       );
       const shown = bones.map(display(posture));
       for (const side of ["left", "right"] as const) {
         const sole = solePoints[side](
-          shown[AutoMovieEngineBoneIndex[soles[side].bone]]!,
+          shown[AutoMovieCoreBoneIndex[soles[side].bone]]!,
         );
         assert.ok(
           vclose(
             sole,
             { ...stance[side], x: stance[side].x + 0.2 * t * t },
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
         );
       }
@@ -3212,9 +3212,9 @@ describe("base glide", () => {
                 id: "blade",
                 kind: "surface",
                 extent: null,
-                frame: AutoMovieEngineTransform.of(
-                  AutoMovieEngineQuaternion.rotateVector(
-                    AutoMovieEngineQuaternion.inverse(feet[side].rotation),
+                frame: AutoMovieCoreTransform.of(
+                  AutoMovieCoreQuaternion.rotateVector(
+                    AutoMovieCoreQuaternion.inverse(feet[side].rotation),
                     { x: 0, y: -feet[side].ankle.y, z: 0 },
                   ),
                   rotation,
@@ -3245,7 +3245,7 @@ describe("base glide", () => {
       nclose(
         prepare(worn, runner)(1).root.z - worn.entry.posture.root.z,
         1,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
     const carved = prepare(worn, {
@@ -3354,7 +3354,7 @@ describe("base hang", () => {
         prepareSite: (id: string) => (): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError> => ({
           success: true,
           value: {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             ladder.frame.position,
             ladder.affordances!.find(
               (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -3490,18 +3490,18 @@ describe("base hang", () => {
         : read(seconds, [], undefined, context.entry.posture);
       return demand.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      )[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
     }
     for (const time of [phases.time("on"), plan.end - 1 / 120, plan.end]) {
       const toes = joint(time, "leftToes");
       assert.ok(vclose(toes, { x: 0.12, y: 0.3, z: 0.3 }, 0.01), `the left toes stand on the rung at ${time} s, displayed at ${JSON.stringify(toes)}`);
     }
-    assert.ok(AutoMovieEngineVector3.distance(joint(phases.time("on"), "leftHand"), {
+    assert.ok(AutoMovieCoreVector3.distance(joint(phases.time("on"), "leftHand"), {
         x: 0.2,
         y: 1.4,
         z: 0.3,
       }) < 0.12 &&
-        AutoMovieEngineVector3.distance(joint(plan.end, "rightHand"), {
+        AutoMovieCoreVector3.distance(joint(plan.end, "rightHand"), {
           x: -0.2,
           y: 1.7,
           z: 0.3,
@@ -3627,7 +3627,7 @@ describe("base hang friction", () => {
                 type: "offset",
                 of: { type: "site", entity: "wall", site: "face" },
                 transform: {
-                  position: AutoMovieEngineVector3.add(
+                  position: AutoMovieCoreVector3.add(
                     { x: 0.1, y: 0.5, z: 0 },
                     { x: 0, y: 0, z: -0.03 },
                   ),
@@ -3754,27 +3754,27 @@ describe("base hang surface", () => {
         : read(time, [], undefined, context.entry.posture);
       const bone = demand.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[`${side}Toes`]]!;
+      )[AutoMovieCoreBoneIndex[`${side}Toes`]]!;
       return { position: bone.worldPosition, rotation: bone.worldRotation };
     };
     const floor: IAutoMovieVector3 = { x: right.x, y: 0, z: right.z };
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       tilt,
       { x: 0, y: 1, z: 0 },
     );
-    const localUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(toes(0, "left").rotation),
+    const localUp: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(toes(0, "left").rotation),
       { x: 0, y: 1, z: 0 },
     );
     const positions = [on, phases.end - 1 / 120, phases.end].map((t: number) => {
       const raised: IAutoMovieRigidTransform = toes(t, "left");
       const level: IAutoMovieVector3 = toes(t, "right").position;
       return {
-        raised: AutoMovieEngineVector3.distance(raised.position, plate),
+        raised: AutoMovieCoreVector3.distance(raised.position, plate),
         level: Math.hypot(level.x - floor.x, level.z - floor.z),
-        alignment: AutoMovieEngineVector3.dot(
+        alignment: AutoMovieCoreVector3.dot(
           normal,
-          AutoMovieEngineQuaternion.rotateVector(raised.rotation, localUp),
+          AutoMovieCoreQuaternion.rotateVector(raised.rotation, localUp),
         ),
       };
     });
@@ -3782,7 +3782,7 @@ describe("base hang surface", () => {
         ({ raised, level, alignment }) =>
           raised <= 0.01 && level <= 0.01 && alignment >= Math.cos(Math.PI / 15),
       ), `the left toes align to the plate and the right stay over the floor point (${JSON.stringify(positions)})`);
-    assert.ok(AutoMovieEngineVector3.distance(
+    assert.ok(AutoMovieCoreVector3.distance(
         toes(on, "left").position,
         toes(phases.end, "left").position,
       ) <= 0.01, "the plate stays where it was read");
@@ -3816,10 +3816,10 @@ describe("base keyed support", () => {
     frame: IAutoMovieHumanoidSurfaces.IFrame,
   ): (pose: IAutoMoviePose) => IAutoMovieHumanoidSurfaces.IPlaceResult {
     const read = body.poseResolution.prepareBones([frame.bone]);
-    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    const place = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
-    const index = AutoMovieEngineBoneIndex[frame.bone];
+    const index = AutoMovieCoreBoneIndex[frame.bone];
     return (pose: IAutoMoviePose) => place(read.map(pose)[index]!);
   }
 
@@ -3831,7 +3831,7 @@ describe("base keyed support", () => {
       type: "world",
       transform: {
         position,
-        rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
+        rotation: AutoMovieCoreMath.rotationBetween(UP, normal),
       },
     };
   }
@@ -3854,14 +3854,14 @@ describe("base keyed support", () => {
     const leftEntry = left(context.entry.pose).point;
     const rightEntry = right(context.entry.pose).point;
     const armEntry = forearm(context.entry.pose);
-    const wallNormal = AutoMovieEngineVector3.normalize({
+    const wallNormal = AutoMovieCoreVector3.normalize({
       x: -armEntry.normal.x,
       y: 0,
       z: -armEntry.normal.z,
     });
-    const wallPoint = AutoMovieEngineVector3.subtract(
+    const wallPoint = AutoMovieCoreVector3.subtract(
       armEntry.point,
-      AutoMovieEngineVector3.scale(wallNormal, 0.012),
+      AutoMovieCoreVector3.scale(wallNormal, 0.012),
     );
     const feet: readonly IAutoMovieMotionHumanBase.ISupportContact<
       "start" | "brace" | "hold" | "end"
@@ -3904,7 +3904,7 @@ describe("base keyed support", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const supports = AutoMovieMotionHumanBalance.prepareSupport(context);
     const centre = AutoMovieMotionHumanBalance.prepareCentre(context);
-    const hull = AutoMovieEngineMath.prepareConvexHull2D();
+    const hull = AutoMovieCoreMath.prepareConvexHull2D();
     for (const time of [1.5, 0.25]) {
       const posture = read(time, [], undefined, context.entry.posture);
       const pose = display(posture);
@@ -3913,7 +3913,7 @@ describe("base keyed support", () => {
       assert.ok(vclose(left(pose).point, leftEntry, 0.005) &&
         vclose(right(pose).point, rightEntry, 0.005), "both sole points remain planted");
       const polygon = hull([...supports({ posture }).points, wallPoint]);
-      assert.ok(AutoMovieEngineMath.preparePointInHull(polygon)(
+      assert.ok(AutoMovieCoreMath.preparePointInHull(polygon)(
           centre({ posture }).centre,
         ), "centre of mass lies over the supports");
     }
@@ -4079,7 +4079,7 @@ describe("base keyed support", () => {
     const from = root(leaves);
     const to = root(lands);
     const T = lands - leaves;
-    const g = AutoMovieEngineGravity.STANDARD;
+    const g = AutoMovieCoreGravity.STANDARD;
     const arc = (tau: number): number => from.y + ((to.y - from.y) * tau) / T + (g / 2) * tau * (T - tau);
     for (let i = 1; i < 8; ++i) {
       const tau = (T * i) / 8;
@@ -4190,7 +4190,7 @@ describe("base kneel", () => {
         assert.equal(window.end, 1);
         assert.equal(window.support.kind, "ground");
         assert.ok(
-          Math.abs(window.material.clearance) <= AutoMovieEngineFilmTolerance.SITE,
+          Math.abs(window.material.clearance) <= AutoMovieCoreFilmTolerance.SITE,
         );
       }
     }
@@ -4238,7 +4238,7 @@ describe("base kneel floor palm", () => {
     const body = await humanFixtureBody("m-average");
     // The pad sits forward and just inside the right knee's sagittal line.
     const point: IAutoMovieVector3 = { x: -0.065, y: 0, z: 0.16 };
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const floor: IAutoMovieMotionHumanProp = {
       subject: "floorPad",
@@ -4252,7 +4252,7 @@ describe("base kneel floor palm", () => {
           extent: null,
           width: 0.22,
           depth: 0.22,
-          frame: AutoMovieEngineTransform.of(point, rotation),
+          frame: AutoMovieCoreTransform.of(point, rotation),
         },
       ],
     };
@@ -4305,7 +4305,7 @@ describe("base kneel floor palm", () => {
       point: "palm",
       carries: false,
     });
-    const { SITE, SITE_ATTITUDE, RIGID, SLIP } = AutoMovieEngineFilmTolerance;
+    const { SITE, SITE_ATTITUDE, RIGID, SLIP } = AutoMovieCoreFilmTolerance;
     assert.ok(
       window.material.clearance >= -RIGID && window.material.clearance <= SITE,
     );
@@ -4361,7 +4361,7 @@ describe("base kneel floor palm", () => {
         "leftFoot",
         "rightFoot",
       ] as const) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         assert.ok(
           vclose(
             bones[index]!.worldPosition,
@@ -4371,7 +4371,7 @@ describe("base kneel floor palm", () => {
           `${bone} at ${t}`,
         );
         assert.ok(
-          AutoMovieEngineQuaternion.angle(bones[index]!.worldRotation, reference[index]!.worldRotation) <= SITE_ATTITUDE * Math.PI / 180,
+          AutoMovieCoreQuaternion.angle(bones[index]!.worldRotation, reference[index]!.worldRotation) <= SITE_ATTITUDE * Math.PI / 180,
         );
       }
       if (t < arrival) {
@@ -4385,7 +4385,7 @@ describe("base kneel floor palm", () => {
         Math.hypot(drawn.point.x - point.x, drawn.point.z - point.z) <= SITE,
       );
       assert.ok(
-        AutoMovieEngineVector3.dot(drawn.normal, up) <= -Math.cos(SITE_ATTITUDE * Math.PI / 180),
+        AutoMovieCoreVector3.dot(drawn.normal, up) <= -Math.cos(SITE_ATTITUDE * Math.PI / 180),
       );
     }
 
@@ -4409,7 +4409,7 @@ describe("base kneel floor palm", () => {
         affordances: [
           {
             ...site,
-            frame: AutoMovieEngineTransform.of({ ...point, y: 0.04 }, rotation),
+            frame: AutoMovieCoreTransform.of({ ...point, y: 0.04 }, rotation),
           },
         ],
       }),
@@ -4657,16 +4657,16 @@ describe("base kneel rise", () => {
       const middle: IAutoMovieResolvedBones = bones.map(display(read(1.5, [])));
       const closing: IAutoMovieResolvedBones = bones.map(display(read(2.25, [])));
       for (const bone of landmarks) {
-        const i: number = AutoMovieEngineBoneIndex[bone];
-        assert.ok(AutoMovieEngineVector3.distance(contact[i]!.worldPosition, opening[i]!.worldPosition) <=
-          AutoMovieEngineFilmTolerance.SITE);
-        assert.ok(AutoMovieEngineVector3.distance(closing[i]!.worldPosition, stance[i]!.worldPosition) <=
-          AutoMovieEngineFilmTolerance.SITE);
+        const i: number = AutoMovieCoreBoneIndex[bone];
+        assert.ok(AutoMovieCoreVector3.distance(contact[i]!.worldPosition, opening[i]!.worldPosition) <=
+          AutoMovieCoreFilmTolerance.SITE);
+        assert.ok(AutoMovieCoreVector3.distance(closing[i]!.worldPosition, stance[i]!.worldPosition) <=
+          AutoMovieCoreFilmTolerance.SITE);
       }
-      assert.ok(middle[AutoMovieEngineBoneIndex.hips]!.worldPosition.y >
-        opening[AutoMovieEngineBoneIndex.hips]!.worldPosition.y);
-      assert.ok(middle[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition.y >
-        opening[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition.y);
+      assert.ok(middle[AutoMovieCoreBoneIndex.hips]!.worldPosition.y >
+        opening[AutoMovieCoreBoneIndex.hips]!.worldPosition.y);
+      assert.ok(middle[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition.y >
+        opening[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition.y);
     }
   });
 });
@@ -4825,9 +4825,9 @@ describe("base log roll", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const lowest = prepareHumanCollidersLowest(body);
     const entryPelvis = body.poseResolution.resolveMap(context.entry.pose)[
-      AutoMovieEngineBoneIndex.hips
+      AutoMovieCoreBoneIndex.hips
     ]!.worldPosition;
-    const tolerance = AutoMovieEngineFilmTolerance.RIGID;
+    const tolerance = AutoMovieCoreFilmTolerance.RIGID;
 
     // Integrate the true elliptical arc independently of the perimeter approximation.
     const a = body.measure.chestBreadth / 2;
@@ -4892,8 +4892,8 @@ describe("base log roll", () => {
       const last = phases.end - 1e-6;
       const end = sample(last);
       const bones = body.poseResolution.resolveMap(end);
-      const pelvis = bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-      const outward = AutoMovieEngineQuaternion.rotateVector(end.root!.rotation, {
+      const pelvis = bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+      const outward = AutoMovieCoreQuaternion.rotateVector(end.root!.rotation, {
         x: 0,
         y: 0,
         z: 1,
@@ -4953,8 +4953,8 @@ describe("base lower", () => {
       ],
     }));
     const times = { start: "down", deepest: "up", end: "after" } as const;
-    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
-    const foot: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+    const foot: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     const point: IAutoMovieVector3 = {
       x: shoulder.x,
       y: 0,
@@ -5034,7 +5034,7 @@ describe("base lower", () => {
         entry,
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(palm(display(deepest)).point, position) <= AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreVector3.distance(palm(display(deepest)).point, position) <= AutoMovieCoreFilmTolerance.SITE,
       );
       assert.ok(
         vclose(
@@ -5077,12 +5077,12 @@ describe("base nestle", () => {
     };
     const sternum = body.surfaces.regions.sternum;
     const posed = body.poseResolution.prepareBones([sternum.bone]);
-    const readRegion = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    const readRegion = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       sternum,
     );
     const region = (posture: IAutoMovieMotionHumanPosture) =>
       readRegion(
-        posed.map(display(posture))[AutoMovieEngineBoneIndex[sternum.bone]]!,
+        posed.map(display(posture))[AutoMovieCoreBoneIndex[sternum.bone]]!,
       );
     const options = (height: number): motionActionContext.IOptions => ({
       posture: entry,
@@ -5128,7 +5128,7 @@ describe("base nestle", () => {
     assert.ok(!nclose(midway.root.z, entry.root.z, 1e-3));
     for (const t of [1.75, 1, 1.25, 1.75]) {
       const theirs = region(readPartner(t));
-      const target: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const target: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         theirs.point,
         theirs.normal,
         props.gap,
@@ -5140,7 +5140,7 @@ describe("base nestle", () => {
         entry,
       );
       assert.ok(
-        vclose(region(posture).point, target, AutoMovieEngineFilmTolerance.SITE),
+        vclose(region(posture).point, target, AutoMovieCoreFilmTolerance.SITE),
         `gap at ${t} s`,
       );
     }
@@ -5237,7 +5237,7 @@ describe("base neutral", () => {
     const display = motionActionContext.prepareDisplay(standing.body);
     const read = prepareRead(standing, phases, part);
     const hips = (time: number): IAutoMovieVector3 =>
-      display(read(time)).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      display(read(time)).bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const first = hips(0.125);
     assert.ok(first.y - hips(1.5).y > standing.body.measure.shank / 2);
     assert.ok(vclose(hips(1.75), hips(1.5)));
@@ -5366,12 +5366,12 @@ describe("base neutral", () => {
   function swing(standing: IAutoMovieMotionHumanActionContext): void {
     const body = standing.body;
     const display = motionActionContext.prepareDisplay(body);
-    const mass = AutoMovieEngineKinematics.prepareAutoMovieMassModel(
+    const mass = AutoMovieCoreKinematics.prepareAutoMovieMassModel(
       body.massModel,
     );
     // The bar's axis passes through the closed hand's grip, inside the palm.
     const palm: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets.gripLeft;
-    const projectPalm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const projectPalm = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       palm,
     );
     const raised: IAutoMovieMotionHumanPosture = {
@@ -5384,7 +5384,7 @@ describe("base neutral", () => {
       limbs: {},
     };
     const raisedBones = display(raised).bones;
-    const pivot = projectPalm(raisedBones[AutoMovieEngineBoneIndex[palm.bone]]!);
+    const pivot = projectPalm(raisedBones[AutoMovieCoreBoneIndex[palm.bone]]!);
     const initialCentre = mass.pose(raisedBones).centre;
     assert.ok(initialCentre.y < pivot.y, "the bar is above the centre of mass");
     const opening = Math.atan2(
@@ -5392,8 +5392,8 @@ describe("base neutral", () => {
       pivot.y - initialCentre.y,
     );
     const amplitude = 20;
-    const pitch = amplitude - opening / AutoMovieEngineQuaternion.DEG2RAD;
-    const radians = pitch * AutoMovieEngineQuaternion.DEG2RAD;
+    const pitch = amplitude - opening / AutoMovieCoreQuaternion.DEG2RAD;
+    const radians = pitch * AutoMovieCoreQuaternion.DEG2RAD;
     const y = raised.root.y - pivot.y;
     const z = raised.root.z - pivot.z;
     const posture: IAutoMovieMotionHumanPosture = {
@@ -5463,12 +5463,12 @@ describe("base neutral", () => {
     const bottom = display(read(period / 4)).bones;
     const centre = mass.pose(bottom).centre;
     assert.ok(
-      vclose(projectPalm(bottom[AutoMovieEngineBoneIndex[palm.bone]]!), pivot),
+      vclose(projectPalm(bottom[AutoMovieCoreBoneIndex[palm.bone]]!), pivot),
     );
     assert.ok(nclose(centre.z, pivot.z) && centre.y < pivot.y);
     const dt = 1e-4;
     const hips = (time: number): IAutoMovieVector3 =>
-      display(read(time)).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      display(read(time)).bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const before = hips(period / 4 - dt);
     const after = hips(period / 4 + dt);
     assert.ok(nclose(Math.hypot(
@@ -5482,7 +5482,7 @@ describe("base neutral", () => {
     const body = standing.body;
     const display = motionActionContext.prepareDisplay(body);
     const hip = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      display(posture).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      display(posture).bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const posture = { ...standing.entry.posture, root: ZERO, limbs: {} };
     const trial = motionActionContext(
       body,
@@ -5867,7 +5867,7 @@ describe("base ride", () => {
     const leaned: IAutoMovieMotionHumanPosture = brake.posture(0.2);
     const lean: number = 0.5 * Math.atan(4.9 / g);
     const pivot: IAutoMovieVector3 = { x: 2 * 0.2 - 2.45 * 0.04, y: 0, z: 0 };
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(leaned),
       { x: 0, y: 1, z: 0 },
     );
@@ -5880,7 +5880,7 @@ describe("base ride", () => {
         up.x < 0, "braking leans forward about the deck's point");
     // 4. A pitching deck carries the body with half the deck's pitch.
     const attitudeReads: number[] = [];
-    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
@@ -5906,7 +5906,7 @@ describe("base ride", () => {
     for (const t of [1, 0.35, 1]) {
       attitudeReads.length = 0;
       const posture: IAutoMovieMotionHumanPosture = pitching.posture(t);
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading(posture),
         { x: 0, y: 1, z: 0 },
       );
@@ -5936,7 +5936,7 @@ describe("base ride", () => {
       share: 0,
       attitude: 1,
     }).posture(1);
-    const upright: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const upright: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(levelled),
       { x: 0, y: 1, z: 0 },
     );
@@ -6020,7 +6020,7 @@ describe("base ride", () => {
       posture: "seat",
     });
     defaultReads.length = 0;
-    const defaultedUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const defaultedUp: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       humanPostureHeading(defaulted.posture(0.2)),
       { x: 0, y: 1, z: 0 },
     );
@@ -6034,7 +6034,7 @@ describe("base ride", () => {
         defaulted.defaults[0]!.key === "ride.leanShare" &&
         defaulted.defaults[0]!.value === leanShare &&
         nclose(Math.acos(defaultedUp.y), leanShare * Math.atan(4.9 / g), 1e-6), "an absent share reads ride.leanShare and reports it");
-    const step: number = AutoMovieEngineMotionFrame.STEP;
+    const step: number = AutoMovieCoreMotionFrame.STEP;
     assert.ok(defaultReads.length === 3 &&
         [0.2 - step, 0.2, 0.2 + step].every(
           (time: number, i: number): boolean =>
@@ -6106,7 +6106,7 @@ describe("base seat transitions", () => {
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -6156,7 +6156,7 @@ describe("base seat transitions", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const seatFrame = body.surfaces.sockets.seat;
     const project =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         seatFrame,
       );
     const bearing: IAutoMovieMotionHumanPreparedContact = seatWindow(sitting);
@@ -6169,7 +6169,7 @@ describe("base seat transitions", () => {
     const contact: IAutoMovieVector3 = socket(
       evaluate(measured.times.contact, [], undefined, entry.entry.posture),
     );
-    assert.ok(nclose(contact.y, seat.at.y, AutoMovieEngineFilmTolerance.SITE));
+    assert.ok(nclose(contact.y, seat.at.y, AutoMovieCoreFilmTolerance.SITE));
     assert.ok(seat.at.z - seat.depth! < contact.z && contact.z < seat.at.z);
 
     const seated: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -6277,9 +6277,9 @@ describe("base seat transitions", () => {
       read(shifting.end - 1e-6, [], undefined, seated.entry.posture),
     );
     assert.ok(
-      nclose(final.x, initial.x - 0.05, AutoMovieEngineFilmTolerance.SITE),
+      nclose(final.x, initial.x - 0.05, AutoMovieCoreFilmTolerance.SITE),
     );
-    assert.ok(nclose(final.y, initial.y, AutoMovieEngineFilmTolerance.SITE));
+    assert.ok(nclose(final.y, initial.y, AutoMovieCoreFilmTolerance.SITE));
     const ordering = readMotionFinding(
       AutoMovieMotionHumanBase.scoot(seated, {
         phases: across,
@@ -6309,7 +6309,7 @@ describe("base seat transitions", () => {
     const expectedBones: (t: number) => IAutoMovieResolvedBones =
       stationary.bones("sitter");
     assert.ok(nclose(corrected.end, stationary.end));
-    const angleTolerance: number = (AutoMovieEngineRomTolerance * Math.PI) / 180;
+    const angleTolerance: number = (AutoMovieCoreRomTolerance * Math.PI) / 180;
     for (const t of [corrected.end, 0, measured.times.contact, corrected.end]) {
       const shown: IAutoMovieResolvedBones = settledBones(t);
       const expected: IAutoMovieResolvedBones = expectedBones(t);
@@ -6319,24 +6319,24 @@ describe("base seat transitions", () => {
         assert.equal(bone?.bone, target?.bone);
         if (bone === undefined || target === undefined) continue;
         assert.ok(
-          AutoMovieEngineVector3.distance(bone.worldPosition, target.worldPosition) <=
-            AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreVector3.distance(bone.worldPosition, target.worldPosition) <=
+            AutoMovieCoreFilmTolerance.REFINEMENT,
         );
         assert.ok(
-          AutoMovieEngineQuaternion.angle(bone.worldRotation, target.worldRotation) <=
+          AutoMovieCoreQuaternion.angle(bone.worldRotation, target.worldRotation) <=
             angleTolerance,
         );
         assert.ok(
-          AutoMovieEngineQuaternion.angle(bone.localRotation, target.localRotation) <=
+          AutoMovieCoreQuaternion.angle(bone.localRotation, target.localRotation) <=
             angleTolerance,
         );
       }
     }
     assert.ok(
       nclose(
-        project(settledBones(corrected.end)[AutoMovieEngineBoneIndex[seatFrame.bone]]!).z,
+        project(settledBones(corrected.end)[AutoMovieCoreBoneIndex[seatFrame.bone]]!).z,
         socket(measured.read(measured.end)).z + correction,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
       ),
     );
 
@@ -6374,7 +6374,7 @@ describe("base seat transitions", () => {
     function socket(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const pose: IAutoMoviePose = display(posture);
       return project(
-        body.poseResolution.resolveMap(pose)[AutoMovieEngineBoneIndex[seatFrame.bone]]!,
+        body.poseResolution.resolveMap(pose)[AutoMovieCoreBoneIndex[seatFrame.bone]]!,
       );
     }
   });
@@ -6455,15 +6455,15 @@ describe("base seated carrier", () => {
       sites.seat.bone,
       ...footSites.map((site) => sites[site].bone),
     ]);
-    const projectSeat = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const projectSeat = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       sites.seat,
     );
     const soles = footSites.map((id) => {
       const site: IAutoMovieHumanoidSurfaces.IFrame = sites[id];
       return {
         id,
-        bone: AutoMovieEngineBoneIndex[site.bone],
-        point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        bone: AutoMovieCoreBoneIndex[site.bone],
+        point: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           site,
         ),
       };
@@ -6471,7 +6471,7 @@ describe("base seated carrier", () => {
     const entering = bones.map(entryPose);
     const enteringSeat = seatPoint(entering);
     assert.ok(
-      nclose(enteringSeat.y, frontEdge.y, AutoMovieEngineFilmTolerance.SITE),
+      nclose(enteringSeat.y, frontEdge.y, AutoMovieCoreFilmTolerance.SITE),
       `the entering seat socket is on the seat face (${enteringSeat.y} m)`,
     );
     assert.ok(
@@ -6480,7 +6480,7 @@ describe("base seated carrier", () => {
     const enteringSoles = soles.map(({ id, bone, point }) => {
       const sole: IAutoMovieVector3 = point(entering[bone]!);
       assert.ok(
-        nclose(sole.y, 0, AutoMovieEngineFilmTolerance.RIGID),
+        nclose(sole.y, 0, AutoMovieCoreFilmTolerance.RIGID),
         `${id} enters on the floor (${sole.y} m)`,
       );
       return sole;
@@ -6489,13 +6489,13 @@ describe("base seated carrier", () => {
     const carrierStart = 4;
     const offset = 4.25;
     const duration = 2.25;
-    const pivot = AutoMovieEngineVector3.subtract(
+    const pivot = AutoMovieCoreVector3.subtract(
       frontEdge,
       affordance.frame.translation,
     );
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const openingShift = shift(offset);
-    const cycle = AutoMovieEngineMotionCycle.prepareFromTime({
+    const cycle = AutoMovieCoreMotionCycle.prepareFromTime({
       name: "swing",
       start: carrierStart,
       frequency: 0.5,
@@ -6512,7 +6512,7 @@ describe("base seated carrier", () => {
       site: (siteId) => {
         assert.equal(siteId, seat.site);
         return (film) => ({
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             frame(film).position,
             affordance.frame.translation,
           ),
@@ -6600,18 +6600,18 @@ describe("base seated carrier", () => {
         vclose(
           seatPoint(shown),
           { ...enteringSeat, z: enteringSeat.z + delta },
-          AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreFilmTolerance.SITE,
         ),
         `the displayed rider sits on the moving seat at ${time}s`,
       );
       for (const [i, { id, bone, point }] of soles.entries()) {
         const sole = point(shown[bone]!);
         assert.ok(
-          nclose(sole.y, 0, AutoMovieEngineFilmTolerance.RIGID),
+          nclose(sole.y, 0, AutoMovieCoreFilmTolerance.RIGID),
           `${id} stays on the floor at ${time}s (${sole.y} m)`,
         );
         assert.ok(
-          vclose(sole, enteringSoles[i]!, AutoMovieEngineFilmTolerance.SLIP),
+          vclose(sole, enteringSoles[i]!, AutoMovieCoreFilmTolerance.SLIP),
           `${id} stays planted at ${time}s`,
         );
       }
@@ -6666,7 +6666,7 @@ describe("base seated carrier", () => {
         assert.ok(
           angle !== null &&
           angle !== undefined &&
-          nclose(angle, flexion, AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE),
+          nclose(angle, flexion, AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE),
           `${bone} shows ${flexion} degrees of flexion at action second ${time}`,
         );
       }
@@ -6682,7 +6682,7 @@ describe("base seated carrier", () => {
     assert.deepEqual(motionFindingPair(refused), ["participant", "seat"]);
 
     function seatPoint(shown: IAutoMovieResolvedBones): IAutoMovieVector3 {
-      return projectSeat(shown[AutoMovieEngineBoneIndex[sites.seat.bone]]!);
+      return projectSeat(shown[AutoMovieCoreBoneIndex[sites.seat.bone]]!);
     }
 
     // Six centimetres of travel over each half swing keeps the floor plants reachable.
@@ -6924,8 +6924,8 @@ describe("base travel", () => {
           const bones = feet.map(display(posture));
           return {
             ...posture,
-            leftAnkle: bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-            rightAnkle: bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+            leftAnkle: bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+            rightAnkle: bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
           };
         },
       },
@@ -7028,11 +7028,11 @@ describe("base travel", () => {
     assert.ok(before, "the body holds the entry until from");
     assert.ok(kept, "after the arrival the feet keep the walk's last plants");
     const settled = plan.posture(plan.duration);
-    const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const feet: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       settled.leftAnkle,
       settled.rightAnkle,
     )(0.5);
-    const entryFeet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const entryFeet: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       context.entry.feet.left.ankle,
       context.entry.feet.right.ankle,
     )(0.5);
@@ -7106,7 +7106,7 @@ describe("base travel", () => {
     // 5: the arrival stands on the target.
     const rest = plan.posture(plan.duration);
     assert.ok(nclose(rest.yaw, 30, 0.5), `the arrival faces 30 degrees, reading ${rest.yaw} degrees`);
-    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const ankles: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       rest.leftAnkle,
       rest.rightAnkle,
     )(0.5);
@@ -7456,9 +7456,9 @@ describe("base travel pass", () => {
     const ankles = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
     function feet(sample: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const bones = ankles.map(display(sample));
-      return AutoMovieEngineVector3.prepareLerp(
-        bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+      return AutoMovieCoreVector3.prepareLerp(
+        bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
       )(0.5);
     }
     const standing: IAutoMovieMotionHumanPosture = posture(at);
@@ -7545,7 +7545,7 @@ describe("swim butterfly", () => {
     bones: IAutoMovieResolvedBones,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   }
 
   test("One surface butterfly cycle at the measured V50 cadence", async () => {
@@ -7719,16 +7719,16 @@ describe("swim butterfly path", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const shown: IAutoMovieVector3 = hip.map(
       display(posture),
-    )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const context = motionActionContext(
       body,
       {},
       {
         posture: {
           ...posture,
-          root: AutoMovieEngineVector3.add(
+          root: AutoMovieCoreVector3.add(
             posture.root,
-            AutoMovieEngineVector3.subtract(start, shown),
+            AutoMovieCoreVector3.subtract(start, shown),
           ),
         },
         base: { kind: "immersed" },
@@ -7766,7 +7766,7 @@ describe("swim butterfly path", () => {
     }));
     const poseAt = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
     for (const [time, expected] of [[period, end], [period / 2, middle], [0, start], [period / 2, middle]] as const)
-      assert(vclose(hip.map(display(poseAt(time, [])))[AutoMovieEngineBoneIndex.hips]!.worldPosition, expected, 1e-6),
+      assert(vclose(hip.map(display(poseAt(time, [])))[AutoMovieCoreBoneIndex.hips]!.worldPosition, expected, 1e-6),
         `displayed hip at ${time} s`);
     assert(
       nclose(
@@ -7814,10 +7814,10 @@ describe("exercise beat footwork plan", () => {
       : "ballRight"];
     const bone: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
       entry.pose,
-    )[AutoMovieEngineBoneIndex[socket.bone]]!;
-    const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    )[AutoMovieCoreBoneIndex[socket.bone]]!;
+    const ball: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
     );
     return {
       type: "world",
@@ -7966,7 +7966,7 @@ describe("rope fast slide", () => {
       subject: "rope",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       fixed: true,
@@ -7975,7 +7975,7 @@ describe("rope fast slide", () => {
           "line",
           "bar",
           line,
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
           { length: 3.4 },
         ),
       ],
@@ -8038,7 +8038,7 @@ describe("rope fast slide", () => {
     assert.equal(slide.motion.contacts.length, 4);
     assert.deepEqual(
       slide.motion.contacts.map(({ part }) => part).sort(
-        AutoMovieEngineText.compareCodeUnits,
+        AutoMovieCoreText.compareCodeUnits,
       ),
       ["leftFoot", "leftHand", "rightFoot", "rightHand"],
     );
@@ -8058,7 +8058,7 @@ describe("rope fast slide", () => {
     const left = AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" });
     const right = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
     const opening: IAutoMovieVector3[] = stations(slide.offset);
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     const failures: string[] = [];
     for (const ratio of [0.8, 0.25, 1, 0.5, 0, 0.75, 0.25]) {
       const actual: IAutoMovieVector3[] = stations(slide.offset + ratio * end);
@@ -8071,7 +8071,7 @@ describe("rope fast slide", () => {
       for (const palm of actual.slice(1, 3))
         if (Math.hypot(palm.x - line.x, palm.z - line.z) > tolerance)
           failures.push(`a displayed grip misses the bar at ${ratio}`);
-      const lock: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(actual[3]!, actual[4]!)(
+      const lock: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(actual[3]!, actual[4]!)(
         0.5,
       );
       if (Math.hypot(lock.x - line.x, lock.z - line.z) > tolerance)
@@ -8085,7 +8085,7 @@ describe("rope fast slide", () => {
     const measured: number = (stations(mid - dt)[0]!.y - stations(mid + dt)[0]!.y) / (2 * dt);
     assert.ok(nclose(measured, speed, 1e-5));
     assert.ok(
-      AutoMovieEngineVector3.length(next.context.entry.velocity.linear) < 1e-4,
+      AutoMovieCoreVector3.length(next.context.entry.velocity.linear) < 1e-4,
     );
     const terminal: IAutoMovieVector3[] = stations(next.offset);
     stations(next.offset + 0.2).forEach((point, index): void => {
@@ -8113,8 +8113,8 @@ describe("rope fast slide", () => {
         pose(t).root!.translation,
         left(frame).position,
         right(frame).position,
-        frame[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-        frame[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
+        frame[AutoMovieCoreBoneIndex.leftToes]!.worldPosition,
+        frame[AutoMovieCoreBoneIndex.rightToes]!.worldPosition,
       ];
     }
   });
@@ -8141,7 +8141,7 @@ describe("rope rappel terminal descent", () => {
       subject: "rope",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       fixed: true,
@@ -8150,7 +8150,7 @@ describe("rope rappel terminal descent", () => {
           "line",
           "bar",
           line,
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
           { length: 3.4 },
         ),
       ],
@@ -8212,7 +8212,7 @@ describe("rope rappel terminal descent", () => {
     const grip = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
     const start: IAutoMovieResolvedBones = pose(descent.offset);
     const held: IAutoMovieVector3 = grip(start).position;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(Math.hypot(held.x - line.x, held.z - line.z) <= tolerance);
     assert.ok(
       vclose(grip(pose(descent.offset - 0.02)).position, held, tolerance),
@@ -8263,10 +8263,10 @@ describe("rope rappel terminal descent", () => {
 
       function readSocket(part: "heel" | "ball" | "toe"): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
         const socket = body.surfaces.sockets[`${part}${suffix}`];
-        const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        const locate = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           socket,
         );
-        const index: number = AutoMovieEngineBoneIndex[socket.bone];
+        const index: number = AutoMovieCoreBoneIndex[socket.bone];
         return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => locate(
           bones[index]!,
         );
@@ -8322,7 +8322,7 @@ describe("rope swing", () => {
     const hips: IAutoMovieVector3 = requireMotionValue(AutoMovieMotionHumanFrame.prepareAt(entered, {
       target: { type: "link", link: "hips" },
     })(0)).position;
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const radius: number = Math.hypot(anchor.z - hips.z, anchor.y - hips.y);
     const amplitude: number = Math.atan2(anchor.z - hips.z, anchor.y - hips.y);
     const release: number = (Math.PI / 2) * Math.sqrt(radius / g);
@@ -8334,7 +8334,7 @@ describe("rope swing", () => {
       y: floor,
       z: anchor.z + amplitude * Math.sqrt(g * radius) * flight,
     };
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const scale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
     const props: IAutoMovieMotionHumanProp[] = [
       {
@@ -8350,7 +8350,7 @@ describe("rope swing", () => {
             length: anchor.y,
             frame: {
               translation: { ...anchor, y: anchor.y / 2 },
-              rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
                 x: 0,
                 y: 0,
                 z: 1,
@@ -8444,7 +8444,7 @@ describe("sport swim modes", () => {
     bones: IAutoMovieResolvedBones,
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+    return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
   }
 
   function continuous(prior: IPreparedSwim, next: IPreparedSwim, label: string): void {
@@ -8452,7 +8452,7 @@ describe("sport swim modes", () => {
     for (const edge of [prior.bones(prior.motion.end - SAMPLE), next.bones(SAMPLE)])
       assert.ok((["hips", "leftHand", "rightHand"] as const).every(
           (bone) =>
-            AutoMovieEngineVector3.distance(point(edge, bone), point(at, bone)) <
+            AutoMovieCoreVector3.distance(point(edge, bone), point(at, bone)) <
             (bone === "hips" ? 0.009 : 0.028),
         ), `${label} has no cut jump`);
   }
@@ -8560,7 +8560,7 @@ describe("sport swim modes", () => {
         const hips: IAutoMovieVector3 = point(middle, "hips");
         assert.ok(point(middle, "chest").y - hips.y > 0.3 &&
             nclose(mouth(middle), WATER + 0.05, 0.002) &&
-            AutoMovieEngineVector3.distance(hips, point(later, "hips")) < 0.002, `${before} to upright breathing tread`);
+            AutoMovieCoreVector3.distance(hips, point(later, "hips")) < 0.002, `${before} to upright breathing tread`);
       }
       if (after === "frontCrawl") breath(next);
       if (
@@ -8592,7 +8592,7 @@ describe("sport swim modes", () => {
       const combined: IAutoMovieResolvedBones = longer.bones(time);
       assert.ok((["hips", "chest", "leftHand", "rightFoot"] as const).every(
           (bone) =>
-            AutoMovieEngineVector3.distance(point(split, bone), point(combined, bone)) < 0.002,
+            AutoMovieCoreVector3.distance(point(split, bone), point(combined, bone)) < 0.002,
         ), `two crawls match one two-cycle swim at ${time} s`);
     }
 
@@ -8671,10 +8671,10 @@ describe("sport swim modes", () => {
 
     function mouth(bones: IAutoMovieResolvedBones): number {
       const local = body.surfaces.regions.mouth;
-      const frame: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[local.bone]]!;
+      const frame: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[local.bone]]!;
       return (
         frame.worldPosition.y +
-        AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, local.point).y
+        AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, local.point).y
       );
     }
 

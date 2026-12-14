@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -122,7 +122,7 @@ export function prepareFitJumpAbsorption(
     const shallow: number = excess(0);
     if (shallow > 0) return undefined;
 
-    const depth: number = AutoMovieEngineMath.bracketedCrossing({
+    const depth: number = AutoMovieCoreMath.bracketedCrossing({
       f: excess,
       past: (value: number): boolean => value > 0,
       low: 0,

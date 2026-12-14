@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
+import { AutoMovieCoreMotionBound } from "@automovie/core";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanSegment,
@@ -77,7 +77,7 @@ export function prepareHumanProximityImpact(
 
   // A distance gate between material points is a sphere pair whose radii sum
   // to the gate. Both centers use the existing displayed point readers.
-  const geometry = AutoMovieEngineMotionBound.timeOfImpact(
+  const geometry = AutoMovieCoreMotionBound.timeOfImpact(
     sphere("effector", radius),
     sphere("target", cut.distance - radius),
   );

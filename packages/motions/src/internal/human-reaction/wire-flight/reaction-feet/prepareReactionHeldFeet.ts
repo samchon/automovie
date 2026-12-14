@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -78,11 +78,11 @@ export function prepareReactionHeldFeet(
             s.socket === "ball",
         )!.point,
         length:
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             body.rest[LEGS[side].upper]!,
             body.rest[LEGS[side].lower]!,
           ) +
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             body.rest[LEGS[side].lower]!,
             body.rest[LEGS[side].foot]!,
           ),
@@ -105,7 +105,7 @@ export function prepareReactionHeldFeet(
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const share: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const rest: IAutoMovieResolvedBones = readFeet(
     assemble({
       root: { x: 0, y: 0, z: 0 },
@@ -139,10 +139,10 @@ export function prepareReactionHeldFeet(
     lift === undefined ? undefined : lift(plan.posture(end));
   // The feet's rest rotations' inverses, bound once.
   const inverses: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: AutoMovieEngineQuaternion.inverse(
+    left: AutoMovieCoreQuaternion.inverse(
       rest[LEGS.left.foot]!.worldRotation,
     ),
-    right: AutoMovieEngineQuaternion.inverse(
+    right: AutoMovieCoreQuaternion.inverse(
       rest[LEGS.right.foot]!.worldRotation,
     ),
   };
@@ -210,16 +210,16 @@ export function prepareReactionHeldFeet(
         const point: IAutoMovieVector3 =
           shown === undefined
             ? foot.ankle
-            : AutoMovieEngineVector3.prepareLerp(
+            : AutoMovieCoreVector3.prepareLerp(
                 foot.ankle,
                 shown[leg.foot]!.worldPosition,
               )(weight);
         const rotation: IAutoMovieQuaternion =
           shown === undefined
             ? foot.rotation
-            : AutoMovieEngineQuaternion.prepareSlerp(
+            : AutoMovieCoreQuaternion.prepareSlerp(
                 foot.rotation,
-                AutoMovieEngineQuaternion.multiply(
+                AutoMovieCoreQuaternion.multiply(
                   shown[leg.foot]!.worldRotation,
                   inverses[side],
                 ),
@@ -227,7 +227,7 @@ export function prepareReactionHeldFeet(
         limbs[leg.limb] = {
           point,
           rotation,
-          bend: AutoMovieEngineVector3.add(point, ahead),
+          bend: AutoMovieCoreVector3.add(point, ahead),
           planted: weight === 0,
         } satisfies IAutoMovieHumanLimbGoal;
       }

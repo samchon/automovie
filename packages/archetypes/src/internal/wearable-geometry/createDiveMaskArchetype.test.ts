@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -10,7 +10,7 @@ import { createDiveMaskArchetype } from "./createDiveMaskArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function out(affordance: IAutoMovieAffordance): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(affordance.frame.rotation, UP);
+  return AutoMovieCoreQuaternion.rotateVector(affordance.frame.rotation, UP);
 }
 
 describe("createDiveMaskArchetype", (): void => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -62,7 +62,7 @@ export namespace AutoMovieHumanSkeletonMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(a, b);
+    return AutoMovieCoreSolidVector.add(a, b);
   }
 
   /** Difference a - b. */
@@ -70,7 +70,7 @@ export namespace AutoMovieHumanSkeletonMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
+    return AutoMovieCoreSolidVector.sub(a, b);
   }
 
   /** Scalar multiple. */
@@ -78,7 +78,7 @@ export namespace AutoMovieHumanSkeletonMath {
     v: AutoMovieVector3Tuple,
     k: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(v, k);
+    return AutoMovieCoreSolidVector.scale(v, k);
   }
 
   /** Unit vector. */

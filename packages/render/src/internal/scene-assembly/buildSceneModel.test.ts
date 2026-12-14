@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieEngineGeometry, AutoMovieEngineMaterial } from "@automovie/engine";
+import { AutoMovieCoreGeometry, AutoMovieCoreMaterial } from "@automovie/core";
 import {
   AutoMovieHumanoidBone,
   type IAutoMovieMaterial,
@@ -448,12 +448,12 @@ describe("procedural skinned surfaces", (): void => {
         z: before[3 * index + 2]!,
       };
       same =
-        AutoMovieEngineMaterial.sampleProceduralSurface({
+        AutoMovieCoreMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point,
         }).value ===
-        AutoMovieEngineMaterial.sampleProceduralSurface({
+        AutoMovieCoreMaterial.sampleProceduralSurface({
           type: "object",
           surface,
           point: rest,
@@ -526,7 +526,7 @@ describe("skinned wear", (): void => {
     if (source.type !== "mesh") throw new Error("Expected a mesh part");
     const record: IAutoMovieMesh = source.mesh;
     const expected: IAutoMovieMeasureFeatureEdges.IResult =
-      AutoMovieEngineGeometry.measureFeatureEdges({
+      AutoMovieCoreGeometry.measureFeatureEdges({
         positions: new Float32Array(record.positions),
         indices: record.indices!,
         reach: 0.02,

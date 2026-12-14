@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -44,8 +44,8 @@ export function prepareSupportKeyBlended(
     if (a.joints[bone] === undefined)
       pairs.push({ bone, read: blend(bone)([0, 0, 0], to ?? [0, 0, 0]) });
   const root: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(a.root, b.root);
-  const yaw: number = AutoMovieEngineMath.wrapDegrees(b.yaw - a.yaw);
+    AutoMovieCoreVector3.prepareLerp(a.root, b.root);
+  const yaw: number = AutoMovieCoreMath.wrapDegrees(b.yaw - a.yaw);
   const pitch: number = b.pitch - a.pitch;
   const roll: number = b.roll - a.roll;
   return (ratio: number): IAutoMovieMotionHumanPosture => {

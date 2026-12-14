@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
 import type { IWalkTurnSpan } from "./IWalkTurnSpan";
@@ -51,7 +51,7 @@ export function prepareWalkTurn(
     }),
   );
   // The index of the span that holds a second, the later one at a shared knot.
-  const spanAt: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const spanAt: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     knots.length,
     (index: number): number => knots[index]!.time,
     "next",

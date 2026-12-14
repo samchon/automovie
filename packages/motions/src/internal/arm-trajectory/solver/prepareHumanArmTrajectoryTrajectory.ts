@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -335,7 +335,7 @@ function prepareSolver(
         fitted.seed !== undefined && fitted.seed !== null
           ? {
               ...fitted.seed,
-              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+              tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             }
           : continued;
       if (seed !== undefined)
@@ -456,7 +456,7 @@ function prepareEntered(
       if (seed !== null) {
         const refined: Near = {
           ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
         };
         near = left
           ? { ...near, leftArm: refined }

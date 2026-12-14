@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
@@ -30,16 +30,16 @@ export function prepareHumanArmHeld(
   let far: number = 0;
   for (const shape of held.shapes) {
     const ball: IHumanBall = prepareHumanShapeFramingSphere(shape)(held.pose);
-    far = Math.max(far, AutoMovieEngineVector3.length(ball.centre) + ball.radius);
+    far = Math.max(far, AutoMovieCoreVector3.length(ball.centre) + ball.radius);
     for (const corner of HumanColliderCorners(shape))
       probes.push(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           held.pose.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             held.pose.rotation,
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 corner,
               ),

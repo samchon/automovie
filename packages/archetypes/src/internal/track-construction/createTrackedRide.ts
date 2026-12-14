@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionClip } from "@automovie/engine";
+import { AutoMovieCoreMotionClip } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClip,
@@ -176,7 +176,7 @@ export function createTrackedRide(
       path,
       gauge,
     );
-    const clip: IAutoMovieClip = AutoMovieEngineMotionClip.entityPlanToClip({
+    const clip: IAutoMovieClip = AutoMovieCoreMotionClip.entityPlanToClip({
       id: `${scopedCar.id}/travel`,
       name: "Tracked ride travel",
       node: scopedCar.id,

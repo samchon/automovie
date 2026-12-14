@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { ICycle } from "./ICycle";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
@@ -37,7 +37,7 @@ export function prepareHumanStrokeAt(
   };
   // The first cycle whose end is after the second.
   const search: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       cycles.length,
       (cycle: number): number => clock.bounds[cycle + 1]!,
     );

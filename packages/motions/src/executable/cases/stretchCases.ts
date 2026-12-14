@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPerformance,
@@ -126,7 +126,7 @@ function heelDown(
 ): IMotionCaptureCase.IVerdict {
   const bones: ReturnType<typeof performance.bones> = performance.bones("a");
   const ankle = (t: number): number =>
-    bones(t)[AutoMovieEngineBoneIndex[foot]]!.worldPosition.y;
+    bones(t)[AutoMovieCoreBoneIndex[foot]]!.worldPosition.y;
   const standing: number = ankle(0);
   let worst: number = 0;
   for (let t: number = from; t <= to + 1e-9; t += 1 / 48)
@@ -161,10 +161,10 @@ function rearLean(
       )?.value ?? Number.NaN,
   );
   const range: number =
-    AutoMovieEngineDefaultHumanoidRom.rightFoot?.flexion?.max ?? Number.NaN;
+    AutoMovieCoreDefaultHumanoidRom.rightFoot?.flexion?.max ?? Number.NaN;
   const bones = performance.bones("a")(time);
-  const knee = bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition;
-  const ankle = bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+  const knee = bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition;
+  const ankle = bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
   const lean: number =
     (Math.atan2(Math.hypot(knee.x - ankle.x, knee.z - ankle.z), knee.y - ankle.y) * 180) /
     Math.PI;

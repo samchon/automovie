@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,
@@ -58,11 +58,11 @@ function grown(
       // about that centre by 1 + by / rho, contains its sum with a ball of
       // radius by. Rho is the least distance from the centre to a face plane.
       const faces: IAutoMoviePhysicalHullFaces.IHull =
-        AutoMovieEnginePhysics.physicalShapeHull(shape);
+        AutoMovieCorePhysics.physicalShapeHull(shape);
       const rho: number = Math.min(
         ...faces.faces.map(
           (face: IAutoMoviePhysicalHullFaces.IFace): number =>
-            face.offset - AutoMovieEngineVector3.dot(face.normal, faces.centre),
+            face.offset - AutoMovieCoreVector3.dot(face.normal, faces.centre),
         ),
       );
       // A hull with no volume (no faces, or its centre on a face) has no
@@ -73,9 +73,9 @@ function grown(
           id: shape.id,
           material: shape.material,
           transform: {
-            position: AutoMovieEngineVector3.add(
+            position: AutoMovieCoreVector3.add(
               shape.transform.position,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 shape.transform.rotation,
                 faces.centre,
               ),
@@ -89,10 +89,10 @@ function grown(
       const { hull: _faces, ...rest } = shape;
       const points: IAutoMovieVector3[] = shape.points.map(
         (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             faces.centre,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(p, faces.centre),
+            AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.subtract(p, faces.centre),
               scale,
             ),
           ),
@@ -101,7 +101,7 @@ function grown(
         ...rest,
         points,
         // Every posed query of this grown shape can share its local geometry.
-        hull: AutoMovieEnginePhysicalHullFaces.build(points),
+        hull: AutoMovieCorePhysicalHullFaces.build(points),
       };
     }
   }

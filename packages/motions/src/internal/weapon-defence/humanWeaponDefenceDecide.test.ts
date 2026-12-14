@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanSkill,
@@ -26,7 +26,7 @@ const BASE: IAutoMovieMotionHumanDefenceOutcome.IInput = {
 
 describe("humanWeaponDefenceDecide", () => {
   test("refuses non-positive delivery, non-positive movement, out-of-range telegraph, and stretch bands excluding 1", () => {
-    const rng = AutoMovieEngineRandom.createRandom("defence-refuse");
+    const rng = AutoMovieCoreRandom.createRandom("defence-refuse");
     const cases: readonly [IAutoMovieMotionHumanDefenceOutcome.IInput, string][] = [
       [{ ...BASE, hit: 1 }, "attack.hit"],
       [{ ...BASE, movement: 0 }, "movement"],
@@ -42,7 +42,7 @@ describe("humanWeaponDefenceDecide", () => {
   });
 
   test("unforced decision satisfies start = launch + reaction - lead * telegraph and classifies margin", () => {
-    const decision: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(BASE, AutoMovieEngineRandom.createRandom("unforced-1")));
+    const decision: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(BASE, AutoMovieCoreRandom.createRandom("unforced-1")));
     assert.equal(decision.stretch, 1);
     assert.equal(decision.hit, BASE.hit);
     assert.ok(
@@ -57,7 +57,7 @@ describe("humanWeaponDefenceDecide", () => {
     const [aLow, aHigh] = humanWeaponDefenceAnticipation(SKILL);
     const stretched: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(
       { ...BASE, hit: 1.32, movement: 0.25, stretch: [0.7, 2.0] },
-      AutoMovieEngineRandom.createRandom("forced-in-time"),
+      AutoMovieCoreRandom.createRandom("forced-in-time"),
       "inTime",
     ));
     assert.equal(stretched.outcome, "inTime");
@@ -71,7 +71,7 @@ describe("humanWeaponDefenceDecide", () => {
   test("refuses an unreachable forced outcome with the reachable alternatives", () => {
     const error: ReturnType<typeof readMotionFinding> = readMotionFinding(humanWeaponDefenceDecide(
           { ...BASE, hit: 1.05, movement: 0.3, stretch: [1, 1] },
-          AutoMovieEngineRandom.createRandom("unreachable"),
+          AutoMovieCoreRandom.createRandom("unreachable"),
           "inTime",
         ));
       assert.ok(error.kind === "parameter" &&
@@ -94,18 +94,18 @@ describe("humanWeaponDefenceDecide", () => {
       earliest: free,
     };
     for (const seed of ["busy-1", "busy-2", "busy-3"]) {
-      const decision: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom(seed)));
+      const decision: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(busy, AutoMovieCoreRandom.createRandom(seed)));
       assert.ok(Math.abs(decision.start - free) < 1e-12, `${seed} starts at ${decision.start} s`);
       assert.ok(Math.abs(decision.margin + 0.05) < 1e-12, `${seed} margin ${decision.margin} s`);
       assert.equal(decision.outcome, "late");
     }
     // A forced in-time defence refuses with late as the one alternative, and
     // a forced late one starts exactly when the defender is free.
-    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom("busy-forced"), "inTime"));
+    const error: ReturnType<typeof readMotionFinding> = readMotionFinding(humanWeaponDefenceDecide(busy, AutoMovieCoreRandom.createRandom("busy-forced"), "inTime"));
       assert.ok(error.axis === "outcome" &&
         error.feasible?.kind === "alternatives" &&
         error.feasible.values.join() === "late");
-    const late: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(busy, AutoMovieEngineRandom.createRandom("busy-late"), "late"));
+    const late: IAutoMovieMotionHumanDefenceOutcome.IDecision = requireMotionValue(humanWeaponDefenceDecide(busy, AutoMovieCoreRandom.createRandom("busy-late"), "late"));
     assert.equal(late.outcome, "late");
     assert.ok(Math.abs(late.start - free) < 1e-12, `the late defence starts at ${late.start} s`);
   });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
@@ -29,9 +29,9 @@ export function prepareHumanTrunkPoseAbout(): (
     point: IAutoMovieVector3,
     more: IAutoMovieMotionHumanLean.IAngles,
   ): IAutoMovieMotionHumanPosture => {
-    const own: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(humanPostureHeading(posture)),
-      AutoMovieEngineVector3.subtract(point, posture.root),
+    const own: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(humanPostureHeading(posture)),
+      AutoMovieCoreVector3.subtract(point, posture.root),
     );
     const tilted: IAutoMovieMotionHumanPosture = {
       ...posture,
@@ -40,9 +40,9 @@ export function prepareHumanTrunkPoseAbout(): (
     };
     return {
       ...tilted,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         point,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(tilted),
           own,
         ),

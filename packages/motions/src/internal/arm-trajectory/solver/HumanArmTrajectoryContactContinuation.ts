@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -536,7 +536,7 @@ function prepareFreeSiteStep(
   const stepAt: ReturnType<ReturnType<typeof prepareSolveHumanArmDifferentialStep>> =
     prepareSolveHumanArmDifferentialStep(setup, contact)(frame);
   return (q: readonly number[]): number[] => {
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       point,
       pad(resolve(q)),
     );
@@ -570,7 +570,7 @@ function prepareKeeps(
     site.rotation,
   );
   const most: number =
-    (before.length === 0 ? 0 : turned(before)) + AutoMovieEngineRomTolerance;
+    (before.length === 0 ? 0 : turned(before)) + AutoMovieCoreRomTolerance;
   return (q: readonly number[]): boolean => turned(q) <= most;
 }
 
@@ -637,7 +637,7 @@ function prepareEndpointCurve(
             : i === us.length - 1
               ? row
               : q.map((angle: number, d: number): number =>
-                  AutoMovieEngineMath.prepareCubicHermiteValue(
+                  AutoMovieCoreMath.prepareCubicHermiteValue(
                     angle,
                     startRates[d]!,
                     row[d]!,
@@ -696,7 +696,7 @@ function prepareFastest(
       for (const probe of HUMAN_ARM_TRAJECTORY_SPEED)
         distance = Math.max(
           distance,
-          AutoMovieEngineVector3.length(
+          AutoMovieCoreVector3.length(
             steps[a]!(
               placed[a]![0]!.probes[probe]![0],
               placed[a]![1]!.probes[probe]![0],

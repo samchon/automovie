@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineSweepRotation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreSweepRotation,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -47,8 +47,8 @@ export function preparePointHumanLink(
   share: number,
   face: IAutoMovieMotionFrameTargetSegment["face"],
 ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  const index: number = AutoMovieEngineBoneIndex[link];
-  if (!Object.hasOwn(AutoMovieEngineBoneIndex, link) || body.bones[index] === undefined) {
+  const index: number = AutoMovieCoreBoneIndex[link];
+  if (!Object.hasOwn(AutoMovieCoreBoneIndex, link) || body.bones[index] === undefined) {
     const missing: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
       kind: "parameter",
       axis: "target.link",
@@ -81,7 +81,7 @@ export function preparePointHumanLink(
     share: number,
     face: IAutoMovieMotionFrameTargetSegment["face"],
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> => {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(end, share);
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.scale(end, share);
     if (face === undefined)
       return { success: true, value: { position: point, rotation: POINT_LINK_STILL } };
     const out: IAutoMovieVector3 =
@@ -93,11 +93,11 @@ export function preparePointHumanLink(
             ? { x: 1, y: 0, z: 0 }
             : { x: -1, y: 0, z: 0 };
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         point,
-        AutoMovieEngineVector3.scale(out, POINT_LINK_OUTSIDE),
+        AutoMovieCoreVector3.scale(out, POINT_LINK_OUTSIDE),
       ),
-      AutoMovieEngineVector3.scale(out, -1),
+      AutoMovieCoreVector3.scale(out, -1),
       POINT_LINK_OUTSIDE,
     );
     if (hit === undefined)
@@ -108,16 +108,16 @@ export function preparePointHumanLink(
         reason: `The ${link}'s colliders have no ${face} face at ${share}`,
         fix: "choose a point on a collider or omit the face to use the axis",
       });
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
-    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(hit.normal);
+    const z: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         end,
-        AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(end, y)),
+        AutoMovieCoreVector3.scale(y, AutoMovieCoreVector3.dot(end, y)),
       ),
     );
-    const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
+    const x: IAutoMovieVector3 = AutoMovieCoreVector3.cross(y, z);
     const rotation: number[] = [0, 0, 0, 1];
-    AutoMovieEngineSweepRotation.fromBasis(
+    AutoMovieCoreSweepRotation.fromBasis(
       [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
       0,
       3,

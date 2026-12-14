@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieVector3,
@@ -40,7 +40,7 @@ export function prepareTravelHumanRoot(
             input: prepareTravelHumanInput(speeds, track.input),
             position: prepareTravelHumanCurve(track.position),
             rotation: prepareTravelHumanCurve(track.rotation),
-            held: (t: number): number => AutoMovieEngineVector3.length(read(t)),
+            held: (t: number): number => AutoMovieCoreVector3.length(read(t)),
           },
         },
       ];

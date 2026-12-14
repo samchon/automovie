@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieChainBone,
   IAutoMovieSwivelArcs,
@@ -50,14 +50,14 @@ function placed(pose: IHumanArmClosedFormPose, of: IHumanArmClosedFormLimb): {
   mid: IAutoMovieVector3;
   end: IAutoMovieVector3;
 } {
-  const mid: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const mid: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     pose.upper,
     of.chain.midOffset,
   );
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     mid,
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(pose.upper, pose.lower),
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(pose.upper, pose.lower),
       of.chain.endOffset,
     ),
   );
@@ -70,15 +70,15 @@ describe("prepareHumanArmClosedForm", () => {
   test("lands the end on the target at every swivel, turning only the mid joint about the line", () => {
     const of: IHumanArmClosedFormLimb = limb(null);
     const at = prepareHumanArmClosedForm(of)(ROOT);
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(TARGET);
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(TARGET);
     const along: number[] = [];
     for (const branch of [0, 1])
       for (const swivel of [-150, -40, 0, 75, 180]) {
         const pose: IHumanArmClosedFormPose = at.pose(TARGET, branch, swivel)!;
         assert.equal(pose.shortfall, 0);
         const { mid, end } = placed(pose, of);
-        assert.ok(AutoMovieEngineVector3.distance(end, TARGET) < 1e-12);
-        along.push(AutoMovieEngineVector3.dot(mid, line));
+        assert.ok(AutoMovieCoreVector3.distance(end, TARGET) < 1e-12);
+        along.push(AutoMovieCoreVector3.dot(mid, line));
       }
     // The mid joint stays on one circle about the root-to-target line.
     for (const value of along) assert.ok(Math.abs(value - along[0]!) < 1e-12);
@@ -96,7 +96,7 @@ describe("prepareHumanArmClosedForm", () => {
     const arcs = at.admissible(TARGET, 0);
     assert.ok(arcs !== "all" && arcs.length > 0);
     const admitted = arcs as IAutoMovieSwivelArcs.IArc[];
-    const refused = AutoMovieEngineKinematics.prepareBoxExcludedSwivels(of.root)(
+    const refused = AutoMovieCoreKinematics.prepareBoxExcludedSwivels(of.root)(
       (swivel: number) => at.pose(TARGET, 0, swivel)!.upper,
     );
     for (const { from, to } of admitted) {

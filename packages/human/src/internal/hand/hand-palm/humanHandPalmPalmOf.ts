@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -27,7 +27,7 @@ export function humanHandPalmPalmOf(
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
   const along: AutoMovieVector3Tuple = [...prior.along];
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     along,
     -1,
   );
@@ -59,7 +59,7 @@ export function humanHandPalmPalmOf(
         [...prior.through],
       );
       return {
-        station: -AutoMovieEngineSolidVector.dot(c, along),
+        station: -AutoMovieCoreSolidVector.dot(c, along),
         frame: humanHandSideSidedFrame(frame, sign),
         ring: humanHandSideReflect(points, sign),
       };

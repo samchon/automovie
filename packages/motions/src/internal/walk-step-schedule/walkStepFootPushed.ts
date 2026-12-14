@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -61,7 +61,7 @@ export function walkStepFootPushed(
   return steps.map((step: IWalkStepFootStep): IWalkStepFootStep => {
     const own: boolean = step.side === "left";
     const { leaving, from }: ILeaving = (own ? left : right).before(step);
-    const turned: number = AutoMovieEngineMath.wrapDegrees(
+    const turned: number = AutoMovieCoreMath.wrapDegrees(
       leaving -
         (yaw(step.toeOff) + (own ? STAND_TOE_OUT : -STAND_TOE_OUT)),
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -38,7 +38,7 @@ export function prepareDisplayEffector(
               (name) => body.surfaces.sockets[`${name}${suffix}`].bone,
             );
       const slots: number[] = required.map(
-        (bone) => AutoMovieEngineBoneIndex[bone],
+        (bone) => AutoMovieCoreBoneIndex[bone],
       );
       if (slots.some((slot) => body.rest[slot] === undefined))
         return (): ContactPoint => unavailable("unsupportedGeometry");

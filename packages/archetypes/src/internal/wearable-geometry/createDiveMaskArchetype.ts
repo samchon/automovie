@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -41,16 +41,16 @@ export function createDiveMaskArchetype(
   });
   builder.box(
     "lens",
-    AutoMovieEngineVector3.create(d.width, d.height, 0.03),
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(d.width, d.height, 0.03),
+    AutoMovieCoreVector3.create(0, 0, 0),
     {
       color: "#9fd3e8",
     },
   );
   builder.box(
     "strap",
-    AutoMovieEngineVector3.create(d.width + 0.04, 0.02, 0.01),
-    AutoMovieEngineVector3.create(0, 0, -0.06),
+    AutoMovieCoreVector3.create(d.width + 0.04, 0.02, 0.01),
+    AutoMovieCoreVector3.create(0, 0, -0.06),
     {
       color: "#1f2a36",
     },
@@ -59,9 +59,9 @@ export function createDiveMaskArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, -0.02),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -0.02),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -69,7 +69,7 @@ export function createDiveMaskArchetype(
     id: "nose",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, -d.height / 2, 0.01),
+      AutoMovieCoreVector3.create(0, -d.height / 2, 0.01),
     ),
     extent: null,
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBones,
@@ -37,7 +37,7 @@ export function prepareHumanSignatureTrunk(
   const rightShoulder: HumanSignatureJointPointReader = prepareHumanSignatureJointPoint(
     "rightUpperArm",
   );
-  const f: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(reader.yaw);
+  const f: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(reader.yaw);
   return (t: number): number => {
     const posed: IAutoMovieResolvedBones = bones(t);
     const l: IAutoMovieVector3 = leftHip(posed);

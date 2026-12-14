@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -118,7 +118,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(a, b);
+    return AutoMovieCoreSolidVector.add(a, b);
   }
 
   /** Vector difference. */
@@ -126,7 +126,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
+    return AutoMovieCoreSolidVector.sub(a, b);
   }
 
   /** Scaled vector. */
@@ -134,7 +134,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     k: number,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(a, k);
+    return AutoMovieCoreSolidVector.scale(a, k);
   }
 
   /** Dot product. */
@@ -142,7 +142,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
+    return AutoMovieCoreSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -150,7 +150,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
+    return AutoMovieCoreSolidVector.cross(a, b);
   }
 
   /** Unit vector; a zero vector stays zero. */

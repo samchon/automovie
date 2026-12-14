@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -54,10 +54,10 @@ export function prepareTurned(
 ): (yaw: number, pitch: number) => IAutoMovieMotionHumanPosture {
   if (Math.abs(posture.roll) > 1e-9)
     throw new Error("GymnasticsFlight.turned turns a posture with no roll");
-  const before: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const before: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     humanPostureHeading(posture),
   );
-  const rootOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const rootOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     posture.root,
     pivot,
   );
@@ -65,9 +65,9 @@ export function prepareTurned(
     turn: IAutoMovieQuaternion,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineQuaternion.rotateVector(turn, offset),
+      AutoMovieCoreQuaternion.rotateVector(turn, offset),
     );
   }
   function prepareCarried(
@@ -75,11 +75,11 @@ export function prepareTurned(
   ): ((turn: IAutoMovieQuaternion) => IAutoMovieHumanLimbGoal) | undefined {
     if (goal === undefined) return undefined;
     if (goal.on !== undefined) return () => goal;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.point,
       pivot,
     );
-    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const bend: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       goal.bend,
       pivot,
     );
@@ -90,7 +90,7 @@ export function prepareTurned(
       bend: round(turn, bend),
       ...(attitude === undefined
         ? {}
-        : { rotation: AutoMovieEngineQuaternion.multiply(turn, attitude) }),
+        : { rotation: AutoMovieCoreQuaternion.multiply(turn, attitude) }),
     });
   }
   const leftArm: ReturnType<typeof prepareCarried> = prepareCarried(
@@ -112,7 +112,7 @@ export function prepareTurned(
       roll: 0,
     };
     const heading: IAutoMovieQuaternion = humanPostureHeading(after);
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       heading,
       before,
     );

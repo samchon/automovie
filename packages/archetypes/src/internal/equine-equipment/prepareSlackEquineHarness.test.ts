@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -9,7 +9,7 @@ import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 function arcLength(points: readonly IAutoMovieVector3[]): number {
   let sum: number = 0;
   for (let k: number = 1; k < points.length; ++k)
-    sum += AutoMovieEngineVector3.distance(points[k - 1]!, points[k]!);
+    sum += AutoMovieCoreVector3.distance(points[k - 1]!, points[k]!);
   return sum;
 }
 
@@ -17,7 +17,7 @@ function sag(points: readonly IAutoMovieVector3[]): number {
   const from: IAutoMovieVector3 = points[0]!;
   const to: IAutoMovieVector3 = points.at(-1)!;
   const line: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
+    AutoMovieCoreVector3.prepareLerp(from, to);
   let most: number = 0;
   for (const [k, point] of points.entries()) {
     const chord: IAutoMovieVector3 = line(k / (points.length - 1));
@@ -139,7 +139,7 @@ describe("prepareSlackEquineHarness", (): void => {
     ));
     assert.ok(arcLength(unsplit) < length - limit);
     for (const to of targets) {
-      const span: number = AutoMovieEngineVector3.distance(from, to);
+      const span: number = AutoMovieCoreVector3.distance(from, to);
       const points: IAutoMovieVector3[] = requireArchetypeFixture(lay(from, to));
       assert.deepEqual(points[0], from);
       assert.deepEqual(points.at(-1), to);

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -41,7 +41,7 @@ describe("prepareHumanFootPivotPlacement", async () => {
     assert.ok(
       vclose(
         about.ankle,
-        AutoMovieEngineVector3.subtract(at, AutoMovieEngineQuaternion.rotateVector(about.rotation, local)),
+        AutoMovieCoreVector3.subtract(at, AutoMovieCoreQuaternion.rotateVector(about.rotation, local)),
         1e-9,
       ),
     );

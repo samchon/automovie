@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -44,8 +44,8 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
       reason: "A tie has a positive radius, a tether within the lead, phases with a positive carry, whole wraps and a positive wrap time, and an untie after the tie",
       fix: "Use a positive ring and tether and order the tie and untie phases.",
     });
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(tie.axis);
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(tie.axis);
+  const top: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     tie.ring,
     UP,
     tie.radius,
@@ -61,15 +61,15 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
     ).translation;
   }
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const jerk: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function round(turns: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       tie.ring,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn(360 * turns),
-        AutoMovieEngineVector3.subtract(top, tie.ring),
+        AutoMovieCoreVector3.subtract(top, tie.ring),
       ),
     );
   }
@@ -92,7 +92,7 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
   ): IAutoMovieVector3 {
     const winding: number = phase.wraps * phase.wrap;
     function carried(share: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.prepareLerp(
+      return AutoMovieCoreVector3.prepareLerp(
         hanging(sample),
         top,
       )(jerk.share(share));

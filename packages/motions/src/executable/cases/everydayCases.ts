@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -167,8 +167,8 @@ export function* everydayCases(
           const pb: IAutoMovieVector3 = b.value.point;
           const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
           const forward: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(
-              performance.bones("a")(arrival)[AutoMovieEngineBoneIndex.hips]!
+            AutoMovieCoreQuaternion.rotateVector(
+              performance.bones("a")(arrival)[AutoMovieCoreBoneIndex.hips]!
                 .worldRotation,
               { x: 0, y: 0, z: 1 },
             );
@@ -248,17 +248,17 @@ export function* everydayCases(
         });
         const bones = bonesOf(t);
         for (const eye of ["leftEye", "rightEye"] as const) {
-          const e = bones[AutoMovieEngineBoneIndex[eye]]!;
+          const e = bones[AutoMovieCoreBoneIndex[eye]]!;
           verdicts.push(
             within(
               `${eye} on target ${i}`,
               angle(
-                AutoMovieEngineQuaternion.rotateVector(e.worldRotation, {
+                AutoMovieCoreQuaternion.rotateVector(e.worldRotation, {
                   x: 0,
                   y: 0,
                   z: 1,
                 }),
-                AutoMovieEngineVector3.subtract(point, e.worldPosition),
+                AutoMovieCoreVector3.subtract(point, e.worldPosition),
               ),
               2,
               "deg",

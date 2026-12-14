@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanColliders,
@@ -60,16 +60,16 @@ export function placeOverHeadHandGap(
     props.pose,
     side === "left" ? "leftHand" : "rightHand",
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand,
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand,
   );
   const grasping: readonly IAutoMovieVector3[] = probes(
     body,
     otherBones,
     other === "left" ? "leftHand" : "rightHand",
     other === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand,
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand,
   );
   const holdGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
     prepareHumanArmTargetGoal(body, side);
@@ -105,26 +105,26 @@ export function placeOverHeadHandGap(
     props.grasping(ORIGIN),
   );
   const carried: readonly IAutoMovieVector3[] = holding.map(
-    AutoMovieEngineRigidTransform.preparePoint(heldAt),
+    AutoMovieCoreRigidTransform.preparePoint(heldAt),
   );
   const assisted: readonly IAutoMovieVector3[] = [
     ...carried,
-    ...grasping.map(AutoMovieEngineRigidTransform.preparePoint(assistedAt)),
+    ...grasping.map(AutoMovieCoreRigidTransform.preparePoint(assistedAt)),
   ];
   // Each grip shape's bounds and whether it clasps the wear socket, with its
   // distance to each of the partner's shapes prepared once, in their order.
   const parts: IGripPart[] = shapes.map(
     (shape: IAutoMoviePhysicalShape): IGripPart => ({
-      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN),
+      bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(ORIGIN),
       clasp:
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(props.wear, props.wear) <= SHAPE_ROUNDING,
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(props.wear, props.wear) <= SHAPE_ROUNDING,
       obstacles: upper.flatMap(
         (part: IAutoMovieMotionHumanColliders.IPlaced): IObstacle[] =>
           part.shapes.map(
             (obstacle: IAutoMoviePhysicalShape): IObstacle => ({
               neck: part.bone === "neck",
               pose: part.pose,
-              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                 shape,
                 obstacle,
               ),
@@ -160,14 +160,14 @@ export function placeOverHeadHandGap(
     return {
       gap: (frame: IAutoMovieRigidTransform): number => {
         let gap: number = nearest(points, frame, clear);
-        if (gap < AutoMovieEngineFilmTolerance.SELF) return gap;
+        if (gap < AutoMovieCoreFilmTolerance.SELF) return gap;
         for (const { clasp, obstacles } of parts)
           for (const obstacle of obstacles) {
             // Only the pieces at the named wear site may meet the neck.
             if (seat && clasp && obstacle.neck) continue;
             gap = Math.min(
               gap,
-              AutoMovieEngineFilmTolerance.SELF +
+              AutoMovieCoreFilmTolerance.SELF +
                 obstacle.distance(frame, obstacle.pose),
             );
           }
@@ -176,7 +176,7 @@ export function placeOverHeadHandGap(
       radius: (pivot: IAutoMovieVector3): number =>
         Math.max(
           ...points.map((p): number =>
-            AutoMovieEngineVector3.distance(p, pivot),
+            AutoMovieCoreVector3.distance(p, pivot),
           ),
           ...parts.map(({ bounds: { min, max } }): number =>
             Math.hypot(

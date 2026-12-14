@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform, IAutoMovieMotionEntityReader, IAutoMovieSoftBodyResolvedAnchor, IAutoMovieVector3, IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 import { ClothCapsuleExchangeFixture } from "../test/motions/entity/internal/ClothCapsuleExchangeFixture";
-import { AutoMovieEngineEntity, AutoMovieEngineProduction, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreProduction, AutoMovieCoreRigidTransform } from "@automovie/core";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {
@@ -184,7 +184,7 @@ describe("entity cloth capsule exchange clear fixed axis", () => {
     };
     const held: IPlan = prepare(props);
     const clear: IPlan = prepare({ ...props, playback: "clear-fixed-axis" });
-    const display: IAutoMovieMotionEntityReader = AutoMovieEngineEntity.prepareReader(
+    const display: IAutoMovieMotionEntityReader = AutoMovieCoreEntity.prepareReader(
       clear.prop,
     );
     const linkAt: (t: number) => IAutoMovieRigidTransform = display.link("root");
@@ -197,7 +197,7 @@ describe("entity cloth capsule exchange clear fixed axis", () => {
       { frame: 67, originX: -141 / 64 },
       { frame: 71, originX: -129 / 64 },
     ]) {
-      const t: number = AutoMovieEngineProduction.productionFrameBoundaryToSeconds(
+      const t: number = AutoMovieCoreProduction.productionFrameBoundaryToSeconds(
         {
           frame,
           frameRate: { numerator: 16, denominator: 1 },
@@ -205,10 +205,10 @@ describe("entity cloth capsule exchange clear fixed axis", () => {
       );
       const root: IAutoMovieRigidTransform = display.root(t);
       const link: IAutoMovieRigidTransform = linkAt(t);
-      const capsule: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(link)(
+      const capsule: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(link)(
         shape.transform,
       );
-      const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+      const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
         capsule,
       );
       predicate(

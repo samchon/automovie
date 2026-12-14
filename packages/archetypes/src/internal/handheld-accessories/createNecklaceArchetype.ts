@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -68,7 +68,7 @@ export function createNecklaceArchetype(
             ))) /
         6;
   function point(theta: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       b * Math.sin(theta),
       0,
       a * (1 - Math.cos(theta)),
@@ -91,17 +91,17 @@ export function createNecklaceArchetype(
   builder.rod(
     "pendant",
     disc / 2,
-    AutoMovieEngineVector3.create(front.x, -0.002, front.z + disc / 2),
-    AutoMovieEngineVector3.create(front.x, 0.002, front.z + disc / 2),
+    AutoMovieCoreVector3.create(front.x, -0.002, front.z + disc / 2),
+    AutoMovieCoreVector3.create(front.x, 0.002, front.z + disc / 2),
     { color: "#c9a227" },
   );
   builder.affordance({
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -109,9 +109,9 @@ export function createNecklaceArchetype(
     id: "front",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(front.x, 0, front.z + disc / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(front.x, 0, front.z + disc / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -119,9 +119,9 @@ export function createNecklaceArchetype(
     id: "opening",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, thread),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, thread),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: 2 * (b - thread),
@@ -135,8 +135,8 @@ export function createNecklaceArchetype(
   ] as const) {
     const p: IAutoMovieVector3 = point(theta);
     // Out of the loop at that point, across its tangent.
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.create(
+    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.create(
         b * Math.cos(theta),
         0,
         a * Math.sin(theta),
@@ -147,7 +147,7 @@ export function createNecklaceArchetype(
       kind: "handle",
       frame: AutoMovieArchetypeFrame.facing(
         p,
-        AutoMovieEngineVector3.create(tangent.z, 0, -tangent.x),
+        AutoMovieCoreVector3.create(tangent.z, 0, -tangent.x),
         tangent,
       ),
       extent: null,

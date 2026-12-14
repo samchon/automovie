@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -41,9 +41,9 @@ export function reaches(
       ),
     );
   function anchor({ joint, segment }: ILink): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       segment.neutral.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         segment.neutral.rotation,
         joint.childFrame.position,
       ),
@@ -55,7 +55,7 @@ export function reaches(
     const from: IAutoMovieVector3 = anchor(link);
     let out: number = 0;
     for (const shape of link.segment.shapes) {
-      const box = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+      const box = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
         link.segment.neutral,
       );
       for (const x of [box.min.x, box.max.x])
@@ -63,7 +63,7 @@ export function reaches(
           for (const z of [box.min.z, box.max.z])
             out = Math.max(
               out,
-              AutoMovieEngineVector3.distance(from, { x, y, z }),
+              AutoMovieCoreVector3.distance(from, { x, y, z }),
             );
     }
     return out;
@@ -77,7 +77,7 @@ export function reaches(
       if (below > 0)
         out = Math.max(
           out,
-          AutoMovieEngineVector3.distance(anchor(link), anchor(child)) + below,
+          AutoMovieCoreVector3.distance(anchor(link), anchor(child)) + below,
         );
     }
     return out;

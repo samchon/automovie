@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -66,7 +66,7 @@ export function seated(
   )(0);
   if (!opening.success) return opening;
   const frame: IAutoMovieRigidTransform = opening.value;
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
@@ -98,7 +98,7 @@ export function seated(
     reader.frame(context.offset),
   );
   const edge: IAutoMovieVector3 = at(frame, { x: along, y: 0, z: 0 });
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     frame.rotation,
     FORWARD,
   );

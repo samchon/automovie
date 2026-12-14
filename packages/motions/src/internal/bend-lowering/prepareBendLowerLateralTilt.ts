@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -25,12 +25,12 @@ export function prepareBendLowerLateralTilt(
   upright: IAutoMovieMotionHumanPosture,
   target: IAutoMovieVector3,
 ) => number {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const shoulder: IAutoMovieVector3 =
     body.rest[
       side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm
     ]!;
   const across: number = hips.x;
   const lever: number = shoulder.y - hips.y;

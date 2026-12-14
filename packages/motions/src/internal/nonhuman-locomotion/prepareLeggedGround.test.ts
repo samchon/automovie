@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieMotionStride,
@@ -93,7 +93,7 @@ describe("prepareLeggedGround", () => {
     const read = prepareLeggedGround(LEVEL, [stance(0, 30)], IDENTITY, contact);
     const link: IAutoMovieQuaternion = read(foot(0, 30, null));
     assert.ok(same(link, yaw(30)));
-    assert.ok(same(AutoMovieEngineQuaternion.multiply(link, contact), yaw(120)));
+    assert.ok(same(AutoMovieCoreQuaternion.multiply(link, contact), yaw(120)));
   });
 
   test("a tilted normal stands the contact's +Y along it and keeps the heading", () => {
@@ -101,8 +101,8 @@ describe("prepareLeggedGround", () => {
     const normal: IAutoMovieVector3 = { x: 0, y: 2 * Math.cos(tilt), z: 2 * Math.sin(tilt) };
     const read = prepareLeggedGround(LEVEL, [stance(0, 0, normal)], IDENTITY, IDENTITY);
     const rotation: IAutoMovieQuaternion = read(foot(0, 0, null));
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, UP);
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, UP);
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
     assert.ok(Math.abs(up.x) < 1e-12);
     assert.ok(Math.abs(up.y - Math.cos(tilt)) < 1e-12);
     assert.ok(Math.abs(up.z - Math.sin(tilt)) < 1e-12);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 
@@ -40,7 +40,7 @@ describe("clearTabletopArm", () => {
 
   test("rejects forearm overlap at any negative separation while admitting hand-to-hand skin give up to SELF", () => {
     // Two radius-0.05 spheres centered 0.098 m apart have signed distance -0.002 m.
-    const mildOverlap = 0.1 - 0.5 * AutoMovieEngineFilmTolerance.SELF;
+    const mildOverlap = 0.1 - 0.5 * AutoMovieCoreFilmTolerance.SELF;
     assert.equal(
       clearTabletopArm(arm("rightHand", 0), arm("rightHand", mildOverlap)),
       true,
@@ -50,7 +50,7 @@ describe("clearTabletopArm", () => {
       false,
     );
 
-    const deepOverlap = 0.1 - 1.5 * AutoMovieEngineFilmTolerance.SELF;
+    const deepOverlap = 0.1 - 1.5 * AutoMovieCoreFilmTolerance.SELF;
     assert.equal(
       clearTabletopArm(arm("rightHand", 0), arm("rightHand", deepOverlap)),
       false,

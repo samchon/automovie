@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
@@ -36,7 +36,7 @@ export function prepareClosure(
       }),
     )
     .sort((a: IOrdered, b: IOrdered): number =>
-      AutoMovieEngineText.compareCodeUnits(a.bone, b.bone),
+      AutoMovieCoreText.compareCodeUnits(a.bone, b.bone),
     );
   return (places: readonly number[]): string[] =>
     ordered

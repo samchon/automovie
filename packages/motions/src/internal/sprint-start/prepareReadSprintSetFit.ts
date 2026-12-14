@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -41,11 +41,11 @@ export function prepareReadSprintSetFit(
       return { point: at.point, facing: at.normal, forward: at.forward };
     }
     const left: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!;
     const right: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!;
     return {
-      hips: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+      hips: bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
       pitch: posture.pitch,
       joints: posture.joints,
       palms: { left: palm("left"), right: palm("right") },

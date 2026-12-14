@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -51,14 +51,14 @@ export function prepareMobile(
   return (
     frame: IAutoMoviePhysicalFrame["bodies"][string],
   ): IAutoMovieJointPose => {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(
+    const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(
+        AutoMovieCoreQuaternion.multiply(
           frame[joint.parent]!.rotation,
           joint.parentFrame.rotation,
         ),
       ),
-      AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(
         frame[bone]!.rotation,
         joint.childFrame.rotation,
       ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -62,7 +62,7 @@ export function prepareEquineHeadClearance(
         bar,
         posed.parts,
       );
-      const bearing: number = AutoMovieEngineMath.segmentSegmentDistance(
+      const bearing: number = AutoMovieCoreMath.segmentSegmentDistance(
         point,
         point,
         other.from,

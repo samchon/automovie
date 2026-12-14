@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanSupportCarry } from "@automovie/interface";
 
 import { prepareFootSwing } from "./prepareFootSwing";
 
-const IDENTITY = AutoMovieEngineQuaternion.identity();
+const IDENTITY = AutoMovieCoreQuaternion.identity();
 
 function shiftCarry(dx: number): IAutoMovieMotionHumanSupportCarry.ICarry {
   return {

@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionWarp,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -129,12 +129,12 @@ export function prepareHumanWarpRoot<Instant extends string>(
   if (!targetAtLanding.success) return withContactWarnings(targetAtLanding, { warnings });
   warnings.push(...(targetAtLanding.warnings ?? []));
   const displacement: ReturnType<
-    typeof AutoMovieEngineMotionWarp.prepareDisplacement
-  > = AutoMovieEngineMotionWarp.prepareDisplacement(mask, pivoted);
+    typeof AutoMovieCoreMotionWarp.prepareDisplacement
+  > = AutoMovieCoreMotionWarp.prepareDisplacement(mask, pivoted);
   const turning: (t: number) => number =
-    AutoMovieEngineMotionWarp.prepareTurn(start, landTime, rate);
+    AutoMovieCoreMotionWarp.prepareTurn(start, landTime, rate);
   const about: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const moved: IHumanWarpMovementReader = prepareHumanWarpMovement({
     mode,
     opening: opening.position,
@@ -150,7 +150,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
     return {
       root,
       turn: about(warp.yaw * turning(t)),
-      shift: AutoMovieEngineVector3.subtract(
+      shift: AutoMovieCoreVector3.subtract(
         moved(root.position, warp.translation, t),
         root.position,
       ),
@@ -189,7 +189,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
       end,
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
       requiredTimes: [
         landTime,
@@ -211,11 +211,11 @@ export function prepareHumanWarpRoot<Instant extends string>(
         const read: IAutoMovieResult<IPrepareHumanAdaptiveKnotsPoint<ICarriedSample>, IAutoMovieMotionError, null> =
           readHumanValidation(context, (): IPrepareHumanAdaptiveKnotsPoint<ICarriedSample> => {
             const carried: ICarry = carry(t, root, aim.value);
-            const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            const position: IAutoMovieVector3 = AutoMovieCoreVector3.add(
               carried.root.position,
               carried.shift,
             );
-            const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+            const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
               carried.turn,
               carried.root.rotation,
             );
@@ -240,7 +240,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
                       placed: {
                         pose: {
                           ...pose,
-                          root: AutoMovieEngineTransform.of(position, rotation),
+                          root: AutoMovieCoreTransform.of(position, rotation),
                         },
                         bones: demand!.map(pose),
                       },
@@ -280,15 +280,15 @@ export function prepareHumanWarpRoot<Instant extends string>(
         ): IHumanLimbKey => {
           const { pose, bones }: NonNullable<ICarriedKey["placed"]> = placed!;
           const joint: IAutoMovieResolvedBone =
-            bones[AutoMovieEngineBoneIndex[effector]]!;
+            bones[AutoMovieCoreBoneIndex[effector]]!;
           const bend: IAutoMovieResolvedBone =
-            bones[AutoMovieEngineBoneIndex[lower]]!;
+            bones[AutoMovieCoreBoneIndex[lower]]!;
           return {
             type: i === inside.length - 1 ? "stop" : type,
             time,
             goal: {
               point: carriedPoint(carry, joint.worldPosition),
-              rotation: AutoMovieEngineQuaternion.multiply(
+              rotation: AutoMovieCoreQuaternion.multiply(
                 carry.turn,
                 joint.worldRotation,
               ),
@@ -315,7 +315,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
             type,
             time,
             position,
-          }: ICarriedKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          }: ICarriedKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
             type,
             time,
             value: position,
@@ -326,7 +326,7 @@ export function prepareHumanWarpRoot<Instant extends string>(
             type,
             time,
             rotation,
-          }: ICarriedKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          }: ICarriedKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type,
             time,
             value: rotation,

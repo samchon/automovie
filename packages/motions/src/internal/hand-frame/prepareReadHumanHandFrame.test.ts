@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -66,7 +66,7 @@ describe("prepareReadHumanHandFrame", () => {
     );
     assert.deepEqual(read.requiredBones(), ["rightHand"]);
     const bones: (HumanHandFrameWorldBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.rightHand] = {
+    bones[AutoMovieCoreBoneIndex.rightHand] = {
       worldPosition: { x: 1, y: 2, z: 3 },
       worldRotation: quarterZ,
     };
@@ -89,11 +89,11 @@ describe("prepareReadHumanHandFrame", () => {
     );
     assert.deepEqual(read.requiredBones(), ["rightHand", "rightMiddleDistal"]);
     const bones: (HumanHandFrameWorldBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.rightHand] = {
+    bones[AutoMovieCoreBoneIndex.rightHand] = {
       worldPosition: { x: 4, y: 5, z: 6 },
       worldRotation: quarterZ,
     };
-    bones[AutoMovieEngineBoneIndex.rightMiddleDistal] = {
+    bones[AutoMovieCoreBoneIndex.rightMiddleDistal] = {
       worldPosition: { x: 7, y: 8, z: 9 },
       worldRotation: halfY,
     };
@@ -113,7 +113,7 @@ describe("prepareReadHumanHandFrame", () => {
       true,
     );
     const bones: (HumanHandFrameWorldBone | undefined)[] = [];
-    bones[AutoMovieEngineBoneIndex.rightHand] = {
+    bones[AutoMovieCoreBoneIndex.rightHand] = {
       worldPosition: { x: 4, y: 5, z: 6 },
       worldRotation: quarterZ,
     };
@@ -123,7 +123,7 @@ describe("prepareReadHumanHandFrame", () => {
   test("refuses a digit region whose bone the body's rest pose lacks", async () => {
     const body: IAutoMovieMotionHumanBody = await remapped();
     const rest: (IAutoMovieVector3 | undefined)[] = body.rest.slice();
-    rest[AutoMovieEngineBoneIndex.rightMiddleDistal] = undefined;
+    rest[AutoMovieCoreBoneIndex.rightMiddleDistal] = undefined;
     assert.throws(
       () =>
         prepareReadHumanHandFrame(

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { Endpoint } from "./Endpoint";
@@ -24,15 +24,15 @@ export function prepareNear(
   return (a: IRectangle, b: IRectangle): boolean =>
     corners.every(
       (corner: IAutoMovieVector3): boolean =>
-        AutoMovieEngineVector3.distance(
-          AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.distance(
+          AutoMovieCoreVector3.add(
             a.origin,
-            AutoMovieEngineQuaternion.rotateVector(a.rotation, corner),
+            AutoMovieCoreQuaternion.rotateVector(a.rotation, corner),
           ),
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             b.origin,
-            AutoMovieEngineQuaternion.rotateVector(b.rotation, corner),
+            AutoMovieCoreQuaternion.rotateVector(b.rotation, corner),
           ),
-        ) <= AutoMovieEngineFilmTolerance.SLIP,
+        ) <= AutoMovieCoreFilmTolerance.SLIP,
     );
 }

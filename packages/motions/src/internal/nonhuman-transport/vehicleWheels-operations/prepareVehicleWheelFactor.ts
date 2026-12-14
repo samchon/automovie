@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionVehicle } from "@automovie/engine";
+import { AutoMovieCoreMotionVehicle } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IVehicleRollGridInput } from "../vehicleRoll";
@@ -10,8 +10,8 @@ export function prepareVehicleWheelFactor(
   rear: number,
   point: IAutoMovieVector3,
 ): (state: IVehicleRollGridInput) => number {
-  const rate: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareRate> =
-    AutoMovieEngineMotionVehicle.prepareRate({ rear, position: point });
+  const rate: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareRate> =
+    AutoMovieCoreMotionVehicle.prepareRate({ rear, position: point });
   return (state: IVehicleRollGridInput): number => {
     const curvature: number = state.reverse
       ? -state.curvature

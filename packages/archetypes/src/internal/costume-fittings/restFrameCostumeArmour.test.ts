@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
@@ -46,19 +46,19 @@ const MEASURE: IAutoMovieBodyMeasure = {
   shankRadius: 0.05,
 };
 
-const HIPS: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
+const HIPS: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize({
   x: 0,
   y: 0.3,
   z: 0,
   w: 1,
 });
-const SPINE: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
+const SPINE: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize({
   x: 0.2,
   y: 0,
   z: 0,
   w: 1,
 });
-const CHEST: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
+const CHEST: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize({
   x: 0,
   y: 0,
   z: -0.1,
@@ -85,19 +85,19 @@ function record(
 function wearer(withSpine: boolean): IAssembleCostumeArmourWearer {
   const rest: (IAutoMovieVector3 | undefined)[] = [];
   const bones: (IAutoMovieBone | undefined)[] = [];
-  rest[AutoMovieEngineBoneIndex.chest] = { x: 0, y: 1.3, z: 0.02 };
-  bones[AutoMovieEngineBoneIndex.hips] = record("hips", null, HIPS);
+  rest[AutoMovieCoreBoneIndex.chest] = { x: 0, y: 1.3, z: 0.02 };
+  bones[AutoMovieCoreBoneIndex.hips] = record("hips", null, HIPS);
   if (withSpine)
-    bones[AutoMovieEngineBoneIndex.spine] = record("spine", "hips", SPINE);
-  bones[AutoMovieEngineBoneIndex.chest] = record("chest", "spine", CHEST);
+    bones[AutoMovieCoreBoneIndex.spine] = record("spine", "hips", SPINE);
+  bones[AutoMovieCoreBoneIndex.chest] = record("chest", "spine", CHEST);
   return { rest, bones, measure: MEASURE };
 }
 
 describe("restFrameCostumeArmour", (): void => {
   test("chains the rest rotations from the root and stands on the rest joint", (): void => {
     const frame: IAutoMovieTransform = requireArchetypeFixture(restFrameCostumeArmour(wearer(true), "chest"));
-    const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(HIPS, SPINE),
+    const expected: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(HIPS, SPINE),
       CHEST,
     );
     for (const axis of [
@@ -107,8 +107,8 @@ describe("restFrameCostumeArmour", (): void => {
     ])
       assert.ok(
         vclose(
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, axis),
-          AutoMovieEngineQuaternion.rotateVector(expected, axis),
+          AutoMovieCoreQuaternion.rotateVector(frame.rotation, axis),
+          AutoMovieCoreQuaternion.rotateVector(expected, axis),
           1e-12,
         ),
       );

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -134,11 +134,11 @@ describe("handling held tool work plan", () => {
     expectGrip(positioned, "workHeld", clamp.subject);
     const toolAt: (t: number) => IAutoMovieVector3 =
       prepareToolPoint(placed, positioned, wrist, clamp.frame.position);
-    const working: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(wrist)(
+    const working: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(wrist)(
       pose.position,
     );
     assert.ok([0.625, 0.25, 0.875].every((time: number): boolean =>
-        vclose(toolAt(time), working, AutoMovieEngineFilmTolerance.REFINEMENT),
+        vclose(toolAt(time), working, AutoMovieCoreFilmTolerance.REFINEMENT),
       ), "the clamp reaches and keeps the working pose through the return");
 
     const immediate: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanHeldTool.workHeld(
@@ -221,7 +221,7 @@ describe("handling held tool write plan", () => {
       points: { nib: { point: tip, normal: { x: 0, y: 1, z: 0 } } },
     };
     const nib: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(pen.frame)(tip);
+      AutoMovieCoreRigidTransform.preparePoint(pen.frame)(tip);
     const paper: IAutoMovieMotionHumanProp = {
       subject: "paper",
       frame: { position: { ...nib, y: nib.y - 0.012 }, rotation: IDENTITY },
@@ -266,7 +266,7 @@ describe("handling held tool write plan", () => {
     const toolAt: (t: number) => IAutoMovieVector3 =
       prepareToolPoint(context, motion, wrist, nib);
     const pagePoint: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(paper.frame);
+      AutoMovieCoreRigidTransform.preparePoint(paper.frame);
     const interior: IAutoMovieVector3 = toolAt(0.375);
     for (const [time, x, y, z] of [
       [0.75, 0.01, 0, 0.015],
@@ -278,7 +278,7 @@ describe("handling held tool write plan", () => {
       assert.ok(vclose(
           toolAt(time),
           pagePoint({ x, y, z }),
-          AutoMovieEngineFilmTolerance.REFINEMENT,
+          AutoMovieCoreFilmTolerance.REFINEMENT,
         ), `the nib occupies its authored paper point at ${time} s`);
     }
     assert.ok(vclose(toolAt(0.375), interior), "the interior vertex replays");

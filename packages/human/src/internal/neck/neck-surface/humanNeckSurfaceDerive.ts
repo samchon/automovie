@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftChain,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -83,8 +83,8 @@ export function humanNeckSurfaceDerive(
     (_: unknown, i: number): number => (2 * Math.PI * i) / 8,
   );
   const lowerStation: number = upper.layers[upper.layers.length - 1]!.y;
-  const placement: ReturnType<typeof AutoMovieEngineLoftChain.placement> =
-    AutoMovieEngineLoftChain.placement(upper, lowerStation);
+  const placement: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
+    AutoMovieCoreLoftChain.placement(upper, lowerStation);
   if (!placement.success) return placement;
   const lowerHeight: number = placement.value.axis[1];
   const base: ReturnType<typeof humanNeckSurfaceSamplingSection> =
@@ -175,7 +175,7 @@ export function humanNeckSurfaceDerive(
     crown: {
       chain: crown.chain,
       end: crown.end,
-      point: AutoMovieEngineSolidVector.scale(crown.point, scale),
+      point: AutoMovieCoreSolidVector.scale(crown.point, scale),
       critical: crown.critical,
     },
     visibleLength: sections[sections.length - 1]!.centre[1] - lower.centre[1],

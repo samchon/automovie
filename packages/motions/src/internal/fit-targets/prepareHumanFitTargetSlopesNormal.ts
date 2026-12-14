@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
@@ -26,19 +26,19 @@ export function prepareHumanFitTargetSlopesNormal(
   rotation: IAutoMovieQuaternion,
   motions: readonly IAutoMovieMotionHumanJacobian.ITwist[],
 ) => IAutoMovieVector3[] {
-  const w: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(goal.world);
+  const w: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(goal.world);
   const local: IAutoMovieVector3 = goal.local;
   return (
     rotation: IAutoMovieQuaternion,
     motions: readonly IAutoMovieMotionHumanJacobian.ITwist[],
   ): IAutoMovieVector3[] => {
     if (motions.length === 0) return [];
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, local),
+    const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(rotation, local),
     );
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(w, n);
-    const sine: number = AutoMovieEngineVector3.length(c);
-    const cosine: number = AutoMovieEngineVector3.dot(w, n);
+    const c: IAutoMovieVector3 = AutoMovieCoreVector3.cross(w, n);
+    const sine: number = AutoMovieCoreVector3.length(c);
+    const cosine: number = AutoMovieCoreVector3.dot(w, n);
     if (sine < SMALL) {
       if (cosine < 0)
         throw new Error(
@@ -46,11 +46,11 @@ export function prepareHumanFitTargetSlopesNormal(
         );
       return motions.map(
         (motion: IAutoMovieMotionHumanJacobian.ITwist): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             motion.angular,
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               w,
-              AutoMovieEngineVector3.dot(w, motion.angular),
+              AutoMovieCoreVector3.dot(w, motion.angular),
             ),
           ),
       );
@@ -58,16 +58,16 @@ export function prepareHumanFitTargetSlopesNormal(
     const angle: number = Math.atan2(sine, cosine);
     return motions.map(
       (motion: IAutoMovieMotionHumanJacobian.ITwist): IAutoMovieVector3 => {
-        const dn: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        const dn: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
           motion.angular,
           n,
         );
-        const dc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(w, dn);
-        const ds: number = AutoMovieEngineVector3.dot(c, dc) / sine;
-        const dt: number = cosine * ds - sine * AutoMovieEngineVector3.dot(w, dn);
-        return AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(dc, angle / sine),
-          AutoMovieEngineVector3.scale(
+        const dc: IAutoMovieVector3 = AutoMovieCoreVector3.cross(w, dn);
+        const ds: number = AutoMovieCoreVector3.dot(c, dc) / sine;
+        const dt: number = cosine * ds - sine * AutoMovieCoreVector3.dot(w, dn);
+        return AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(dc, angle / sine),
+          AutoMovieCoreVector3.scale(
             c,
             dt / sine - (angle * ds) / (sine * sine),
           ),

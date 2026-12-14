@@ -52,7 +52,7 @@ export interface IAutoMovieMotionWeaponPath {
    * A certified bound on how fast any point of the weapon's sphere or capsule
    * moves on its free path between two film seconds, read in closed form from
    * the curves the path is prepared on (the derivative's control points of a
-   * Bernstein or Hermite segment, as `AutoMovieEngineMotionBound` reads them).
+   * Bernstein or Hermite segment, as `AutoMovieCoreMotionBound` reads them).
    * The contact scan then skips every second a clear gap rules out, by
    * conservative advancement. A bound some point exceeds lets a contact be
    * missed, so a path states one only where it is certified. Absent, the scan

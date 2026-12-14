@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { IToolWork } from "./IToolWork";
 import { TOOL_SLOPES } from "./TOOL_SLOPES";
@@ -32,9 +32,9 @@ export function useToolPose(
         (degrees: number): IToolWork => {
           const slope: number = (degrees * Math.PI) / 180;
           return posed(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.scale(forward, Math.cos(slope)),
-              AutoMovieEngineVector3.scale(up, Math.sin(slope)),
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.scale(forward, Math.cos(slope)),
+              AutoMovieCoreVector3.scale(up, Math.sin(slope)),
             ),
           );
         },

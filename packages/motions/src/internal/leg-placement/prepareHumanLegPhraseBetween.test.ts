@@ -1,11 +1,11 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
 
-const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const yaw = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 const between = prepareHumanLegPhraseBetween(
   { ankle: { x: 0, y: 0.08, z: 0 }, rotation: yaw(0) },
   { ankle: { x: 0.4, y: 0.08, z: 0.2 }, rotation: yaw(60) },

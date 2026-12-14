@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -25,9 +25,9 @@ export function prepareFootprints(
     return own[index]!.heelStrike;
   }
   const landed: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(own.length, strike);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(own.length, strike);
   const reached: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(own.length, strike);
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(own.length, strike);
   const opening: ILeaving = {
     leaving: humanFootHeading(start.rotation),
     from: start.ankle,

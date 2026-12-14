@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewAxisJet } from "@automovie/engine";
+import { AutoMovieCoreViewAxisJet } from "@automovie/core";
 import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
@@ -92,7 +92,7 @@ export function humanNativeControlLawRoot(
               : a.second.origin[k]! + h2 * d + 2 * h1 * d1 + h * d2;
         }) as [number, number, number];
       }
-      return AutoMovieEngineViewAxisJet.parameter(
+      return AutoMovieCoreViewAxisJet.parameter(
         {
           value: { origin: origin(0), u: b.value.u, v: b.value.v },
           first: { origin: origin(1), u: b.first.u, v: b.first.v },

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,18 +16,18 @@ import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame"
  * socket and the measured swivel branch in their owning ankle coordinates.
  */
 export function prepareHumanMountOffSupportsFoot(goal: IHumanMountOffFootTarget, held: IHumanMountOffSupportsFrame): IHumanMountOffFootMotion {
-  const bend: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(goal.rotation),
-    AutoMovieEngineVector3.subtract(goal.bend, goal.point),
+  const bend: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(goal.rotation),
+    AutoMovieCoreVector3.subtract(goal.bend, goal.point),
   );
   function place(ankle: IAutoMovieRigidTransform): IHumanMountOffFootTarget {
     return {
       ...goal,
       point: ankle.position,
       rotation: ankle.rotation,
-      bend: AutoMovieEngineVector3.add(
+      bend: AutoMovieCoreVector3.add(
         ankle.position,
-        AutoMovieEngineQuaternion.rotateVector(ankle.rotation, bend),
+        AutoMovieCoreQuaternion.rotateVector(ankle.rotation, bend),
       ),
     };
   }

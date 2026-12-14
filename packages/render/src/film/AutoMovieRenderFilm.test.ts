@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionValidation } from "@automovie/engine";
+import { AutoMovieCoreMotionValidation } from "@automovie/core";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieContactReceipt,
@@ -70,7 +70,7 @@ describe("film inspection", (): void => {
     scene.add(deck, foot);
 
     const track: IAutoMovieConstraintViolation[] = [];
-    AutoMovieEngineMotionValidation.validateClipArtifact(
+    AutoMovieCoreMotionValidation.validateClipArtifact(
       {
         id: "lantern-motion",
         name: null,

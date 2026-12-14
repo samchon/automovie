@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -21,7 +21,7 @@ export function chestEquineHarness(
 ): IAutoMovieVector3 {
   const forward: number =
     (rig.draft.x * rig.barrel.halfDepth) / rig.barrel.halfWidth;
-  return AutoMovieEngineVector3.create(
+  return AutoMovieCoreVector3.create(
     rig.draft.x * Math.cos(angle),
     rig.draft.y,
     rig.trunk / 2 + forward * Math.sin(angle),

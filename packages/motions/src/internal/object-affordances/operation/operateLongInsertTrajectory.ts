@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -53,21 +53,21 @@ export function operateLongInsertTrajectory(
   props: IOperateLongInsertTrajectoryProps,
   filmTime?: number,
 ): IAutoMovieResult<IOperateLongInsertTrajectoryResult, IAutoMovieMotionError, null> {
-  const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(props.normal);
+  const n: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(props.normal);
   const along: IAutoMovieVector3 = props.step;
   function at(distance: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       props.mouth,
-      AutoMovieEngineVector3.scale(n, distance),
+      AutoMovieCoreVector3.scale(n, distance),
     );
   }
   function shoulder(
     hand: OperateLongInsertTrajectoryHand,
     x: number,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       props.shoulders[hand],
-      AutoMovieEngineVector3.scale(along, x),
+      AutoMovieCoreVector3.scale(along, x),
     );
   }
   // The hand's chord of the axis at a stance.
@@ -75,13 +75,13 @@ export function operateLongInsertTrajectory(
     hand: OperateLongInsertTrajectoryHand,
     x: number,
   ): IOperateLongInsertTrajectoryRange {
-    const m: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const m: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       props.mouth,
       shoulder(hand, x),
     );
-    const b: number = AutoMovieEngineVector3.dot(n, m);
+    const b: number = AutoMovieCoreVector3.dot(n, m);
     const disc: number =
-      b * b - AutoMovieEngineVector3.dot(m, m) + props.reach * props.reach;
+      b * b - AutoMovieCoreVector3.dot(m, m) + props.reach * props.reach;
     if (disc < 0) return { lo: Infinity, hi: -Infinity };
     return { lo: -b - Math.sqrt(disc), hi: -b + Math.sqrt(disc) };
   }
@@ -91,13 +91,13 @@ export function operateLongInsertTrajectory(
     hand: OperateLongInsertTrajectoryHand,
     distance: number,
   ): IOperateLongInsertTrajectoryRange {
-    const p: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const p: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       at(distance),
       props.shoulders[hand],
     );
-    const b: number = AutoMovieEngineVector3.dot(p, along);
+    const b: number = AutoMovieCoreVector3.dot(p, along);
     const disc: number =
-      b * b - AutoMovieEngineVector3.dot(p, p) + props.reach * props.reach;
+      b * b - AutoMovieCoreVector3.dot(p, p) + props.reach * props.reach;
     if (disc < 0) return { lo: Infinity, hi: -Infinity };
     return { lo: b - Math.sqrt(disc), hi: b + Math.sqrt(disc) };
   }

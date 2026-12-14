@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -33,8 +33,8 @@ export function createHammerArchetype(
 
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(0.028, 0.03, 0.11),
-    AutoMovieEngineVector3.create(0, length - 0.015, 0),
+    AutoMovieCoreVector3.create(0.028, 0.03, 0.11),
+    AutoMovieCoreVector3.create(0, length - 0.015, 0),
     { color: "#55595f", density: 11 },
   );
   builder.affordance({
@@ -42,9 +42,9 @@ export function createHammerArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length - 0.015, 0.055),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, length - 0.015, 0.055),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

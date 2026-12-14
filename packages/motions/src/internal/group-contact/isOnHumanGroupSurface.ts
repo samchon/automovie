@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanGroupSite } from "./IHumanGroupSite";
@@ -19,9 +19,9 @@ import type { IHumanGroupSite } from "./IHumanGroupSite";
 export function isOnHumanGroupSurface(
   site: IHumanGroupSite,
   pose: IAutoMovieRigidTransform,
-  shape: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>,
+  shape: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>,
 ): boolean {
   const contact = shape.nearest(pose, site.point, site.point);
-  return Math.abs(contact.distance) <= AutoMovieEngineFilmTolerance.SITE &&
-    AutoMovieEngineVector3.dot(contact.normal, site.normal) > 0;
+  return Math.abs(contact.distance) <= AutoMovieCoreFilmTolerance.SITE &&
+    AutoMovieCoreVector3.dot(contact.normal, site.normal) > 0;
 }

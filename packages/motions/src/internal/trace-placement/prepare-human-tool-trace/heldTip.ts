@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -48,7 +48,7 @@ export function heldTip(
       ? { ...placed, value: placed.value.position }
       : { ...placed, value: null };
   }
-  const value: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(reader.frame(time))(
+  const value: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(reader.frame(time))(
     affordance?.frame.translation ?? point!.point,
   );
   return { success: true, value };

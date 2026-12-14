@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
@@ -56,10 +56,10 @@ export function readHumanFrameDoorway(
     // Apertures are declared in world metres. Only a moving obstacle's
     // footprint uses its local coordinates.
     const world: IAutoMovieVector3 = placeCorner?.(corner) ?? corner;
-    const fromSill: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(world, at);
+    const fromSill: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(world, at);
     return {
-      across: AutoMovieEngineVector3.dot(fromSill, across),
-      along: AutoMovieEngineVector3.dot(fromSill, along),
+      across: AutoMovieCoreVector3.dot(fromSill, across),
+      along: AutoMovieCoreVector3.dot(fromSill, along),
     };
   });
   let near: number = Infinity;
@@ -93,11 +93,11 @@ export function readHumanFrameDoorway(
     ...selection,
     value: {
       near: {
-        position: AutoMovieEngineVector3.addScaled(at, along, near),
+        position: AutoMovieCoreVector3.addScaled(at, along, near),
         rotation,
       },
       far: {
-        position: AutoMovieEngineVector3.addScaled(at, along, far),
+        position: AutoMovieCoreVector3.addScaled(at, along, far),
         rotation: { ...rotation },
       },
       width,

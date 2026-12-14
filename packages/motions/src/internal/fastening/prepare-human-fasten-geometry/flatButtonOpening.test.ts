@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -16,7 +16,7 @@ import { flatButtonOpening } from "./flatButtonOpening";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
-const FILM: number = AutoMovieEngineFilmTolerance.RIGID;
+const FILM: number = AutoMovieCoreFilmTolerance.RIGID;
 const HALF: number = Math.SQRT1_2;
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 // A 20 by 10 mm slot standing on its local origin, open along its +Z.

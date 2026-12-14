@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -275,25 +275,25 @@ describe("everyday expression plan", () => {
     const back: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.lowerBack;
     const hand: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[region];
     const readBack =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         back,
       );
     const readHand =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         hand,
       );
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
     const display = motionActionContext.prepareDisplay(body);
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const opposed: number = -Math.cos(
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+      (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
     );
     for (const time of [(0.625 + release) / 2, 0.625]) {
       const beneath: motionActionContext.IDisplay = display(
         read(time, [], ["trunk"], context.entry.posture),
       );
       const spine: IAutoMovieResolvedBone =
-        beneath.bones[AutoMovieEngineBoneIndex[back.bone]]!;
+        beneath.bones[AutoMovieCoreBoneIndex[back.bone]]!;
       const frame: IAutoMovieMotionFrameSample = {
         transform: {
           position: spine.worldPosition,
@@ -306,17 +306,17 @@ describe("everyday expression plan", () => {
       const bones: motionActionContext.IDisplay["bones"] = display(
         read(time, [frame], undefined, context.entry.posture),
       ).bones;
-      const touched = readBack(bones[AutoMovieEngineBoneIndex[back.bone]]!);
-      const effector = readHand(bones[AutoMovieEngineBoneIndex[hand.bone]]!);
-      const gap: number = AutoMovieEngineVector3.distance(
+      const touched = readBack(bones[AutoMovieCoreBoneIndex[back.bone]]!);
+      const effector = readHand(bones[AutoMovieCoreBoneIndex[hand.bone]]!);
+      const gap: number = AutoMovieCoreVector3.distance(
         effector.point,
         touched.point,
       );
-      const facing: number = AutoMovieEngineVector3.dot(
+      const facing: number = AutoMovieCoreVector3.dot(
         effector.normal,
         touched.normal,
       );
-      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE && facing <= opposed, `${side} hand meets the lumbar site with opposed normals at ${time} s (${gap} m, normal dot ${facing})`);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE && facing <= opposed, `${side} hand meets the lumbar site with opposed normals at ${time} s (${gap} m, normal dot ${facing})`);
     }
   }
 

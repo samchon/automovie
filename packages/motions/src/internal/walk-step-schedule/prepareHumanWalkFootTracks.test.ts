@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -47,8 +47,8 @@ describe("prepareHumanWalkFootTracks", async () => {
       const leaving: number[] = [0, 1, 2].map((axis) =>
         coefficients[(cut * 3 + axis) * (degree + 1) + 1]!,
       );
-      assert.ok(Math.hypot(...entering) > AutoMovieEngineFilmTolerance.RIGID);
-      assert.ok(AutoMovieEngineVector3.distance(
+      assert.ok(Math.hypot(...entering) > AutoMovieCoreFilmTolerance.RIGID);
+      assert.ok(AutoMovieCoreVector3.distance(
         { x: entering[0]!, y: entering[1]!, z: entering[2]! },
         { x: leaving[0]!, y: leaving[1]!, z: leaving[2]! },
       ) < 1e-8, `${side} toe-off keeps the prepared velocity`);
@@ -84,12 +84,12 @@ describe("prepareHumanWalkFootTracks", async () => {
         if (time <= step.lifts || time >= step.lands) continue;
         const posture = read(time, [], undefined, context.entry.posture);
         const bones = joints(resolve(posture).pose);
-        const h: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
-        const ankle: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+        const h: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
+        const ankle: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
         const a: IAutoMovieVector3 = goal(time);
         const apart: number = Math.hypot(a.x - h.x, a.y - h.y, a.z - h.z);
         assert.ok(apart <= reach + 1e-6, `the goal at ${time.toFixed(3)} s lies at ${apart} m of ${reach} m reach`);
-        assert.ok(Math.hypot(a.x - ankle.x, a.y - ankle.y, a.z - ankle.z) <= AutoMovieEngineFilmTolerance.RIGID);
+        assert.ok(Math.hypot(a.x - ankle.x, a.y - ankle.y, a.z - ankle.z) <= AutoMovieCoreFilmTolerance.RIGID);
         ++checked;
       }
     assert.ok(checked > 0);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -18,7 +18,7 @@ describe("pillionEquineSaddle", (): void => {
     assert.ok(seat !== undefined);
     const front: number = rig.hitch.z - seat / 2 - EQUINE_SADDLE_SADDLE_GAP;
     const top: number = rig.back + EQUINE_SADDLE_PILLION.thick;
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("pillion").frame.translation, { x: 0, y: top, z: front }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("pillion").frame.translation, { x: 0, y: top, z: front }) <= 1e-9);
   });
 
   test("lays the pad under the seat, its whole depth behind the seat's front", (): void => {
@@ -28,7 +28,7 @@ describe("pillionEquineSaddle", (): void => {
     const front: number = rig.hitch.z - seat / 2 - EQUINE_SADDLE_SADDLE_GAP;
     const top: number = rig.back + EQUINE_SADDLE_PILLION.thick;
     assert.ok(
-      AutoMovieEngineVector3.distance(pad.transform.translation, {
+      AutoMovieCoreVector3.distance(pad.transform.translation, {
         x: 0,
         y: top - EQUINE_SADDLE_PILLION.thick / 2,
         z: front - EQUINE_SADDLE_PILLION.depth / 2,

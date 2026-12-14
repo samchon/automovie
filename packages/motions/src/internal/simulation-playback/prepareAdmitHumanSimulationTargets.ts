@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
@@ -62,29 +62,29 @@ export function prepareAdmitHumanSimulationTargets(
     };
     for (const { joint, parent, child, anchor, project, parentPoint } of links) {
       const above: IAutoMovieRigidTransform = frames[parent]!;
-      const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          AutoMovieEngineQuaternion.multiply(
+      const relative: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(
+          AutoMovieCoreQuaternion.multiply(
             displayed[parent]!.worldRotation,
             joint.parentFrame.rotation,
           ),
         ),
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           displayed[child]!.worldRotation,
           joint.childFrame.rotation,
         ),
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           above.rotation,
           joint.parentFrame.rotation,
         ),
-        AutoMovieEngineQuaternion.multiply(project(relative), anchor),
+        AutoMovieCoreQuaternion.multiply(project(relative), anchor),
       );
       frames[child] = {
-        position: AutoMovieEngineVector3.subtract(
+        position: AutoMovieCoreVector3.subtract(
           parentPoint(above),
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rotation,
             joint.childFrame.position,
           ),

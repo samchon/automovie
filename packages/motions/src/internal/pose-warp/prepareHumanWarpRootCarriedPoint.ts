@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPrepareHumanWarpRootCarry as ICarry } from "./IPrepareHumanWarpRootCarry";
@@ -13,12 +13,12 @@ export function prepareHumanWarpRootCarriedPoint(
   carry: ICarry,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       carry.root.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         carry.turn,
-        AutoMovieEngineVector3.subtract(point, carry.root.position),
+        AutoMovieCoreVector3.subtract(point, carry.root.position),
       ),
     ),
     carry.shift,

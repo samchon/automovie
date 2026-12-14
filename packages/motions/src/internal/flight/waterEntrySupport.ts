@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +29,7 @@ export function waterEntrySupport(
       })(0);
     admitted = frame.success ? { ...frame, value: {
       point: frame.value.position,
-      normal: AutoMovieEngineQuaternion.rotateVector(frame.value.rotation, { x: 0, y: 1, z: 0 }),
+      normal: AutoMovieCoreQuaternion.rotateVector(frame.value.rotation, { x: 0, y: 1, z: 0 }),
     } } : frame;
   } else
     admitted = context.prepareAim({
@@ -48,7 +48,7 @@ export function waterEntrySupport(
   const surface: IAutoMovieMotionHumanPerformanceAim.IResult = admitted.value;
   if (
     surface.normal.y <
-    Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+    Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
   )
     return withContactWarnings(refuseHumanMotion({
       kind: "base",

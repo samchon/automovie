@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -19,7 +19,7 @@ describe("prepareKneelLiftedFoot", () => {
   const goal = (hip: IAutoMovieVector3): IAutoMovieHumanLimbGoal => ({
     point: ankle,
     bend: { x: hip.x, y: hip.y, z: hip.z + 0.3 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   });
   const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
     Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -68,7 +68,7 @@ describe("prepareKneelLiftedFoot", () => {
       prepareHumanFootPoint(body, "left", "mtp")(toes)({ ankle: foot.point, rotation: foot.rotation! });
     assert.ok(distance(mtp(0, before), mtp(after.toes, after.goal)) <= 1e-12);
     // The foot's forward dips by the turn about the across axis.
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(after.goal.rotation!, forward);
+    const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(after.goal.rotation!, forward);
     assert.ok(Math.abs(ahead.y + Math.sin((turn * Math.PI) / 180)) <= 1e-12);
     assert.ok(Math.abs(ahead.x) <= 1e-12);
   });

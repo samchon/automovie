@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -80,7 +80,7 @@ export function prepareHumanArmTrajectoryTiming(
       transport === undefined ? preparePlaceHumanArm(c.setups[a]!, false) : undefined;
     return arm.map((frame): IBase => ({
       frame,
-      turn: AutoMovieEngineQuaternion.inverse(frame.parent.rotation),
+      turn: AutoMovieCoreQuaternion.inverse(frame.parent.rotation),
       place: place?.(frame),
     }));
   });
@@ -143,9 +143,9 @@ export function prepareHumanArmTrajectoryTiming(
           ? place!(arm[k]!)
           : transport.placed[a]![transport.from + k]!;
         HUMAN_ARM_TRAJECTORY_SPEED.forEach((p: number, i: number): void => {
-          const at: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const at: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               station.probes[p]![0],
               frame.parent.position,
             ),

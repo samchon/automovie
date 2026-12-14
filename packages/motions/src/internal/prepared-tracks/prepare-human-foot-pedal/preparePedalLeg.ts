@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -32,7 +32,7 @@ export function preparePedalLeg(
   const bendBone = `${side}LowerLeg` as const;
   const bend: IAutoMovieVector3 =
     preparePoseBones(body, [bendBone])(entry.pose)[
-      AutoMovieEngineBoneIndex[bendBone]
+      AutoMovieCoreBoneIndex[bendBone]
     ]!.worldPosition;
   const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
     {

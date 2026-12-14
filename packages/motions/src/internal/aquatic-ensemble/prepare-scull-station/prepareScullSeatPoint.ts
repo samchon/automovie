@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,8 +16,8 @@ export function prepareScullSeatPoint(
     point: IAutoMovieVector3,
     turn: IAutoMovieQuaternion,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       point,
-      AutoMovieEngineQuaternion.rotateVector(turn, center),
+      AutoMovieCoreQuaternion.rotateVector(turn, center),
     );
 }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  type AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -232,12 +232,12 @@ export function prepareEmbedded(
     // forward cast's spatial reserve on non-rested reverse readings at every
     // interior moving frame.
     const free: boolean = !c.still && k > 0 && k < c.n - 1;
-    const reserve: number = free ? AutoMovieEngineFilmTolerance.REFINEMENT : 0;
+    const reserve: number = free ? AutoMovieCoreFilmTolerance.REFINEMENT : 0;
     const exact: (index: number) => boolean = solidAt(k);
     // Each external solid's convex distance to each of the arm's shapes.
     const contacts: readonly (
       | readonly ReturnType<
-          typeof AutoMovieEnginePhysics.prepareShapePairContact
+          typeof AutoMovieCorePhysics.prepareShapePairContact
         >[]
       | undefined
     )[] = frame.shapes.map(
@@ -246,13 +246,13 @@ export function prepareEmbedded(
         index: number,
       ):
         | readonly ReturnType<
-            typeof AutoMovieEnginePhysics.prepareShapePairContact
+            typeof AutoMovieCorePhysics.prepareShapePairContact
           >[]
         | undefined =>
         exact(index)
           ? frame.colliders.flatMap((collider) =>
               collider.shapes.map((armShape) =>
-                AutoMovieEnginePhysics.prepareShapePairContact(
+                AutoMovieCorePhysics.prepareShapePairContact(
                   s.shape,
                   armShape,
                 ),
@@ -428,7 +428,7 @@ export function prepareEmbedded(
 
   // Each external solid the arm does not rest on, read exactly against each
   // of the arm's shapes by the two solids' convex distance
-  // (`AutoMovieEnginePhysics.shapePairContact`, GJK and its penetration
+  // (`AutoMovieCorePhysics.shapePairContact`, GJK and its penetration
   // depth), with no corner to pass between: the pair keeps its deepest
   // solid of the part. A rigid solid keeps its exact surface; another may
   // take a skin's depth, none where the segment is declared to lie on it;
@@ -581,7 +581,7 @@ export function prepareEmbedded(
         // A solid certificate is shared by the cluster's corners, but
         // only corners admitted by the screens and outside a declared
         // rest can consume it.
-        let body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined;
+        let body: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined;
         const certificates: number[] = [];
         function certificate(j: number): number {
           if (part.shapes.length === 0) return -Infinity;
@@ -596,7 +596,7 @@ export function prepareEmbedded(
           );
           if (gap > maxZeroFloor) return (certificates[j] = gap);
           body ??= part.shapes.map((solid) => solid());
-          const arm: AutoMovieEnginePhysicsGjkTypes.ISolid = colliding.solid(j);
+          const arm: AutoMovieCorePhysicsGjkTypes.ISolid = colliding.solid(j);
           let least: number = Infinity;
           for (let bIdx: number = 0; bIdx < body.length; ++bIdx) {
             const v: number = part.certify([arm], body[bIdx]!, floor);
@@ -612,7 +612,7 @@ export function prepareEmbedded(
   };
 }
 
-/** Exact Euclidean norm matching AutoMovieEngineVector3.distance. */
+/** Exact Euclidean norm matching AutoMovieCoreVector3.distance. */
 function distance3(dx: number, dy: number, dz: number): number {
   const largest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
   return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)

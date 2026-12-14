@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { EQUINE_SWIM_STROKE_EVENTS } from "./EQUINE_SWIM_STROKE_EVENTS";
 import type { EquineSwimStrokeEnd } from "./EquineSwimStrokeEnd";
@@ -40,8 +40,8 @@ import { wrapEquineSwimStroke } from "./wrapEquineSwimStroke";
  */
 export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: number) => IEquineSwimStrokeAngles {
   const events: IEquineSwimStrokeEnd = EQUINE_SWIM_STROKE_EVENTS[end];
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const swing: (since: number) => number = prepareCycle(events.swing, share);
   const upper: (since: number) => number = prepareCycle(events.upper, share);
   const middle: (since: number) => number = prepareCycle(events.middle, share);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanQuadraticProgram,
@@ -93,8 +93,8 @@ export function prepareHumanArmTrajectoryLimitRows(
         i: number,
       ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
         if (limit.distance <= 1e-6) return [];
-        const dir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(limit.contact, limit.point),
+        const dir: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.subtract(limit.contact, limit.point),
           1000 / limit.distance,
         );
         return [
@@ -104,13 +104,13 @@ export function prepareHumanArmTrajectoryLimitRows(
             coef: [
               ...carried("hand", limit.contact).map(
                 (column: IAutoMovieVector3): number =>
-                  AutoMovieEngineVector3.dot(column, dir),
+                  AutoMovieCoreVector3.dot(column, dir),
               ),
               ...(parent === undefined || ridden === undefined
                 ? []
                 : ridden(parent.owner, limit.point).map(
                     (column: IAutoMovieVector3): number =>
-                      -AutoMovieEngineVector3.dot(column, dir),
+                      -AutoMovieCoreVector3.dot(column, dir),
                   )),
             ],
             l: -Infinity,

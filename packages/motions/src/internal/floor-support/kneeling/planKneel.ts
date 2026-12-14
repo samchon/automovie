@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -118,15 +118,15 @@ export function planKneel(
   const solved: IKneelKeys = placed.value;
   const keys: IKneelKey[] = solved.keys;
   const length: number = m.thigh + m.shank;
-  const kneeling: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(keys[2]!.root, standing.root),
+  const kneeling: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(keys[2]!.root, standing.root),
     solved.forward,
   );
-  const aside: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const aside: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     { ...keys[2]!.root, y: standing.root.y },
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       standing.root,
-      AutoMovieEngineVector3.scale(solved.forward, kneeling),
+      AutoMovieCoreVector3.scale(solved.forward, kneeling),
     ),
   );
 
@@ -259,8 +259,8 @@ export function planKneel(
   const off: IKneelPhase | undefined = phases.find(
     (p: IKneelPhase): boolean => p.from === 2 && p.to === 1,
   );
-  const stepped: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(keys[1]!.root, standing.root),
+  const stepped: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(keys[1]!.root, standing.root),
     solved.forward,
   );
   // The step key's place from the moment the foot lands; the way down

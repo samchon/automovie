@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -42,8 +42,8 @@ export function prepareStrikingReachMiss(
   const gripAt: ReturnType<typeof prepareFrame> =
     prepareFrame(context.body, tool.side, "grip");
   const hand: number = left
-    ? AutoMovieEngineBoneIndex.leftHand
-    : AutoMovieEngineBoneIndex.rightHand;
+    ? AutoMovieCoreBoneIndex.leftHand
+    : AutoMovieCoreBoneIndex.rightHand;
   const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
     prepareStrikingHeldDeviation(tool, back);
   const bend: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

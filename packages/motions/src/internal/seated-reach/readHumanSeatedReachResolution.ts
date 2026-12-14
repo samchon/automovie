@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeetingRole,
@@ -22,10 +22,10 @@ export function readHumanSeatedReachResolution(
   const swing: number = Math.max(
     ...arms.map(
       ([role, joints, shoulder]): number =>
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             shoulder,
-            role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+            role.bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
           ),
         ) *
         ((joints.reduce(

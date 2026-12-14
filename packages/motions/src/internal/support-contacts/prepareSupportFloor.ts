@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -93,7 +93,7 @@ export function prepareSupportFloor(
   // which surface is already bearing on it.
   const frontUp: number =
     entryState.base.kind === "lying"
-      ? AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), {
+      ? AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(entry), {
           x: 0,
           y: 0,
           z: 1,
@@ -145,11 +145,11 @@ export function prepareSupportFloor(
         ? entry.limbs.leftArm : contact.part === "rightHand" ? entry.limbs.rightArm : undefined;
       if (!ground && contact.target === "on" && contact.kind === "bear" &&
         arm?.planted && arm.contact !== undefined && arm.rotation !== undefined) {
-        const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          arm.point, AutoMovieEngineQuaternion.rotateVector(arm.rotation, arm.contact),
+        const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+          arm.point, AutoMovieCoreQuaternion.rotateVector(arm.rotation, arm.contact),
         );
-        if (AutoMovieEngineVector3.distance(anchor, target) <= SAME_PLACE &&
-          AutoMovieEngineVector3.distance(achieved, anchor) <= AutoMovieEngineFilmTolerance.REFINEMENT)
+        if (AutoMovieCoreVector3.distance(anchor, target) <= SAME_PLACE &&
+          AutoMovieCoreVector3.distance(achieved, anchor) <= AutoMovieCoreFilmTolerance.REFINEMENT)
           return true;
       }
       return (

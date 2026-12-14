@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -65,9 +65,9 @@ export function prepareHumanFootRelax(
       : (
           placement: IAutoMovieMotionHumanFoot.IPlacement,
         ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             placement.ankle,
-            AutoMovieEngineQuaternion.rotateVector(placement.rotation, edge),
+            AutoMovieCoreQuaternion.rotateVector(placement.rotation, edge),
           );
   const turned: ReturnType<typeof prepareHumanFootPivotPlacement> =
     prepareHumanFootPivotPlacement(
@@ -99,7 +99,7 @@ export function prepareHumanFootRelax(
     // the passive dorsal range; a pointed foot is left as it is.
     if (!grounded) {
       const most: number =
-        AutoMovieEngineAnkleDorsiflexion.unloaded -
+        AutoMovieCoreAnkleDorsiflexion.unloaded -
         WALK_LEG_ANKLE -
         lean(hip, placement.ankle);
       return direction.pitch <= most

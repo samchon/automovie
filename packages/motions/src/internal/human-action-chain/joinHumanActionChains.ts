@@ -1,4 +1,4 @@
-import { AutoMovieEngineChain } from "@automovie/engine";
+import { AutoMovieCoreChain } from "@automovie/core";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
@@ -34,7 +34,7 @@ export function joinHumanActionChains<Params extends readonly object[]>(
     throw new Error(
       `one person takes two parts of an act: ${cast.join(", ")}`,
     );
-  return new AutoMovieEngineChain({
+  return new AutoMovieCoreChain({
     type: "sequence",
     parts: [
       {

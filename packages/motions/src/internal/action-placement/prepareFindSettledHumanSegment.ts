@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 /** Select the same action after the placement-order list is complete. */
@@ -15,7 +15,7 @@ export function prepareFindSettledHumanSegment<
   }
   entries.reverse();
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       entries.length,
       (i: number): number => entries[i]!.entryTime,
     );

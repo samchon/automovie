@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootToeBreadth,
@@ -23,7 +23,7 @@ export function humanFootToeRootOf(
 ): number {
   const parting: number = Math.max(
     ...clefts.map((c: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(c, breadth.head), breadth.tangent),
+      AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(c, breadth.head), breadth.tangent),
     ),
   );
   const first: number =

@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * The world volume one movable panel sweeps across its whole travel.
  *
- * Produced by `AutoMovieEngineBuiltEnvironment.openingSweepEnvelope`, one per
+ * Produced by `AutoMovieCoreBuiltEnvironment.openingSweepEnvelope`, one per
  * panel in authored order. It is an axis-aligned world box around the four
  * corners of the panel's element-local `(0, 0)` to `(width, height)` rectangle
  * over its own travel range, so the leaf has no thickness here. Ancestors stand

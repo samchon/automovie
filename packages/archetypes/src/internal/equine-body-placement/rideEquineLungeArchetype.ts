@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieResult,
@@ -239,13 +239,13 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
       Id,
       D | AutoMovieArchetypeQuadrupedBody.Dimension
     > = going.at(halt);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       AutoMovieArchetypeQuadrupedBody.LIMBS.reduce(
         (
           sum: IAutoMovieVector3,
           limb: AutoMovieArchetypeQuadrupedBody.Limb,
         ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             sum,
             endpointEquineLunge(stopped.archetype.parts, limb),
           ),
@@ -271,7 +271,7 @@ export function rideEquineLungeArchetype<Id extends string, D extends string>(
 
   const total: number = film;
   const nextRein: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       segments.length,
       (index: number): number => segments[index]!.from,
     );

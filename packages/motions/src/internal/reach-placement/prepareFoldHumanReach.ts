@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -107,7 +107,7 @@ export function prepareFoldHumanReach(
     { type: "link", link: root },
   );
   const swing: (target: IAutoMovieVector3) => IAutoMovieQuaternion =
-    AutoMovieEngineMath.prepareRotationBetween(DOWN);
+    AutoMovieCoreMath.prepareRotationBetween(DOWN);
   function place(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -127,53 +127,53 @@ export function prepareFoldHumanReach(
     // The distal segment's direction with the middle joint at `joint`: the
     // upper segment's line turned by the fold, away from the hint.
     function distal(joint: IAutoMovieVector3): IAutoMovieVector3 {
-      const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(joint, shoulder),
+      const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(joint, shoulder),
       );
       const offset: IAutoMovieVector3 =
         pole === undefined
-          ? AutoMovieEngineQuaternion.rotateVector(swing(along), front!)
-          : AutoMovieEngineVector3.subtract(pole, joint);
-      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          ? AutoMovieCoreQuaternion.rotateVector(swing(along), front!)
+          : AutoMovieCoreVector3.subtract(pole, joint);
+      const square: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         offset,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           along,
-          AutoMovieEngineVector3.dot(offset, along),
+          AutoMovieCoreVector3.dot(offset, along),
         ),
       );
       // A hint on the upper segment's line names no side: fold downward.
       const away: IAutoMovieVector3 =
-        AutoMovieEngineVector3.length(square) > 1e-9
-          ? AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.scale(square, -1),
+        AutoMovieCoreVector3.length(square) > 1e-9
+          ? AutoMovieCoreVector3.normalize(
+              AutoMovieCoreVector3.scale(square, -1),
             )
-          : AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.subtract(
+          : AutoMovieCoreVector3.normalize(
+              AutoMovieCoreVector3.subtract(
                 DOWN,
-                AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.scale(
                   along,
-                  AutoMovieEngineVector3.dot(DOWN, along),
+                  AutoMovieCoreVector3.dot(DOWN, along),
                 ),
               ),
             );
-      return AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(along, axial),
-        AutoMovieEngineVector3.scale(away, lateral),
+      return AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(along, axial),
+        AutoMovieCoreVector3.scale(away, lateral),
       );
     }
     let joint: IAutoMovieVector3 = at;
     let direction: IAutoMovieVector3 = distal(joint);
     if (share > 0) {
-      joint = AutoMovieEngineVector3.subtract(
+      joint = AutoMovieCoreVector3.subtract(
         at,
-        AutoMovieEngineVector3.scale(direction, share * lower),
+        AutoMovieCoreVector3.scale(direction, share * lower),
       );
       direction = distal(joint);
     }
     const value: IAutoMovieHumanLimbGoal = {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         joint,
-        AutoMovieEngineVector3.scale(direction, lower),
+        AutoMovieCoreVector3.scale(direction, lower),
       ),
       bend: joint,
       ...placement,

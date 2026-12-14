@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -67,9 +67,9 @@ export function prepareWardrobeFootHeldArm(
     };
     const rest = angles(pose);
     const site = {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
       ),
       contact: goal.contact,
       rotation: goal.rotation,

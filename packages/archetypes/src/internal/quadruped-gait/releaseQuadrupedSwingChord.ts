@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
@@ -35,9 +35,9 @@ export function releaseQuadrupedSwingChord(
   return (
     stance.lifted ?? {
       ...stance.landed.placement,
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         stance.landed.placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(stance.landed.placement.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(stance.landed.placement.rotation, {
           x: 0,
           y: 0,
           z: stance.travel,

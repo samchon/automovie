@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -13,7 +13,7 @@ function placed(
   turn: IAutoMovieQuaternion,
   shift: IAutoMovieVector3,
 ): IAutoMovieMotionHumanHand.IWrist {
-  return { point: AutoMovieEngineVector3.subtract(at, shift), rotation: turn };
+  return { point: AutoMovieCoreVector3.subtract(at, shift), rotation: turn };
 }
 
 export { placed as placeHumanHandSurfaceOnBone };

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineProductionValidation,
-  AutoMovieEngineSpace,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreProductionValidation,
+  AutoMovieCoreSpace,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieEnvironmentContribution,
@@ -138,7 +138,7 @@ export function terrainEnvironmentArchetype(
         height: { kind: "constant", value: origin.y + feature.height },
         color:
           feature.color ??
-          AutoMovieEngineMath.srgbHexToLinearColor(TERRAIN_WATER),
+          AutoMovieCoreMath.srgbHexToLinearColor(TERRAIN_WATER),
       }),
     );
     landHoles.push(
@@ -159,7 +159,7 @@ export function terrainEnvironmentArchetype(
       ],
       height: rule,
       color:
-        recipe.color ?? AutoMovieEngineMath.srgbHexToLinearColor(TERRAIN_EARTH),
+        recipe.color ?? AutoMovieCoreMath.srgbHexToLinearColor(TERRAIN_EARTH),
     };
     const surfaces: ITerrainSurface[] = [ground, ...inlays, ...water];
     const space: IAutoMovieSpace = {
@@ -171,10 +171,10 @@ export function terrainEnvironmentArchetype(
       ],
     };
     const validation: IAutoMovieConstraintValidation =
-      AutoMovieEngineProductionValidation.validateSpace({ space });
+      AutoMovieCoreProductionValidation.validateSpace({ space });
     warnings.push(...(validation.warnings ?? []));
     if (!validation.success) return { ...validation, value: null, warnings };
-    const land: IAutoMovieFootprint = AutoMovieEngineSpace.surfaceFootprint({
+    const land: IAutoMovieFootprint = AutoMovieCoreSpace.surfaceFootprint({
       ...ground,
       holes: landHoles,
     });
@@ -215,9 +215,9 @@ export function terrainEnvironmentArchetype(
         });
     }
     const contains: (x: number, z: number) => boolean =
-      AutoMovieEngineSpace.prepareFootprintContains(land);
+      AutoMovieCoreSpace.prepareFootprintContains(land);
     const heightAt: (x: number, z: number) => number =
-      AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+      AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: rule });
     for (const [name, { x, z }] of Object.entries(recipe.amenities ?? {})) {
       const wx: number = origin.x + x;
       const wz: number = origin.z + z;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -201,8 +201,8 @@ function claspHand(
     subject,
     body,
     posture,
-    palm: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
-    fingers: AutoMovieEngineQuaternion.rotateVector(frame.rotation, AHEAD),
+    palm: AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP),
+    fingers: AutoMovieCoreQuaternion.rotateVector(frame.rotation, AHEAD),
   };
 }
 

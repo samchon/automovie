@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanSeatedReachLean } from "./prepareHumanSeatedReachLean";
@@ -9,11 +9,11 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 function roleAt(
   yaw: number,
-  positions: Partial<Record<keyof typeof AutoMovieEngineBoneIndex, IAutoMovieVector3>>,
+  positions: Partial<Record<keyof typeof AutoMovieCoreBoneIndex, IAutoMovieVector3>>,
 ) {
   const bones: ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[] = [];
   for (const [bone, worldPosition] of Object.entries(positions)) {
-    bones[AutoMovieEngineBoneIndex[bone as keyof typeof AutoMovieEngineBoneIndex]] = {
+    bones[AutoMovieCoreBoneIndex[bone as keyof typeof AutoMovieCoreBoneIndex]] = {
       worldPosition,
       worldRotation: IDENTITY,
     };

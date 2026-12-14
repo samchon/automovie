@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -51,12 +51,12 @@ export function createGrass(
   const crown: number = (CROWN * width) / 2;
   for (let k: number = 0; k < BLADES; k++) {
     const turn: number = (2 * Math.PI * (k + 0.5)) / BLADES;
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       Math.sin(turn),
       0,
       Math.cos(turn),
     );
-    const side: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const side: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       Math.cos(turn),
       0,
       -Math.sin(turn),
@@ -64,7 +64,7 @@ export function createGrass(
     const reach: number = crown + Math.sin(BLADE_LEAN) * blade;
     const rise: number = Math.cos(BLADE_LEAN) * blade;
     const point = (distance: number, lift: number, across: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         out.x * distance + side.x * across,
         lift,
         out.z * distance + side.z * across,
@@ -87,17 +87,17 @@ export function createGrass(
   // width, each on its own hinge at the ground with its raceme at the top.
   for (let k: number = 0; k < CULMS; k++) {
     const turn: number = (2 * Math.PI * k) / CULMS + CULM_OFFSET;
-    const base: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const base: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (crown / 2) * Math.sin(turn),
       0,
       (crown / 2) * Math.cos(turn),
     );
-    const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const tip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (width / 2) * Math.sin(turn),
       height,
       (width / 2) * Math.cos(turn),
     );
-    const raceme: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const raceme: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       base.x + (tip.x - base.x) * (1 - RACEME),
       base.y + (tip.y - base.y) * (1 - RACEME),
       base.z + (tip.z - base.z) * (1 - RACEME),

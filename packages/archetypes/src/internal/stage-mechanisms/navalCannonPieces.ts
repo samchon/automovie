@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
@@ -27,8 +27,8 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
   const breech: number = muzzle - length;
   builder.box(
     "carriage",
-    AutoMovieEngineVector3.create(c.width, c.height, c.length),
-    AutoMovieEngineVector3.create(0, deck + c.height / 2, 0),
+    AutoMovieCoreVector3.create(c.width, c.height, c.length),
+    AutoMovieCoreVector3.create(0, deck + c.height / 2, 0),
     wood,
   );
   for (const [side, sign] of [
@@ -38,12 +38,12 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
     builder.rod(
       `truck-fore-${side}`,
       fore,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (sign * c.width) / 2,
         fore,
         (c.length * c.trucks) / 2,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (c.width / 2 + outer / 2),
         fore,
         (c.length * c.trucks) / 2,
@@ -53,12 +53,12 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
     builder.rod(
       `truck-hind-${side}`,
       hind,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         (sign * c.width) / 2,
         hind,
         (-c.length * c.trucks) / 2,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * (c.width / 2 + outer / 2),
         hind,
         (-c.length * c.trucks) / 2,
@@ -69,17 +69,17 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
   builder.rod(
     "tube",
     outer,
-    AutoMovieEngineVector3.create(0, axis, breech),
-    AutoMovieEngineVector3.create(0, axis, muzzle),
+    AutoMovieCoreVector3.create(0, axis, breech),
+    AutoMovieCoreVector3.create(0, axis, muzzle),
     iron,
   );
   builder.affordance({
     id: "elevation",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, trunnions),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, axis, trunnions),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: CANNON_PIECES_ESTIMATES.elevation,
@@ -91,9 +91,9 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, axis, muzzle),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, axis, muzzle),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",
@@ -103,13 +103,13 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         axis + outer,
         breech + length * CANNON_PIECES_ESTIMATES.vent,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     rides: "elevation",

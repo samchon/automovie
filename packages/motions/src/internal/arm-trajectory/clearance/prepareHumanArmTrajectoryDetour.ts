@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -195,7 +195,7 @@ function prepareOfArm(
           endpoint === waypoint ? jac : jacobianAt(endpoint)(x, at);
         endpointJacobian.probe(sweep.probe).forEach(
           (column: IAutoMovieVector3, d: number): void => {
-            coef[d]! += share * AutoMovieEngineVector3.dot(column, gradient);
+            coef[d]! += share * AutoMovieCoreVector3.dot(column, gradient);
           },
         );
       }
@@ -215,7 +215,7 @@ function prepareOfArm(
         coef: jac
           .probe(pair.probe)
           .map((v: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(v, g),
+            AutoMovieCoreVector3.dot(v, g),
           ),
         gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });
@@ -226,17 +226,17 @@ function prepareOfArm(
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
       const g: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeNormal(pair.shape.shape)(
+        AutoMovieCorePhysics.preparePhysicalShapeNormal(pair.shape.shape)(
           pair.shape.pose,
         )(
           p,
-          AutoMovieEngineVector3.normalize(
-            AutoMovieEngineVector3.subtract(p, pair.shape.centre),
+          AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(p, pair.shape.centre),
           ),
         );
       rows.push({
         coef: carried(pair.owner, p).map(
-          (v: IAutoMovieVector3): number => -AutoMovieEngineVector3.dot(v, g),
+          (v: IAutoMovieVector3): number => -AutoMovieCoreVector3.dot(v, g),
         ),
         gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });

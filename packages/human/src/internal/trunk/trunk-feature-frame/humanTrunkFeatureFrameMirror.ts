@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanTrunkFeatureFrame,
@@ -22,6 +22,6 @@ export function humanTrunkFeatureFrameMirror(
     origin: flip(frame.origin),
     axis: flip(frame.axis),
     up: flip(frame.up),
-    lateral: AutoMovieEngineSolidVector.cross(flip(frame.axis), flip(frame.up)),
+    lateral: AutoMovieCoreSolidVector.cross(flip(frame.axis), flip(frame.up)),
   };
 }

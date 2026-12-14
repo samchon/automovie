@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -56,14 +56,14 @@ export function humanStrokeFramed(
       reader.prepareSite?.(name)(context.offset);
     if (placed?.success === false) return { ...placed, value: null };
     const transform: IAutoMovieRigidTransform = placed !== undefined
-      ? AutoMovieEngineRigidTransform.prepareRelative(reader.frame(context.offset))(
+      ? AutoMovieCoreRigidTransform.prepareRelative(reader.frame(context.offset))(
           placed.value,
         )
       : {
           position: affordance?.frame.translation ?? point!.point,
           rotation: affordance === undefined
-            ? AutoMovieEngineQuaternion.identity()
-            : AutoMovieEngineQuaternion.normalize(affordance.frame.rotation),
+            ? AutoMovieCoreQuaternion.identity()
+            : AutoMovieCoreQuaternion.normalize(affordance.frame.rotation),
         };
     return {
       success: true,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -25,16 +25,16 @@ export function prepareRideRestingHandsPlace(
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.offset),
+        AutoMovieCoreQuaternion.rotateVector(heading, rest.offset),
       ),
       ...(keepTurn
-        ? { rotation: AutoMovieEngineQuaternion.multiply(heading, rest.turn) }
+        ? { rotation: AutoMovieCoreQuaternion.multiply(heading, rest.turn) }
         : {}),
-      bend: AutoMovieEngineVector3.add(
+      bend: AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(heading, rest.elbow),
+        AutoMovieCoreQuaternion.rotateVector(heading, rest.elbow),
       ),
     };
   };

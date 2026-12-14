@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { createOxArchetype } from "./createOxArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -22,7 +22,7 @@ describe("createOxArchetype", (): void => {
     assert.ok(horns.frame.translation.y > head.frame.translation.y);
     assert.ok(hind.frame.translation.z < head.frame.translation.z);
     assert.ok(hind.frame.translation.y < head.frame.translation.y);
-    assert.ok(AutoMovieEngineVector3.distance(horns.frame.translation, hind.frame.translation) > 0.5);
+    assert.ok(AutoMovieCoreVector3.distance(horns.frame.translation, hind.frame.translation) > 0.5);
   });
 
   test("reports independent yoke and pack fields together with an invalid lead and mass", (): void => {

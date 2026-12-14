@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "../../index";
 
@@ -13,7 +13,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 const TOLERANCE: number = 1e-9;
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= TOLERANCE;
+  return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b)) <= TOLERANCE;
 }
 
 test("averages the bones' displayed origins", async () => {
@@ -24,8 +24,8 @@ test("averages the bones' displayed origins", async () => {
   );
   const at = (bone: "leftFoot" | "rightFoot" | "hips"): IAutoMovieVector3 =>
     bones.find((b) => b?.bone === bone)!.worldPosition;
-  const expected: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(at("leftFoot"), at("rightFoot")), at("hips")),
+  const expected: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(at("leftFoot"), at("rightFoot")), at("hips")),
     1 / 3,
   );
   const mean = prepareExerciseKeyMean(body, ["leftFoot", "rightFoot", "hips"]);

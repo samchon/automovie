@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieHumanoidSurfaces,
@@ -21,22 +21,22 @@ export function prepareHumanForceExchangeSite(
   at: IAutoMovieHumanForceSite,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   if (at.type === "bone") {
-    const index: number = AutoMovieEngineBoneIndex[at.bone];
+    const index: number = AutoMovieCoreBoneIndex[at.bone];
     const point: IAutoMovieVector3 = at.point;
     return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
       const bone: IAutoMovieResolvedBone = bones[index]!;
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, point),
       );
     };
   }
   const frame: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions[at.region];
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const surface: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     frame,
   );
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>

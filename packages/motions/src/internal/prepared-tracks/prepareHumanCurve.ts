@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
@@ -33,8 +33,8 @@ export function prepareHumanCurve(
     channel.keys.every(({ type }): boolean => type === "stop")
   ) {
     const coefficients: number[] = channel.keys.slice(1).flatMap(
-      (to: AutoMovieEngineMotionKeyCurve.IVectorKey, i: number): readonly number[] => {
-        const from: AutoMovieEngineMotionKeyCurve.IVectorKey = channel.keys[i]!;
+      (to: AutoMovieCoreMotionKeyCurve.IVectorKey, i: number): readonly number[] => {
+        const from: AutoMovieCoreMotionKeyCurve.IVectorKey = channel.keys[i]!;
         const duration: number = to.time - from.time;
         // Use the engine's minimum-jerk polynomial (Flash and Hogan 1985).
         // Fitting absolute samples can change the moving terms after a constant

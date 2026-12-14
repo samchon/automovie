@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -16,8 +16,8 @@ export function pointEquineBodyPose(
   motion: AutoMovieArchetypeFrame.IMotion,
   point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineQuaternion.rotateVector(motion.rotation, point),
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreQuaternion.rotateVector(motion.rotation, point),
     motion.translation,
   );
 }

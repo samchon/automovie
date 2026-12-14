@@ -6,12 +6,12 @@ import {
 } from "@automovie/archetypes";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -82,8 +82,8 @@ describe("percussion full stroke plan", () => {
       AutoMovieMotionHumanPosture.prepareDisplay(body);
     const bones: ReturnType<IAutoMovieMotionHumanBody["poseResolution"]["prepareBones"]> =
       body.poseResolution.prepareBones(["rightHand"]);
-    const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      bones.map(entry.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!,
+    const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+      bones.map(entry.entry.pose)[AutoMovieCoreBoneIndex.rightHand]!,
     );
     const stick: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "stick",
@@ -93,13 +93,13 @@ describe("percussion full stroke plan", () => {
     const tip: IAutoMovieMotionHumanProp.IPointsEntry = stick.points.face!;
     const yaw: number = 90;
     const surfaceRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
-    const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
+    const facing: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       surfaceRotation,
       { x: 0, y: 0, z: 1, w: 0 },
     );
     const face: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(wrist.position, {
+      position: AutoMovieCoreVector3.add(wrist.position, {
         x: 0,
         y: -0.02,
         z: 0.27,
@@ -107,13 +107,13 @@ describe("percussion full stroke plan", () => {
       rotation: facing,
     };
     const stickFrame: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareParent({
+      AutoMovieCoreRigidTransform.prepareParent({
         position: tip.point,
         rotation: stick.affordances!.find(({ id }) => id === "face")!.frame.rotation,
       })(face);
     const wristPoint: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(wrist)(face.position);
-    const surface: IAutoMovieVector3 = AutoMovieEngineVector3.add(face.position, {
+      AutoMovieCoreRigidTransform.prepareLocalPoint(wrist)(face.position);
+    const surface: IAutoMovieVector3 = AutoMovieCoreVector3.add(face.position, {
       x: 0,
       y: -0.125,
       z: 0,
@@ -149,9 +149,9 @@ describe("percussion full stroke plan", () => {
         model,
         {
           type: "floor",
-          at: AutoMovieEngineVector3.subtract(
+          at: AutoMovieCoreVector3.subtract(
             surface,
-            AutoMovieEngineQuaternion.rotateVector(surfaceRotation, local),
+            AutoMovieCoreQuaternion.rotateVector(surfaceRotation, local),
           ),
           yaw,
           fixed: true,
@@ -199,17 +199,17 @@ describe("percussion full stroke plan", () => {
           undefined,
           posture,
         );
-        const hand: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-          bones.map(display(shown))[AutoMovieEngineBoneIndex.rightHand]!,
+        const hand: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+          bones.map(display(shown))[AutoMovieCoreBoneIndex.rightHand]!,
         );
-        return AutoMovieEngineRigidTransform.preparePoint(hand)(wristPoint);
+        return AutoMovieCoreRigidTransform.preparePoint(hand)(wristPoint);
       };
       const rebound: IAutoMovieVector3 = beadAt(recover);
-      const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+      const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
       assert.ok(rebound.y > surface.y + tolerance &&
-        AutoMovieEngineVector3.distance(rebound, beadAt(ready)) <= tolerance, `${axis} rebound clears the surface and revisits the raised key`);
-      assert.ok(AutoMovieEngineVector3.distance(beadAt(contact), surface) <= tolerance, `${axis} bead meets the staged ${site}`);
-      assert.ok(AutoMovieEngineVector3.distance(beadAt(prepared.end), face.position) <= tolerance, `${axis} bead returns to the entry point`);
+        AutoMovieCoreVector3.distance(rebound, beadAt(ready)) <= tolerance, `${axis} rebound clears the surface and revisits the raised key`);
+      assert.ok(AutoMovieCoreVector3.distance(beadAt(contact), surface) <= tolerance, `${axis} bead meets the staged ${site}`);
+      assert.ok(AutoMovieCoreVector3.distance(beadAt(prepared.end), face.position) <= tolerance, `${axis} bead returns to the entry point`);
 
       const tilted: IAutoMovieMotionHumanProp = {
         ...instrument,

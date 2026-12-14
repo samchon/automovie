@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { VOLLEYBALL_NET_ANTENNA_ABOVE } from "./VOLLEYBALL_NET_ANTENNA_ABOVE";
@@ -27,20 +27,20 @@ export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: Volley
     builder.rod(
       id,
       VOLLEYBALL_NET_ESTIMATES.post / 2,
-      AutoMovieEngineVector3.create(sign * x, 0, 0),
-      AutoMovieEngineVector3.create(sign * x, d.post!, 0),
+      AutoMovieCoreVector3.create(sign * x, 0, 0),
+      AutoMovieCoreVector3.create(sign * x, d.post!, 0),
       {
         color: "#d0d4d8",
       },
     );
   builder.box(
     "net",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.width!,
       depth,
       VOLLEYBALL_NET_ESTIMATES.mesh,
     ),
-    AutoMovieEngineVector3.create(0, top - depth / 2, 0),
+    AutoMovieCoreVector3.create(0, top - depth / 2, 0),
     {
       color: "#1d1d1d",
       density: 0.05,
@@ -53,8 +53,8 @@ export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: Volley
     builder.rod(
       id,
       VOLLEYBALL_NET_ESTIMATES.antenna,
-      AutoMovieEngineVector3.create(sign * VOLLEYBALL_NET_SIDE, top - depth, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(sign * VOLLEYBALL_NET_SIDE, top - depth, 0),
+      AutoMovieCoreVector3.create(
         sign * VOLLEYBALL_NET_SIDE,
         top + VOLLEYBALL_NET_ANTENNA_ABOVE,
         0,
@@ -65,9 +65,9 @@ export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: Volley
     id: "top",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: d.width!,

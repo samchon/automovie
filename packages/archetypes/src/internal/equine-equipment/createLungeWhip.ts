@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeLungeWhip } from "../../animals/AutoMovieArchetypeLungeWhip";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -39,28 +39,28 @@ export function createLungeWhip(
   builder.rod(
     "handle",
     EQUINE_LUNGE_WHIP_HANDLE.radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, EQUINE_LUNGE_WHIP_HANDLE.length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, EQUINE_LUNGE_WHIP_HANDLE.length, 0),
     { color: "#202020" },
   );
   builder.rod(
     "stock",
     EQUINE_LUNGE_WHIP_STOCK,
-    AutoMovieEngineVector3.create(0, EQUINE_LUNGE_WHIP_HANDLE.length, 0),
-    AutoMovieEngineVector3.create(0, EQUINE_LUNGE_WHIP_SHAFT, 0),
+    AutoMovieCoreVector3.create(0, EQUINE_LUNGE_WHIP_HANDLE.length, 0),
+    AutoMovieCoreVector3.create(0, EQUINE_LUNGE_WHIP_SHAFT, 0),
     { color: "#2b2b2b" },
   );
   builder.affordance({
     id: "grip",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         EQUINE_LUNGE_WHIP_HANDLE.length / 2,
         EQUINE_LUNGE_WHIP_HANDLE.radius,
       ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",

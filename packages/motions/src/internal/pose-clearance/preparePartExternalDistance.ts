@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import type { IShapeDistance } from "./IShapeDistance";
@@ -8,7 +8,7 @@ export function preparePartExternalDistance(
   target: IAutoMoviePhysicalShape,
 ): IShapeDistance {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    return AutoMovieCorePhysics.preparePhysicalShapePairDistance(
       shape,
       target,
     );

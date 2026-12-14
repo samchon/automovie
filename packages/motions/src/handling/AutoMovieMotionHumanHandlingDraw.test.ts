@@ -6,9 +6,9 @@ import {
   AutoMovieArchetypeSword,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
@@ -123,20 +123,20 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     const at = (t: number): IAutoMovieVector3 => take.prop("knife")(t).position;
     const seatAt: IAutoMovieVector3 = requireMotionValue(take.site("sheath", seat)(drawn)).position;
     const entryAt: IAutoMovieVector3 = requireMotionValue(take.site("sheath", entry)(drawn)).position;
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(
-      AutoMovieEngineVector3.distance(at(drawn), entryAt) < tolerance,
-      `the knife ends ${AutoMovieEngineVector3.distance(at(drawn), entryAt)} m off the entry`,
+      AutoMovieCoreVector3.distance(at(drawn), entryAt) < tolerance,
+      `the knife ends ${AutoMovieCoreVector3.distance(at(drawn), entryAt)} m off the entry`,
     );
     const middle: IAutoMovieVector3 = at((segment.offset + drawn) / 2);
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(entryAt, seatAt),
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(entryAt, seatAt),
     );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(middle, seatAt);
-    const off: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(middle, seatAt);
+    const off: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         offset,
-        AutoMovieEngineVector3.scale(line, AutoMovieEngineVector3.dot(offset, line)),
+        AutoMovieCoreVector3.scale(line, AutoMovieCoreVector3.dot(offset, line)),
       ),
     );
     assert.ok(off < tolerance, `the knife strays ${off} m off the sheath's line halfway`);
@@ -148,18 +148,18 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     const passed: number = when("aperture");
     const placed: number = when("placed");
     assert.ok(passed < placed, `the opening at ${passed} s before the seat at ${placed} s`);
-    const through: number = AutoMovieEngineVector3.distance(
+    const through: number = AutoMovieCoreVector3.distance(
       at(passed),
       requireMotionValue(take.site("sheath", entry)(passed)).position,
     );
     assert.ok(through < tolerance, `the knife passes ${through} m off the opening`);
-    const home: number = AutoMovieEngineVector3.distance(
+    const home: number = AutoMovieCoreVector3.distance(
       at(placed),
       requireMotionValue(take.site("sheath", seat)(placed)).position,
     );
     assert.ok(home < tolerance, `the knife seats ${home} m off the seat`);
     assert.ok(
-      AutoMovieEngineVector3.distance(at(take.end), requireMotionValue(take.site("sheath", seat)(take.end)).position) < tolerance,
+      AutoMovieCoreVector3.distance(at(take.end), requireMotionValue(take.site("sheath", seat)(take.end)).position) < tolerance,
       "the knife stays seated after the hand leaves",
     );
 

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -25,7 +25,7 @@ export function prepareHumanFootSole(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3[] {
-  const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
   const ankle: IAutoMovieVector3 = body.rest[index]!;
   const local: IAutoMovieVector3[] = [
     ...HUMAN_FOOT_SOCKETS.map(
@@ -34,11 +34,11 @@ export function prepareHumanFootSole(
     ),
     ...HumanFootOutline(body, side).map(
       (frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 =>
-        AutoMovieEngineBoneIndex[frame.bone] === index
+        AutoMovieCoreBoneIndex[frame.bone] === index
           ? frame.point
-          : AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.subtract(
-                body.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
+          : AutoMovieCoreVector3.add(
+              AutoMovieCoreVector3.subtract(
+                body.rest[AutoMovieCoreBoneIndex[frame.bone]]!,
                 ankle,
               ),
               frame.point,
@@ -47,9 +47,9 @@ export function prepareHumanFootSole(
   ];
   return (foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieVector3[] =>
     local.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         foot.ankle,
-        AutoMovieEngineQuaternion.rotateVector(foot.rotation, point),
+        AutoMovieCoreQuaternion.rotateVector(foot.rotation, point),
       ),
     );
 }

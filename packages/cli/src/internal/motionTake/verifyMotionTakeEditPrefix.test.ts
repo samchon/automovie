@@ -1,4 +1,4 @@
-import { AutoMovieEngineEditorial, AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCoreEditorial, AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieCut,
   IAutoMovieEditPlan,
@@ -47,7 +47,7 @@ function entry(id: string, edit: Partial<Entry> = {}): Entry {
 
 /** Cut an edit with the engine and prepare its playback, as the take reader does. */
 function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
-  const result: IAutoMovieCut = AutoMovieEngineEditorial.cutSequence(
+  const result: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
     {
       sequence: { id: "film", name: "Film" },
       fps,
@@ -62,7 +62,7 @@ function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
   assert.ok(result.value !== null);
   return {
     sequence: result.value.sequence,
-    prepared: AutoMovieEnginePlayback.preparePlaybackTimeline(result.value.sequence, shots),
+    prepared: AutoMovieCorePlayback.preparePlaybackTimeline(result.value.sequence, shots),
     shots,
   };
 }

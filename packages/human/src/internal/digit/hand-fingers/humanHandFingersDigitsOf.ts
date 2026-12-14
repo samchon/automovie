@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -39,8 +39,8 @@ export function humanHandFingersDigitsOf(
   const reach3: number =
     measures.length -
     HUMAN_ARM_BONES_STYLION_WRIST -
-    AutoMovieEngineSolidVector.norm(
-      AutoMovieEngineSolidVector.sub(joints.mcps[2]!, law.crease),
+    AutoMovieCoreSolidVector.norm(
+      AutoMovieCoreSolidVector.sub(joints.mcps[2]!, law.crease),
     );
   const crests: Vec3[] = hand.crests.map((c: Vec3): Vec3 => map(c));
   function own(

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionHydrodynamics } from "@automovie/engine";
+import { AutoMovieCoreMotionHydrodynamics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWater,
@@ -23,7 +23,7 @@ describe("prepareSegments", () => {
 
     const expectedVolume: number = body.profile.segments.reduce(
       (sum: number, seg): number =>
-        sum + Math.max(0, AutoMovieEngineMotionHydrodynamics.volume(seg)),
+        sum + Math.max(0, AutoMovieCoreMotionHydrodynamics.volume(seg)),
       0,
     );
     const totalVolume: number = segments.reduce(

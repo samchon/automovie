@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
@@ -18,7 +18,7 @@ export function writeAngles(
   const authored: (IAutoMovieJointPose | undefined)[] = [];
   for (const digit of digits)
     for (const bone of digit.bones) {
-      const slot: number = AutoMovieEngineBoneIndex[bone];
+      const slot: number = AutoMovieCoreBoneIndex[bone];
       const at: IAutoMovieVector3 = angles[slot] ?? ZERO;
       authored[slot] = { bone, flexion: at.x, abduction: at.y, twist: at.z };
     }
@@ -27,7 +27,7 @@ export function writeAngles(
     joints: [
       ...pose.joints.filter(
         (joint: IAutoMovieJointPose): boolean =>
-          authored[AutoMovieEngineBoneIndex[joint.bone]] === undefined,
+          authored[AutoMovieCoreBoneIndex[joint.bone]] === undefined,
       ),
       ...authored.filter(
         (joint: IAutoMovieJointPose | undefined): joint is IAutoMovieJointPose =>

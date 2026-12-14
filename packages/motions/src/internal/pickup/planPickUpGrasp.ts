@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -100,7 +100,7 @@ export function planPickUpGrasp(
   const carried: IAutoMovieVector3 | undefined =
     interception === undefined
       ? undefined
-      : AutoMovieEngineVector3.scale(interception.velocity, loading / 2);
+      : AutoMovieCoreVector3.scale(interception.velocity, loading / 2);
 
   // The body the grip is taken and the lift made from: the entry's, or the
   // entry lowered, turned or stepped, and how it carries the lift
@@ -212,12 +212,12 @@ export function planPickUpGrasp(
         });
   const fixedLift: boolean = preparedDigits !== undefined && lift > 0;
   const unturn: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(chosen.shown.rotation);
+    AutoMovieCoreQuaternion.inverse(chosen.shown.rotation);
   const contact: IAutoMovieVector3 | undefined =
     freedom !== undefined || fixedLift
-      ? AutoMovieEngineQuaternion.rotateVector(
+      ? AutoMovieCoreQuaternion.rotateVector(
           unturn,
-          AutoMovieEngineVector3.subtract(target.point, grasp.point),
+          AutoMovieCoreVector3.subtract(target.point, grasp.point),
         )
       : undefined;
   const heldGrip: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> =
@@ -281,7 +281,7 @@ export function planPickUpGrasp(
     fingers ?? close(chosen.shown, target.colliders).joints;
   const entry: IAutoMovieResolvedBone = preparePoseBones(body, [
     `${side}Hand`,
-  ])(context.entry.pose)[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  ])(context.entry.pose)[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
 
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] = prepareHumanGripFingers(side)(
     context.entry.pose,
@@ -295,13 +295,13 @@ export function planPickUpGrasp(
     (context.tempo ?? 1) * readPrehensionDuration(
       context.skill,
       context.random("reach"),
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(grasp.point, entry.worldPosition),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(grasp.point, entry.worldPosition),
       ),
       target.width,
     );
   if (carried !== undefined)
-    reachable(AutoMovieEngineVector3.add(grasp.point, carried));
+    reachable(AutoMovieCoreVector3.add(grasp.point, carried));
   const aimed: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(0);
   const rise: number = lift > 0 ? aimed(lift) : 0;
@@ -323,15 +323,15 @@ export function planPickUpGrasp(
   const carryWrist =
     carry === undefined
       ? undefined
-      : AutoMovieEngineVector3.add(
+      : AutoMovieCoreVector3.add(
           carry,
-          AutoMovieEngineVector3.subtract(grasp.point, target.point),
+          AutoMovieCoreVector3.subtract(grasp.point, target.point),
         );
   const up: number = Math.max(
     lowered === null && !rising ? 0 : reach,
     carryWrist === undefined
       ? 0
-      : aimed(AutoMovieEngineVector3.distance(wristAtLift, carryWrist)),
+      : aimed(AutoMovieCoreVector3.distance(wristAtLift, carryWrist)),
   );
   const duration: number = end + up;
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
@@ -356,7 +356,7 @@ export function planPickUpGrasp(
     return (t: number): IAutoMovieVector3 => {
       const sinceReach: number = t - reach;
       const load: number = Math.min(loading, sinceReach);
-      return AutoMovieEngineVector3.scale(
+      return AutoMovieCoreVector3.scale(
         velocity,
         sinceReach < 0
           ? sinceReach * progress(t / reach)
@@ -381,12 +381,12 @@ export function planPickUpGrasp(
     prepareHumanArmAnglesAngles(side)(context.entry.pose);
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const toCarry: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> | undefined =
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const toCarry: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> | undefined =
     carryWrist === undefined
       ? undefined
-      : AutoMovieEngineVector3.prepareLerp(wristAtLift, carryWrist);
+      : AutoMovieCoreVector3.prepareLerp(wristAtLift, carryWrist);
   // The feet the entry bears on, and the frame each bears on.
   const planted: IPickUpAdjustPlanted = {};
   for (const s of context.entry.supports)
@@ -507,7 +507,7 @@ export function planPickUpGrasp(
               };
         return interceptionOffset === undefined
           ? wrist
-          : AutoMovieEngineVector3.add(wrist, interceptionOffset(time));
+          : AutoMovieCoreVector3.add(wrist, interceptionOffset(time));
       }
 
       // The posture with the fingers shaped as they are at the second, and
@@ -605,7 +605,7 @@ export function planPickUpGrasp(
               clamped >= reach
                 ? chosen.shown.rotation
                 : readApproachHand!(resolveApproachHand!(basePosture).pose)[
-                    AutoMovieEngineBoneIndex[approachHandBone]
+                    AutoMovieCoreBoneIndex[approachHandBone]
                   ]!.worldRotation;
             return {
               ...basePosture,
@@ -753,7 +753,7 @@ export function planPickUpGrasp(
         ratio * reach,
       );
       const hand: IAutoMovieResolvedBone = readWrist(resolveWrist(laid).pose)[
-        AutoMovieEngineBoneIndex[handBone]
+        AutoMovieCoreBoneIndex[handBone]
       ]!;
       return { point: hand.worldPosition, rotation: hand.worldRotation };
     }

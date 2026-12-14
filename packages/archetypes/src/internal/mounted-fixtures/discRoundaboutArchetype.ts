@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -39,15 +39,15 @@ export function discRoundaboutArchetype(
   builder.rod(
     "platform",
     radius,
-    AutoMovieEngineVector3.create(0, height - 0.03, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, height - 0.03, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     { color: "#3a86ff" },
   );
   builder.affordance({
     id: "platform",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width: 2 * radius,
@@ -62,7 +62,7 @@ export function discRoundaboutArchetype(
   for (const [k, id] of ids.entries()) {
     const angle: number = (k * Math.PI) / 2;
     const out: number = radius - INBOARD;
-    const at = AutoMovieEngineVector3.create(
+    const at = AutoMovieCoreVector3.create(
       out * Math.sin(angle),
       height + BAR,
       out * Math.cos(angle),
@@ -77,8 +77,8 @@ export function discRoundaboutArchetype(
       grip: "power",
       frame: AutoMovieArchetypeFrame.facing(
         at,
-        AutoMovieEngineVector3.create(Math.sin(angle), 0, Math.cos(angle)),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(Math.sin(angle), 0, Math.cos(angle)),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       length: 0.2,

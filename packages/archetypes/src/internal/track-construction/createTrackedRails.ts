@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -36,9 +36,9 @@ export function createTrackedRails(
       const indices: number[] = [];
       for (const frame of frames)
         for (const [x, y] of PROFILE) {
-          const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             frame.translation,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
               x: x + offset,
               y,
               z: 0,
@@ -106,7 +106,7 @@ export function createTrackedRails(
       {
         id: "steel",
         name: "Scenic rail steel",
-        baseColor: AutoMovieEngineMath.srgbHexToLinearColor("#696f7d"),
+        baseColor: AutoMovieCoreMath.srgbHexToLinearColor("#696f7d"),
         metallic: 0.55,
         roughness: 0.52,
         opacity: 1,

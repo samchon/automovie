@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { PREPARE_WALK_ROCKER_REACH_BOUNDARY_DEGREES as DEGREES } from "./PREPARE_WALK_ROCKER_REACH_BOUNDARY_DEGREES";
@@ -22,16 +22,16 @@ export function prepareWalkRockerReachBoundary(
   const zero: IAutoMovieVector3 = { ...ankle(0) };
   const plus: IAutoMovieVector3 = { ...ankle(90) };
   const minus: IAutoMovieVector3 = { ...ankle(-90) };
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const center: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     minus,
     plus,
   )(0.5);
-  const cosine: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const cosine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     zero,
     center,
   );
-  const sine: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(plus, center);
-  const orbitSquared: number = AutoMovieEngineVector3.dot(cosine, cosine);
+  const sine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(plus, center);
+  const orbitSquared: number = AutoMovieCoreVector3.dot(cosine, cosine);
   const reachSquared: number = reach * reach;
   return (
     hip: IAutoMovieVector3,
@@ -40,15 +40,15 @@ export function prepareWalkRockerReachBoundary(
   ): number | undefined => {
     const width: number = high - low;
     if (width <= tolerance || width >= 180) return undefined;
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       center,
       hip,
     );
-    const cosTerm: number = 2 * AutoMovieEngineVector3.dot(delta, cosine);
-    const sinTerm: number = 2 * AutoMovieEngineVector3.dot(delta, sine);
+    const cosTerm: number = 2 * AutoMovieCoreVector3.dot(delta, cosine);
+    const sinTerm: number = 2 * AutoMovieCoreVector3.dot(delta, sine);
     const level: number =
       (reachSquared -
-        AutoMovieEngineVector3.dot(delta, delta) -
+        AutoMovieCoreVector3.dot(delta, delta) -
         orbitSquared) /
       Math.hypot(cosTerm, sinTerm);
     if (level <= -1 || level >= 1) return undefined;
@@ -65,8 +65,8 @@ export function prepareWalkRockerReachBoundary(
       Math.floor((inside - low) / quantum),
     );
     const candidate: number = low + index * quantum;
-    return AutoMovieEngineVector3.distance(ankle(candidate), hip) <= reach &&
-      AutoMovieEngineVector3.distance(ankle(low + (index + 1) * quantum), hip) >
+    return AutoMovieCoreVector3.distance(ankle(candidate), hip) <= reach &&
+      AutoMovieCoreVector3.distance(ankle(low + (index + 1) * quantum), hip) >
         reach
       ? candidate
       : undefined;

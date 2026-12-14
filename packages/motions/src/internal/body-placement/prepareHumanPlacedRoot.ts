@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -27,9 +27,9 @@ export function prepareHumanPlacedRoot(
     posture: Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.subtract(
       point,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading(posture),
         rest,
       ),

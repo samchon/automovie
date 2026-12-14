@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -115,7 +115,7 @@ export function* exerciseCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+        return bonesOf(t)[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       }
       function thigh(t: number, side: AutoMovieHumanSide): number {
         const hip: IAutoMovieVector3 = at(t, `${side}UpperLeg`);

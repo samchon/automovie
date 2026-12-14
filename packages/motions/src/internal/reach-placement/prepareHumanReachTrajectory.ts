@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
@@ -25,8 +25,8 @@ import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryB
 export function prepareHumanReachTrajectory(
   holds: readonly IHumanReachTrajectoryHold[],
 ): HumanReachTrajectoryRead {
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
   const pieces: readonly IPiece[] = holds.flatMap(
@@ -40,7 +40,7 @@ export function prepareHumanReachTrajectory(
   const last: HumanReachTrajectoryRead = holds[holds.length - 1]!.read;
   // The first piece that ends after the second, by the one search of a curve's
   // segment.
-  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     pieces.length,
     (index: number): number => pieces[index]!.end,
   );

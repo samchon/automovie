@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBranch } from "./IBranch";
@@ -17,10 +17,10 @@ export function on(
   out: number,
   lift: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       branch.root,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         branch.direction,
         Math.min(branch.length, out),
       ),

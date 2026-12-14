@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { walkHeadingStep } from "./walkHeadingStep";
@@ -30,12 +30,12 @@ export function prepareWalkHeadingAbout(
     const limit: number = walkHeadingStep(amplitude);
     const first: number =
       yaw +
-      AutoMovieEngineMath.wrapDegrees(
+      AutoMovieCoreMath.wrapDegrees(
         (lead === "left" ? start.left : start.right) - yaw,
       );
     const second: number =
       yaw +
-      AutoMovieEngineMath.wrapDegrees(
+      AutoMovieCoreMath.wrapDegrees(
         (lead === "left" ? start.right : start.left) - yaw,
       );
     const facings: number[] = [];

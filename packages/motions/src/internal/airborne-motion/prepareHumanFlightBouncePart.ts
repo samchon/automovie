@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -64,11 +64,11 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: bed })(start);
   if (!site.success) return site;
   const surface: IAutoMovieRigidTransform = site.value;
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     surface.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  if (up.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+  if (up.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
     return withContactWarnings(flightBounceBedRefusal("the bed must face upward and be level at rest", context.offset + start, surface.position), site);
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(start);
@@ -80,9 +80,9 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     prepareAssembleHumanPosture(body)(entry).pose,
   );
   for (const side of feet) {
-    const index: number = AutoMovieEngineBoneIndex[side];
+    const index: number = AutoMovieCoreBoneIndex[side];
     const height: number = bones[index]!.worldPosition.y - body.rest[index]!.y;
-    if (Math.abs(height - surface.position.y) > AutoMovieEngineFilmTolerance.SITE)
+    if (Math.abs(height - surface.position.y) > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(refuseHumanMotion({
         kind: "base",
         axis: "bed",

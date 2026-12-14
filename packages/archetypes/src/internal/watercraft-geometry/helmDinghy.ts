@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -20,24 +20,24 @@ import type { DinghyBuilder } from "./DinghyBuilder";
  *   rudder's pivot.
  */
 export function helmDinghy(builder: DinghyBuilder, length: number): void {
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     0.32,
     -length / 2,
   );
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0.42, -0.95);
-  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0.42, -0.95);
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     end.y,
     end.z + DINGHY_EXTENSION,
   );
-  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(end, tip)(
+  const grip: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(end, tip)(
     0.6,
   );
   builder.box(
     "rudder-blade",
-    AutoMovieEngineVector3.create(0.049, 0.72, 0.29),
-    AutoMovieEngineVector3.create(0, -0.21, pivot.z - 0.08),
+    AutoMovieCoreVector3.create(0.049, 0.72, 0.29),
+    AutoMovieCoreVector3.create(0, -0.21, pivot.z - 0.08),
     {
       color: DINGHY_SPARS,
     },
@@ -50,7 +50,7 @@ export function helmDinghy(builder: DinghyBuilder, length: number): void {
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 40,
@@ -70,7 +70,7 @@ export function helmDinghy(builder: DinghyBuilder, length: number): void {
     frame: AutoMovieArchetypeFrame.facing(
       end,
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 120,
@@ -81,8 +81,8 @@ export function helmDinghy(builder: DinghyBuilder, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       end,
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 20,
@@ -97,7 +97,7 @@ export function helmDinghy(builder: DinghyBuilder, length: number): void {
     frame: AutoMovieArchetypeFrame.facing(
       grip,
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

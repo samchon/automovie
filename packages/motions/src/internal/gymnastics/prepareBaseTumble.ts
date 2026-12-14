@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -77,12 +77,12 @@ export function prepareBaseTumble<Instant extends string>(
         : ["spine", "chest", "upperChest"];
   const material: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     prepareHumanMaterialContactFloor(body, bones)(pose, height);
-  if (material === undefined || Math.abs(material.clearance) > AutoMovieEngineFilmTolerance.SITE)
+  if (material === undefined || Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(refusePivot(), entered);
   const about: IAutoMovieVector3 = { ...material.point, y: height };
   const progress: (time: number) => number =
     prepareScalarProgress({ from: start, to: end });
-  const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const rotation: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     {
       x: 0,
       y: 1,
@@ -95,7 +95,7 @@ export function prepareBaseTumble<Instant extends string>(
     const share: number = i / Math.abs(turns);
     const time: number = share === 1
       ? end
-      : AutoMovieEngineMath.bracketedRoot(
+      : AutoMovieCoreMath.bracketedRoot(
           (time: number): number => progress(time) - share,
           start,
           end,

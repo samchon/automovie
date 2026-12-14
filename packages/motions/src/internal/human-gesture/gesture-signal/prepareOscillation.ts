@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /*
  * The signals a gesture's stroke rides, each a function of the stroke's share
@@ -18,8 +18,8 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 export function prepareOscillation(cycles: number): (u: number) => number {
   const turn: number = 2 * Math.PI * cycles;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (u: number): number => {
     if (u <= 0 || u >= 1) return 0;
     return Math.sin(turn * u) * Math.min(share(u / 0.15), share((1 - u) / 0.15));

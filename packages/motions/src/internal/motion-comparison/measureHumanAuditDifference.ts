@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditDifference,
@@ -33,9 +33,9 @@ export function measureHumanAuditDifference(
     where: "none",
   };
   // The place in the second motion's bones each bone is compared with.
-  const places: readonly number[] = AutoMovieEngineBoneNames.map(
+  const places: readonly number[] = AutoMovieCoreBoneNames.map(
     (bone: AutoMovieHumanoidBone): number =>
-      AutoMovieEngineBoneIndex[
+      AutoMovieCoreBoneIndex[
         options.mirror === undefined ? bone : mirrorHumanBone(bone)
       ],
   );

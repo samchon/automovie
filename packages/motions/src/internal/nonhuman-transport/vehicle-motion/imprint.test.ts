@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity, type AutoMovieEngineGroundImprint } from "@automovie/engine";
+import { AutoMovieCoreEntity, type AutoMovieCoreGroundImprint } from "@automovie/core";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
@@ -53,7 +53,7 @@ describe("entity vehicle wheel tracks", () => {
     });
     if (!drive.success) throw new Error(drive.errors[0]!.reason);
     const wheels: readonly [Link, Link] = ["rearLeftSpin", "rearRightSpin"];
-    const placed = AutoMovieEngineEntity.prepare(entity).links!(wheels);
+    const placed = AutoMovieCoreEntity.prepare(entity).links!(wheels);
     for (const t of [2, 3]) {
       const frames = placed(drive.value.pose(t));
       predicate(`both displayed rear centres at ${t} s`,
@@ -62,7 +62,7 @@ describe("entity vehicle wheel tracks", () => {
       );
     }
 
-    const material: AutoMovieEngineGroundImprint.IMaterial = {
+    const material: AutoMovieCoreGroundImprint.IMaterial = {
       compliance: 0.00001,
       depth: 0.02,
       compression: 1,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
@@ -16,5 +16,5 @@ export function prepareTurnedWalkFootRotation(print: IHumanWalkPrint): (pitch: n
     : (pitch: number): IAutoMovieQuaternion =>
         pitch === 0
           ? rotation
-          : AutoMovieEngineQuaternion.multiply(rotation, PITCH(pitch));
+          : AutoMovieCoreQuaternion.multiply(rotation, PITCH(pitch));
 }

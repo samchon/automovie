@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanFoot, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { mirrorHumanPlacement } from "./mirrorHumanPlacement";
@@ -37,7 +37,7 @@ test("is its own inverse and keeps the rotation a unit quaternion", () => {
   const centre = { x: 0.2, y: 0, z: -0.4 };
   const foot: IAutoMovieMotionHumanFoot.IPlacement = {
     ankle: { x: 0.31, y: 0.07, z: 0.12 },
-    rotation: AutoMovieEngineQuaternion.normalize({ x: 0.1, y: 0.4, z: -0.2, w: 0.9 }),
+    rotation: AutoMovieCoreQuaternion.normalize({ x: 0.1, y: 0.4, z: -0.2, w: 0.9 }),
   };
   const once = mirrorHumanPlacement(foot, centre, facing);
   const twice = mirrorHumanPlacement(once, centre, facing);

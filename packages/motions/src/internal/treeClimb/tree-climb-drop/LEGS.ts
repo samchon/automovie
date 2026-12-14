@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 /**
@@ -15,15 +15,15 @@ export const LEGS: Record<
   }
 > = {
   left: {
-    foot: AutoMovieEngineBoneIndex.leftFoot,
-    lower: AutoMovieEngineBoneIndex.leftLowerLeg,
+    foot: AutoMovieCoreBoneIndex.leftFoot,
+    lower: AutoMovieCoreBoneIndex.leftLowerLeg,
     toes: "leftToes",
     limb: "leftLeg",
     part: "leftFoot",
   },
   right: {
-    foot: AutoMovieEngineBoneIndex.rightFoot,
-    lower: AutoMovieEngineBoneIndex.rightLowerLeg,
+    foot: AutoMovieCoreBoneIndex.rightFoot,
+    lower: AutoMovieCoreBoneIndex.rightLowerLeg,
     toes: "rightToes",
     limb: "rightLeg",
     part: "rightFoot",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanManoeuvre,
@@ -74,8 +74,8 @@ export function prepareCrossingWalker(
       dz: part.via[k + 1]!.z - part.via[k]!.z,
     });
   const reached: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     arcs.length,
     (index: number): number => arcs[index]!,
   );

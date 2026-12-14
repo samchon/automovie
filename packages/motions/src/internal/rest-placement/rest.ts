@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -195,7 +195,7 @@ export function rest(
       const placed: IAutoMovieRigidTransform = placement.value;
       fold = Math.max(
         fold,
-        AutoMovieEngineVector3.distance(measured.frame.position, placed.position),
+        AutoMovieCoreVector3.distance(measured.frame.position, placed.position),
       );
     }
   }
@@ -266,7 +266,7 @@ export function rest(
               // fingers across and turns them only as far as the arm needs.
               freedom: {
                 type: "slab",
-                normal: AutoMovieEngineVector3.normalize(
+                normal: AutoMovieCoreVector3.normalize(
                   prepareOffset(context.body, side, "handBack")().normal,
                 ),
               },

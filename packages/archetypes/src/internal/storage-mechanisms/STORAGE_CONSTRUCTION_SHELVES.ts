@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 /**
  * A bookcase's shelves above its bottom, as the BILLY's one fixed and four

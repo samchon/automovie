@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -34,7 +34,7 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
       place: number,
     ): IPreparedSegment<Prepared> => ({
       segment,
-      index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+      index: AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone],
       prepared: prepare?.(segment, place) as Prepared,
       ox: segment.offset.x,
       oy: segment.offset.y,
@@ -81,7 +81,7 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
         )
       ) {
         const rotated: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(q, entry.segment.offset);
+          AutoMovieCoreQuaternion.rotateVector(q, entry.segment.offset);
         dx = rotated.x;
         dy = rotated.y;
         dz = rotated.z;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -59,7 +59,7 @@ export function prepareRimPassage(
     const geometry = measured.value;
     if (
       rim.length !== crossing.length ||
-      AutoMovieEngineVector3.dot(geometry.normal, normal) <= 0
+      AutoMovieCoreVector3.dot(geometry.normal, normal) <= 0
     )
       return refuseHumanMotion(wardrobeFinding(
         "opening",
@@ -76,12 +76,12 @@ export function prepareRimPassage(
       const next: IAutoMovieVector3 = relative[(i + 1) % relative.length]!;
       margin = Math.min(
         margin,
-        AutoMovieEngineMath.preparePointSegmentDistance(point, next)(origin),
+        AutoMovieCoreMath.preparePointSegmentDistance(point, next)(origin),
       );
       if (prior !== undefined)
         travel = Math.max(
           travel,
-          AutoMovieEngineVector3.distance(point, prior.relative[i]!),
+          AutoMovieCoreVector3.distance(point, prior.relative[i]!),
         );
     }
     // Conservative advancement: no point on an interpolated edge can move
@@ -101,11 +101,11 @@ export function prepareRimPassage(
     (centre: IAutoMovieVector3, index: number): ((t: number) => IAutoMovieVector3) => {
       const first: number = times[index]!;
       const length: number = times[index + 1]! - first;
-      const move = AutoMovieEngineVector3.prepareLerp(centres[index]!, centre);
+      const move = AutoMovieCoreVector3.prepareLerp(centres[index]!, centre);
       return (t: number): IAutoMovieVector3 => move((t - first) / length);
     },
   );
-  const segment = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const segment = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     times.length - 1,
     (index: number): number => times[index + 1]!,
   );

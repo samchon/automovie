@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -180,7 +180,7 @@ export function prepareSupportStep(
           contact.part === "leftFoot" || contact.part === "rightFoot",
       );
     const swivel: number = seatedOn
-      ? AutoMovieEngineMath.wrapDegrees(
+      ? AutoMovieCoreMath.wrapDegrees(
           props.arriving(first, place).yaw - first.yaw,
         )
       : 0;
@@ -250,7 +250,7 @@ export function prepareSupportStep(
     ): IAutoMovieMotionHumanBodyFitTypes.ITarget {
       const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
       const joint: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
-      const facing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      const facing: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
         x: joint.x - heel.x,
         y: 0,
         z: joint.z - heel.z,
@@ -263,7 +263,7 @@ export function prepareSupportStep(
       const excess: number = Math.max(
         0,
         lean -
-          (AutoMovieEngineAnkleDorsiflexion.unloaded -
+          (AutoMovieCoreAnkleDorsiflexion.unloaded -
             SUPPORT_STEP_DORSAL_MARGIN),
       );
       // The heel and toe joint belong to one rigid hindfoot. Rotate the
@@ -274,13 +274,13 @@ export function prepareSupportStep(
       const rise: number = heel.y - joint.y;
       const pitch: number = Math.max(
         0,
-        excess * AutoMovieEngineQuaternion.DEG2RAD - Math.atan2(rise, run),
+        excess * AutoMovieCoreQuaternion.DEG2RAD - Math.atan2(rise, run),
       );
       const cosine: number = Math.cos(pitch);
       const sine: number = Math.sin(pitch);
       return heelTarget(
         foot,
-        AutoMovieEngineVector3.addScaled(
+        AutoMovieCoreVector3.addScaled(
           toe,
           facing,
           rise * sine - run * cosine,

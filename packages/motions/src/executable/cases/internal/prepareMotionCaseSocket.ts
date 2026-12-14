@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
@@ -27,11 +27,11 @@ export function prepareMotionCaseSocket(
 ): (t: number) => IAutoMovieVector3 {
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
   );
-  const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+  const bone: number = AutoMovieCoreBoneIndex[frame.bone];
   const bonesOf: ReturnType<typeof performance.bones> =
     performance.bones(subject);
   return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;

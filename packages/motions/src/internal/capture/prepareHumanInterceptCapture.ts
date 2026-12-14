@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -74,7 +74,7 @@ export function prepareHumanInterceptCapture(
     launch.prop !== prop ||
     sphere === undefined ||
     sphere.radius !== shape.radius ||
-    AutoMovieEngineVector3.distance(sphere.centre, shape.transform.position) >
+    AutoMovieCoreVector3.distance(sphere.centre, shape.transform.position) >
       FLIGHT_POSITION
   )
     return withContactWarnings(refuseHumanMotion({
@@ -96,13 +96,13 @@ export function prepareHumanInterceptCapture(
   const incoming: IAutoMovieRigidTransform = approach?.frame ?? gripFrame;
   const matches: IAutoMovieMotionPropHold.ICapture["matches"] =
     (frame: IAutoMovieRigidTransform): boolean =>
-      AutoMovieEngineVector3.distance(frame.position, incoming.position) <=
+      AutoMovieCoreVector3.distance(frame.position, incoming.position) <=
         FLIGHT_POSITION &&
-      AutoMovieEngineQuaternion.angle(frame.rotation, incoming.rotation) <=
+      AutoMovieCoreQuaternion.angle(frame.rotation, incoming.rotation) <=
         FLIGHT_ANGLE;
   if (
-    AutoMovieEngineVector3.distance(
-      AutoMovieEngineRigidTransform.preparePoint(incoming)(sphere.centre),
+    AutoMovieCoreVector3.distance(
+      AutoMovieCoreRigidTransform.preparePoint(incoming)(sphere.centre),
       meeting.point,
     ) > FLIGHT_POSITION ||
     !matches(gripFrame)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionEntityReader,
@@ -75,7 +75,7 @@ export function prepareHumanFrameScopeActing(
       )(share, face);
       if (!point.success) throw new Error("Invalid prebound actor segment", { cause: point });
       return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.prepareCompose(
           read(posture(film, input)),
         )(point.value);
     },

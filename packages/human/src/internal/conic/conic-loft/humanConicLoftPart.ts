@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -97,7 +97,7 @@ export function humanConicLoftPart(
   const resolveSection = humanConicSectionPrepare(family.layout);
   const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
     family.curvatureMatch;
-  const smoother: (u: number) => number = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const smoother: (u: number) => number = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   function resolve(s: number): IAutoMovieHumanConicSection.IChain {
     const chain: IAutoMovieHumanConicSection.IChain = resolveSection(read(s));
     if (match === undefined) return chain;

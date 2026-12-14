@@ -1,4 +1,4 @@
-import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import { AutoMovieCoreViolationCollector } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -25,10 +25,10 @@ import { rectangle } from "./rectangle";
  * Each check reads what a camera would show of the feet standing on the two
  * rectangles. Stationary docking keeps each rectangle, its centre and its four
  * corners carried by its prop's motion since the entry, within a planted foot's
- * slip (`AutoMovieEngineFilmTolerance.SLIP`) of where it was; co-moving docking
+ * slip (`AutoMovieCoreFilmTolerance.SLIP`) of where it was; co-moving docking
  * keeps the deck's centre and corners within that slip of where the
  * platform's rigid motion carries them. A rectangle is level while its corners
- * lie within a rigid contact's press (`AutoMovieEngineFilmTolerance.RIGID`) of
+ * lie within a rigid contact's press (`AutoMovieCoreFilmTolerance.RIGID`) of
  * its centre's height. A support whose reader proves rest is read once.
  * Parameter from: The source support and its prop's live world frame reader.
  * Parameter to: The destination support and its prop's live world frame reader.
@@ -45,8 +45,8 @@ export function checkSupportTransferDock(
   end: number,
   coMoving: boolean,
 ): IAutoMovieResult<ITouchdown, IAutoMovieMotionError, null> {
-  const admission: AutoMovieEngineViolationCollector =
-    new AutoMovieEngineViolationCollector();
+  const admission: AutoMovieCoreViolationCollector =
+    new AutoMovieCoreViolationCollector();
   const levelFrom: ReturnType<typeof prepareCheckLevel> =
     prepareCheckLevel(from);
   const levelTo: ReturnType<typeof prepareCheckLevel> = prepareCheckLevel(to);

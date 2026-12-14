@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import { AutoMovieCorePhysicalProp } from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { bindPropResult } from "./bindPropResult";
@@ -6,13 +6,13 @@ import { bindPropResult } from "./bindPropResult";
 /**
  * Stage a released prop sliding along a plane with its orientation held.
  *
- * @see AutoMovieEnginePhysicalProp.slide
+ * @see AutoMovieCorePhysicalProp.slide
  */
 export function slide<Link extends string>(
-  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieEnginePhysicalProp.ISlide>,
+  props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieCorePhysicalProp.ISlide>,
 ): AutoMovieMotionProp.IRootResult<Link> {
-  const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
-    AutoMovieEnginePhysicalProp.slide(props.motion);
+  const slide: ReturnType<typeof AutoMovieCorePhysicalProp.slide> =
+    AutoMovieCorePhysicalProp.slide(props.motion);
   const { entity, motion } = props;
   return bindPropResult(
     entity,

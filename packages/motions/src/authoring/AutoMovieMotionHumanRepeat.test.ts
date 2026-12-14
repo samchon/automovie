@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSweepRotation,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSweepRotation,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieHumanLimbGoal,
@@ -123,12 +123,12 @@ describe("repeat arm", () => {
       limbs: {
         ...rest.limbs,
         rightArm: {
-          point: AutoMovieEngineVector3.add(
-            resting[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+          point: AutoMovieCoreVector3.add(
+            resting[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
             { x: 0.05, y: 0.3, z: 0.25 },
           ),
-          bend: AutoMovieEngineVector3.add(
-            resting[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
+          bend: AutoMovieCoreVector3.add(
+            resting[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition,
             { x: -0.1, y: 0, z: 0 },
           ),
         },
@@ -141,7 +141,7 @@ describe("repeat arm", () => {
         ...loose.limbs,
         rightArm: {
           ...loose.limbs.rightArm!,
-          rotation: bones(loose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+          rotation: bones(loose)[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
         },
       },
     };
@@ -151,23 +151,23 @@ describe("repeat arm", () => {
       { subject: "a", posture: held },
     );
     const A = palm(held);
-    const B: IAutoMovieVector3 = AutoMovieEngineVector3.add(A.point, {
+    const B: IAutoMovieVector3 = AutoMovieCoreVector3.add(A.point, {
       x: -0.15,
       y: 0,
       z: 0,
     });
     // The held palm's own frame (+Y its normal, +Z its forward), so the goal's
     // turn is the one the hold already meets.
-    const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(A.normal);
-    const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
+    const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(A.normal);
+    const z: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(
         A.forward,
-        AutoMovieEngineVector3.scale(y, AutoMovieEngineVector3.dot(A.forward, y)),
+        AutoMovieCoreVector3.scale(y, AutoMovieCoreVector3.dot(A.forward, y)),
       ),
     );
-    const x: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
+    const x: IAutoMovieVector3 = AutoMovieCoreVector3.cross(y, z);
     const basis: number[] = [0, 0, 0, 1];
-    AutoMovieEngineSweepRotation.fromBasis(
+    AutoMovieCoreSweepRotation.fromBasis(
       [x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z],
       0,
       3,
@@ -199,7 +199,7 @@ describe("repeat arm", () => {
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       return (time: number) => read(time, [], undefined, held);
     }
-    const segment = AutoMovieEngineVector3.prepareLerp(A.point, B);
+    const segment = AutoMovieCoreVector3.prepareLerp(A.point, B);
 
     // 1. A between stroke over the hold.
     const between: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanRepeat.of(context, {
@@ -254,7 +254,7 @@ describe("repeat arm", () => {
           vclose(
             palm(waved(t)).point,
             segment(swing(t)),
-            AutoMovieEngineFilmTolerance.REFINEMENT,
+            AutoMovieCoreFilmTolerance.REFINEMENT,
           ),
         ) &&
         [0.3, ...bounds, 2.4].every((t: number): boolean =>
@@ -285,16 +285,16 @@ describe("repeat arm", () => {
         end: "rest",
       })),
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(A.normal);
-    const turnAboutNormal = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(A.normal);
+    const turnAboutNormal = AutoMovieCoreQuaternion.prepareAxisAngle(normal);
     assert.ok(turns.every((t: number, n: number): boolean => {
         const posed = bones(twisted(t));
         const turn = turnAboutNormal(30 * amplitudes[n]!);
-        const want = AutoMovieEngineQuaternion.multiply(
+        const want = AutoMovieCoreQuaternion.multiply(
           turn,
-          bones(held)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+          bones(held)[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
         );
-        const got = posed[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
+        const got = posed[AutoMovieCoreBoneIndex.rightHand]!.worldRotation;
         return (
           vclose(surface(posed).point, A.point, FIT) &&
           Math.abs(
@@ -408,7 +408,7 @@ describe("repeat joint", () => {
         type: "world",
         transform: {
           position: { x, y: 1, z: 0.4 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
       }) as const;
     assert.ok(nclose(
@@ -661,7 +661,7 @@ describe("repeat meeting", () => {
       return {
         context,
         role: { name, subject: name, body, posture: context.entry.posture, bones },
-        shoulder: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        shoulder: bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       };
     }
     function share(
@@ -702,7 +702,7 @@ describe("repeat meeting", () => {
     }
     const maximum: number = floorSpan(span - amplitude);
     const excess: number = (maximum + floorSpan(span)) / 2;
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       b.shoulder,
       a.shoulder,
     );
@@ -764,15 +764,15 @@ describe("repeat meeting", () => {
           own.context.entry.posture,
           time,
         );
-        const palm: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const palm: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             wrist.rotation!,
             body.surfaces.sockets.palmRight.point,
           ),
         );
         assert.ok(vclose(palm, { ...point, y }, 1e-12) &&
-            AutoMovieEngineVector3.distance(own.shoulder, wrist.point) <= wristSpan, `${own.role.name} can reach the shared pump at ${time} s`);
+            AutoMovieCoreVector3.distance(own.shoulder, wrist.point) <= wristSpan, `${own.role.name} can reach the shared pump at ${time} s`);
       }
     }
   }
@@ -790,7 +790,7 @@ describe("repeat meeting", () => {
     const taker = contextOf("b", "elite");
     const frame = (x: number): IAutoMovieRigidTransform => ({
       position: { x, y: 1.0, z: 0.3 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     });
     const shared: IAutoMovieMotionHumanMeeting.IShared = {
       meeting: {
@@ -838,7 +838,7 @@ describe("repeat meeting", () => {
       origin: IAutoMovieVector3,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         stroked.hold.read(context.entry.posture, t).point,
         origin,
       );

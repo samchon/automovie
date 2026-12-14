@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
@@ -20,16 +20,16 @@ export function prepareHumanLegPhraseBetween(
   from: IAutoMovieMotionHumanFoot.IPlacement,
   to: IAutoMovieMotionHumanFoot.IPlacement,
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     to.ankle,
     from.ankle,
   );
   const turn: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    AutoMovieCoreQuaternion.prepareSlerp(from.rotation, to.rotation);
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle: AutoMovieEngineVector3.add(
+    ankle: AutoMovieCoreVector3.add(
       from.ankle,
-      AutoMovieEngineVector3.scale(way, ratio),
+      AutoMovieCoreVector3.scale(way, ratio),
     ),
     rotation: turn(Math.min(1, Math.max(0, ratio))),
   });

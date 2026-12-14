@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
@@ -9,11 +9,11 @@ import type {
  */
 export function prepareHumanArmShapeGap(
   shape: IAutoMoviePhysicalShape,
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> {
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance> {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape);
   } catch (error) {
-    return (): AutoMovieEnginePhysics.SegmentDistance => (): never => {
+    return (): AutoMovieCorePhysics.SegmentDistance => (): never => {
       throw error;
     };
   }

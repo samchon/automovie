@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionChain } from "@automovie/engine";
+import type { AutoMovieCoreMotionChain } from "@automovie/core";
 import type {
   IAutoMovieEffector,
   IAutoMovieMotionChain,
@@ -34,7 +34,7 @@ export interface ILeggedPoseLimb<Link extends string> {
   parent: Link;
   point: IAutoMovieVector3;
   /** The chain's FABRIK reach of the sole's point, by goal. */
-  reacher: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach>;
+  reacher: ReturnType<typeof AutoMovieCoreMotionChain.prepareReach>;
   /** The tip link's world rotation for the sampled foot. */
   orientation: (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion;
   fold: ILeggedSwingFoldBound | null;

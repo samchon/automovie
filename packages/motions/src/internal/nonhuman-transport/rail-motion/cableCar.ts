@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionMechanism,
-  AutoMovieEngineMotionProfile,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionMechanism,
+  AutoMovieCoreMotionProfile,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -25,20 +25,20 @@ import { tripRange } from "./tripRange";
  */
 export function cableCar<Link extends string>(
   props: AutoMovieMotionRail.ICableCar<Link>,
-): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieEngineKernelError<AutoMovieEngineMotionProfile.ProfileRefusal | "head">, null> {
-  const refused: IAutoMovieEngineKernelError<"head"> | null = tripRange(
+): IAutoMovieResult<IAutoMovieMotionEntityPlan<Link>, IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal | "head">, null> {
+  const refused: IAutoMovieCoreKernelError<"head"> | null = tripRange(
     props,
     0,
   );
   if (refused !== null) return { success: false, value: null, errors: [refused] };
   const { entity, mount, path, run } = props;
-  const prepared: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-    AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
+  const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+    AutoMovieCoreMotionProfile.prepare({ ...run, type: "jerk-limited" });
   if (!prepared.success) return prepared;
   const motion: IAutoMovieMotionProfile.IPlan = prepared.value;
   const place = preparePose<Link>(mount);
   const along: (distance: number) => IAutoMovieRigidTransform =
-    AutoMovieEngineMotionMechanism.prepareAlong({ path, ratio: 1 });
+    AutoMovieCoreMotionMechanism.prepareAlong({ path, ratio: 1 });
   const { start, end, at } = motion;
   return {
     success: true,

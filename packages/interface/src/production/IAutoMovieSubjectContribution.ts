@@ -40,7 +40,7 @@ import type { IAutoMovieWorldSurface } from "./IAutoMovieWorldSurface";
  * cues that the engine expands from count, layout, anchor, facing, and seed
  * rather than into per-member nodes.
  *
- * `AutoMovieEngineSubjects.mergeContributions` concatenates each field across
+ * `AutoMovieCoreSubjects.mergeContributions` concatenates each field across
  * subjects in the order given and drops empty arrays. Its field list is typed
  * as a complete record of these keys, so a field added here fails to compile
  * until the merge names it too.
@@ -62,7 +62,7 @@ export interface IAutoMovieSubjectContribution {
    * Observation documents the building source read, carried as provenance.
    *
    * A reading is not a design. These travel beside the building so
-   * `AutoMovieEngineArchitecture.validateDesignEvidence` can hold each citation
+   * `AutoMovieCoreArchitecture.validateDesignEvidence` can hold each citation
    * against them, and they never become geometry on their own.
    */
   designReferences?: readonly IAutoMovieDesignReference[];

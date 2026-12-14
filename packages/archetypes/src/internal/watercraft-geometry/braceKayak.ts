@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -25,25 +25,25 @@ export function braceKayak(
   id: AutoMovieArchetypeKayak.Brace,
   sign: number,
 ): void {
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const at: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sign * 0.16,
     KAYAK_FLOOR + 0.125,
     0.53,
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-    AutoMovieEngineVector3.create(1, 0, 0),
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
+    AutoMovieCoreVector3.create(1, 0, 0),
   )(-70);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     UP,
   );
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const toes: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
-    AutoMovieEngineVector3.create(0, 0, 1),
+    AutoMovieCoreVector3.create(0, 0, 1),
   );
   builder.box(
     `${id}-plate`,
-    AutoMovieEngineVector3.create(0.105, 0.024, 0.21),
+    AutoMovieCoreVector3.create(0.105, 0.024, 0.21),
     at,
     {
       color: KAYAK_POLYMER,
@@ -54,9 +54,9 @@ export function braceKayak(
     id,
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         at,
-        AutoMovieEngineVector3.scale(normal, 0.012),
+        AutoMovieCoreVector3.scale(normal, 0.012),
       ),
       normal,
       toes,

@@ -1,9 +1,9 @@
 import type {
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionProfile,
-  IAutoMovieEngineKernelError,
-  IAutoMovieEngineMotionChainAlong,
-} from "@automovie/engine";
+  AutoMovieCoreMotionPath,
+  AutoMovieCoreMotionProfile,
+  IAutoMovieCoreKernelError,
+  IAutoMovieCoreMotionChainAlong,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -24,7 +24,7 @@ export namespace AutoMovieMotionRail {
   /** An authored path and a rest-to-rest trip along it. */
   export interface ITrip {
     /** Prepared world track, including its cant, if any. */
-    path: AutoMovieEngineMotionPath.IPrepared;
+    path: AutoMovieCoreMotionPath.IPrepared;
 
     /** The leading point's arc distances in metres and its travel limits. */
     run: Omit<IAutoMovieMotionProfileJerkLimited, "type">;
@@ -80,7 +80,7 @@ export namespace AutoMovieMotionRail {
   /** A train or tram trip outside its track, or a refused consist geometry. */
   export type IRailResult<T> = IAutoMovieResult<
     T,
-    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainAlong.RefusalKind | AutoMovieEngineMotionProfile.ProfileRefusal | "head">,
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainAlong.RefusalKind | AutoMovieCoreMotionProfile.ProfileRefusal | "head">,
     null
   >;
 

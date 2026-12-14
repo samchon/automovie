@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -510,7 +510,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           // A probe's travel is read against the arm's own base, so a carried
           // body's travel is never charged to the arm (`prepareReadHumanArmTravelStep`).
           const distance: number =
-            AutoMovieEngineVector3.length(
+            AutoMovieCoreVector3.length(
               travel[k]!(
                 placed[a]![k]!.probes[probe]![0],
                 placed[a]![k + 1]!.probes[probe]![0],
@@ -591,19 +591,19 @@ export function prepareHumanArmTrajectoryEvaluate(
               placed[b]![k]!,
           );
           const touch: IAutoMovieVector3 = pad(placed[a]![k]!);
-          const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(touch, at.point),
+          const off: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(touch, at.point),
             1000,
           );
           const normal: IAutoMovieVector3 | undefined = at.normal;
           const across: number =
-            normal === undefined ? 0 : AutoMovieEngineVector3.dot(off, normal);
-          const slide: number = AutoMovieEngineVector3.length(
+            normal === undefined ? 0 : AutoMovieCoreVector3.dot(off, normal);
+          const slide: number = AutoMovieCoreVector3.length(
             normal === undefined
               ? off
-              : AutoMovieEngineVector3.subtract(
+              : AutoMovieCoreVector3.subtract(
                   off,
-                  AutoMovieEngineVector3.scale(normal, across),
+                  AutoMovieCoreVector3.scale(normal, across),
                 ),
           );
           // Keep the site's height on its authored side of the touched solid.
@@ -626,7 +626,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`): its whole miss, across the
           // surface and along it, past that fails the waypoint.
           if (site.touch === true) {
-            const miss: number = AutoMovieEngineVector3.length(off);
+            const miss: number = AutoMovieCoreVector3.length(off);
             if (miss > HUMAN_ARM_TRAJECTORY_TOUCH)
               record(
                 miss,
@@ -673,7 +673,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             if (
               site.freedom !== undefined &&
               site.on === undefined &&
-              turned > AutoMovieEngineRomTolerance
+              turned > AutoMovieCoreRomTolerance
             ) {
               const turnExcess: number = lever * turned;
               if (turnExcess > 0)
@@ -682,7 +682,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                   "site",
                   k,
                   -1,
-                  lever * AutoMovieEngineRomTolerance -
+                  lever * AutoMovieCoreRomTolerance -
                     HUMAN_ARM_TRAJECTORY_TOLERANCE,
                   (): string =>
                     `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -18,8 +18,8 @@ export function prepareStandRootLevel(
   feet: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   yaw: number,
 ) => IAutoMovieVector3 {
-  const l: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
-  const r: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+  const l: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
+  const r: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
   const middle: IAutoMovieVector3 = {
     x: (l.x + r.x) / 2,
     y: 0,

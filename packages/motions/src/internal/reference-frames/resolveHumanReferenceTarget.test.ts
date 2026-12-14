@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -30,20 +30,20 @@ describe("resolveHumanReferenceTarget", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { yaw: 130 });
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(context.entry.pose);
-    const right: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const left: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(left, right);
+    const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(left, right);
     const reach: IAutoMovieVector3 = { x: 0.27, y: 0, z: -0.3 };
     const result: ReturnType<typeof resolveHumanReferenceTarget> = resolveHumanReferenceTarget(context, {
       target: { kind: "point", frame: "world", at: { x: right.x + reach.x, y: 0.91, z: right.z + reach.z } },
       facing: { type: "inward", side: "right" },
     });
     assert.ok(result.success && result.value.type === "world");
-    const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       result.value.transform.rotation, { x: 0, y: 0, z: 1 },
     );
-    const extension: number = AutoMovieEngineVector3.dot(direction, reach) / Math.hypot(reach.x, reach.z);
-    const clearance: number = AutoMovieEngineVector3.dot(direction, across) / Math.hypot(across.x, across.z);
+    const extension: number = AutoMovieCoreVector3.dot(direction, reach) / Math.hypot(reach.x, reach.z);
+    const clearance: number = AutoMovieCoreVector3.dot(direction, across) / Math.hypot(across.x, across.z);
     assert.ok(extension > 0 && Math.abs(extension - clearance) < 1e-12, `${extension} vs ${clearance}`);
   });
 
@@ -63,10 +63,10 @@ describe("resolveHumanReferenceTarget", () => {
       });
       assert.ok(result.success && result.value.type === "world");
       assert.deepEqual(result.value.transform.position, at);
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const direction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         result.value.transform.rotation, { x: 0, y: 0, z: 1 },
       );
-      assert.ok(AutoMovieEngineVector3.distance(direction, {
+      assert.ok(AutoMovieCoreVector3.distance(direction, {
         x: sign * Math.SQRT1_2, y: 0, z: Math.SQRT1_2,
       }) < 1e-12);
     }
@@ -102,9 +102,9 @@ describe("resolveHumanReferenceTarget", () => {
       AutoMovieMotionHumanPosture.prepareDisplay(body)(partner),
     );
     function world(frame: IAutoMovieHumanoidSurfaces.IFrame): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         frame,
-      )(bones[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+      )(bones[AutoMovieCoreBoneIndex[frame.bone]]!).point;
     }
     function read(target: IAutoMovieMotionTargetPerson): IAutoMovieVector3 {
       return requireMotionValue(prepareHumanFrameReader(
@@ -114,7 +114,7 @@ describe("resolveHumanReferenceTarget", () => {
     }
     const tangent: IAutoMovieHumanoidSurfaces.ITangent = { up: 0.03, out: 0.04 };
     const laid: IAutoMovieVector3 = world(
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
         body.skeleton,
         body.profile,
         "abdomen",
@@ -132,9 +132,9 @@ describe("resolveHumanReferenceTarget", () => {
       subject: "b",
       region: "abdomen",
     });
-    assert.ok(AutoMovieEngineVector3.distance(offset, laid) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(plain, own) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(offset, laid) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(plain, own) <= 1e-9);
     // A 50 mm offset moves the point at least 40 mm along the surface.
-    assert.ok(AutoMovieEngineVector3.distance(offset, plain) > 0.04);
+    assert.ok(AutoMovieCoreVector3.distance(offset, plain) > 0.04);
   });
 });

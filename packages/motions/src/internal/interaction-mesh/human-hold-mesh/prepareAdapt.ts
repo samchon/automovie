@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -41,14 +41,14 @@ export function prepareAdapt(
     (body: IAutoMovieMotionHumanBody): readonly ILink[] =>
       body.skeleton.bones.flatMap((bone): ILink[] => {
         if (bone.parent === null) return [];
-        const from: number = AutoMovieEngineBoneIndex[bone.bone];
-        const to: number = AutoMovieEngineBoneIndex[bone.parent];
+        const from: number = AutoMovieCoreBoneIndex[bone.bone];
+        const to: number = AutoMovieCoreBoneIndex[bone.parent];
         return [
           {
             from,
             to,
-            length: AutoMovieEngineVector3.length(
-              AutoMovieEngineVector3.subtract(body.rest[from]!, body.rest[to]!),
+            length: AutoMovieCoreVector3.length(
+              AutoMovieCoreVector3.subtract(body.rest[from]!, body.rest[to]!),
             ),
           },
         ];
@@ -66,9 +66,9 @@ export function prepareAdapt(
         const own: (number | undefined)[] = [];
         for (const { bone } of k.body.skeleton.bones) {
           const resolved: IAutoMovieResolvedBone | undefined =
-            k.bones[AutoMovieEngineBoneIndex[bone]];
+            k.bones[AutoMovieCoreBoneIndex[bone]];
           if (resolved === undefined) continue;
-          own[AutoMovieEngineBoneIndex[bone]] = points.length;
+          own[AutoMovieCoreBoneIndex[bone]] = points.length;
           points.push(resolved.worldPosition);
         }
         return own;
@@ -92,7 +92,7 @@ export function prepareAdapt(
       key.every(({ body }, role: number): boolean => body === to[role]) &&
       bones.every(({ from, to: parent, length }): boolean =>
         length > 0 &&
-        Math.abs(AutoMovieEngineVector3.distance(points[from]!, points[parent]!) - length)
+        Math.abs(AutoMovieCoreVector3.distance(points[from]!, points[parent]!) - length)
           <= HUMAN_BODY_FIT_TOLERANCE,
       );
     const adapted: ReturnType<typeof humanInteractionMeshAdapt> | undefined =
@@ -108,7 +108,7 @@ export function prepareAdapt(
               b: second,
               offset:
                 offset ??
-                AutoMovieEngineVector3.subtract(points[first]!, points[second]!),
+                AutoMovieCoreVector3.subtract(points[first]!, points[second]!),
             };
           },
         ),
@@ -132,23 +132,23 @@ export function prepareAdapt(
       ): IAutoMovieMotionHumanMeeting.IMeshRole => {
         const joints: (IAutoMovieVector3 | undefined)[] = [];
         for (const { bone } of own.body.skeleton.bones)
-          if (own.bones[AutoMovieEngineBoneIndex[bone]] !== undefined)
-            joints[AutoMovieEngineBoneIndex[bone]] =
+          if (own.bones[AutoMovieCoreBoneIndex[bone]] !== undefined)
+            joints[AutoMovieCoreBoneIndex[bone]] =
               solved[at(role, bone)]!;
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
         for (const [limb, end, middle] of HUMAN_HOLD_MESH_LIMBS) {
           const point: IAutoMovieVector3 | undefined =
-            joints[AutoMovieEngineBoneIndex[end]];
+            joints[AutoMovieCoreBoneIndex[end]];
           const bend: IAutoMovieVector3 | undefined =
-            joints[AutoMovieEngineBoneIndex[middle]];
+            joints[AutoMovieCoreBoneIndex[middle]];
           if (point !== undefined && bend !== undefined)
             limbs[limb] = { point, bend };
         }
         return {
           joints,
-          shift: AutoMovieEngineVector3.subtract(
-            joints[AutoMovieEngineBoneIndex.hips] ?? ZERO,
-            own.bones[AutoMovieEngineBoneIndex.hips]?.worldPosition ?? ZERO,
+          shift: AutoMovieCoreVector3.subtract(
+            joints[AutoMovieCoreBoneIndex.hips] ?? ZERO,
+            own.bones[AutoMovieCoreBoneIndex.hips]?.worldPosition ?? ZERO,
           ),
           limbs,
         };
@@ -156,7 +156,7 @@ export function prepareAdapt(
     ) };
 
     function at(role: number, bone: AutoMovieHumanoidBone): number {
-      return index[role]![AutoMovieEngineBoneIndex[bone]]!;
+      return index[role]![AutoMovieCoreBoneIndex[bone]]!;
     }
   };
 }

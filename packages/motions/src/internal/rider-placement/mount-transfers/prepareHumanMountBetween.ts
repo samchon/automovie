@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanMountFoot } from "./IHumanMountFoot";
@@ -29,7 +29,7 @@ export function prepareHumanMountBetween(
   over?: IAutoMovieVector3,
 ): (ratio: number) => IHumanMountFoot {
   const travel = prepareHumanMountFlightTravel(from, to, lift, over);
-  const bend = AutoMovieEngineVector3.prepareLerp(from.bend, to.bend);
+  const bend = AutoMovieCoreVector3.prepareLerp(from.bend, to.bend);
   return (ratio: number): IHumanMountFoot => {
     const s: number = Math.min(1, Math.max(0, ratio));
     const { ankle, yaw } = travel(s);

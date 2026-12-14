@@ -1,4 +1,4 @@
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -42,5 +42,5 @@ export interface IObstacle {
   /**
    * The fixed world core and radius used for GJK.
    */
-  solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
+  solid: AutoMovieCorePhysicsGjkTypes.ISolid;
 }

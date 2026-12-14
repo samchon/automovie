@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -122,19 +122,19 @@ export function frictionalHang(
     const bones: IAutoMovieResolvedBones = posed(
       resolve(plan.posture(middle)).pose,
     );
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+    const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
       bones[own.bone]!.worldPosition,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.value.rotation,
       UP,
     );
-    const along: number = AutoMovieEngineVector3.dot(line, normal);
-    const across: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const along: number = AutoMovieCoreVector3.dot(line, normal);
+    const across: number = AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         line,
-        AutoMovieEngineVector3.scale(normal, along),
+        AutoMovieCoreVector3.scale(normal, along),
       ),
     );
     const lean: number = (Math.atan2(across, along) * 180) / Math.PI;

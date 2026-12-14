@@ -11,7 +11,7 @@ export namespace IAutoMovieFollowPathMotion {
    * tangent with a shortest-arc corner blend, and gait root bob/sway rotates
    * with heading. Pathfinding is outside this operation: plan waypoints that
    * keep a walker clear through a built environment with
-   * `AutoMovieEngineBuiltRoute.plan`.
+   * `AutoMovieCoreBuiltRoute.plan`.
    */
   export type IProps = {
     /** Output clip id. */

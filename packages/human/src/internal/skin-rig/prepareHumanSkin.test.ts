@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineModelValidation } from "@automovie/engine";
+import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
@@ -208,7 +208,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(prepared.eyeMeshes[1]!.bone, "leftEye");
 
     // Passes full engine model validation (including skin weights, roll helpers, and driven targets).
-    const validation = AutoMovieEngineModelValidation.validateModel({
+    const validation = AutoMovieCoreModelValidation.validateModel({
       model: prepared.model,
     });
     assert.equal(

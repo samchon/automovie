@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 
@@ -14,17 +14,17 @@ describe("prepareHumanToolTurn", () => {
     // Unnormalized +X axis (length 3). Right-handed +90 deg about +X sends (0, 1, 0) to (0, 0, 1).
     const turn = prepareHumanToolTurn(pose, { x: 3, y: 0, z: 0 }, about);
     const turned = turn(90);
-    assert.ok(AutoMovieEngineVector3.distance(turned.grip, { x: 1, y: 0, z: 1 }) < 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(turned.grip, { x: 1, y: 0, z: 1 }) < 1e-12);
     // Distance from pivot is conserved for any angle.
     const arbitrary = turn(37);
     assert.ok(
       Math.abs(
-        AutoMovieEngineVector3.distance(arbitrary.grip, about) -
-          AutoMovieEngineVector3.distance(pose.grip, about),
+        AutoMovieCoreVector3.distance(arbitrary.grip, about) -
+          AutoMovieCoreVector3.distance(pose.grip, about),
       ) < 1e-12,
     );
     // Rotation matches +90 deg about +X.
-    const movedUp = AutoMovieEngineQuaternion.rotateVector(turned.rotation, { x: 0, y: 1, z: 0 });
-    assert.ok(AutoMovieEngineVector3.distance(movedUp, { x: 0, y: 0, z: 1 }) < 1e-12);
+    const movedUp = AutoMovieCoreQuaternion.rotateVector(turned.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(AutoMovieCoreVector3.distance(movedUp, { x: 0, y: 0, z: 1 }) < 1e-12);
   });
 });

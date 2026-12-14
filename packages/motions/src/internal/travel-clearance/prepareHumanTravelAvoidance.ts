@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBuiltRoute,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionCrowd,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBuiltRoute,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionCrowd,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieErrorRange,
@@ -64,7 +64,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
   if (!personal.success) return personal;
   // The pelvis sways about the path and turns about the rig origin.
   // Reserve both excursions when steering, then measure the actual hips.
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const steeringRadius: number = radius + Math.hypot(hips.x, hips.z) +
     WALK_ROOT_SWAY * body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP;
   const obstacles: IHumanTravelObstacle[] = [];
@@ -91,7 +91,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
         (t: number): IAutoMovieVector3 => {
           const { position, yaw } = peer.root(t);
           return prepareHumanFramePoint({ origin: position, yaw })(
-            peer.body.rest[AutoMovieEngineBoneIndex.hips]!,
+            peer.body.rest[AutoMovieCoreBoneIndex.hips]!,
           );
         },
         peer.knots ?? [],
@@ -187,7 +187,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
       (length, index): boolean => index > 0 && length >= travel,
     );
     const slot: number = after === -1 ? goals.length - 1 : after - 1;
-    const finish: number = start + (path.length + 2 * width) / speed + AutoMovieEngineMotionCrowd.HORIZON;
+    const finish: number = start + (path.length + 2 * width) / speed + AutoMovieCoreMotionCrowd.HORIZON;
     const count: number = Math.ceil((finish - start) / step);
     if (!Number.isSafeInteger(count)) return [];
     const steering: readonly IAutoMovieCrowdAgent.IObstacle[] =
@@ -217,7 +217,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
         speed,
         start,
       };
-      const [steered] = AutoMovieEngineMotionCrowd.steer({
+      const [steered] = AutoMovieCoreMotionCrowd.steer({
         agents: [agent],
         obstacles: steering,
         start,
@@ -229,15 +229,15 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
         const point: IAutoMovieVector3 = steered!.at(
           Math.min(finish, start + i * step),
         ).position;
-        if (floorDistance(point, traced.at(-1)!) > AutoMovieEngineFilmTolerance.RIGID)
+        if (floorDistance(point, traced.at(-1)!) > AutoMovieCoreFilmTolerance.RIGID)
           traced.push(point);
       }
-      if (floorDistance(traced.at(-1)!, params.to) <= AutoMovieEngineFilmTolerance.RIGID)
+      if (floorDistance(traced.at(-1)!, params.to) <= AutoMovieCoreFilmTolerance.RIGID)
         traced[traced.length - 1] = { ...params.to, y: 0 };
       else traced.push({ ...params.to, y: 0 });
-      const marks: IAutoMovieVector3[] = AutoMovieEngineBuiltRoute.simplify(
+      const marks: IAutoMovieVector3[] = AutoMovieCoreBuiltRoute.simplify(
         traced,
-        AutoMovieEngineFilmTolerance.RIGID,
+        AutoMovieCoreFilmTolerance.RIGID,
         staticShortcut,
       ).slice(1, -1);
       for (const via of [
@@ -291,7 +291,7 @@ export function prepareHumanTravelAvoidance<P extends Omit<IAutoMovieMotionHuman
     return obstacles.every((barrier: IHumanTravelObstacle): boolean => {
       if (barrier.knots !== undefined) return true;
       const share: number = barrier.closest(a, b, start, start);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(a, b)(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(a, b)(
         share,
       );
       return barrier.distance(point, start) >= steeringRadius;

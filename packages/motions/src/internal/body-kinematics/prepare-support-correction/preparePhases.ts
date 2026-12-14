@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
@@ -91,7 +91,7 @@ export function preparePhases(
           },
   );
   const after: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       boundaries.length,
       (index: number): number => boundaries[index]!,
     );

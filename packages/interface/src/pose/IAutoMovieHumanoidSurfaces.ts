@@ -5,7 +5,7 @@ import type { AutoMovieHumanoidSocket } from "../skeleton/AutoMovieHumanoidSocke
 
 /**
  * Body contact frames produced from skeleton and physical-profile geometry and
- * placed by AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces. Frames are mutable records;
+ * placed by AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces. Frames are mutable records;
  * callers preserve unit directions and matching bone identity when reusing
  * them.
  */

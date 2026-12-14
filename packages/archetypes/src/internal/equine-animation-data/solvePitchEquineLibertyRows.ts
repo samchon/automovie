@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ export function solvePitchEquineLibertyRows(
   height: number,
   up: boolean,
 ): number {
-  const z: number = AutoMovieEngineVector3.dot(offset, forward);
+  const z: number = AutoMovieCoreVector3.dot(offset, forward);
   const y: number = offset.y;
   const length: number = Math.hypot(z, y);
   const alpha: number = Math.atan2(z, y);

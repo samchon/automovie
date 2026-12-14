@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
@@ -33,13 +33,13 @@ export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate
     normal,
   );
   if (template.through === undefined) {
-    const d: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       p,
       template.centre,
     );
     return {
-      x: AutoMovieEngineSolidVector.dot(d, template.along),
-      y: AutoMovieEngineSolidVector.dot(d, template.across),
+      x: AutoMovieCoreSolidVector.dot(d, template.along),
+      y: AutoMovieCoreSolidVector.dot(d, template.across),
     };
   }
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
@@ -47,25 +47,25 @@ export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate
   );
   const u: number = centre.nearest(p);
   const tangent: AutoMovieVector3Tuple = centre.tangent(u);
-  const across: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const across: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     n,
     tangent,
   );
   const length: number = Math.hypot(across[0], across[1], across[2]);
   if (length <= 0) throw new Error("feature template: the height of " + template.name + " stands along its centre line");
-  const offset: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     p,
     centre.point(u),
   );
   // Past an end the line runs on along its end tangent, so a point beyond it reads past `x = +-a` and meets the end's ramp.
   const past: number = u <= 0 || u >= centre.end
-    ? AutoMovieEngineSolidVector.dot(offset, humanLimbFrameUnit(tangent))
+    ? AutoMovieCoreSolidVector.dot(offset, humanLimbFrameUnit(tangent))
     : 0;
   return {
     x: centre.arc(u) - centre.length / 2 + past,
-    y: AutoMovieEngineSolidVector.dot(
+    y: AutoMovieCoreSolidVector.dot(
       offset,
-      AutoMovieEngineSolidVector.scale(across, 1 / length),
+      AutoMovieCoreSolidVector.scale(across, 1 / length),
     ),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -34,8 +34,8 @@ export function layWallMasonryArchetype<Id extends string, Dimension extends str
   const box = (id: string, from: number, to: number, low: number, high: number): void => {
     builder.box(
       id,
-      AutoMovieEngineVector3.create(to - from, high - low, thickness),
-      AutoMovieEngineVector3.create((from + to) / 2, (low + high) / 2, 0),
+      AutoMovieCoreVector3.create(to - from, high - low, thickness),
+      AutoMovieCoreVector3.create((from + to) / 2, (low + high) / 2, 0),
       { color },
     );
   };

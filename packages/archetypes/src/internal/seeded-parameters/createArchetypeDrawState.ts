@@ -1,4 +1,4 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -15,7 +15,7 @@ export function createArchetypeDrawState<Dimension extends string>(
   const root: string | null =
     seed === undefined
       ? null
-      : AutoMovieEngineRandom.deriveSeed(String(seed), "archetype", archetype);
+      : AutoMovieCoreRandom.deriveSeed(String(seed), "archetype", archetype);
   return {
     units,
     root,

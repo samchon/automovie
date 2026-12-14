@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -53,9 +53,9 @@ describe("bend hint", () => {
 
     // 1. Mirror across the midline, when the rig's shoulders mirror.
     const left: IAutoMovieVector3 =
-      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+      body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
     const right: IAutoMovieVector3 =
-      body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
+      body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
     assert.ok(
       nclose(left.x, -right.x, ROUNDING) &&
         nclose(left.y, right.y, ROUNDING) &&
@@ -86,7 +86,7 @@ describe("bend hint", () => {
     assert.ok(
       vclose(
         akimbo({ root: shift, yaw: 0 }),
-        AutoMovieEngineVector3.add(atZero, shift),
+        AutoMovieCoreVector3.add(atZero, shift),
         ROUNDING,
       ),
       "the root moves the hint with it",
@@ -112,19 +112,19 @@ describe("bend hint", () => {
     };
     const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
       AutoMovieMotionHumanPosture.prepareDisplay(body)(standing),
-    )[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+    )[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const props: IAutoMovieMotionHumanBend.ISolve = {
       body,
       posture: standing,
       side: "left",
-      point: AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.5 }),
+      point: AutoMovieCoreVector3.add(shoulder, { x: 0, y: 0, z: 0.5 }),
     };
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.add(shoulder, {
       x: 0,
       y: 0,
       z: 0.25,
     });
-    const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(middle, {
+    const hint: IAutoMovieVector3 = AutoMovieCoreVector3.add(middle, {
       x: 0,
       y: 0.2,
       z: 0,
@@ -133,7 +133,7 @@ describe("bend hint", () => {
     assert.ok(
       vclose(
         turn(hint, 90),
-        AutoMovieEngineVector3.add(middle, { x: -0.2, y: 0, z: 0 }),
+        AutoMovieCoreVector3.add(middle, { x: -0.2, y: 0, z: 0 }),
         1e-9,
       ),
       "a quarter turn carries +Y to -X",
@@ -155,13 +155,13 @@ describe("bend hint", () => {
       posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
       side: "left" | "right",
     ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         posture.root,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
             posture.yaw,
           ),
-          body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!,
+          body.rest[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!,
         ),
       );
     }
@@ -174,7 +174,7 @@ describe("bend hint", () => {
         kneeLeft.z < placed.root.z,
       "facing +X, the rest knees mirror about the heading line, the left on -Z",
     );
-    const straight: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const straight: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       AutoMovieMotionHumanBend.prepareKnee(body, "left")(placed),
       kneeLeft,
     );
@@ -189,11 +189,11 @@ describe("bend hint", () => {
       "right",
       20,
     )(placed);
-    const outLeft: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const outLeft: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hintLeft,
       kneeLeft,
     );
-    const outRight: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const outRight: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hintRight,
       kneeRight,
     );
@@ -219,7 +219,7 @@ describe("bend hint", () => {
     );
     assert.ok(
       vclose(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           read({ ...placed, yaw: 30 }, 90),
           knee({ ...placed, yaw: 30 }, "left"),
         ),
@@ -228,7 +228,7 @@ describe("bend hint", () => {
       ),
       "a stated heading, not the posture's yaw, aims the read",
     );
-    const later: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const later: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       read(placed, 120),
       kneeLeft,
     );

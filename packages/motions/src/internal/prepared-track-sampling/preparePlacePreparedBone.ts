@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -74,10 +74,10 @@ export function preparePlacePreparedBone(
   for (
     let next: AutoMovieHumanoidBone | null = bone;
     next !== null;
-    next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
+    next = body.bones[AutoMovieCoreBoneIndex[next]]!.parent
   ) {
-    const entry: IAutoMovieBone = body.bones[AutoMovieEngineBoneIndex[next]]!;
-    const zeroTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const entry: IAutoMovieBone = body.bones[AutoMovieCoreBoneIndex[next]]!;
+    const zeroTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       entry.rest.rotation,
       jointAdmit({ bone: entry.bone, flexion: 0, abduction: 0, twist: 0 }),
     );
@@ -169,7 +169,7 @@ export function preparePlacePreparedBone(
           pz = rpz + link.restTrans.z;
         } else {
           const recovered: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               { x: qx, y: qy, z: qz, w: qw },
               { x: px, y: py, z: pz },
             );
@@ -208,7 +208,7 @@ export function preparePlacePreparedBone(
         };
       }
       const recovered: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(heading, {
+        AutoMovieCoreQuaternion.rotateVector(heading, {
           x: px,
           y: py,
           z: pz,

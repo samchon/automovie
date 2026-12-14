@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -18,8 +18,8 @@ export function humanTravelLeafHoldsLostShoulder(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const bone: AutoMovieHumanoidBone = left ? "leftUpperArm" : "rightUpperArm";
   const index: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
+    ? AutoMovieCoreBoneIndex.leftUpperArm
+    : AutoMovieCoreBoneIndex.rightUpperArm;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, [bone]);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [

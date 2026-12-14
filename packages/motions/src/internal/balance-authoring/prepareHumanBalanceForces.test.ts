@@ -3,7 +3,7 @@ import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -43,7 +43,7 @@ describe("prepareHumanBalanceForces", () => {
     ))(0, context.entry.posture));
     assert.equal(weighted.length, 2);
     const expectedEach: number =
-      (0.5 * body.massModel.mass * AutoMovieEngineGravity.STANDARD) / 2;
+      (0.5 * body.massModel.mass * AutoMovieCoreGravity.STANDARD) / 2;
     assert.ok(nclose(weighted[0]!.force.y, -expectedEach, 1e-9));
     assert.ok(nclose(weighted[1]!.force.y, -expectedEach, 1e-9));
   });

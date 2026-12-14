@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovi
  */
 export function directionsQuadrupedRest(
   value: AutoMovieArchetypeQuadrupedRestPlan.IFoldedDirections,
-): AutoMovieEnginePlanarSupport.IPreferredDistal {
+): AutoMovieCorePlanarSupport.IPreferredDistal {
   const a: number = value.thirdDegrees;
   const b: number = value.fourthDegrees;
   if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 180 || Math.abs(b) > 180)
@@ -14,4 +14,4 @@ export function directionsQuadrupedRest(
     );
   return { third: (a * Math.PI) / 180, fourth: (b * Math.PI) / 180 };
 }
-import type { AutoMovieEnginePlanarSupport } from "@automovie/engine";
+import type { AutoMovieCorePlanarSupport } from "@automovie/core";

@@ -4,7 +4,7 @@ import type { IAutoMovieResolvedLayer } from "./IAutoMovieResolvedLayer";
  * A build-up placed on a signed measuring line, ready to be dimensioned.
  *
  * Produced by
- * `AutoMovieEngineArchitectureAssembly.resolveAutoMovieMaterialAssembly` only
+ * `AutoMovieCoreArchitectureAssembly.resolveAutoMovieMaterialAssembly` only
  * after validation passes. Coordinates are metres along `axis` in the host's
  * frame. `start` is the assembly's `offset`, and each layer advances by its
  * thickness in the declared sense. `extent` orders `start` and `end`. `end` is

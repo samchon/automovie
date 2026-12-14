@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareTurnUp } from "./prepareTurnUp";
@@ -20,7 +20,7 @@ test("takes +Y onto each unit direction", () => {
     { x: 0.6, y: 0.8, z: 0 },
     { x: -0.48, y: -0.6, z: 0.64 },
   ])
-    close(AutoMovieEngineQuaternion.rotateVector(turn(to), UP), to);
+    close(AutoMovieCoreQuaternion.rotateVector(turn(to), UP), to);
 });
 
 test("turns about an axis perpendicular to both, the shortest arc", () => {
@@ -31,7 +31,7 @@ test("turns about an axis perpendicular to both, the shortest arc", () => {
 
 test("leaves +Y unturned and half-turns −Y about +X", () => {
   const turn = prepareTurnUp();
-  assert.deepEqual(turn(UP), AutoMovieEngineQuaternion.identity());
+  assert.deepEqual(turn(UP), AutoMovieCoreQuaternion.identity());
   const down = turn({ x: 0, y: -1, z: 0 });
   assert.ok(Math.abs(down.x) > 1 - 1e-12 && Math.abs(down.w) < 1e-12);
 });

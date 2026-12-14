@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ export function sprintStartSetHands(
     "thumbPad",
     "bridge",
   )().point;
-  const spread: number = AutoMovieEngineVector3.distance(index, thumb);
+  const spread: number = AutoMovieCoreVector3.distance(index, thumb);
   const out: number = side === "left" ? 1 : -1;
   function at(lateral: number): IAutoMovieVector3 {
     return world({
@@ -36,8 +36,8 @@ export function sprintStartSetHands(
       z: body.measure.footLength,
     });
   }
-  const reach: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.prepareLerp(index, thumb)(0.5),
+  const reach: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.prepareLerp(index, thumb)(0.5),
   );
   return {
     targets: [

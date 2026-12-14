@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -24,12 +24,12 @@ export function footLocal(
     side === "left" ? "leftFoot" : "rightFoot";
   if (socket.bone === foot) return socket.point;
   const ankle: IAutoMovieVector3 | undefined =
-    context.body.rest[AutoMovieEngineBoneIndex[foot]];
+    context.body.rest[AutoMovieCoreBoneIndex[foot]];
   const joint: IAutoMovieVector3 | undefined =
-    context.body.rest[AutoMovieEngineBoneIndex[socket.bone]];
+    context.body.rest[AutoMovieCoreBoneIndex[socket.bone]];
   if (ankle === undefined || joint === undefined) return socket.point;
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     socket.point,
-    AutoMovieEngineVector3.subtract(joint, ankle),
+    AutoMovieCoreVector3.subtract(joint, ankle),
   );
 }

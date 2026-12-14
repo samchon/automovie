@@ -7,7 +7,7 @@ import type { IAutoMovieIntegrateMotionTrajectory } from "./IAutoMovieIntegrateM
 export namespace IAutoMovieSolveAirborneTakeoff {
   /** What a take-off is solved from. */
   export interface IProps {
-    /** The shape's history (`AutoMovieEngineMotionAirborneRotation.history`). */
+    /** The shape's history (`AutoMovieCoreMotionAirborneRotation.history`). */
     history: IAutoMovieIntegrateAirborneRotation.IHistory;
 
     /** Take-off, seconds. */

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -16,8 +16,8 @@ export function prepareHumanTrunkAnkleMidpoint(
   const left: IAutoMovieVector3 = context.entry.feet.left.ankle;
   const right: IAutoMovieVector3 = context.entry.feet.right.ankle;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         posture.limbs.leftLeg?.point ?? left,
         posture.limbs.rightLeg?.point ?? right,
       ),

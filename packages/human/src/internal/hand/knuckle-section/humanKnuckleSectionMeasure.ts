@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePlanarHull,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCorePlanarHull,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanKnuckleSection,
@@ -22,26 +22,26 @@ export function humanKnuckleSectionMeasure(
   centre: AutoMovieVector3Tuple,
 ): IAutoMovieHumanKnuckleSection.IMeasure {
   const [two, three, five] = mcps;
-  const middle: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-    AutoMovieEngineSolidVector.add(two, five),
+  const middle: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+    AutoMovieCoreSolidVector.add(two, five),
     0.5,
   );
   const axis: AutoMovieVector3Tuple = unit(
-    AutoMovieEngineSolidVector.sub(three, centre),
+    AutoMovieCoreSolidVector.sub(three, centre),
   );
   const line: AutoMovieVector3Tuple = unit(
-    AutoMovieEngineSolidVector.sub(five, two),
+    AutoMovieCoreSolidVector.sub(five, two),
   );
   const normal: AutoMovieVector3Tuple = unit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       axis,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         line,
-        AutoMovieEngineSolidVector.dot(axis, line),
+        AutoMovieCoreSolidVector.dot(axis, line),
       ),
     ),
   );
-  const other: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const other: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     normal,
     line,
   );
@@ -56,28 +56,28 @@ export function humanKnuckleSectionMeasure(
     for (let e: number = 0; e < 3; e++) {
       const p: AutoMovieVector3Tuple = point(indices[3 * t + e]!);
       const q: AutoMovieVector3Tuple = point(indices[3 * t + ((e + 1) % 3)]!);
-      const fp: number = AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(p, middle),
+      const fp: number = AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(p, middle),
         normal,
       );
-      const fq: number = AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(q, middle),
+      const fq: number = AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(q, middle),
         normal,
       );
       if (fp === fq || fp * fq > 0) continue;
-      const x: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
-        AutoMovieEngineSolidVector.add(
+      const x: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+        AutoMovieCoreSolidVector.add(
           p,
-          AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.sub(q, p),
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.sub(q, p),
             fp / (fp - fq),
           ),
         ),
         middle,
       );
       points.push([
-        AutoMovieEngineSolidVector.dot(x, line),
-        AutoMovieEngineSolidVector.dot(x, other),
+        AutoMovieCoreSolidVector.dot(x, line),
+        AutoMovieCoreSolidVector.dot(x, other),
       ]);
     }
   if (points.length < 3)
@@ -85,11 +85,11 @@ export function humanKnuckleSectionMeasure(
   const along: number[] = points.map((p: [number, number]): number => p[0]);
   return {
     breadth: Math.max(...along) - Math.min(...along),
-    girth: AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points),
+    girth: AutoMovieCorePlanarHull.preparePerimeter(0, 1)(points),
   };
 }
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   // A zero vector stays zero.
-  return AutoMovieEngineSolidVector.unit(a) ?? [0, 0, 0];
+  return AutoMovieCoreSolidVector.unit(a) ?? [0, 0, 0];
 }

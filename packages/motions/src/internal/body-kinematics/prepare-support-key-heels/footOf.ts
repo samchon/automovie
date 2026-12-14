@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -31,15 +31,15 @@ export function footOf(
     side,
     frame,
     bones: [frame.bone, left ? "leftToes" : "rightToes"],
-    heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    heel: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       frame,
     ),
     sole: prepareHumanFootSockets(body, side),
     ball: left ? sockets.ballLeft : sockets.ballRight,
     toe: left ? sockets.toeLeft : sockets.toeRight,
-    heelIndex: AutoMovieEngineBoneIndex[frame.bone],
+    heelIndex: AutoMovieCoreBoneIndex[frame.bone],
     toesIndex: left
-      ? AutoMovieEngineBoneIndex.leftToes
-      : AutoMovieEngineBoneIndex.rightToes,
+      ? AutoMovieCoreBoneIndex.leftToes
+      : AutoMovieCoreBoneIndex.rightToes,
   };
 }

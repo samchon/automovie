@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -29,16 +29,16 @@ export function prepareOneFootRocker(
   // The surface's ball rides the rear foot directly below the toe joint.
   const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
   const mtp: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "mtp")();
-  const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(mtp, ball);
-  const tip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(mtp, ball);
+  const tip: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     prepareHumanFootOffset(body, side, "toe")(angles[0]),
     mtp,
   );
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(flat.rotation),
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(flat.rotation),
     UP,
   );
-  const hingeHeight: number = AutoMovieEngineVector3.dot(up, hinge);
+  const hingeHeight: number = AutoMovieCoreVector3.dot(up, hinge);
   const tipHeight: number = up.y * tip.y + up.z * tip.z;
   const tipForward: number = up.y * tip.z - up.z * tip.y;
   const tipRadius: number = Math.hypot(tipHeight, tipForward);
@@ -50,19 +50,19 @@ export function prepareOneFootRocker(
   return (weight: number): IOneFootRoll => {
     if (weight === 0) return { placement: flat, flexion: angles[0], offset: ball };
     const pitch: number = weight * heel;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       flat.rotation,
       HUMAN_FOOT_ROTATION_PITCH(pitch),
     );
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       target,
-      AutoMovieEngineQuaternion.rotateVector(rotation, ball),
+      AutoMovieCoreQuaternion.rotateVector(rotation, ball),
     );
     // Perry and Burnfield, Gait Analysis, forefoot rocker. Once the
     // proximal toe bears, the hinge cannot descend through the floor.
     // Keep the ball's horizontal anchor and articulate the tip only for
     // the remaining height change. The support checks the ball's travel.
-    const drop: number = hingeHeight - AutoMovieEngineQuaternion.rotateVector(rotation, hinge).y;
+    const drop: number = hingeHeight - AutoMovieCoreQuaternion.rotateVector(rotation, hinge).y;
     const lift: number = jointed ? Math.max(0, drop - toeClearance) : 0;
     ankle.y += lift;
     const bend: number = jointed

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -56,7 +56,7 @@ const HAIR: AutoMovieMotionHumanInstrumentStroke.IBowHair = {
 };
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) < 1e-9;
+  return AutoMovieCoreVector3.distance(a, b) < 1e-9;
 }
 
 test("draws the hair across the sounding point from the travel's start to its end, lifted clear on either side", async () => {
@@ -72,13 +72,13 @@ test("draws the hair across the sounding point from the travel's start to its en
   const [first, second, third] = plan.path.points;
   assert.ok(near(first!, opening) && near(second!, finish) && near(third!, { ...finish, y: 0.02 }));
   // The frog at the origin travels to the raised opening on the string.
-  assert.ok(Math.abs(plan.approach - AutoMovieEngineVector3.length(AutoMovieEngineVector3.add(STRING, { ...opening, y: 0.02 }))) < 1e-9);
+  assert.ok(Math.abs(plan.approach - AutoMovieCoreVector3.length(AutoMovieCoreVector3.add(STRING, { ...opening, y: 0.02 }))) < 1e-9);
 });
 
 test("tilts the hair about the string's axis", async () => {
   const plan: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan = requireMotionValue(prepareHumanBowHair(await stage(), { ...HAIR, tilt: 30 }));
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
-  assert.ok(AutoMovieEngineQuaternion.angle(plan.contact.transform.rotation, turn) < 1e-9);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
+  assert.ok(AutoMovieCoreQuaternion.angle(plan.contact.transform.rotation, turn) < 1e-9);
   // The hair axis turns from +Z towards -Y, so the opening 0.07 m behind the point rises.
   assert.ok(near(plan.contact.transform.position, { x: 0.0825, y: 0.035, z: -0.07 * Math.cos(Math.PI / 6) }));
 });

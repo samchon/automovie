@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieLoftChain,
@@ -12,7 +12,7 @@ export function humanSkeletonChainAxis(
   chain: IAutoMovieLoftChain,
   s: number,
 ): AutoMovieVector3Tuple {
-  return AutoMovieEngineLoftChain.axis(
+  return AutoMovieCoreLoftChain.axis(
     chain,
     Math.min(
       humanSkeletonChainStop(chain),

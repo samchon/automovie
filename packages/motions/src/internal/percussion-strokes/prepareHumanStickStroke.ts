@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
@@ -113,7 +113,7 @@ export function prepareHumanStickStroke(
     of: surface,
     transform: {
       position: { x: 0, y: clearance, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
   };
   const face: IAutoMovieMotionHumanEffectorHeld = {

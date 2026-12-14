@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolvedBone,
@@ -33,7 +33,7 @@ test("measures both elbows from one read per frame without bridging the stroke",
     for (const side of ["left", "right"] as const) {
       const bone: "leftLowerArm" | "rightLowerArm" = `${side}LowerArm`;
       const x: number = side === "left" ? Math.min(frame, 2) : Math.max(frame - 4, 0) * 3;
-      bones[AutoMovieEngineBoneIndex[bone]] = {
+      bones[AutoMovieCoreBoneIndex[bone]] = {
         bone,
         localRotation: { x: 0, y: 0, z: 0, w: 1 },
         worldRotation: { x: 0, y: 0, z: 0, w: 1 },

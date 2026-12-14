@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function translateHumanGroupBounds(
   offset: IAutoMovieVector3,
 ): IAutoMoviePhysicalShapeBounds.IResult {
   return {
-    min: AutoMovieEngineVector3.add(bounds.min, offset),
-    max: AutoMovieEngineVector3.add(bounds.max, offset),
+    min: AutoMovieCoreVector3.add(bounds.min, offset),
+    max: AutoMovieCoreVector3.add(bounds.max, offset),
   };
 }

@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineVector3 as vector,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePlanarGeometry,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSoftBody,
+  AutoMovieCoreVector3 as vector,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -93,7 +93,7 @@ export function prepareHumanMaterialSock<Instant extends string>(
     return refuse("opening", props.opening, "solve the sock independently of the wearer");
   const cuff =
     readSoftClothCuff(
-      AutoMovieEngineSoftBody.measureDomainPieces(domain),
+      AutoMovieCoreSoftBody.measureDomainPieces(domain),
       marker,
     );
   if (cuff === undefined) return refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
@@ -128,10 +128,10 @@ export function prepareHumanMaterialSock<Instant extends string>(
     vector.cross(axis, tangent),
     axis,
   );
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(frame);
-  const project: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(frame);
+  const project: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
   for (const sample of samples) sample.points = sample.points.map(project);
   let first: number = Infinity;
   let last: number = -Infinity;
@@ -142,11 +142,11 @@ export function prepareHumanMaterialSock<Instant extends string>(
     const plane: number[] = outline.map(({ z }): number => z);
     first = Math.min(first, ...plane);
     last = Math.max(last, ...plane);
-    if (first < -AutoMovieEngineFilmTolerance.SITE || last > AutoMovieEngineFilmTolerance.SITE ||
-        !AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 0, y: 0 }, outline) ||
-        !AutoMovieEnginePlanarGeometry.polygonIsSimple(outline))
+    if (first < -AutoMovieCoreFilmTolerance.SITE || last > AutoMovieCoreFilmTolerance.SITE ||
+        !AutoMovieCorePlanarGeometry.pointInPolygon({ x: 0, y: 0 }, outline) ||
+        !AutoMovieCorePlanarGeometry.polygonIsSimple(outline))
       return refuse("opening", offset + time, "the cuff must stay open across the straight toe passage");
-    if (points.some(({ z }): boolean => z < -AutoMovieEngineFilmTolerance.SITE))
+    if (points.some(({ z }): boolean => z < -AutoMovieCoreFilmTolerance.SITE))
       return refuse("opening", offset + time, "the sock folds behind the cuff into the approach");
   }
 
@@ -167,17 +167,17 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const entryFrames: IAutoMovieRigidTransform[] = place(entry.posture);
   const home: IAutoMovieRigidTransform = entryFrames[1]!;
   const { position: ankle, rotation } = home;
-  const worldToe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const worldToe: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     entryFrames[toeSlot]!,
   )(toeSite.point);
-  const worldHeel: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+  const worldHeel: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
     entryFrames[heelSlot]!,
   )(heelSite.point);
-  const toe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(home)(
+  const toe: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint(home)(
     worldToe,
   );
   const forward: IAutoMovieVector3 = vector.subtract(worldToe, worldHeel);
-  if (vector.dot(axis, forward) <= AutoMovieEngineFilmTolerance.SITE)
+  if (vector.dot(axis, forward) <= AutoMovieCoreFilmTolerance.SITE)
     return refuse("opening", props.opening, "stage the sock ahead of the seated toe");
   const probes: ISockProbe[] = prepareProbes(body, side);
   const foot: ISockProbe[] = probes.filter(
@@ -191,8 +191,8 @@ export function prepareHumanMaterialSock<Instant extends string>(
   );
   const toeOffset: IAutoMovieVector3 = vector.subtract(worldToe, ankle);
   const initialToe: IAutoMovieVector3 = project(worldToe);
-  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * AutoMovieEngineFilmTolerance.SITE;
-  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * AutoMovieEngineFilmTolerance.SITE;
+  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * AutoMovieCoreFilmTolerance.SITE;
+  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * AutoMovieCoreFilmTolerance.SITE;
   const approach: number = initialToe.z > rear ? ready / 2 : 0;
   const bend: IAutoMovieVector3 = entryFrames[0]!.position;
   const targets: ISockTarget[] = [{ cue: "entry", time: 0, point: ankle }];
@@ -259,12 +259,12 @@ export function prepareHumanMaterialSock<Instant extends string>(
         const frames: IAutoMovieRigidTransform[] = place(posture);
         return {
           front: project(
-            AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(
+            AutoMovieCoreRigidTransform.preparePoint(frames[toeSlot]!)(
               toeSite.point,
             ),
           ),
           back: project(
-            AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(
+            AutoMovieCoreRigidTransform.preparePoint(frames[heelSlot]!)(
               heelSite.point,
             ),
           ),

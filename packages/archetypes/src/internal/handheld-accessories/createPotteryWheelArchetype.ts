@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -41,8 +41,8 @@ export function createPotteryWheelArchetype(
   builder.rod(
     "stand",
     0.06,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, top - 0.03, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, top - 0.03, 0),
     {
       color: "#5b6168",
     },
@@ -50,8 +50,8 @@ export function createPotteryWheelArchetype(
   builder.rod(
     "head",
     POTTERY_WHEEL_SIZE.head / 2,
-    AutoMovieEngineVector3.create(0, top - 0.03, 0),
-    AutoMovieEngineVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, top - 0.03, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
     {
       color: "#8a8f94",
     },
@@ -59,8 +59,8 @@ export function createPotteryWheelArchetype(
   builder.rod(
     "lump",
     POTTERY_WHEEL_SIZE.clay,
-    AutoMovieEngineVector3.create(0, top, 0),
-    AutoMovieEngineVector3.create(0, top + 0.03, 0),
+    AutoMovieCoreVector3.create(0, top, 0),
+    AutoMovieCoreVector3.create(0, top + 0.03, 0),
     {
       color: "#9c6b4a",
     },
@@ -68,8 +68,8 @@ export function createPotteryWheelArchetype(
   builder.rod(
     "wall",
     POTTERY_WHEEL_SIZE.clay,
-    AutoMovieEngineVector3.create(0, top + 0.03, 0),
-    AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
+    AutoMovieCoreVector3.create(0, top + 0.03, 0),
+    AutoMovieCoreVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
     {
       color: "#9c6b4a",
     },
@@ -80,7 +80,7 @@ export function createPotteryWheelArchetype(
     extent: null,
     parts: ["head"],
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
     ),
   });
   builder.affordance({
@@ -90,9 +90,9 @@ export function createPotteryWheelArchetype(
     travel: POTTERY_WHEEL_SIZE.rise,
     parts: ["wall"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
   });
   builder.affordance({
@@ -100,13 +100,13 @@ export function createPotteryWheelArchetype(
     kind: "socket",
     rides: "raise",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         top + POTTERY_WHEEL_SIZE.start,
         POTTERY_WHEEL_SIZE.clay,
       ),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -115,13 +115,13 @@ export function createPotteryWheelArchetype(
     kind: "socket",
     rides: "raise",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         top + POTTERY_WHEEL_SIZE.start,
         POTTERY_WHEEL_SIZE.clay - POTTERY_WHEEL_SIZE.wall,
       ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

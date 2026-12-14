@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -39,7 +39,7 @@ export function prepareReverseFrame(
             prepareHumanShapeFramingSphere(shape)(collider.pose);
           out = Math.max(
             out,
-            AutoMovieEngineVector3.distance(ball.centre, screen.centre) +
+            AutoMovieCoreVector3.distance(ball.centre, screen.centre) +
               ball.radius -
               screen.radius,
           );

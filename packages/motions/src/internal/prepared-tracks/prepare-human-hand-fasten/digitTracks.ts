@@ -1,4 +1,4 @@
-import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -31,7 +31,7 @@ export function digitTracks(
         );
         return { x: joint?.flexion ?? 0, y: joint?.abduction ?? 0, z: joint?.twist ?? 0 };
       }
-      const angles: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
+      const angles: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [
         { type: "stop", time: start, value: read(entry) },
         { type: "stop", time: at, value: held },
         { type: "stop", time: until, value: held },

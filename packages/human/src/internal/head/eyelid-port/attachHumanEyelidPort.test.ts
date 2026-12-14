@@ -1,8 +1,8 @@
 import { nclose, throwsError } from "@automovie/config";
 import {
-  AutoMovieEngineViewAxis,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreViewAxis,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -51,7 +51,7 @@ function syntheticHeadWall(
     { length: 11 },
     (_: unknown, i: number): number => i * 20,
   );
-  const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
+  const ellipse: number = AutoMovieCoreViewSection.ELLIPSE;
   return {
     name: "trunk",
     axis,
@@ -154,7 +154,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieEngineViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
@@ -241,7 +241,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const params: IHumanEyeConstructionParams = syntheticParams();
     // Axis bends significantly in X between station 0 (-18 mm), station 100 (0 mm), and station 200 (-12 mm).
-    const curvedAxis: IAutoMovieViewAxis.IAxis = AutoMovieEngineViewAxis.level(
+    const curvedAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.level(
       [
         { station: 0, value: -18 },
         { station: 100, value: 0 },
@@ -297,7 +297,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       },
     };
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieEngineViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
@@ -349,7 +349,7 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
   test("refuses non-positive pocket gap, rail scan step, or reference canthal span", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
-      AutoMovieEngineViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
       80,
     );
     const host: IAutoMovieConstructionNode = {

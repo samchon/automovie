@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import { AutoMovieCoreCurveMath64 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLimbRootStrip,
@@ -50,9 +50,9 @@ export function humanLimbRootStripUnder(
     if (r > 0 && f >= 0 && f <= 1 && r > best) {
       best = r;
       found = {
-        point: AutoMovieEngineCurveMath64.mix(a.point, b.point, f),
-        first: AutoMovieEngineCurveMath64.mix(a.first, b.first, f),
-        second: AutoMovieEngineCurveMath64.mix(a.second, b.second, f),
+        point: AutoMovieCoreCurveMath64.mix(a.point, b.point, f),
+        first: AutoMovieCoreCurveMath64.mix(a.first, b.first, f),
+        second: AutoMovieCoreCurveMath64.mix(a.second, b.second, f),
       };
     }
   }

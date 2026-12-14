@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectory } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -25,7 +25,7 @@ test("declines a perturbation before choosing a response on an unmeasured deck",
   };
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams> =
     motionActionContext(body, {}, { offset: 2, props: [{ subject: "cart", frame, points: {} }] });
-  const missing: number = context.entry.time + AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+  const missing: number = context.entry.time + AutoMovieCoreMotionTrajectory.integrateMotionTrajectoryStep();
   const finding: IAutoMovieMotionError = toHumanMotionError({
     kind: "affordance", axis: "deck", value: "cart",
     reason: "the deck is missing from the next pose",

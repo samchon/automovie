@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -27,9 +27,9 @@ export function prepareAnkleMid(
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
     const bones: IAutoMovieResolvedBones = feet(resolve(posture).pose);
     const l: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
     const r: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
     return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
   };
 }

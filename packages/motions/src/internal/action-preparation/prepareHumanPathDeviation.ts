@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -28,7 +28,7 @@ export function prepareHumanPathDeviation(
             type,
             time,
             point,
-          }: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+          }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
             type,
             time,
             value: point,
@@ -45,7 +45,7 @@ export function prepareHumanPathDeviation(
             type,
             time,
             rotation,
-          }: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type,
             time,
             value: rotation,
@@ -55,11 +55,11 @@ export function prepareHumanPathDeviation(
     );
   return (t: number, read: IAutoMovieRigidTransform): number => {
     return Math.max(
-      AutoMovieEngineVector3.distance(position(t), read.position) /
-        AutoMovieEngineFilmTolerance.REFINEMENT,
-      (AutoMovieEngineQuaternion.angle(rotation(t), read.rotation) * 180) /
+      AutoMovieCoreVector3.distance(position(t), read.position) /
+        AutoMovieCoreFilmTolerance.REFINEMENT,
+      (AutoMovieCoreQuaternion.angle(rotation(t), read.rotation) * 180) /
         Math.PI /
-        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     );
   };
 }

@@ -96,7 +96,7 @@ export namespace IAutoMovieMotionModifier {
     Pose,
     Modifier extends IAutoMovieMotionModifier<Channel, Pose>,
   > {
-    /** The modifiers in run order (`AutoMovieEngineMotionStack.order`). */
+    /** The modifiers in run order (`AutoMovieCoreMotionStack.order`). */
     modifiers: readonly Modifier[];
 
     /** The pose before the first modifier at this second. */

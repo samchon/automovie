@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -6,9 +6,9 @@ import type {
 
 /** Unit-axis rotation helpers bound once during module initialization. */
 const PITCH_X: (angle: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const YAW_Z: (angle: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 
 /**
  * Rifle `butt` poses for a right-handed shooter in the shooting shoulder's
@@ -37,8 +37,8 @@ export const RIFLE_DRILL_POSES: Readonly<
 > = {
   ready: {
     position: { x: -0.05, y: 0.02, z: -0.14 },
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(YAW_Z(15), PITCH_X(-62)),
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(YAW_Z(15), PITCH_X(-62)),
     ),
   },
   aim: {

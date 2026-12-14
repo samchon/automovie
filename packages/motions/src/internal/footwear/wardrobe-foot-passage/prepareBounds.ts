@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -25,8 +25,8 @@ export function prepareBounds(
     for (const { pose, shapes } of parts) {
       if (shapes.length === 0) continue;
       const turned: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineQuaternion.rotateVector(turn, pose.position),
-        rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
+        position: AutoMovieCoreQuaternion.rotateVector(turn, pose.position),
+        rotation: AutoMovieCoreQuaternion.multiply(turn, pose.rotation),
       };
       for (const { bounds } of shapes) {
         const box: ReturnType<IPreparedShape["bounds"]> = bounds(turned);

@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -139,10 +139,10 @@ describe("ledge ascend", async (): Promise<void> => {
       const time: number = Math.min(i / 192, release);
       const pose: IAutoMoviePose = display(read(time, [], undefined, hangEntry.entry.posture));
       for (const side of ["left", "right"] as const) {
-        const miss: number = AutoMovieEngineVector3.distance(
+        const miss: number = AutoMovieCoreVector3.distance(
           grip[side](pose).point, params.grips[side].transform.position,
         );
-        assert.ok(miss <= AutoMovieEngineFilmTolerance.SITE, `${side} grip at ${time} s misses by ${miss} m`);
+        assert.ok(miss <= AutoMovieCoreFilmTolerance.SITE, `${side} grip at ${time} s misses by ${miss} m`);
       }
     }
 

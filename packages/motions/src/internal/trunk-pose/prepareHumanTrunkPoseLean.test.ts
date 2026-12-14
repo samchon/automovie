@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -22,23 +22,23 @@ describe("prepareHumanTrunkPoseLean", async () => {
   test("hangs a free arm plumb from the carried shoulder: moved by the shoulder's displacement, its attitude kept", () => {
     const arm = {
       side: "left" as const,
-      shoulder: AutoMovieEngineVector3.add(hip.point, { x: 0.18, y: 0.45, z: 0 }),
-      elbow: AutoMovieEngineVector3.add(hip.point, { x: 0.2, y: 0.17, z: 0 }),
-      wrist: AutoMovieEngineVector3.add(hip.point, { x: 0.2, y: -0.08, z: 0 }),
-      rotation: AutoMovieEngineQuaternion.identity(),
+      shoulder: AutoMovieCoreVector3.add(hip.point, { x: 0.18, y: 0.45, z: 0 }),
+      elbow: AutoMovieCoreVector3.add(hip.point, { x: 0.2, y: 0.17, z: 0 }),
+      wrist: AutoMovieCoreVector3.add(hip.point, { x: 0.2, y: -0.08, z: 0 }),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const leant = lean(posture, 30, [arm]);
-    const shoulder = AutoMovieEngineVector3.add(
+    const shoulder = AutoMovieCoreVector3.add(
       hip.point,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(hip.axis)(30),
-        AutoMovieEngineVector3.subtract(arm.shoulder, hip.point),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(hip.axis)(30),
+        AutoMovieCoreVector3.subtract(arm.shoulder, hip.point),
       ),
     );
-    const shift = AutoMovieEngineVector3.subtract(shoulder, arm.shoulder);
+    const shift = AutoMovieCoreVector3.subtract(shoulder, arm.shoulder);
     const goal = leant.limbs.leftArm!;
-    assert.ok(vclose(goal.point, AutoMovieEngineVector3.add(arm.wrist, shift), 1e-12));
-    assert.ok(vclose(goal.bend!, AutoMovieEngineVector3.add(arm.elbow, shift), 1e-12));
+    assert.ok(vclose(goal.point, AutoMovieCoreVector3.add(arm.wrist, shift), 1e-12));
+    assert.ok(vclose(goal.bend!, AutoMovieCoreVector3.add(arm.elbow, shift), 1e-12));
     assert.equal(goal.rotation, arm.rotation);
     assert.equal(leant.limbs.rightArm, posture.limbs.rightArm);
   });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -47,31 +47,31 @@ export function prepareAdmitBendBrace(
   const frame: ReturnType<typeof humanHandPrepareFrame> =
     humanHandPrepareFrame(body, free, "palm", "flat");
   const margin: number =
-    body.measure.hand / 2 - AutoMovieEngineFilmTolerance.SELF;
+    body.measure.hand / 2 - AutoMovieCoreFilmTolerance.SELF;
   return (t: number, filmTime?: number): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> => {
     const held: IAutoMovieMotionHumanPosture = trajectory.posture(t);
     const shown: IAutoMovieResolvedBones = posed(resolved(held).pose);
     const knee: IAutoMovieVector3 = shown[knees]!.worldPosition;
-    const femur: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const femur: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shown[hips]!.worldPosition,
       knee,
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(femur);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(femur);
     const contact: IAutoMovieMotionHumanHand.IFrame = frame(shown);
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       contact.point,
       knee,
     );
-    const station: number = AutoMovieEngineVector3.dot(delta, axis);
-    const radial: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const station: number = AutoMovieCoreVector3.dot(delta, axis);
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       delta,
       axis,
       -station,
     );
     if (
-      AutoMovieEngineVector3.dot(contact.normal, radial) >= 0 ||
+      AutoMovieCoreVector3.dot(contact.normal, radial) >= 0 ||
       station < margin ||
-      AutoMovieEngineVector3.length(femur) - station < margin
+      AutoMovieCoreVector3.length(femur) - station < margin
     )
       return refuseHumanMotion({
         kind: "reach",

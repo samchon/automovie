@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -60,7 +60,7 @@ export function prepareHumanBalanceForces(
     const each: number =
       (force.share *
         context.body.massModel.mass *
-        AutoMovieEngineGravity.STANDARD) /
+        AutoMovieCoreGravity.STANDARD) /
       Math.max(1, force.at.length);
     const frames: IHumanLiveFrameReader[] = [];
     for (const target of force.at) {
@@ -101,7 +101,7 @@ export function prepareHumanBalanceForces(
   const person: ReturnType<typeof readHumanPerformerBinding> =
     readHumanPerformerBinding(context, force.subject, opening);
   if (!person.success) return person;
-  const load: number = person.value.body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+  const load: number = person.value.body.massModel.mass * AutoMovieCoreGravity.STANDARD;
   return {
     success: true,
     value: (t: number, posture: IAutoMovieMotionHumanPosture): ForceRead => {
@@ -117,7 +117,7 @@ export function prepareHumanBalanceForces(
       if (!body.success) return withContactWarnings(body, grip);
       const through: IAutoMovieVector3 = grip.value.position;
       const partner: IAutoMovieVector3 = body.value.position;
-      const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         through,
         partner,
       );
@@ -127,7 +127,7 @@ export function prepareHumanBalanceForces(
           success: true,
           value: [
             {
-              force: AutoMovieEngineVector3.scale(line, load / drop),
+              force: AutoMovieCoreVector3.scale(line, load / drop),
               at: through,
             },
           ],

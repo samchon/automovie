@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -32,10 +32,10 @@ export function prepareSight(
     prepareResolveHumanTrunk(context.body, requested);
   return (posture: IAutoMovieMotionHumanPosture): ISight => {
     const bones: IAutoMovieResolvedBones = trunk(posture);
-    const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+    const eyes: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
+        bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
       ),
       0.5,
     );

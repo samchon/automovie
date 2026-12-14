@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -53,7 +53,7 @@ export function prepareEquineSwimPose(
   neck: number,
 ) => IQuadrupedWorldPosePose {
   const lateral: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL);
+    AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL);
   const foreStroke: (phase: number) => IEquineSwimStrokeAngles =
     prepareEquineSwimStroke("fore");
   const hindStroke: (phase: number) => IEquineSwimStrokeAngles =
@@ -78,14 +78,14 @@ export function prepareEquineSwimPose(
     for (const bone of ["neck", "head"] as const) {
       const frame: IAutoMovieTransform = neutral[QUADRUPED_SKELETON_INDEX[bone]]!;
       frames[QUADRUPED_SKELETON_INDEX[bone]] = {
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         root,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           raise,
-          AutoMovieEngineVector3.subtract(frame.translation, root),
+          AutoMovieCoreVector3.subtract(frame.translation, root),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(raise, frame.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(raise, frame.rotation),
       scale: { ...frame.scale },
     };
     }
@@ -107,7 +107,7 @@ export function prepareEquineSwimPose(
       for (let k: number = 0; k < chain.length; k++) {
         const frame: IAutoMovieTransform = neutral[QUADRUPED_SKELETON_INDEX[chain[k]!]]!;
         const direction: IAutoMovieVector3 =
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
           x: 0,
           y: 1,
           z: 0,
@@ -117,16 +117,16 @@ export function prepareEquineSwimPose(
         );
         frames[QUADRUPED_SKELETON_INDEX[chain[k]!]] = {
         translation: origin,
-        rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
+        rotation: AutoMovieCoreQuaternion.multiply(turn, frame.rotation),
         scale: { ...frame.scale },
       };
         if (k + 1 < chain.length) {
           const next: IAutoMovieTransform = neutral[QUADRUPED_SKELETON_INDEX[chain[k + 1]!]]!;
-          origin = AutoMovieEngineVector3.add(
+          origin = AutoMovieCoreVector3.add(
           origin,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               next.translation,
               frame.translation,
             ),
@@ -145,8 +145,8 @@ export function prepareEquineSwimPose(
     if (frame === undefined) return;
     const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[k]!;
     if (parent !== null)
-      local[k] = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(posed[QUADRUPED_SKELETON_INDEX[parent]]!.rotation),
+      local[k] = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(posed[QUADRUPED_SKELETON_INDEX[parent]]!.rotation),
         frame.rotation,
       );
   });

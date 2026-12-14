@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionMeetingRole,
@@ -21,8 +21,8 @@ function seatedRole(
 ): IAutoMovieMotionMeetingRole {
   const dir: number = yaw === 0 ? 1 : -1;
   const bones: ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[] = [];
-  const set = (bone: keyof typeof AutoMovieEngineBoneIndex, p: IAutoMovieVector3): void => {
-    bones[AutoMovieEngineBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
+  const set = (bone: keyof typeof AutoMovieCoreBoneIndex, p: IAutoMovieVector3): void => {
+    bones[AutoMovieCoreBoneIndex[bone]] = { worldPosition: p, worldRotation: IDENTITY };
   };
   set("hips", { x: 0, y: 0.5, z });
   set("spine", { x: 0, y: 0.65, z });
@@ -50,7 +50,7 @@ describe("meetHumanSeatedReachGoal", async () => {
       [a, b],
       [{ shoulder: { x: 0, y: 1, z: 0 } }, { shoulder: { x: 0, y: 1, z: 1 } }],
       (s1, s2): IAutoMovieVector3 => {
-        if (AutoMovieEngineVector3.distance(s1.shoulder, s2.shoulder) > 1.2)
+        if (AutoMovieCoreVector3.distance(s1.shoulder, s2.shoulder) > 1.2)
           throw new Error("out of reach");
         return {
           x: (s1.shoulder.x + s2.shoulder.x) / 2,
@@ -70,7 +70,7 @@ describe("meetHumanSeatedReachGoal", async () => {
       [a, b],
       [{ shoulder: { x: 0, y: 1, z: 0 } }, { shoulder: { x: 0, y: 1, z: 1.4 } }],
       (s1, s2): number => {
-        const d: number = AutoMovieEngineVector3.distance(s1.shoulder, s2.shoulder);
+        const d: number = AutoMovieCoreVector3.distance(s1.shoulder, s2.shoulder);
         if (d > limit) throw new Error("too far");
         return d;
       },

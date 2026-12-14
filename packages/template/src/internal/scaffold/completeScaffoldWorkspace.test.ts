@@ -8,7 +8,7 @@ import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 const DIRECTORY: string = path.resolve("workspace");
 const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   automovie: {
-    "@automovie/engine": "^3.0.0",
+    "@automovie/core": "^3.0.0",
     "@automovie/motions": "^3.0.0",
   },
   default: { three: "^0.180.0" },
@@ -21,7 +21,7 @@ test("workspace completion keeps the original anchor users and default catalog",
     '  yaml: "^2.7.0"',
     'catalogs: &all',
     '  automovie: &sdk',
-    '    "@automovie/engine": "2.1.0"',
+    '    "@automovie/core": "2.1.0"',
     '  separate: *sdk',
     'overrides: *sdk',
     'snapshot: *all',
@@ -33,7 +33,7 @@ test("workspace completion keeps the original anchor users and default catalog",
     CATALOGS,
     () => undefined,
   );
-  const originalSdk: Record<string, string> = { "@automovie/engine": "2.1.0" };
+  const originalSdk: Record<string, string> = { "@automovie/core": "2.1.0" };
   const parsed: unknown = parse(completed);
   assert.ok(completed.includes('# dependency pins'));
   assert.deepEqual(parsed, {
@@ -51,7 +51,7 @@ test("workspace completion resolves only unowned SDK siblings and preserves a no
   const source: string = [
     "catalogs:",
     "  automovie:",
-    '    "@automovie/engine": link:../sdk/engine',
+    '    "@automovie/core": link:../sdk/core',
     "overrides:",
     '  "@automovie/motions": "2.0.0"',
     '  "@automovie/assets": link:../shared/assets',
@@ -79,7 +79,7 @@ test("workspace completion resolves only unowned SDK siblings and preserves a no
   assert.deepEqual(parsed, {
     catalogs: {
       automovie: {
-        "@automovie/engine": "link:../sdk/engine",
+        "@automovie/core": "link:../sdk/core",
         "@automovie/motions": "^3.0.0",
         "@automovie/viewer": "link:../shared/viewer",
       },

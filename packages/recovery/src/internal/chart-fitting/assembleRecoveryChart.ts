@@ -1,4 +1,4 @@
-import { AutoMovieEngineBernsteinSubdivision64 } from "@automovie/engine";
+import { AutoMovieCoreBernsteinSubdivision64 } from "@automovie/core";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -146,7 +146,7 @@ export function assembleRecoveryChart(
             ? parameter === 1
               ? original[3]
               : original[0]
-            : AutoMovieEngineBernsteinSubdivision64.split(
+            : AutoMovieCoreBernsteinSubdivision64.split(
                 original.map(
                   (
                     p: Readonly<AutoMovieVector3Tuple>,
@@ -181,7 +181,7 @@ export function assembleRecoveryChart(
           if (!source)
             return refuse(boundaryPath, { id: binding.id, interval, span: which }, "A canonical boundary interval addresses a missing cubic span");
           const restricted: AutoMovieVector3Tuple[] =
-            AutoMovieEngineBernsteinSubdivision64.restrict(
+            AutoMovieCoreBernsteinSubdivision64.restrict(
               source.map(
                 (
                   point: Readonly<AutoMovieVector3Tuple>,

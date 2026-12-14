@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import type { IMaterialPairShape } from "./IMaterialPairShape";
 import type { IMaterialPairShapeOf } from "./IMaterialPairShapeOf";
@@ -8,7 +8,7 @@ import type { IMaterialPairShapeOf } from "./IMaterialPairShapeOf";
  */
 export function prepareMaterialPairShape(shape: IMaterialPairShapeOf): IMaterialPairShape {
   return {
-    support: AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
-    nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
+    support: AutoMovieCorePhysics.preparePhysicalShapeSupport(shape),
+    nearest: AutoMovieCorePhysics.preparePhysicalShapeNearest(shape),
   };
 }

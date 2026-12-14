@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -65,7 +65,7 @@ export function prepareBearingFootPlants(
     )
       return undefined;
     const active: (t: number) => IBearingFootPlantWindow | undefined =
-      AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows.reverse());
+      AutoMovieCoreKeyframeSearch.prepareFirstContaining(windows.reverse());
     const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
       foot,
       lower,
@@ -76,11 +76,11 @@ export function prepareBearingFootPlants(
       const local: IBearingFootPlantWindow["local"] = active(t)?.local;
       if (local === undefined) return undefined;
       const bones: IAutoMovieResolvedBones = posed(pose);
-      const ankle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[foot]]!;
+      const ankle: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[foot]]!;
       return {
         point: ankle.worldPosition,
         rotation: ankle.worldRotation,
-        bend: bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+        bend: bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
         contact: local(posture.joints[toes]?.[0]),
         reference: reference(pose),
         planted: true,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftPoint } from "@automovie/engine";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanApertureSpan,
@@ -180,7 +180,7 @@ export function humanApertureSpanOf(
     if (nearest.warnings !== undefined) warnings.push(...nearest.warnings);
     if (!nearest.success) return { ...nearest, warnings };
     const t: number = nearest.value;
-    const sampled: ReturnType<typeof AutoMovieEngineLoftPoint.point> = AutoMovieEngineLoftPoint.point(
+    const sampled: ReturnType<typeof AutoMovieCoreLoftPoint.point> = AutoMovieCoreLoftPoint.point(
       owner,
       ring.station,
       t,
@@ -349,8 +349,8 @@ function footing(
       s <= Math.min(y1, stations[1] + REACH);
       s += 0.5
     ) {
-      const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-        AutoMovieEngineLoftPoint.sampler(chain, s);
+      const section: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+        AutoMovieCoreLoftPoint.sampler(chain, s);
       if (section.warnings !== undefined) warnings.push(...section.warnings);
       if (!section.success) return { ...section, warnings };
       for (let i: number = 0; i < 512; i++) {
@@ -392,9 +392,9 @@ function footing(
   }
 
   /** Keep the chain's findings in the order of the difference probes. */
-  function sample(s: number, t: number): ReturnType<typeof AutoMovieEngineLoftPoint.point> {
-    const result: ReturnType<typeof AutoMovieEngineLoftPoint.point> =
-      AutoMovieEngineLoftPoint.point(chain, s, t);
+  function sample(s: number, t: number): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
+    const result: ReturnType<typeof AutoMovieCoreLoftPoint.point> =
+      AutoMovieCoreLoftPoint.point(chain, s, t);
     if (result.warnings !== undefined) warnings.push(...result.warnings);
     return result;
   }
@@ -517,8 +517,8 @@ function window(
   let first: number = -1;
   let last: number = -1;
   for (const [k, layer] of layers.entries()) {
-    const section: ReturnType<typeof AutoMovieEngineLoftPoint.sampler> =
-      AutoMovieEngineLoftPoint.sampler(chain, layer.y);
+    const section: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> =
+      AutoMovieCoreLoftPoint.sampler(chain, layer.y);
     if (section.warnings !== undefined) warnings.push(...section.warnings);
     if (!section.success) return { ...section, warnings };
     for (let i: number = 0; i < PHASES; i++) {
@@ -577,7 +577,7 @@ const SOLVED: number = 0.1;
 const PAST: number = 1;
 
 /**
- * Least feet a trim loop is drawn through, as for `AutoMovieEngineSolidTrim`'s landmarks.
+ * Least feet a trim loop is drawn through, as for `AutoMovieCoreSolidTrim`'s landmarks.
  */
 const MARGIN: number = 4;
 

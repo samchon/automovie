@@ -1,19 +1,19 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner, type AutoMovieEngineMotionTraffic } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner, type AutoMovieCoreMotionTraffic } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { AutoMovieMotionTraffic } from "../../../entity/AutoMovieMotionTraffic";
 import { street } from "./street";
 
 /** A lane drawn from second 30 to 40, 50 m along +Z at x = 3. */
-const ROUTE: IAutoMovieMotionTrajectory.IResult = AutoMovieEngineMotionTrajectoryPlanner.timed([
+const ROUTE: IAutoMovieMotionTrajectory.IResult = AutoMovieCoreMotionTrajectoryPlanner.timed([
   { time: 30, x: 3, z: 20 },
   { time: 40, x: 3, z: 70 },
 ]);
 
-const LEADER: AutoMovieEngineMotionTraffic.IVehicle = {
+const LEADER: AutoMovieCoreMotionTraffic.IVehicle = {
   id: "leader",
   lane: "main",
   distance: 12,
@@ -23,7 +23,7 @@ const LEADER: AutoMovieEngineMotionTraffic.IVehicle = {
   start: 8,
 };
 
-const FOLLOWER: AutoMovieEngineMotionTraffic.IVehicle = { ...LEADER, id: "follower", distance: 5, start: 8.25 };
+const FOLLOWER: AutoMovieCoreMotionTraffic.IVehicle = { ...LEADER, id: "follower", distance: 5, start: 8.25 };
 
 /** The street, follower listed first, with a light at the leader's line that turns green at 9 s. */
 function props(): AutoMovieMotionTraffic.IStreet {

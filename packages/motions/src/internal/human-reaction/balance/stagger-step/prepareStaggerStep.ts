@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -116,8 +116,8 @@ export function prepareStaggerStep(
       ? unloadedSwing
       : pendulum.bound(
           flat(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.add(centre, pendulum.xi(moved)),
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.add(centre, pendulum.xi(moved)),
               from.ankle,
             ),
           ),
@@ -134,40 +134,40 @@ export function prepareStaggerStep(
     // The aim: the landing point where the extrapolated centre of mass will
     // be once the landed foot has taken the weight, over the measured weight
     // shift of the continuing gait (`StaggerPendulum.loaded`).
-    const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const goal: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       centre,
       pendulum.loaded(moved, swing * doubleToSingle),
     );
     const ball: IAutoMovieVector3 = read.ball(from);
     const heel: IAutoMovieVector3 = read.heel(from);
     const toes: IAutoMovieVector3 = flat(
-      AutoMovieEngineVector3.subtract(ball, heel),
+      AutoMovieCoreVector3.subtract(ball, heel),
     );
     const sole: IAutoMovieVector3 = read.sole(from);
     const aim: IAutoMovieVector3 = flat(
-      AutoMovieEngineVector3.subtract(goal, sole),
+      AutoMovieCoreVector3.subtract(goal, sole),
     );
-    const aimed: number = AutoMovieEngineVector3.length(aim);
-    const toeLength: number = AutoMovieEngineVector3.length(toes);
+    const aimed: number = AutoMovieCoreVector3.length(aim);
+    const toeLength: number = AutoMovieCoreVector3.length(toes);
     const ratio: number =
       aimed > 0 && toeLength > 0
-        ? AutoMovieEngineVector3.dot(aim, toes) / (aimed * toeLength)
+        ? AutoMovieCoreVector3.dot(aim, toes) / (aimed * toeLength)
         : 0;
-    const lands: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const lands: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       sole,
       ratio >= 0 ? heel : ball,
     )(Math.abs(ratio));
-    const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const wanted: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       from.ankle,
-      flat(AutoMovieEngineVector3.subtract(goal, lands)),
+      flat(AutoMovieCoreVector3.subtract(goal, lands)),
     );
 
     // The region: the step's length from where the foot stood beside the
     // stance foot.
-    const beside: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const beside: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       moved.feet[stance].ankle,
       flat(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           entered[side].ankle,
           entered[stance].ankle,
         ),
@@ -175,15 +175,15 @@ export function prepareStaggerStep(
     );
     function reached(ankle: IAutoMovieVector3): IAutoMovieVector3 {
       const travel: IAutoMovieVector3 = flat(
-        AutoMovieEngineVector3.subtract(ankle, beside),
+        AutoMovieCoreVector3.subtract(ankle, beside),
       );
       const longest: number =
         pendulum.bound(travel, STEP_LENGTH) * body.measure.stature;
-      const distance: number = AutoMovieEngineVector3.length(travel);
+      const distance: number = AutoMovieCoreVector3.length(travel);
       return distance > longest
-        ? AutoMovieEngineVector3.add(
+        ? AutoMovieCoreVector3.add(
             beside,
-            AutoMovieEngineVector3.scale(travel, longest / distance),
+            AutoMovieCoreVector3.scale(travel, longest / distance),
           )
         : ankle;
     }
@@ -196,35 +196,35 @@ export function prepareStaggerStep(
     const sign: number = side === "left" ? 1 : -1;
     const crossing: boolean =
       sign *
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(ankle0, moved.feet[stance].ankle),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(ankle0, moved.feet[stance].ankle),
           across,
         ) <
       width;
     function crossed(way: number): IAutoMovieVector3 {
-      const ahead: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(ankle0, moved.feet[stance].ankle),
+      const ahead: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(ankle0, moved.feet[stance].ankle),
         forward,
       );
       const shift: number =
         way > 0 ? Math.max(0, length - ahead) : Math.min(0, -length - ahead);
       return reached(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           ankle0,
-          AutoMovieEngineVector3.scale(forward, shift),
+          AutoMovieCoreVector3.scale(forward, shift),
         ),
       );
     }
     function off(ankle: IAutoMovieVector3): number {
-      return AutoMovieEngineVector3.length(
-        flat(AutoMovieEngineVector3.subtract(ankle, wanted)),
+      return AutoMovieCoreVector3.length(
+        flat(AutoMovieCoreVector3.subtract(ankle, wanted)),
       );
     }
     function crosses(ankle: IAutoMovieVector3): boolean {
       return (
         sign *
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(ankle, moved.feet[stance].ankle),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(ankle, moved.feet[stance].ankle),
             across,
           ) <
         width
@@ -269,10 +269,10 @@ export function prepareStaggerStep(
       if (held !== undefined) chosen = held;
       else {
         const toward: (ratio: number) => IAutoMovieVector3 =
-          AutoMovieEngineVector3.prepareLerp(beside, sides[0]!);
+          AutoMovieCoreVector3.prepareLerp(beside, sides[0]!);
         if (!landing(beside)) return { done: null, crossing, state };
         chosen = toward(
-          AutoMovieEngineMath.bracketedBisection(
+          AutoMovieCoreMath.bracketedBisection(
             (ratio: number): boolean => landing(toward(ratio)),
             0,
             1,

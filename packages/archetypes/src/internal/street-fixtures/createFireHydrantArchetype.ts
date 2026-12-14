@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovieArchetypeFireHydrant";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -34,8 +34,8 @@ export function createFireHydrantArchetype(
   builder.rod(
     "barrel",
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, height - HYDRANT.nut, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, height - HYDRANT.nut, 0),
     {
       color: red,
     },
@@ -43,8 +43,8 @@ export function createFireHydrantArchetype(
   builder.rod(
     "nut",
     HYDRANT.nut / 2,
-    AutoMovieEngineVector3.create(0, height - HYDRANT.nut, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, height - HYDRANT.nut, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     { color: "#8a8d91" },
   );
   const out: number = d.pumperReach!;
@@ -52,8 +52,8 @@ export function createFireHydrantArchetype(
   builder.rod(
     "pumper",
     HYDRANT.pumper / 2,
-    AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineVector3.create(0, y, out),
+    AutoMovieCoreVector3.create(0, y, 0),
+    AutoMovieCoreVector3.create(0, y, out),
     {
       color: red,
     },
@@ -65,8 +65,8 @@ export function createFireHydrantArchetype(
     builder.rod(
       id,
       HYDRANT.hose / 2,
-      AutoMovieEngineVector3.create(0, y, 0),
-      AutoMovieEngineVector3.create(sign * hose, y, 0),
+      AutoMovieCoreVector3.create(0, y, 0),
+      AutoMovieCoreVector3.create(sign * hose, y, 0),
       {
         color: red,
       },
@@ -75,9 +75,9 @@ export function createFireHydrantArchetype(
     id: "pumper",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, y, out),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, y, out),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -89,9 +89,9 @@ export function createFireHydrantArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(sign * hose, y, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(sign * hose, y, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
     });
@@ -99,7 +99,7 @@ export function createFireHydrantArchetype(
     id: "nut",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
   });

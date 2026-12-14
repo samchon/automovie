@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
 /**
@@ -7,7 +7,7 @@ import type { IAutoMovieAngleRange } from "@automovie/interface";
  * Returns: Degrees, the lesser way of the stiffer hip.
  * When the table gives a hip no twist interval.
  */
-export function walkHipTwist(rom: typeof AutoMovieEngineDefaultHumanoidRom): number {
+export function walkHipTwist(rom: typeof AutoMovieCoreDefaultHumanoidRom): number {
   return Math.min(
     ...(["leftUpperLeg", "rightUpperLeg"] as const).map(
       (bone: "leftUpperLeg" | "rightUpperLeg"): number => {

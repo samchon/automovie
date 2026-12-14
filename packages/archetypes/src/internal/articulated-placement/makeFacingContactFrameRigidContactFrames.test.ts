@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { UP as Y } from "../world-axes/UP";
@@ -31,7 +31,7 @@ describe("facing contact frame", (): void => {
       { x: 1, y: 1, z: 3 },
     );
     const rotate = (v: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, v);
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, v);
     assert.deepEqual(frame.translation, ORIGIN);
     near(rotate(Y), Z);
     near(rotate(X), { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 });
@@ -41,15 +41,15 @@ describe("facing contact frame", (): void => {
   test("chooses a perpendicular default and admits a subnormal tangent", (): void => {
     for (const [normal, along] of [[X, Z], [Y, X]] satisfies [IAutoMovieVector3, IAutoMovieVector3][]) {
       const frame = makeFacingContactFrameRigidContactFrames(UNIT, ORIGIN, normal);
-      near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, X), along);
-      near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y), normal);
+      near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, X), along);
+      near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, Y), normal);
     }
     const frame = makeFacingContactFrameRigidContactFrames(UNIT, ORIGIN, Z, {
       x: 1e-320,
       y: 0,
       z: 1,
     });
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, X), X);
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, X), X);
   });
 
   test("refuses zero or collinear normal and tangent inputs", (): void => {

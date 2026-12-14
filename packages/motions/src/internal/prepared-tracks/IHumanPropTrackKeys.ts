@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
@@ -17,8 +17,8 @@ export interface IHumanPropTrackKeys extends IHumanTrackKeys {
   upright?: true;
 
   /** The place's keys, metres. */
-  position: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[];
+  position: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[];
 
   /** The rotation's keys. */
-  rotation: readonly AutoMovieEngineMotionKeyCurve.IRotationKey[];
+  rotation: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[];
 }

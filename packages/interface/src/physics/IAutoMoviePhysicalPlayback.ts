@@ -11,7 +11,7 @@ import type { IAutoMoviePhysicalSupportWrench } from "./IAutoMoviePhysicalSuppor
  *
  * Duration is local film seconds and rate cached intervals/s; poses and
  * velocities retain the world-space SI meaning of PhysicsCache frames.
- * AutoMovieEnginePhysicalPlayback retains an owned archive byte copy and
+ * AutoMovieCorePhysicalPlayback retains an owned archive byte copy and
  * recursively frozen metadata for its lifetime. Sampling allocates detached
  * frames and never advances or initializes a native solver. Archive decoding
  * rejects incompatible identity, protocol, corruption or allocation limits.
@@ -89,7 +89,7 @@ export namespace IAutoMoviePhysicalPlayback {
    * plus one gives the frame count, and segments lists unique body and bone keys
    * in record order. Records are segment-major: each segment's records follow
    * the previous segment's, one per frame in frame order, except the frames a
-   * `held` run omits. `AutoMovieEnginePhysicalPlayback.encode` writes metadata
+   * `held` run omits. `AutoMovieCorePhysicalPlayback.encode` writes metadata
    * from a complete cache; decodePhysicalPlayback validates and freezes it
    * before a reader exposes its arrays and records. The header preserves actual
    * ownership/contact/recovery history and requested support predictions

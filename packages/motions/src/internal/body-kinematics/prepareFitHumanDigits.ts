@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -117,7 +117,7 @@ export function prepareFitHumanDigits(
               `${name.toLowerCase()}${of}${Side}` as AutoMovieHumanoidRegion
             ];
           function buildFit(rate: boolean): Fit {
-            return AutoMovieEngineKinematics.prepareFitDigitToTarget({
+            return AutoMovieCoreKinematics.prepareFitDigitToTarget({
               skeleton: body.skeleton,
               topology: body.topology,
               rig: body.poseResolution,
@@ -133,8 +133,8 @@ export function prepareFitHumanDigits(
               // bone is a contact, which is met or it is no contact, so it is
               // not eased.
               ...(rate ? { rate: RATE } : {}),
-              jointAxes: AutoMovieEngineHumanoidJointAxes,
-              restFrames: AutoMovieEngineHumanoidRestFrame,
+              jointAxes: AutoMovieCoreHumanoidJointAxes,
+              restFrames: AutoMovieCoreHumanoidRestFrame,
             });
           }
           // A digit the rig does not have refuses where a goal asks it; a
@@ -203,8 +203,8 @@ export function prepareFitHumanDigits(
         world.point,
         world.normal === undefined
           ? undefined
-          : AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.normalize(world.normal),
+          : AutoMovieCoreVector3.scale(
+              AutoMovieCoreVector3.normalize(world.normal),
               -1,
             ),
         // A sliding pad meets the face's plane and facing first.
@@ -212,12 +212,12 @@ export function prepareFitHumanDigits(
       );
       const fitted: (IAutoMovieJointPose | undefined)[] = [];
       for (const joint of result.joints)
-        fitted[AutoMovieEngineBoneIndex[joint.bone]] = joint;
+        fitted[AutoMovieCoreBoneIndex[joint.bone]] = joint;
       out = {
         ...out,
         joints: out.joints.map(
           (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-            fitted[AutoMovieEngineBoneIndex[j.bone]] ?? j,
+            fitted[AutoMovieCoreBoneIndex[j.bone]] ?? j,
         ),
       };
     }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -99,7 +99,7 @@ export function buildHumanF1Native(
   );
   // The person's trunk course in f1's material stations: the trunk's length stretches it between the hip centres and suprasternale.
   // How far the pelvis moved: a person's legs stand the figure on the floor (`AutoMovieHumanF1SegmentLengths.stand`).
-  const rootMove: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const rootMove: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     humanF1PlacementFrame("pelvis", bone.frames).origin,
     humanF1PlacementFrame("pelvis").origin,
   );
@@ -110,11 +110,11 @@ export function buildHumanF1Native(
     humanF1NativePathTrunk(bone.body.trunk, bone.frames);
   const trunkFrame: IAutoMovieLoftSectionFrame = trunkAxis.at(0);
   const tangent: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.cross(trunkFrame.v, trunkFrame.u),
+    AutoMovieCoreSolidVector.cross(trunkFrame.v, trunkFrame.u),
   );
   function stationOf(point: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, trunkFrame.origin),
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, trunkFrame.origin),
       tangent,
     );
   }
@@ -149,20 +149,20 @@ export function buildHumanF1Native(
     const station: number = stationOf(point);
     const frame: IAutoMovieLoftSectionFrame = trunkAxis.at(station);
     const [a, b]: AutoMovieVector2Tuple = wall(station);
-    const local: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       point,
       frame.origin,
     );
-    return AutoMovieEngineSolidVector.add(
+    return AutoMovieCoreSolidVector.add(
       point,
-      AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(
           frame.u,
-          (a - 1) * AutoMovieEngineSolidVector.dot(local, frame.u),
+          (a - 1) * AutoMovieCoreSolidVector.dot(local, frame.u),
         ),
-        AutoMovieEngineSolidVector.scale(
+        AutoMovieCoreSolidVector.scale(
           frame.v,
-          (b - 1) * AutoMovieEngineSolidVector.dot(local, frame.v),
+          (b - 1) * AutoMovieCoreSolidVector.dot(local, frame.v),
         ),
       ),
     );
@@ -177,31 +177,31 @@ export function buildHumanF1Native(
     if (trunkMap === humanPathRunsIdentity && unmoved) return skinPoint(point);
     const origin: AutoMovieVector3Tuple = trunkPath.at(0).origin;
     const along: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-      AutoMovieEngineSolidVector.sub(trunkPath.at(1).origin, origin),
+      AutoMovieCoreSolidVector.sub(trunkPath.at(1).origin, origin),
     );
     const station: number = humanF1TrunkLengthPreimage(
       trunkMap,
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(point, origin),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(point, origin),
         along,
       ),
     );
     const frame: IAutoMovieLoftSectionFrame = trunkPath.at(station);
     const [a, b]: AutoMovieVector2Tuple = wall(station);
-    const local: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const local: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       point,
       frame.origin,
     );
-    return AutoMovieEngineSolidVector.add(
+    return AutoMovieCoreSolidVector.add(
       point,
-      AutoMovieEngineSolidVector.add(
-        AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.add(
+        AutoMovieCoreSolidVector.scale(
           frame.u,
-          (a - 1) * AutoMovieEngineSolidVector.dot(local, frame.u),
+          (a - 1) * AutoMovieCoreSolidVector.dot(local, frame.u),
         ),
-        AutoMovieEngineSolidVector.scale(
+        AutoMovieCoreSolidVector.scale(
           frame.v,
-          (b - 1) * AutoMovieEngineSolidVector.dot(local, frame.v),
+          (b - 1) * AutoMovieCoreSolidVector.dot(local, frame.v),
         ),
       ),
     );
@@ -386,7 +386,7 @@ export function buildHumanF1Native(
     ...humanF1BreastProjectionReliefs(
       breastProjection,
       fields.breastProjection / zero.breastProjection,
-      AutoMovieEngineSolidVector.sub(
+      AutoMovieCoreSolidVector.sub(
         bone.body.breast.centres[1]! as AutoMovieVector3Tuple,
         bone.body.breast.centres[0]! as AutoMovieVector3Tuple,
       ),
@@ -584,7 +584,7 @@ export function buildHumanF1Native(
       (): AutoMovieVector2Tuple => headScale,
       humanF1NativeCalibrationTranslated(
         humanConicLoftAxis(placed),
-        AutoMovieEngineSolidVector.sub(
+        AutoMovieCoreSolidVector.sub(
           skinPoint(original.body.ear.centres[0]!),
           original.body.ear.centres[0]!,
         ),
@@ -613,7 +613,7 @@ export function buildHumanF1Native(
     (): AutoMovieVector2Tuple => nostrilScale,
     humanF1NativeCalibrationTranslated(
       cutterAxis,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         humanF1PlacementFrame("head", bone.frames).axes[0],
         advance,
       ),
@@ -648,7 +648,7 @@ export function buildHumanF1Native(
               fullFields.lengths,
               humanSegmentFrameToLocal(
                 foot,
-                AutoMovieEngineSolidVector.add(
+                AutoMovieCoreSolidVector.add(
                   foot.origin,
                   direction as AutoMovieVector3Tuple,
                 ),
@@ -726,7 +726,7 @@ export function buildHumanF1Native(
     bone.frames,
   ).set("eye", {
     ...eye,
-    origin: AutoMovieEngineSolidVector.add(eye.origin, eyeShift),
+    origin: AutoMovieCoreSolidVector.add(eye.origin, eyeShift),
   });
   return {
     scope: "all",
@@ -764,7 +764,7 @@ export function buildHumanF1Native(
       point: (name: string): AutoMovieVector3Tuple => {
         const point: AutoMovieVector3Tuple = bone.point(name);
         if (HUMAN_F1_PLACING_POINTS[name]?.frame === "eye")
-          return AutoMovieEngineSolidVector.add(point, eyeShift);
+          return AutoMovieCoreSolidVector.add(point, eyeShift);
         return name === "armpit" || name === "breastFan"
           ? personSkinPoint(point)
           : point;

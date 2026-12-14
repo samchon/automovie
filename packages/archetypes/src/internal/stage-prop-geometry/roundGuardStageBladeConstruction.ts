@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 import type { StageBladeConstructionDecorate } from "./StageBladeConstructionDecorate";
@@ -14,8 +14,8 @@ export function roundGuardStageBladeConstruction(
   builder.rod(
     "guard",
     guardRadius,
-    AutoMovieEngineVector3.create(0, gripLength, 0),
-    AutoMovieEngineVector3.create(0, gripLength + guardDepth, 0),
+    AutoMovieCoreVector3.create(0, gripLength, 0),
+    AutoMovieCoreVector3.create(0, gripLength + guardDepth, 0),
     { color: "#6f6687" },
   );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMultiBoundaryChart,
@@ -179,7 +179,7 @@ export function analyzeRecoveryMultiBoundaryChart(
     { length: count },
     (_: unknown, i: number): number => i,
   ).sort((a: number, b: number): number =>
-    AutoMovieEngineText.compareCodeUnits(
+    AutoMovieCoreText.compareCodeUnits(
       input.vertexKeys[a]!,
       input.vertexKeys[b]!,
     ),

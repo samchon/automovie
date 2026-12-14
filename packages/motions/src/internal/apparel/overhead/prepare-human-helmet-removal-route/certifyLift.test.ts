@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -24,7 +24,7 @@ test("a departing flat rim may touch the head only within rigid give", (): void 
       at(0.1 - depth), at(0.25), { x: 0, y: 1, z: 0 },
     );
   }
-  const give: number = AutoMovieEngineFilmTolerance.RIGID;
+  const give: number = AutoMovieCoreFilmTolerance.RIGID;
   assert.equal(lift(0.75 * give), undefined);
   assert.equal(lift(1.25 * give)?.errors[0]?.kind, "reach");
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -61,7 +61,7 @@ export function stepPrepareWalk(
     ? undefined
     : prepareHumanTravelAvoidance({ ...context, params: props }, Math.sqrt(
         WALK_FROUDE[props.pace ?? "normal"] *
-          AutoMovieEngineGravity.STANDARD *
+          AutoMovieCoreGravity.STANDARD *
           context.body.measure.hipHeight,
       ));
   if (avoidance?.success === false) return avoidance;

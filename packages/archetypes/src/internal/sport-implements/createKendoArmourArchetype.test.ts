@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
@@ -24,7 +24,7 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 function normal(armour: Armour, id: Parameters<Armour["affordance"]>[0]): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(armour.affordance(id).frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
+  return AutoMovieCoreQuaternion.rotateVector(armour.affordance(id).frame.rotation, AutoMovieCoreVector3.create(0, 1, 0));
 }
 
 function sweep(kind: keyof typeof BANDS, axis: "x" | "y" | "z", dimension: "width" | "height" | "depth", measure: (armour: Armour) => number) {

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { readLeggedLeadRegions } from "./readLeggedLeadRegions";
 
 function plan(legs: IAutoMovieMotionTrajectory.ILeg[]): IAutoMovieMotionTrajectory.IPlan {
-  const planned = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const planned = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs,
     cruise: 1,

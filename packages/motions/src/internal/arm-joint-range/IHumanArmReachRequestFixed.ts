@@ -23,7 +23,7 @@ import type {
  * and abduction and the distal twist, which the rig takes in the forearm, so
  * the twist's range is the forearm's. The shoulder's and the wrist's angles
  * each have two families of solutions, the two Euler charts of one rotation
- * (`AutoMovieEngineMotionKinematics.prepareHingedChainAt`'s `free` and its `charts`), so, as
+ * (`AutoMovieCoreMotionKinematics.prepareHingedChainAt`'s `free` and its `charts`), so, as
  * the paper does, four problems are solved, one for each combination, and the
  * least F among those meeting the limits is taken. The flow is the paper's own
  * (Tables 2 and 3, p. 379): a
@@ -41,7 +41,7 @@ import type {
  * swivel nearest the desired one) and at no turn, and keeps that fit's bend
  * branch. The angles at the solution are checked against the rig's own ranges
  * (`clampJointToSkeleton`, which also reads coupled limits) within the range
- * tolerance (`AutoMovieEngineRomTolerance`): met, the attitude turned by psi is taken;
+ * tolerance (`AutoMovieCoreRomTolerance`): met, the attitude turned by psi is taken;
  * otherwise the attitude is refused naming the joint, its axis and how far past
  * its range it goes, never clamped in silence. The choice is made once where
  * the law plans, never per read.

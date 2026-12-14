@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -20,7 +20,7 @@ import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame"
 export function frameQuadrupedFootingPlane(
   plane: Pick<AutoMovieArchetypeQuadrupedFooting.IPlane, "origin" | "slope">,
 ): IQuadrupedFootingPlaneFrame {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: -plane.slope.x,
     y: 1,
     z: -plane.slope.z,
@@ -33,9 +33,9 @@ export function frameQuadrupedFootingPlane(
     normal,
     frame: {
       rotation,
-      translation: AutoMovieEngineQuaternion.rotateVector(
+      translation: AutoMovieCoreQuaternion.rotateVector(
         rotation,
-        AutoMovieEngineVector3.scale(plane.origin, -1),
+        AutoMovieCoreVector3.scale(plane.origin, -1),
       ),
       scale: AutoMovieArchetypeFrame.UNIT,
     },

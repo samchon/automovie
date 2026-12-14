@@ -120,7 +120,7 @@ export namespace AutoMovieMotionHumanIntercept {
    *
    * From the meeting second each named hand's goal moves by the exact response
    * of a damped harmonic oscillator released from rest with the prop's velocity
-   * (`AutoMovieEngineMotionOscillator`; Franklin, Powell and Workman 1998, ch.
+   * (`AutoMovieCoreMotionOscillator`; Franklin, Powell and Workman 1998, ch.
    * 6), at the defaults `give.frequency` and `give.damping`. The starting rate
    * is the prop's speed, lowered so the farthest excursion stays within
    * `give.depth`, so a slow ball gives less. The arm is fitted at the meeting,

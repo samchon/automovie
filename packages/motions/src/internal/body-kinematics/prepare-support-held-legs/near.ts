@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -15,6 +15,6 @@ export function near(
     : {
         branch: seed.branch,
         swivel: seed.swivel,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+        tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
       };
 }

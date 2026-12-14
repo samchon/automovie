@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { halve } from "./halve";
 
@@ -12,6 +12,6 @@ describe("halve", () => {
 
   test("finds the boundary of a monotone condition to the film's refinement", () => {
     const found: number = halve(0, 1, (value: number): boolean => value < 0.3141);
-    assert.ok(found >= 0.3141 && found - 0.3141 <= AutoMovieEngineFilmTolerance.REFINEMENT, `found ${found}`);
+    assert.ok(found >= 0.3141 && found - 0.3141 <= AutoMovieCoreFilmTolerance.REFINEMENT, `found ${found}`);
   });
 });

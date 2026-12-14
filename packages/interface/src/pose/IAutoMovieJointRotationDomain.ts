@@ -7,7 +7,7 @@ import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConst
  *
  * Every rotation has a second Euler-style reading, and full-turn aliases of
  * each. With a constraint, the inverse scores both readings with
- * `AutoMovieEngineKinematics.prepareJointRomOvershoot` against it and keeps the
+ * `AutoMovieCoreKinematics.prepareJointRomOvershoot` against it and keeps the
  * one with less overshoot, the principal reading on a tie. Chart selection
  * never clamps a coordinate or changes this domain, so a rotation no chart
  * admits still reports its overshoot downstream. The chain plant passes one

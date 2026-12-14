@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
@@ -27,18 +27,18 @@ export function prepareHumanMountPushKnee(
     ankle: IAutoMovieVector3,
     pole: IAutoMovieVector3,
   ): IAutoMovieVector3 | null => {
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       ankle,
       hip,
     );
-    const distance: number = AutoMovieEngineVector3.length(reach);
+    const distance: number = AutoMovieCoreVector3.length(reach);
     if (distance < 1e-9) return null;
-    const down: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const down: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
       reach,
       1 / distance,
     );
     const out: IAutoMovieVector3 | null = HumanMountPushSquare(
-      AutoMovieEngineVector3.subtract(pole, hip),
+      AutoMovieCoreVector3.subtract(pole, hip),
       down,
     );
     if (out === null) return null;
@@ -48,11 +48,11 @@ export function prepareHumanMountPushKnee(
     );
     const along: number =
     (thigh * thigh + span * span - shank * shank) / (2 * span);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       hip,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(down, along),
-        AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(down, along),
+        AutoMovieCoreVector3.scale(
           out,
           Math.sqrt(Math.max(0, thigh * thigh - along * along)),
         ),

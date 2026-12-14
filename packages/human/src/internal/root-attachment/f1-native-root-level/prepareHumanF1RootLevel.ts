@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineMath,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreConstruction,
+  AutoMovieCoreMath,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -109,7 +109,7 @@ export function prepareHumanF1RootLevel(
     };
     try {
       function at(q: number): [number, number] {
-        return AutoMovieEngineConstruction.constructionPortAddress(
+        return AutoMovieCoreConstruction.constructionPortAddress(
           oldLoop,
           c,
           q,
@@ -138,13 +138,13 @@ export function prepareHumanF1RootLevel(
       if (footprint !== undefined) {
         const q: number = footprint.shape?.[k] ?? 1;
         const address: [number, number] =
-          AutoMovieEngineConstruction.constructionPortAddress(footprint, c, q);
+          AutoMovieCoreConstruction.constructionPortAddress(footprint, c, q);
         const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
           reader.jet(...address),
         );
-        const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(jet.u, ds),
-          AutoMovieEngineSolidVector.scale(jet.v, dt),
+        const ray: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(jet.u, ds),
+          AutoMovieCoreSolidVector.scale(jet.v, dt),
         );
         const actual: number = field.value(jet.p);
         columns.push({
@@ -153,7 +153,7 @@ export function prepareHumanF1RootLevel(
           reference,
           actual,
           signed: actual - reference,
-          derivative: AutoMovieEngineSolidVector.dot(field.gradient(jet.p), ray),
+          derivative: AutoMovieCoreSolidVector.dot(field.gradient(jet.p), ray),
           originalDerivative,
           bracket: null,
           method:
@@ -211,14 +211,14 @@ export function prepareHumanF1RootLevel(
         const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
           reader.jet(address[0], address[1]),
         );
-        const ray: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
-          AutoMovieEngineSolidVector.scale(jet.u, ds),
-          AutoMovieEngineSolidVector.scale(jet.v, dt),
+        const ray: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+          AutoMovieCoreSolidVector.scale(jet.u, ds),
+          AutoMovieCoreSolidVector.scale(jet.v, dt),
         );
         observation.ray = ray;
         const gradient: AutoMovieVector3Tuple = field.gradient(point);
         observation.gradient = gradient;
-        const g: number = AutoMovieEngineSolidVector.dot(gradient, ray);
+        const g: number = AutoMovieCoreSolidVector.dot(gradient, ray);
         observation.currentGq = g;
         observation.operation = "original-direction-guard";
         if (Math.abs(g) === Infinity || direction * g <= 0)
@@ -252,7 +252,7 @@ export function prepareHumanF1RootLevel(
           facing + Math.PI / 2,
         ];
         observation.phaseDomain = phaseDomain;
-        const maximum: number = AutoMovieEngineConstruction.constructionPortRadialRange(
+        const maximum: number = AutoMovieCoreConstruction.constructionPortRadialRange(
           oldLoop,
           c,
           reader.domain,
@@ -282,7 +282,7 @@ export function prepareHumanF1RootLevel(
         const hi: number = Math.max(q0, edge);
         bracket = [lo, hi];
         observation.bracket = bracket;
-        q = AutoMovieEngineMath.bracketedRoot(
+        q = AutoMovieCoreMath.bracketedRoot(
           (trial: number): number => {
             return value(trial, "trial") - reference;
           },

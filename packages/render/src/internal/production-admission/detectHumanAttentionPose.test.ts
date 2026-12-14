@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
@@ -17,7 +17,7 @@ function makeBones(positions: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVe
   const out: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const [name, pos] of Object.entries(positions)) {
     const bone: AutoMovieHumanoidBone = name as AutoMovieHumanoidBone;
-    const idx: number = AutoMovieEngineBoneIndex[bone];
+    const idx: number = AutoMovieCoreBoneIndex[bone];
     out[idx] = {
       bone,
       worldPosition: pos!,

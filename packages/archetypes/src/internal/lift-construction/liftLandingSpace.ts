@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -27,7 +27,7 @@ export function liftLandingSpace(
   function world(x: number, y: number, z: number): IAutoMovieVector3 {
     return AutoMovieArchetypeFrame.point(
       sill,
-      AutoMovieEngineVector3.create(x, y, z),
+      AutoMovieCoreVector3.create(x, y, z),
     );
   }
   const center: IAutoMovieVector3 = world(0, height / 2, end / 2);
@@ -46,10 +46,10 @@ export function liftLandingSpace(
           id: `${id}/cell`,
           planes: limits.flatMap(
             ([axis, extent]: [IAutoMovieVector3, number]) =>
-              [axis, AutoMovieEngineVector3.scale(axis, -1)].map(
+              [axis, AutoMovieCoreVector3.scale(axis, -1)].map(
                 (normal: IAutoMovieVector3) => ({
                   normal,
-                  offset: AutoMovieEngineVector3.dot(normal, center) + extent,
+                  offset: AutoMovieCoreVector3.dot(normal, center) + extent,
                 }),
               ),
           ),

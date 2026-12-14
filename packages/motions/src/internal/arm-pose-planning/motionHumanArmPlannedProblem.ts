@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -107,10 +107,10 @@ export function motionHumanArmPlannedProblem(
   // site (AutoMovieMotionHumanArmObservation).
   const disc: number =
     1000 *
-    Math.max(AutoMovieEngineFilmTolerance.REFINEMENT, Math.min(
+    Math.max(AutoMovieCoreFilmTolerance.REFINEMENT, Math.min(
       ...carries.map(
         (c: IAutoMovieMotionHumanArmPlanned.IPlanned): number =>
-          c.disc ?? AutoMovieEngineFilmTolerance.SELF,
+          c.disc ?? AutoMovieCoreFilmTolerance.SELF,
       ),
     ));
   const limbLength = body.measure.upperArm + body.measure.forearm + body.measure.hand;
@@ -121,10 +121,10 @@ export function motionHumanArmPlannedProblem(
         const { point, rotation } = site(at(t).pose, goal(t));
         const up: IAutoMovieVector3 = rotation === undefined
           ? UP
-          : AutoMovieEngineQuaternion.rotateVector(rotation, UP);
+          : AutoMovieCoreQuaternion.rotateVector(rotation, UP);
         const ahead: IAutoMovieVector3 = rotation === undefined
           ? FORWARD
-          : AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD);
+          : AutoMovieCoreQuaternion.rotateVector(rotation, FORWARD);
         return [
           1000 * point.x,
           1000 * point.y,
@@ -151,7 +151,7 @@ export function motionHumanArmPlannedProblem(
         absolute: disc,
       },
       requiredTimes,
-      finest: (end - start) * AutoMovieEngineFilmTolerance.REFINEMENT / limbLength,
+      finest: (end - start) * AutoMovieCoreFilmTolerance.REFINEMENT / limbLength,
     }).times;
   }
   function waypoints(opening?: IAutoMoviePose): number[] {
@@ -209,7 +209,7 @@ export function motionHumanArmPlannedProblem(
       scope.fits?.[index] ?? prepareProjectHumanLimb(body, limb);
     const near: Parameters<ReturnType<typeof prepareProjectHumanLimb>>[4] = {
       ...hold,
-      tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+      tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
       prescribed: true,
     };
     return (

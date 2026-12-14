@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftTopology } from "@automovie/engine";
+import { AutoMovieCoreLoftTopology } from "@automovie/core";
 
 import type { IHumanPolygonTopology } from "./IHumanPolygonTopology";
 
@@ -11,5 +11,5 @@ export function capHumanPolygonRing(
   apex: number,
   top: boolean,
 ): void {
-  AutoMovieEngineLoftTopology.cap(context.indices, ring, apex, top);
+  AutoMovieCoreLoftTopology.cap(context.indices, ring, apex, top);
 }

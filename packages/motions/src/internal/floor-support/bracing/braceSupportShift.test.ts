@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanBalance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { braceSupportShift } from "./braceSupportShift";
@@ -66,7 +66,7 @@ describe("braceSupportShift", () => {
     close(braceSupportShift(entry, set, left, back, 2), {
       x: 0.5,
       y: 0,
-      z: AutoMovieEngineFilmTolerance.SLIP,
+      z: AutoMovieCoreFilmTolerance.SLIP,
     });
   });
 });

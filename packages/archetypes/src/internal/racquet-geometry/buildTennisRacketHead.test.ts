@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
 
@@ -9,7 +9,7 @@ describe("Tennis racket head mesh", (): void => {
     const result = buildTennisRacketHead(0.3, 0.4, 0.04, -0.34, 0.03);
     assert.ok(result.success);
     const head = result.value;
-    const rim = AutoMovieEngineGeometry.createMeshRayCaster(head.rim);
+    const rim = AutoMovieCoreGeometry.createMeshRayCaster(head.rim);
     // At Y = -0.26 m each shoulder spans roughly 32 to 58 mm from the centre.
     for (const z of [-1, 1])
       for (const [x, y, blocked] of [
@@ -23,7 +23,7 @@ describe("Tennis racket head mesh", (): void => {
     const result = buildTennisRacketHead(0.3, 0.4, 0.04, -0.34, 0.03);
     assert.ok(result.success);
     const head = result.value;
-    const strings = AutoMovieEngineGeometry.createMeshRayCaster(head.strings);
+    const strings = AutoMovieCoreGeometry.createMeshRayCaster(head.strings);
     for (const z of [-1, 1])
       assert.equal(strings.blocked([0, 0.00945, z], [0, 0, -z], 2), false);
     const first: number | null = strings.nearest([0, 0, 1], [0, 0, -1], 2);

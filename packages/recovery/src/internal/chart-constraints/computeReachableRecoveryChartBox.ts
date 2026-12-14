@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieAffineBoxBound,
   IAutoMovieBinary64Dyadic,
@@ -31,7 +31,7 @@ export function computeReachableRecoveryChartBox(
   type Dyadic = { n: bigint; e: number };
   function exact(x: number): Dyadic {
     const value: IAutoMovieBinary64Dyadic =
-      AutoMovieEngineMath.decomposeFiniteBinary64(x);
+      AutoMovieCoreMath.decomposeFiniteBinary64(x);
     return { n: value.significand, e: value.exponent };
   }
   function add(a: Dyadic, b: Dyadic): Dyadic {

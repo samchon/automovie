@@ -2,13 +2,13 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -33,8 +33,8 @@ const up = { x: 0, y: 1, z: 0 };
 const forward = { x: 0, y: 0, z: 1 };
 const right = { x: 1, y: 0, z: 0 };
 const identity = { x: 0, y: 0, z: 0, w: 1 };
-const { add, dot, normalize, scale, subtract } = AutoMovieEngineVector3;
-const rotate = AutoMovieEngineQuaternion.rotateVector;
+const { add, dot, normalize, scale, subtract } = AutoMovieCoreVector3;
+const rotate = AutoMovieCoreQuaternion.rotateVector;
 const carry = { type: "place", name: "carry", side: "right" } as const;
 const TRUNK = new Set(["hips", "spine", "chest", "upperChest", "neck"]);
 
@@ -43,7 +43,7 @@ function close(a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance = 1e-10): v
 }
 
 function placement(bones: IAutoMovieResolvedBones, name: AutoMovieHumanoidBone): IAutoMovieRigidTransform {
-  const pose = bones[AutoMovieEngineBoneIndex[name]];
+  const pose = bones[AutoMovieCoreBoneIndex[name]];
   assert(pose);
   return { position: pose.worldPosition, rotation: pose.worldRotation };
 }
@@ -68,7 +68,7 @@ function collider(
   boneOf: IAutoMovieMotionHumanColliders.ISegment,
   bones: IAutoMovieResolvedBones,
 ): IAutoMovieRigidTransform {
-  return AutoMovieEngineRigidTransform.prepareCompose(
+  return AutoMovieCoreRigidTransform.prepareCompose(
     placement(bones, boneOf.bone as AutoMovieHumanoidBone),
   )({ position: boneOf.offset, rotation: boneOf.rotation });
 }
@@ -91,7 +91,7 @@ test("clears the trunk at the first sixteenth of a degree and carries the grip o
   const pairs = forearm.flatMap((arm) => torso.flatMap((trunk) =>
     arm.shapes.flatMap((a) => trunk.shapes.map((b) => ({
       arm, trunk,
-      distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+      distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(a, b),
     }))),
   ));
   assert(pairs.length > 0);
@@ -111,7 +111,7 @@ test("clears the trunk at the first sixteenth of a degree and carries the grip o
   function clears(angle: number): boolean {
     const posed = bones(carrying(angle));
     return pairs.every(({ arm, trunk, distance }) =>
-      distance(collider(arm, posed), collider(trunk, posed)) >= AutoMovieEngineFilmTolerance.SELF);
+      distance(collider(arm, posed), collider(trunk, posed)) >= AutoMovieCoreFilmTolerance.SELF);
   }
   // A quarter degree can rotate the socket's unit axis by 0.00436.
   // Resolve the independent crossing more finely than the 0.002 bound.

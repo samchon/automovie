@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -37,19 +37,19 @@ export function slidingSeatCatch(
   const front: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
     support.prop.point?.(seat)?.(context.offset, state);
   if (front?.rotation === undefined) return undefined;
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     front.rotation,
     FORWARD,
   );
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     forward,
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(front.point, bearing),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(front.point, bearing),
       forward,
     ),
   );
   const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(context.body)(
-    AutoMovieEngineVector3.add(riding.root, shift),
+    AutoMovieCoreVector3.add(riding.root, shift),
     humanPostureHeading(riding),
     riding.joints.hips,
   );
@@ -60,9 +60,9 @@ export function slidingSeatCatch(
     const plate: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       support.prop.point?.(id)?.(context.offset, state);
     if (plate?.rotation === undefined) continue;
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       plate.point,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         plate.rotation,
         prepareHumanFootOffset(context.body, side, "ball")(),
       ),
@@ -71,7 +71,7 @@ export function slidingSeatCatch(
       context.body,
       hips[side],
       ankle,
-      AutoMovieEngineVector3.add(ankle, UP),
+      AutoMovieCoreVector3.add(ankle, UP),
       riding.yaw,
       riding.pitch,
     );

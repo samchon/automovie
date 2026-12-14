@@ -1,4 +1,4 @@
-import { AutoMovieEngineFrameClock } from "@automovie/engine";
+import { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   IAutoMovieDecodedFrame,
   IAutoMovieDecodedFrameAudit,
@@ -35,7 +35,7 @@ export function auditDecodedFrames(
           Number(match[1]),
           Number(match[2]),
         ];
-        if (!AutoMovieEngineFrameClock.isRatio(ratio))
+        if (!AutoMovieCoreFrameClock.isRatio(ratio))
           throw new Error("Invalid decoded time base");
         timeBase = ratio;
       }
@@ -67,14 +67,14 @@ export function auditDecodedFrames(
     throw new Error(
       "Decoded video is missing its time base or commissioned frames",
     );
-  const step: number | null = AutoMovieEngineFrameClock.ticksPerFrame(
+  const step: number | null = AutoMovieCoreFrameClock.ticksPerFrame(
     timeBase,
     [fps, 1],
   );
   frames.forEach((frame: IAutoMovieDecodedFrame, index: number): void => {
     if (
       step === null ||
-      frame.pts !== AutoMovieEngineFrameClock.boundary(index, step) ||
+      frame.pts !== AutoMovieCoreFrameClock.boundary(index, step) ||
       frame.duration !== step
     )
       throw new Error(

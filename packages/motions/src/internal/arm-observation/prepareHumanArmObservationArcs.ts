@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -50,9 +50,9 @@ export function prepareHumanArmObservationArcs(
   const tipBone: AutoMovieHumanoidBone = left
     ? "leftMiddleDistal"
     : "rightMiddleDistal";
-  const elbow: number = AutoMovieEngineBoneIndex[lowerBone];
-  const wrist: number = AutoMovieEngineBoneIndex[handBone];
-  const tip: number = AutoMovieEngineBoneIndex[tipBone];
+  const elbow: number = AutoMovieCoreBoneIndex[lowerBone];
+  const wrist: number = AutoMovieCoreBoneIndex[handBone];
+  const tip: number = AutoMovieCoreBoneIndex[tipBone];
   // Keep the rig's output indices and ancestor demand fixed across the chords.
   const read: IHumanPoseBones = preparePoseBones(body, [
     lowerBone,
@@ -60,12 +60,12 @@ export function prepareHumanArmObservationArcs(
     tipBone,
   ]);
   const samples: number = humanArmObservationArcSamples(
-    body.rest[AutoMovieEngineBoneIndex[upperBone]]!,
+    body.rest[AutoMovieCoreBoneIndex[upperBone]]!,
     [body.rest[elbow]!, body.rest[wrist]!, body.rest[tip]!],
   );
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const upperOf: ReturnType<typeof prepareBlendHumanJointBetween> =
     prepareBlendHumanJointBetween(body, upperBone);
   const lowerOf: ReturnType<typeof prepareBlendHumanJointBetween> =
@@ -126,16 +126,16 @@ export function prepareHumanArmObservationArcs(
     let last: IPoints = points(0);
     for (const weight of weights) {
       const next: IPoints = points(weight);
-      const elbowed: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(next.elbow, last.elbow),
+      const elbowed: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(next.elbow, last.elbow),
       );
-      const wristed: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(next.wrist, last.wrist),
+      const wristed: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(next.wrist, last.wrist),
       );
       elbowLength += elbowed;
       wristLength += wristed;
-      tipLength += AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(next.tip, last.tip),
+      tipLength += AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(next.tip, last.tip),
       );
       if (timed) {
         peak = Math.max(peak, elbowed * samples);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
@@ -29,8 +29,8 @@ export function createPracticeBatonArchetype(
   builder.rod(
     "shaft",
     thick,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     { color: "#2c2f33" },
   );
   contactsClubBuild(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrehension,
@@ -26,7 +26,7 @@ export function preparePutDownTravel(
   route?: IPutDownRoute,
 ): IPutDownTravel {
   function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
+    return AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b));
   }
   function transport(
     from: IAutoMovieRigidTransform,
@@ -50,7 +50,7 @@ export function preparePutDownTravel(
   if (route !== undefined) {
     function frame(offset: IAutoMovieVector3): IAutoMovieRigidTransform {
       return {
-        position: AutoMovieEngineVector3.add(rest.position, offset),
+        position: AutoMovieCoreVector3.add(rest.position, offset),
         rotation: rest.rotation,
       };
     }

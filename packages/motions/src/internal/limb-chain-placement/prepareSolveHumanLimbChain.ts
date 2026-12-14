@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionKinematics } from "@automovie/engine";
+import { AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -131,16 +131,16 @@ export function prepareSolveHumanLimbChain(
             goal.rests ?? [],
             readers,
           )(trunk, rival, goal.bend);
-    const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
+    const fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
       // The chain is placed under this pose from the frame of its root's
       // parent, which the source's one read gives, in place of a second read
       // of the whole pose with the chain left out.
       fit(pose, goal, clear, near, authored);
-    const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(
+    const solve = AutoMovieCoreMotionKinematics.prepareSolveSeededChainFit(
       fitter,
     );
     const continuation = policy === "continuous"
-      ? AutoMovieEngineMotionKinematics.prepareSolveContinuedChainFit(fitter)
+      ? AutoMovieCoreMotionKinematics.prepareSolveContinuedChainFit(fitter)
       : undefined;
     const fitted: IAutoMovieSeededChainFit = contact(
       fitter,
@@ -148,7 +148,7 @@ export function prepareSolveHumanLimbChain(
       (
         point: IAutoMovieVector3,
         continued?: IAutoMovieSwivelNear,
-        capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
+        capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
       ): IAutoMovieSeededChainFit =>
         pass(solve, continuation, point, near, continued, incumbent, capture),
       // A leg continuing a seed starts its re-aim where that seed's fit held
@@ -216,13 +216,13 @@ function preparePass(policy: HumanLimbFitPolicy, arm: boolean): Pass {
 }
 
 type Pass = (
-  solve: AutoMovieEngineMotionKinematics.ISolveSeededChainFit,
-  continuation: AutoMovieEngineMotionKinematics.ISolveContinuedChainFit | undefined,
+  solve: AutoMovieCoreMotionKinematics.ISolveSeededChainFit,
+  continuation: AutoMovieCoreMotionKinematics.ISolveContinuedChainFit | undefined,
   point: IAutoMovieVector3,
   near: IAutoMovieSwivelNear | undefined,
   continued: IAutoMovieSwivelNear | undefined,
   incumbent: IAutoMovieSwivelSeed | undefined,
-  capture: AutoMovieEngineMotionKinematics.IChainEffectorReading | undefined,
+  capture: AutoMovieCoreMotionKinematics.IChainEffectorReading | undefined,
 ) => IAutoMovieSeededChainFit;
 
 /**

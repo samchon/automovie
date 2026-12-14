@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -22,12 +22,12 @@ export function prepareHumanJointRom(
 ) => (angles: readonly [number, number, number]) => number {
   return (bone: AutoMovieHumanoidBone) => {
     const constraint: ReturnType<
-      typeof AutoMovieEngineKinematics.getConstraint
-    > = AutoMovieEngineKinematics.getConstraint(
+      typeof AutoMovieCoreKinematics.getConstraint
+    > = AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     );
-    const overshoot = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+    const overshoot = AutoMovieCoreKinematics.prepareJointRomOvershoot(
       bone,
       constraint,
     );

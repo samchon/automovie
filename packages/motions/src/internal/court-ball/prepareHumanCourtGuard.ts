@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -191,14 +191,14 @@ export function prepareHumanCourtGuard(
   const entry: IAutoMovieVector3 = context.entry.posture.root;
   const planted: boolean = context.entry.feet.left.planted && context.entry.feet.right.planted;
   const inPlace: boolean = planted && samples.every(({ x, z }: IAutoMovieMotionHumanFormation.ISample): boolean =>
-    Math.hypot(x - entry.x, z - entry.z) <= AutoMovieEngineFilmTolerance.SITE,
+    Math.hypot(x - entry.x, z - entry.z) <= AutoMovieCoreFilmTolerance.SITE,
   );
   if (inPlace) {
     const yaw: number = context.entry.posture.yaw;
-    const limit: number = AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
+    const limit: number = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
     const misaligned: IAutoMovieMotionHumanWalkFacingYaw.IKey | undefined =
       headings.find((heading: IAutoMovieMotionHumanWalkFacingYaw.IKey): boolean =>
-        Math.abs(AutoMovieEngineMath.wrapDegrees(heading.yaw - yaw)) > limit);
+        Math.abs(AutoMovieCoreMath.wrapDegrees(heading.yaw - yaw)) > limit);
     if (misaligned !== undefined) {
       const facing: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
         kind: "base",

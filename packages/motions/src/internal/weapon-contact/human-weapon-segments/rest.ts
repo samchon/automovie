@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -12,5 +12,5 @@ export function rest(
   body: IAutoMovieMotionHumanBody,
   bone: AutoMovieHumanoidBone,
 ): IAutoMovieVector3 {
-  return body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.translation;
+  return body.bones[AutoMovieCoreBoneIndex[bone]]!.rest.translation;
 }

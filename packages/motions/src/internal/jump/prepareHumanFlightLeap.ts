@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -80,7 +80,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
   const feet: Parameters<typeof prepareFlightLandingPart>[1]["feet"] = {
     left: {
       ...geometry.feet.left,
-      ankle: AutoMovieEngineVector3.add(
+      ankle: AutoMovieCoreVector3.add(
         geometry.feet.left.ankle,
         leap.measure.landing,
       ),
@@ -88,7 +88,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
     },
     right: {
       ...geometry.feet.right,
-      ankle: AutoMovieEngineVector3.add(
+      ankle: AutoMovieCoreVector3.add(
         geometry.feet.right.ankle,
         leap.measure.landing,
       ),
@@ -136,7 +136,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
     feet,
   });
   const into = landing.value;
-  const rotation: (weight: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+  const rotation: (weight: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
     humanPostureHeading(entry),
     humanPostureHeading(posture),
   );
@@ -144,7 +144,7 @@ export function prepareHumanFlightLeap<Instant extends string>(
     entry.joints,
     joints,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rate: number = 1 / leap.measure.duration;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [
     "root",

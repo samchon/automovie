@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -37,7 +37,7 @@ function plate(width: number): IPrepareMountTreadPlate {
   return {
     pose,
     shape,
-    bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
+    bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
   };
 }
 
@@ -51,17 +51,17 @@ function span(
   const foot = side === "left" ? "leftFoot" : "rightFoot";
   const toes = side === "left" ? "leftToes" : "rightToes";
   const bones = preparePoseBones(body, [foot, toes])(pose);
-  const bone = bones[AutoMovieEngineBoneIndex[foot]]!;
-  const relative = AutoMovieEngineRigidTransform.prepareRelative({
+  const bone = bones[AutoMovieCoreBoneIndex[foot]]!;
+  const relative = AutoMovieCoreRigidTransform.prepareRelative({
     position: bone.worldPosition,
     rotation: bone.worldRotation,
   });
-  const place = AutoMovieEngineRigidTransform.prepareCompose(candidate.ankle);
+  const place = AutoMovieCoreRigidTransform.prepareCompose(candidate.ankle);
   let min: number = Infinity;
   let max: number = -Infinity;
   for (const part of prepareHumanColliderPlacement(body)(bones))
     for (const shape of part.shapes) {
-      const bounds = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
+      const bounds = AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(
         place(relative(part.pose)),
       );
       min = Math.min(min, bounds.min.x);
@@ -72,7 +72,7 @@ function span(
 
 /** The yaw of a rotation about +Y, radians. */
 function yaw(rotation: IAutoMovieRigidTransform["rotation"]): number {
-  const forward = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+  const forward = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   return Math.atan2(forward.x, forward.z);
 }
 
@@ -98,7 +98,7 @@ describe("prepareMountTread", async () => {
         for (const candidate of candidates) {
           // The foot's long axis, heel to metatarsal heads, in the bone's
           // frame, carried by the ankle onto the tread's axes.
-          const along = AutoMovieEngineQuaternion.rotateVector(candidate.ankle.rotation, {
+          const along = AutoMovieCoreQuaternion.rotateVector(candidate.ankle.rotation, {
             x: ball.x - heel.x,
             y: 0,
             z: ball.z - heel.z,
@@ -142,7 +142,7 @@ describe("prepareMountTread", async () => {
   test("keeps the requested turn of the foot's own axes on the tread", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
-    const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
+    const turnBy = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
     const [straight] = prepareMountTread({
       body,
       side: "left",

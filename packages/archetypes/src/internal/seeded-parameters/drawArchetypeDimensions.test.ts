@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
@@ -103,8 +103,8 @@ test("keeps the recorded catalogue value and provenance after drawing its band",
 
 /** The engine's seeded share for one dimension of a producer's stream. */
 function share(seed: number, producer: string, name: string): number {
-  const root: string = AutoMovieEngineRandom.deriveSeed(String(seed), "archetype", producer);
-  return AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(root, name)).float(0);
+  const root: string = AutoMovieCoreRandom.deriveSeed(String(seed), "archetype", producer);
+  return AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(root, name)).float(0);
 }
 
 test("takes the band's midpoint unseeded, halving first when the endpoint sum overflows", (): void => {

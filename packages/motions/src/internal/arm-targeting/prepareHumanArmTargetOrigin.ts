@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmTarget,
@@ -39,8 +39,8 @@ export function prepareHumanArmTargetOrigin(
 ) => IAutoMovieMotionHumanArmTarget.IOrigin {
   const hand: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const handFrame: ReturnType<typeof humanHandPrepareFrame> =
     humanHandPrepareFrame(body, side, surface, "relaxed");
   return (
@@ -51,7 +51,7 @@ export function prepareHumanArmTargetOrigin(
     frame: IAutoMovieMotionHumanFrame,
   ): IAutoMovieMotionHumanArmTarget.IOrigin => ({
     point: prepareHumanFrameLocal(frame)(handFrame(bones).point),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       humanFrameTurn(-frame.yaw),
       bones[hand]!.worldRotation,
     ),

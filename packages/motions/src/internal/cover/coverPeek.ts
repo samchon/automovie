@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -61,13 +61,13 @@ export function coverPeek(
   );
   if (!wall.success) return wall;
   const face: ICoverFace = wall.value;
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     face.axis,
     p.side === "left" ? -1 : 1,
   );
-  const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     face.center,
-    AutoMovieEngineVector3.scale(out, face.half),
+    AutoMovieCoreVector3.scale(out, face.half),
   );
   function entered(link: string): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
     return AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -75,8 +75,8 @@ export function coverPeek(
     })(0);
   }
   function past(point: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, end),
+    return AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, end),
       out,
     );
   }
@@ -118,7 +118,7 @@ export function coverPeek(
   );
   const head: IAutoMovieVector3 = crown.value.position;
   // The tilt turns about the line through the hip joints, the thighs' origins.
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const hips: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     left.value.position,
     right.value.position,
   )(0.5);
@@ -165,12 +165,12 @@ export function coverPeek(
   // The tilt points along the out direction from the hips; the gaze looks
   // behind the face from the end, at the head's height.
   const along: IAutoMovieMotionFrameTarget = world(
-    AutoMovieEngineVector3.add(hips, out),
+    AutoMovieCoreVector3.add(hips, out),
   );
   const hidden: IAutoMovieMotionFrameTarget = world(
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       { ...end, y: head.y },
-      AutoMovieEngineVector3.scale(face.normal, -LOOK),
+      AutoMovieCoreVector3.scale(face.normal, -LOOK),
     ),
   );
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {

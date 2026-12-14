@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftRelief } from "@automovie/engine";
+import { AutoMovieCoreLoftRelief } from "@automovie/core";
 import type {
   IAutoMovieHumanTrunkFeature,
   IAutoMovieHumanTrunkReliefNet,
@@ -118,7 +118,7 @@ export function humanTrunkReliefNetFromFeature(
   };
 
   // Scale the net so the evaluated relief reaches the feature's height at the apex.
-  const reached: number = AutoMovieEngineLoftRelief.height(
+  const reached: number = AutoMovieCoreLoftRelief.height(
     relief,
     apexS,
     apexT,

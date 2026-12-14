@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -42,7 +42,7 @@ export async function ropeFixture() {
     subject: "rope",
     frame: {
       position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
     points: {},
     fixed: true,
@@ -51,7 +51,7 @@ export async function ropeFixture() {
         "line",
         "bar",
         line,
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
         { length: 3.4 },
       ),
     ],
@@ -71,7 +71,7 @@ export async function ropeFixture() {
     left: AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" }),
     right: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
   };
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
   return {
     body,
     rope,
@@ -146,9 +146,9 @@ export async function ropeFixture() {
     const last: number[] = [];
     const movements: IGripMove[] = [];
     const tail: IAutoMovieResolvedBones = motion.bones(motion.end);
-    const left: IAutoMovieVector3 = tail[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
-    const right: IAutoMovieVector3 = tail[AutoMovieEngineBoneIndex.rightToes]!.worldPosition;
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left, right)(
+    const left: IAutoMovieVector3 = tail[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
+    const right: IAutoMovieVector3 = tail[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(left, right)(
       0.5,
     );
     assert.ok(Math.hypot(middle.x - line.x, middle.z - line.z) <= tolerance);
@@ -201,7 +201,7 @@ export async function ropeFixture() {
     const early: IAutoMovieResolvedBones = motion.bones(time - quarter);
     const late: IAutoMovieResolvedBones = motion.bones(time + quarter);
     for (const side of ["left", "right"] as const) {
-      const toe: number = AutoMovieEngineBoneIndex[`${side}Toes`];
+      const toe: number = AutoMovieCoreBoneIndex[`${side}Toes`];
       assert.ok(motion.active(`${side}Foot`, time));
       assert.ok(
         vclose(early[toe]!.worldPosition, late[toe]!.worldPosition, tolerance),

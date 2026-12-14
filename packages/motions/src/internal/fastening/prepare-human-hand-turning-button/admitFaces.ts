@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -22,10 +22,10 @@ export function admitFaces(
   index: IAutoMovieAffordance,
   filmTime?: number,
 ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(box.transform);
-  const turn: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalDirection> =
-    AutoMovieEngineRigidTransform.prepareLocalDirection(box.transform);
+  const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
+    AutoMovieCoreRigidTransform.prepareLocalPoint(box.transform);
+  const turn: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalDirection> =
+    AutoMovieCoreRigidTransform.prepareLocalDirection(box.transform);
   const sign: number = Math.sign(point(thumb.frame.translation).y);
   for (const [site, face] of [
     [thumb, sign],
@@ -33,10 +33,10 @@ export function admitFaces(
   ] as const) {
     const local: IAutoMovieVector3 = point(site.frame.translation);
     const normal: IAutoMovieVector3 = turn(
-      AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, UP),
+      AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, UP),
     );
     if (site.kind !== "surface" || site.rides !== hinge.id || site.follows !== undefined || site.materialPart !== box.id ||
-        normal.y * face < 0.99 || Math.hypot(local.x, local.y - face * box.halfExtents.y, local.z) > AutoMovieEngineFilmTolerance.REFINEMENT)
+        normal.y * face < 0.99 || Math.hypot(local.x, local.y - face * box.halfExtents.y, local.z) > AutoMovieCoreFilmTolerance.REFINEMENT)
       return buttonAffordance(site.id, "both working sites must face outward from the opposite broad face centres of the hinged box", filmTime);
   }
   return { success: true, value: null };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -23,12 +23,12 @@ export function leadEquineSaddle(
   nose: IAutoMovieVector3,
   h: number,
 ): void {
-  const held: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const held: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0.25,
     nose.y - 0.35,
     nose.z - 0.05,
   );
-  const halter: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const halter: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0.03 * h,
     nose.y,
     nose.z - 0.05 * h,
@@ -39,8 +39,8 @@ export function leadEquineSaddle(
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       held,
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.subtract(halter, held),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.subtract(halter, held),
     ),
     extent: null,
     grip: "power",

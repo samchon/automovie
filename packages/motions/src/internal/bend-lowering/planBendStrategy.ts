@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -148,8 +148,8 @@ export function planBendStrategy(
     "palm",
   )(preparePoseBones(body)(prepareResolveHumanPosture(body)(upright).pose))
     .point;
-  const D: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(target, hand),
+  const D: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(target, hand),
   );
   // Admit the arm trajectory on the same clock that will drive playback.
   const aimed: number =
@@ -254,8 +254,8 @@ export function planBendStrategy(
 
   // TOWR d6c6787a, Spline. Each leg of the movement has its own local time.
   const { share, profile }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function ratio(t: number): number {
     // The last instant of the bend is read by clamping.
     const clamped: number = Math.min(moving, Math.max(0, t));
@@ -318,7 +318,7 @@ export function planBendStrategy(
               ? lowerAt(standing, angle, s, back - weight * shift, lateralTilt)
               : lowerOnto({
                   ...lowered,
-                  root: AutoMovieEngineVector3.addScaled(
+                  root: AutoMovieCoreVector3.addScaled(
                     lowered.root,
                     humanFrameForward(lowered.yaw),
                     weight * shift,

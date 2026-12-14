@@ -1,13 +1,13 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematicsChains,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematicsChains,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -135,8 +135,8 @@ export function prepareSelectiveSetDownGrip(
     prepareHumanGripChain(body, side);
   const measureOf: ReturnType<typeof prepareSelectiveSetDownGripMeasure> =
     prepareSelectiveSetDownGripMeasure(body, side);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    rest[AutoMovieEngineBoneIndex[wristName]]!,
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+    rest[AutoMovieCoreBoneIndex[wristName]]!,
   );
   const flat: IAutoMoviePose = {
     ...neutral,
@@ -168,14 +168,14 @@ export function prepareSelectiveSetDownGrip(
     gripChain("Little"),
   ];
   const curlTucked: ReturnType<
-    typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
-  > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    typeof AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact
+  > = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
     skeleton: body.skeleton,
     chains: tuckChains,
     topology: body.topology,
     resolution: body.poseResolution,
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
+    jointAxes: AutoMovieCoreHumanoidJointAxes,
+    restFrames: AutoMovieCoreHumanoidRestFrame,
   });
   function tuck(
     colliders: IAutoMovieCurlChainUntilContact.ICollider[],
@@ -206,12 +206,12 @@ export function prepareSelectiveSetDownGrip(
     "palm",
     "relaxed",
   )();
-  const inWrist: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(wrist);
+  const inWrist: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(wrist);
   function base(digit: "Index" | "Ring" | "Little"): IAutoMovieVector3 {
     return inWrist(
-      AutoMovieEngineRigidTransform.bone(
-        rest[AutoMovieEngineBoneIndex[gripBones(digit)[0]!]]!,
+      AutoMovieCoreRigidTransform.bone(
+        rest[AutoMovieCoreBoneIndex[gripBones(digit)[0]!]]!,
       ),
     ).position;
   }
@@ -222,21 +222,21 @@ export function prepareSelectiveSetDownGrip(
     gripChain("Little"),
   ];
   // The distal palm at the ring and little fingers' bases, between them.
-  const bases: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const bases: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     base("Ring"),
     base("Little"),
   )(0.5);
   // Across the palm toward the thumb: from the little finger's base to the
   // index finger's, square to the palm.
-  const toIndex: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toIndex: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     base("Index"),
     base("Little"),
   );
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
+  const radial: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(
       toIndex,
       palm.normal,
-      -AutoMovieEngineVector3.dot(toIndex, palm.normal),
+      -AutoMovieCoreVector3.dot(toIndex, palm.normal),
     ),
   );
   // The palm and the ulnar pads take opposed side faces, and the box's own up
@@ -262,7 +262,7 @@ export function prepareSelectiveSetDownGrip(
     ringBones,
     (segment) =>
       segment.shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, retained),
+        AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, retained),
       ),
   );
   const ringThickness: number =
@@ -273,57 +273,57 @@ export function prepareSelectiveSetDownGrip(
   // first (`searchHumanArmPlannedAxis`, the planner's own search), the
   // grip's own contacts (`measure`) the only judge; a finger shorter or
   // thinner than another reaches the item only nearer the palm's centre.
-  const alongPalm: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(palm.point, bases);
-  const atWrist: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(wrist);
-  const inRetained: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
-    AutoMovieEngineRigidTransform.prepareParent(retained.transform);
+  const alongPalm: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(palm.point, bases);
+  const atWrist: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(wrist);
+  const inRetained: ReturnType<typeof AutoMovieCoreRigidTransform.prepareParent> =
+    AutoMovieCoreRigidTransform.prepareParent(retained.transform);
   // The little finger and the middle curl into the fist until each touches the
   // stored item or its range ends, tucked; they do not reach toward the
   // pinched item, whose support lies below the pads (`measure` refuses a curl
   // that passes into either item).
   const curlStored: ReturnType<
-    typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
-  > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    typeof AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact
+  > = AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
     skeleton: body.skeleton,
     chains: curlChains,
     topology: body.topology,
     resolution: body.poseResolution,
-    jointAxes: AutoMovieEngineHumanoidJointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
+    jointAxes: AutoMovieCoreHumanoidJointAxes,
+    restFrames: AutoMovieCoreHumanoidRestFrame,
   });
   function storedAt(
     depth: number,
     acrossPalm: number,
   ): IAutoMovieResult<ISelectiveSetDownGrip | undefined, IAutoMovieGeometryError | IAutoMovieMotionError, null> {
     const stored: IAutoMovieVector3 = alongPalm(depth);
-    const pocket: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const pocket: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       stored,
       radial,
       acrossPalm,
     );
     const withPalm: IAutoMovieRigidTransform | undefined = findSelectiveSetDownPalmContact(
       atWrist(inRetained({ position: pocket, rotation: retainedRotation })),
-      AutoMovieEngineQuaternion.rotateVector(wrist.rotation, palm.normal),
+      AutoMovieCoreQuaternion.rotateVector(wrist.rotation, palm.normal),
       retained,
       palmBody,
       body.measure.hand,
     );
     if (withPalm === undefined) return { success: true, value: undefined };
     const box: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(withPalm)(
+      AutoMovieCoreRigidTransform.prepareCompose(withPalm)(
         retained.transform,
       );
-    const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       box.rotation,
       X,
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       box.rotation,
       Y,
     );
-    const face: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const face: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       box.position,
       out,
       retained.halfExtents.x,
@@ -332,7 +332,7 @@ export function prepareSelectiveSetDownGrip(
     // own side. Find the exterior of the ring's solid at that face. The
     // nominal target can leave it short of the face, and an intermediate
     // phalanx can meet the box before the distal one.
-    const spot: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const spot: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       face,
       across,
       retained.halfExtents.y / 2,
@@ -340,7 +340,7 @@ export function prepareSelectiveSetDownGrip(
     function laid(opening: number): IAutoMoviePose {
       return fitDigits(pinchedPose, {
         [`${side}Ring`]: {
-          point: AutoMovieEngineVector3.addScaled(spot, out, opening),
+          point: AutoMovieCoreVector3.addScaled(spot, out, opening),
           normal: out,
           surface: "pad",
           contact: true,
@@ -386,7 +386,7 @@ export function prepareSelectiveSetDownGrip(
       !holding.value ||
       !measure.clear(selected, pinch.frame) ||
       !measure.clear(retained, withPalm) ||
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      AutoMovieCorePhysics.preparePhysicalShapePairDistance(
         selected,
         retained,
       )(pinch.frame, withPalm) <= SELECTIVE_SET_DOWN_CONTACT
@@ -423,7 +423,7 @@ export function prepareSelectiveSetDownGrip(
     to: 0,
     resolution:
       SELECTIVE_SET_DOWN_CONTACT /
-      AutoMovieEngineVector3.distance(palm.point, bases),
+      AutoMovieCoreVector3.distance(palm.point, bases),
     unit: "share",
   };
   const found: ReturnType<typeof gripAt> = gripAt(depth.from) ?? searchHumanArmPlannedAxis(depth, gripAt).trial;

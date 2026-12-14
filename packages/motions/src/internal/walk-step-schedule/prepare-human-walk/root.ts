@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedRoot,
@@ -49,15 +49,15 @@ export function root(
       steps: readonly IHumanWalkStep[],
     ): IRootKey[] => {
       const before: IAutoMovieVector3 = steps[i - 1]?.middle ?? origin;
-      const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const side: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({ yaw: step.heading, pitch: 0, roll: 0 }),
         { x: step.side === "left" ? -sway : sway, y: 0, z: 0 },
       );
       return [
         {
           time: (step.lifts + step.lands) / 2,
-          place: AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.prepareLerp(before, step.middle)(0.5),
+          place: AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.prepareLerp(before, step.middle)(0.5),
             side,
           ),
           yaw: step.heading,
@@ -72,7 +72,7 @@ export function root(
     position: [
       { type: "stop", time: start, value: entered },
       ...places.map(
-        (key: IRootKey, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        (key: IRootKey, i: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
           type: i === places.length - 1 ? "stop" : "pass",
           time: start + key.time,
           value: { ...key.place, y: height(key) },
@@ -89,7 +89,7 @@ export function root(
         (
           key: IRootKey,
           i: number,
-        ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
           type: i === places.length - 1 ? "stop" : "pass",
           time: start + key.time,
           value: humanPostureHeading({ yaw: key.yaw, pitch: 0, roll: 0 }),

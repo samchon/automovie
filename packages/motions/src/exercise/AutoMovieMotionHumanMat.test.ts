@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionTargetProp,
   AutoMovieHumanoidBone,
@@ -49,7 +49,7 @@ function sampler(
 
 /** A bone's world joint. */
 function joint(bones: IAutoMovieResolvedBones, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-  return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+  return bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
 }
 
 /** The midpoint of the two sides' joints of a bone. */

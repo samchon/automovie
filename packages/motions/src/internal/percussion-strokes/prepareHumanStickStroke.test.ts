@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -35,7 +35,7 @@ function prop(
   for (const { id, frame: local } of affordances)
     points[id] = {
       point: local.translation,
-      normal: AutoMovieEngineQuaternion.rotateVector(local.rotation, { x: 0, y: 1, z: 0 }),
+      normal: AutoMovieCoreQuaternion.rotateVector(local.rotation, { x: 0, y: 1, z: 0 }),
     };
   return { subject, frame, points, affordances, ...(fixed ? { fixed: true } : {}) };
 }
@@ -50,8 +50,8 @@ async function stage(options: { fixed?: boolean; tilt?: number } = {}) {
     "drum",
     [testAffordance("head", "surface", { x: 0, y: 0, z: 0 })],
     {
-      position: AutoMovieEngineVector3.add(hand, { x: 0, y: -0.15, z: 0.25 }),
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(options.tilt ?? 0),
+      position: AutoMovieCoreVector3.add(hand, { x: 0, y: -0.15, z: 0.25 }),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(options.tilt ?? 0),
     },
     options.fixed ?? true,
   );

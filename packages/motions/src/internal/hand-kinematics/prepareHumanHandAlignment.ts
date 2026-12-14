@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -33,7 +33,7 @@ export function prepareHumanHandAlignment(
     normal: { ...rest.normal },
     forward: { ...rest.forward },
   };
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     basis(fixed),
   );
   return (

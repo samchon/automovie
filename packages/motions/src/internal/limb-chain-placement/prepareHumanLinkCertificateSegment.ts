@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMoviePhysicalShape,
@@ -20,7 +20,7 @@ export function prepareHumanLinkCertificateSegment(
  */
 function prepareSolid(shape: IAutoMoviePhysicalShape): ISolid {
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+    return AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape);
   } catch (error) {
     return (): never => {
       throw error;

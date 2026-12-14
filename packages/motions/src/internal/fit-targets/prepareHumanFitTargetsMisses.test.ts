@@ -1,18 +1,18 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import { prepareHumanFitTargetsMisses } from "./prepareHumanFitTargetsMisses";
 
-const ID = AutoMovieEngineQuaternion.identity();
+const ID = AutoMovieCoreQuaternion.identity();
 
 describe("prepareHumanFitTargetsMisses", () => {
   test("reports exact signed axis misses, ball excess beyond bound, and rotation errors in radians", () => {
     const reading: IHumanFitTargetsReading = {
       points: [{ x: 1.3, y: 0.6, z: 0 }],
-      turns: [AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90)],
+      turns: [AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90)],
       bones: [],
     };
 

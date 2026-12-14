@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -44,8 +44,8 @@ export function createHoseLineArchetype(
   builder.rod(
     "hose",
     HOSE_LINE_SIZE.outer / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, 0, bend),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, 0, bend),
     {
       color: "#d8c9a3",
     },
@@ -53,8 +53,8 @@ export function createHoseLineArchetype(
   builder.rod(
     "lead",
     HOSE_LINE_SIZE.outer / 2,
-    AutoMovieEngineVector3.create(0, 0, bend),
-    AutoMovieEngineVector3.create(0, 0, start),
+    AutoMovieCoreVector3.create(0, 0, bend),
+    AutoMovieCoreVector3.create(0, 0, start),
     {
       color: "#d8c9a3",
     },
@@ -65,7 +65,7 @@ export function createHoseLineArchetype(
   builder.ball(
     "knuckle",
     HOSE_LINE_SIZE.outer / 2,
-    AutoMovieEngineVector3.create(0, 0, bend),
+    AutoMovieCoreVector3.create(0, 0, bend),
     { color: "#d8c9a3" },
   );
   builder.affordance({
@@ -75,7 +75,7 @@ export function createHoseLineArchetype(
     travel: HOSE_LINE_SIZE.flex,
     parts: ["knuckle"],
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, bend),
+      AutoMovieCoreVector3.create(0, 0, bend),
     ),
   });
   builder.affordance({
@@ -86,24 +86,24 @@ export function createHoseLineArchetype(
     rides: "flex",
     parts: ["hose"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, bend),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, bend),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
   });
   builder.rod(
     "nozzle",
     0.035,
-    AutoMovieEngineVector3.create(0, 0, start),
-    AutoMovieEngineVector3.create(0, 0, tip),
+    AutoMovieCoreVector3.create(0, 0, start),
+    AutoMovieCoreVector3.create(0, 0, tip),
     {
       color: "#3d3d3d",
     },
   );
   builder.box(
     "bailBar",
-    AutoMovieEngineVector3.create(0.09, 0.01, 0.01),
-    AutoMovieEngineVector3.create(0, 0.06, tip - 0.08),
+    AutoMovieCoreVector3.create(0.09, 0.01, 0.01),
+    AutoMovieCoreVector3.create(0, 0.06, tip - 0.08),
     {
       color: "#b8b8b8",
     },
@@ -113,9 +113,9 @@ export function createHoseLineArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, hold),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, hold),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -129,9 +129,9 @@ export function createHoseLineArchetype(
     travel: HOSE_LINE_SIZE.bail,
     parts: ["bailBar"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.035, tip - 0.08),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0.035, tip - 0.08),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
   });
   builder.affordance({
@@ -140,9 +140,9 @@ export function createHoseLineArchetype(
     symmetry: "none",
     rides: "bail",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0.06, tip - 0.08),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0.06, tip - 0.08),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "hook",
@@ -155,13 +155,13 @@ export function createHoseLineArchetype(
     symmetry: "round",
     rides: "flexPitch",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         0,
         tip - HOSE_LINE_SIZE.nozzle - HOSE_LINE_SIZE.spacing,
       ),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -172,9 +172,9 @@ export function createHoseLineArchetype(
     id: "tip",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, tip),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, tip),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

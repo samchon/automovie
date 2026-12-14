@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewSection } from "@automovie/engine";
+import { AutoMovieCoreViewSection } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadNeckCurves,
   IAutoMovieHumanTrunkConnection,
@@ -38,7 +38,7 @@ export function humanTrunkConnectionNormal(
         ),
         shoulders: extents.map(
           (): HumanTrunkConnectionScalar => [
-            AutoMovieEngineViewSection.ELLIPSE,
+            AutoMovieCoreViewSection.ELLIPSE,
             0,
             0,
           ],

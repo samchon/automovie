@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieEffector,
@@ -21,7 +21,7 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 describe("ofQuadrupedEntityArchetype", (): void => {
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
   const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> = ofQuadrupedEntityArchetype(horse);
-  const posed = AutoMovieEngineEntity.prepare(entity).pose({ root: QUADRUPED_ENTITY_IDENTITY, links: {}, travels: {} });
+  const posed = AutoMovieCoreEntity.prepare(entity).pose({ root: QUADRUPED_ENTITY_IDENTITY, links: {}, travels: {} });
 
   test("stands on one foot per limb, each chain from the shoulder blade or femur to the pastern", (): void => {
     assert.deepEqual(
@@ -48,7 +48,7 @@ describe("ofQuadrupedEntityArchetype", (): void => {
       const sole: IAutoMovieRigidTransform | undefined = posed.effectors[effector.id];
       assert.ok(sole !== undefined, effector.id);
       assert.ok(Math.abs(sole.position.y) < 1e-9, `${effector.id} sole at ${sole.position.y}`);
-      assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(sole.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-9));
+      assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(sole.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 }, 1e-9));
     }
   });
 

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -49,7 +49,7 @@ export function applyHumanCapsuleBind(
   }
   function datumMetres(name: string): AutoMovieVector3Tuple {
     const twin: boolean = name.endsWith("'");
-    const p: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
+    const p: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
       pointAt(twin ? name.slice(0, -1) : name),
       1 / 1000,
     );
@@ -96,8 +96,8 @@ export function applyHumanCapsuleBind(
     );
     // Local skin depth of each bone capsule at its first segment's midpoint, read on z >= 0.
     function skinDepth(points: readonly AutoMovieVector3Tuple[]): number {
-      const centre: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.add(points[0]!, points[1]!),
+      const centre: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.add(points[0]!, points[1]!),
         0.5,
       );
       let least: number = Infinity;
@@ -106,7 +106,7 @@ export function applyHumanCapsuleBind(
           least = Math.min(
             least,
             Math.hypot(
-              ...AutoMovieEngineSolidVector.sub(vertexPoint(v), centre),
+              ...AutoMovieCoreSolidVector.sub(vertexPoint(v), centre),
             ),
           );
       return least;
@@ -145,15 +145,15 @@ export function applyHumanCapsuleBind(
           ramp,
         );
         if (share <= 0) continue;
-        const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+        const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
           p,
-          AutoMovieEngineSolidVector.scale(
-            AutoMovieEngineSolidVector.sub(
-              AutoMovieEngineSolidVector.add(
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.sub(
+              AutoMovieCoreSolidVector.add(
                 sidePivot,
                 humanSegmentFrameMultiplyVector(
                   sideTurn,
-                  AutoMovieEngineSolidVector.sub(p, sidePivot),
+                  AutoMovieCoreSolidVector.sub(p, sidePivot),
                 ),
               ),
               p,

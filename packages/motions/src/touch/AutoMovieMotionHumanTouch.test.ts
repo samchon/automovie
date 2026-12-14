@@ -2,12 +2,12 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanChain,
@@ -97,29 +97,29 @@ describe("touch self shoulder", () => {
       .prepareBones([shoulder.bone, "rightUpperArm"])
       .map(shown);
     const resolve =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         shoulder,
       );
     const { point, normal } = resolve(
-      bones[AutoMovieEngineBoneIndex[shoulder.bone]]!,
+      bones[AutoMovieCoreBoneIndex[shoulder.bone]]!,
     );
-    const arm = bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
-    const toward = AutoMovieEngineVector3.subtract(arm, point);
-    const along = AutoMovieEngineVector3.addScaled(
+    const arm = bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    const toward = AutoMovieCoreVector3.subtract(arm, point);
+    const along = AutoMovieCoreVector3.addScaled(
       toward,
       normal,
-      -AutoMovieEngineVector3.dot(toward, normal),
+      -AutoMovieCoreVector3.dot(toward, normal),
     );
-    const distance = AutoMovieEngineVector3.length(along);
+    const distance = AutoMovieCoreVector3.length(along);
     const contact = distance > radius
-      ? AutoMovieEngineVector3.addScaled(point, along, radius / distance)
-      : AutoMovieEngineVector3.add(point, along);
+      ? AutoMovieCoreVector3.addScaled(point, along, radius / distance)
+      : AutoMovieCoreVector3.add(point, along);
     const fingertip = AutoMovieMotionHumanHandFrame.prepareOfPose(
       body,
       "right",
       "indexTip",
     )(shown);
-    const gap = AutoMovieEngineVector3.distance(fingertip.point, contact);
+    const gap = AutoMovieCoreVector3.distance(fingertip.point, contact);
     assert.ok(
       gap <= 0.01,
       `the displayed fingertip misses the right shoulder by ${(gap * 1000).toFixed(1)} mm at ${film.toFixed(3)} s. Fingertip ${JSON.stringify(fingertip.point)}, patch ${JSON.stringify(contact)}`,
@@ -194,9 +194,9 @@ describe("touch self hand by region", () => {
   ): IAutoMovieVector3 {
     const frame = body.surfaces.regions[region];
     const bones = body.poseResolution.prepareBones([frame.bone]).map(pose);
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       frame,
-    )(bones[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+    )(bones[AutoMovieCoreBoneIndex[frame.bone]]!).point;
   }
   function palm(
     body: IAutoMovieMotionHumanBody,
@@ -213,8 +213,8 @@ describe("touch self hand by region", () => {
       const pose = shown(film);
       const forehead = surface(body, "forehead", pose);
       const other = hand === "right" ? "left" : "right";
-      const on = AutoMovieEngineVector3.distance(palm(body, hand, pose), forehead);
-      const off = AutoMovieEngineVector3.distance(palm(body, other, pose), forehead);
+      const on = AutoMovieCoreVector3.distance(palm(body, hand, pose), forehead);
+      const off = AutoMovieCoreVector3.distance(palm(body, other, pose), forehead);
       assert.ok(
         on <= 0.01,
         `a ${hand}-hander's ${hand} palm is ${(on * 1000).toFixed(1)} mm off the forehead at ${film.toFixed(3)} s`,
@@ -230,12 +230,12 @@ describe("touch self hand by region", () => {
     const { body, shown, film } = await held("forearmLeft", "right");
     const pose = shown(film);
     const forearm = surface(body, "forearmLeft", pose);
-    const hips = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const hips = body.rest[AutoMovieCoreBoneIndex.hips]!;
     assert.ok(
       forearm.z - hips.z > body.measure.forearm / 2,
       `the left forearm's middle is ${((forearm.z - hips.z) * 1000).toFixed(1)} mm ahead of the hips at ${film.toFixed(3)} s`,
     );
-    const gap = AutoMovieEngineVector3.distance(palm(body, "right", pose), forearm);
+    const gap = AutoMovieCoreVector3.distance(palm(body, "right", pose), forearm);
     assert.ok(
       gap <= 0.01,
       `the right palm is ${(gap * 1000).toFixed(1)} mm off the left forearm at ${film.toFixed(3)} s`,
@@ -416,19 +416,19 @@ describe("touch partner takes", () => {
     const { mouth, cheekRight } = body.surfaces.regions;
     const mouthBone: IAutoMovieResolvedBone = kissed
       .preparePerformer("a")
-      .prepareBones([mouth.bone])(held)[AutoMovieEngineBoneIndex[mouth.bone]]!;
+      .prepareBones([mouth.bone])(held)[AutoMovieCoreBoneIndex[mouth.bone]]!;
     const cheekBone: IAutoMovieResolvedBone = kissed
       .preparePerformer("b")
-      .prepareBones([cheekRight.bone])(held)[AutoMovieEngineBoneIndex[cheekRight.bone]]!;
-    const separation: number = AutoMovieEngineVector3.distance(
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
+      .prepareBones([cheekRight.bone])(held)[AutoMovieCoreBoneIndex[cheekRight.bone]]!;
+    const separation: number = AutoMovieCoreVector3.distance(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
         mouthBone,
       ),
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(cheekRight)(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(cheekRight)(
         cheekBone,
       ),
     );
-    assert.ok(separation <= AutoMovieEngineFilmTolerance.SITE, `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`);
+    assert.ok(separation <= AutoMovieCoreFilmTolerance.SITE, `the displayed lips reach the cheek at ${held.toFixed(3)} s (${(separation * 1000).toFixed(1)} mm)`);
   });
 
   /**
@@ -471,7 +471,7 @@ describe("touch partner takes", () => {
       const entry: IAutoMovieScheduleEntry = entryOf(tapped, "touch");
       ordered(entry);
       const shoulder = body.surfaces.regions[region];
-      const site = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(shoulder);
+      const site = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(shoulder);
       const palm = AutoMovieMotionHumanHandFrame.prepareOf(
         body, region === "shoulderLeft" ? "right" : "left", "palm", "flat",
       );
@@ -480,11 +480,11 @@ describe("touch partner takes", () => {
       for (const cue of ["ready", "relax"]) {
         const time: number | undefined = entry.events?.find((item) => item.name === cue)?.time;
         assert.ok(time !== undefined);
-        const gap: number = AutoMovieEngineVector3.distance(
+        const gap: number = AutoMovieCoreVector3.distance(
           palm(handAt(time)).point,
-          site(partnerAt(time)[AutoMovieEngineBoneIndex[shoulder.bone]]!),
+          site(partnerAt(time)[AutoMovieCoreBoneIndex[shoulder.bone]]!),
         );
-        assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${region} at ${cue} is ${gap * 1000} mm away`);
+        assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${region} at ${cue} is ${gap * 1000} mm away`);
       }
     });
 });
@@ -564,7 +564,7 @@ describe("touch hold rail", () => {
     ];
     const bones = film.preparePerformer("actor").prepareBones(distal)(mid);
     const off: number[] = distal.map((bone: AutoMovieHumanoidBone): number => {
-      const p: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
+      const p: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition;
       return Math.hypot(p.y - axis.y, p.z - axis.z);
     });
     const bound: number = radius + body.measure.handBreadth / 4;
@@ -629,10 +629,10 @@ describe("touch observed prop", () => {
     const origin: IAutoMovieVector3 = { x: -0.17, y: 0.98, z: 0.34 };
     const frame = body.surfaces.regions.indexTipRight;
     const placeTip =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         frame,
       );
-    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
     function take(
       tracking: IAutoMovieMotionHumanTouch.IParams["tracking"],
       cue?: number,
@@ -708,14 +708,14 @@ describe("touch observed prop", () => {
       ]);
       const siteAt: ReturnType<AutoMovieMotionHumanPerformance["site"]> = performance.site("tote", "inside");
       const tip = (t: number): IAutoMovieVector3 =>
-        placeTip(bonesAt(t)[AutoMovieEngineBoneIndex[frame.bone]]!).point;
+        placeTip(bonesAt(t)[AutoMovieCoreBoneIndex[frame.bone]]!).point;
       return {
         performance,
         tip,
         wrist: (t: number): IAutoMovieResolvedBone =>
-          bonesAt(t)[AutoMovieEngineBoneIndex.rightHand]!,
+          bonesAt(t)[AutoMovieCoreBoneIndex.rightHand]!,
         gap: (t: number): number =>
-          AutoMovieEngineVector3.distance(tip(t), requireMotionValue(siteAt(t)).position),
+          AutoMovieCoreVector3.distance(tip(t), requireMotionValue(siteAt(t)).position),
       };
     }
     function contact(take: ITake): number {
@@ -729,7 +729,7 @@ describe("touch observed prop", () => {
     const ready: number = requireMotionValue(baseline.performance.time({ of: "reach", event: "ready" }));
     const stationary = take("observed");
     assert.deepStrictEqual(contact(stationary), contact(baseline), "stationary contact");
-    assert.deepStrictEqual(AutoMovieEngineVector3.distance(
+    assert.deepStrictEqual(AutoMovieCoreVector3.distance(
         stationary.tip((start + ready) / 2),
         baseline.tip((start + ready) / 2),
       ), 0, "stationary approach");
@@ -737,7 +737,7 @@ describe("touch observed prop", () => {
     const early = start + 0.25 * (ready - start);
     const late = start + 0.7 * (ready - start);
     const authored = take(undefined, late, -0.06);
-    assert.ok(AutoMovieEngineVector3.distance(
+    assert.ok(AutoMovieCoreVector3.distance(
         baseline.tip(late - 0.03),
         authored.tip(late - 0.03),
       ) > 0.01 && meetsSite(authored), "the authored motion can anticipate the prop's move and still lands");
@@ -753,7 +753,7 @@ describe("touch observed prop", () => {
           contact(baseline),
         );
         const actual: IAutoMovieResolvedBone = scene.wrist(contact(scene));
-        const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           actual.worldPosition,
           expected.worldPosition,
         );
@@ -767,7 +767,7 @@ describe("touch observed prop", () => {
       }
       const before: number = cue - 0.03;
       latestRead = -Infinity;
-      const beforeGap: number = AutoMovieEngineVector3.distance(
+      const beforeGap: number = AutoMovieCoreVector3.distance(
         scene.tip(before),
         baseline.tip(before),
       );
@@ -775,7 +775,7 @@ describe("touch observed prop", () => {
       assert.deepStrictEqual(beforeGap, 0, "approach before cue during a backward seek");
 
       latestRead = -Infinity;
-      const cueGap: number = AutoMovieEngineVector3.distance(
+      const cueGap: number = AutoMovieCoreVector3.distance(
         scene.tip(cue),
         baseline.tip(cue),
       );

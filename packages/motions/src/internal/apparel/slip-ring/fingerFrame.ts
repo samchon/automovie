@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -18,24 +18,24 @@ export function fingerFrame(
   axial: IAutoMovieVector3,
   phalanx: IAutoMovieQuaternion,
 ): IAutoMovieQuaternion {
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axial);
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const y: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(axial);
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     y,
-    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 1, z: 0 }),
+    AutoMovieCoreQuaternion.rotateVector(phalanx, { x: 0, y: 1, z: 0 }),
   );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
     y,
-    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 0, z: 1 }),
+    AutoMovieCoreQuaternion.rotateVector(phalanx, { x: 0, y: 0, z: 1 }),
   );
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.length(normal) >=
-      AutoMovieEngineVector3.length(lateral)
+  const x: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.length(normal) >=
+      AutoMovieCoreVector3.length(lateral)
       ? normal
       : lateral,
   );
-  return AutoMovieEngineMath.quaternionFromBasis(
+  return AutoMovieCoreMath.quaternionFromBasis(
     x,
     y,
-    AutoMovieEngineVector3.cross(x, y),
+    AutoMovieCoreVector3.cross(x, y),
   );
 }

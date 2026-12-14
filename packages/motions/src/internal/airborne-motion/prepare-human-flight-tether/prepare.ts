@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -89,7 +89,7 @@ export function prepare<Instant extends string>(
     cursor = caught;
     if (cursor < duration) elastic = prepared.elastic(free(next));
   }
-  const select: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const select: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     spans.length,
     (i: number): number => spans[i]!.start,
   );

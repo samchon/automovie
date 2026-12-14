@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootToeBreadth,
@@ -19,15 +19,15 @@ export function humanFootToeBreadthOf(
   const head: AutoMovieVector3Tuple = input.lines[input.index]!.head;
   const tip: AutoMovieVector3Tuple = input.lines[input.index]!.tip;
   const length: number = Math.hypot(
-    ...AutoMovieEngineSolidVector.sub(tip, head),
+    ...AutoMovieCoreSolidVector.sub(tip, head),
   );
   const tangent: AutoMovieVector3Tuple = humanLimbFrameUnit(
-    AutoMovieEngineSolidVector.sub(tip, head),
+    AutoMovieCoreSolidVector.sub(tip, head),
   );
   function pointAt(s: number): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.add(
+    return AutoMovieCoreSolidVector.add(
       head,
-      AutoMovieEngineSolidVector.scale(tangent, s),
+      AutoMovieCoreSolidVector.scale(tangent, s),
     );
   }
   const neighbours: IAutoMovieHumanFootToeLines.ILine[] = [

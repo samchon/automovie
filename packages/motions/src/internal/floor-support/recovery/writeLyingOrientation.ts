@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
@@ -16,10 +16,10 @@ export function writeLyingOrientation(
   props: IAutoMovieMotionHumanPose.ILying,
 ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
   const about: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   return humanPostureHeadingAngles(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.multiply(about(props.yaw), LAID),
+    AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.multiply(about(props.yaw), LAID),
       about(props.turn),
     ),
   );

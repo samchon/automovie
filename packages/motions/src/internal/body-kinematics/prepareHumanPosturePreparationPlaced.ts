@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -30,8 +30,8 @@ export function prepareHumanPosturePreparationPlaced(
   const bones: ReturnType<typeof prepareHumanPosturePreparationBones> =
     prepareHumanPosturePreparationBones(body, requested);
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return (
     prepared: IHumanPosturePreparationPrepared,
   ): ((centre: IAutoMovieVector3) => IHumanPosturePreparationPlaced) => {

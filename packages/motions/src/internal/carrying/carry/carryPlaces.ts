@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -35,16 +35,16 @@ export function carryPlaces(
   const arm: number = m.upperArm + m.forearm;
   // A turn about +Z by an angle in degrees.
   const turnZ: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   // The rest skeleton stands on the rig origin, the root frame's origin on
   // the floor, so a rest joint is already in the root frame.
   const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
-    right: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
+    left: body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!,
+    right: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!,
   };
   const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-    right: body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    left: body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+    right: body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!,
   };
   function rooted(
     position: IAutoMovieVector3,

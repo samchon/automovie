@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -34,13 +34,13 @@ export function prepareHangHands(
   const right: ReturnType<typeof prepareHand> = prepareHand(body, "right");
   return (
     normal,
-    along = AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, normal),
+    along = AutoMovieCoreVector3.cross({ x: 0, y: 1, z: 0 }, normal),
   ) => {
     // The grip socket points toward the thumb along the grasped cylinder.
     const leftGoal: ReturnType<typeof left> = left(normal, along);
     const rightGoal: ReturnType<typeof right> = right(
       normal,
-      AutoMovieEngineVector3.scale(along, -1),
+      AutoMovieCoreVector3.scale(along, -1),
     );
     return (side) => (side === "left" ? leftGoal : rightGoal);
   };

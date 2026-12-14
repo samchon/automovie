@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -62,9 +62,9 @@ describe("carrier loaded push plan", () => {
 
   /** Place a transverse handle in front of each shoulder on a rigid carrier. */
   function gripBar(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanProp {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     // The thumb-facing axes point toward the midpoint from opposite sides.
-    const left: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const left: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -107,7 +107,7 @@ describe("carrier loaded push plan", () => {
           halfLength: width + 0.12,
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
               x: 0,
               y: 0,
               z: 1,
@@ -296,14 +296,14 @@ describe("carrier loaded push plan", () => {
       }
       const pose: IAutoMoviePose = display(posture);
       const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
-      const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-        AutoMovieEngineRigidTransform.preparePoint(prop.frame);
+      const point: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+        AutoMovieCoreRigidTransform.preparePoint(prop.frame);
       for (const { side, site, grip } of grips) {
         const hand: IAutoMovieResolvedBone =
-          bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
-        const actual: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+        const actual: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             hand.worldRotation,
             grip.goal.contact!,
           ),
@@ -311,8 +311,8 @@ describe("carrier loaded push plan", () => {
         const expected: IAutoMovieVector3 = point(
           prop.affordances!.find(({ id }) => id === site)!.frame.translation,
         );
-        const gap: number = AutoMovieEngineVector3.distance(actual, expected);
-        assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${side} entry grip is on ${site} (${gap} m)`);
+        const gap: number = AutoMovieCoreVector3.distance(actual, expected);
+        assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${side} entry grip is on ${site} (${gap} m)`);
       }
       const context = {
         ...standing,

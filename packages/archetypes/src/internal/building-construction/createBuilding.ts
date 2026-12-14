@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieEnvironmentItem,
   IAutoMovieEnvironmentModule,
@@ -33,9 +33,9 @@ export function createBuilding(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentModule.IResult => {
     if (!plan.success) return plan;
-    const vertical: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const vertical: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       context.frame.rotation,
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     );
     if (
       Math.hypot(vertical.x, vertical.y - 1, vertical.z) > 1e-9 ||

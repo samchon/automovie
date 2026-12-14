@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -56,12 +56,12 @@ export function prepareJumpState(
       joints,
       legs: {
         left: jumpStateLegOf(
-          bones[AutoMovieEngineBoneIndex.leftFoot]!,
-          bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
+          bones[AutoMovieCoreBoneIndex.leftFoot]!,
+          bones[AutoMovieCoreBoneIndex.leftLowerLeg]!,
         ),
         right: jumpStateLegOf(
-          bones[AutoMovieEngineBoneIndex.rightFoot]!,
-          bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
+          bones[AutoMovieCoreBoneIndex.rightFoot]!,
+          bones[AutoMovieCoreBoneIndex.rightLowerLeg]!,
         ),
       },
     };

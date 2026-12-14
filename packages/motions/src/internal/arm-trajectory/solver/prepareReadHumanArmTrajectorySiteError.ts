@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -180,19 +180,19 @@ function prepareValue(
       }
       const at: IHumanArmTrajectoryPairsLocated = located(read);
       const contact: IAutoMovieVector3 = pad(read(a));
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(contact, at.point),
+      const off: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.subtract(contact, at.point),
         1000,
       );
       const normal: IAutoMovieVector3 | undefined = at.normal;
       const slide: IAutoMovieVector3 =
     normal === undefined
       ? off
-      : AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.subtract(
           off,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             normal,
-            AutoMovieEngineVector3.dot(off, normal),
+            AutoMovieCoreVector3.dot(off, normal),
           ),
         );
       const axes: readonly IAutoMovieVector3[] =
@@ -200,9 +200,9 @@ function prepareValue(
       ? HUMAN_ARM_TRAJECTORY_PAIRS_AXES
       : humanArmTrajectoryPairsTangents(normal);
       return {
-        excess: AutoMovieEngineVector3.length(slide) - disc,
+        excess: AutoMovieCoreVector3.length(slide) - disc,
         offsets: axes.map((e: IAutoMovieVector3): number =>
-          AutoMovieEngineVector3.dot(off, e),
+          AutoMovieCoreVector3.dot(off, e),
         ),
       };
     };

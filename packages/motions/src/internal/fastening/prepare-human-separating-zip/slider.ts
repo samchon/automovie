@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -35,7 +35,7 @@ export function slider(reader: IAutoMovieMotionHumanPropReader, id: string, film
   const value: IZipSlider = {
     site,
     travel: site.travel,
-    axis: AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, X),
+    axis: AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, X),
   };
   return { ...found, value };
 }

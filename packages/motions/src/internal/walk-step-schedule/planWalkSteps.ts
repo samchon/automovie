@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -140,11 +140,11 @@ export function planWalkSteps(
     input.entry.posture;
   const leftFloor: IAutoMovieVector3 = floorOf(
     limbs.leftLeg?.point ?? start.left.ankle,
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
   );
   const rightFloor: IAutoMovieVector3 = floorOf(
     limbs.rightLeg?.point ?? start.right.ankle,
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
   );
   const roundoff: number =
     Math.sqrt(Number.EPSILON) *
@@ -161,7 +161,7 @@ export function planWalkSteps(
       // tolerance the same way and then turns in place (ros-navigation
       // navigation2, nav2_controller/plugins/simple_goal_checker.cpp).
       Math.hypot(input.to.x - S.x, input.to.z - S.z) <=
-        AutoMovieEngineFilmTolerance.SITE ||
+        AutoMovieCoreFilmTolerance.SITE ||
       // The scene places a standing body by its footprint datum; the
       // quiet alignment can translate the pelvis relative to that datum.
       Math.hypot(
@@ -245,14 +245,14 @@ export function planWalkSteps(
     prepareHumanFrameLocal({ origin: S, yaw: heading });
   const half: number = ((input.gait?.width ?? WALK_STEPS_WIDTH) / 2) * l;
   const leftRest: number = Math.abs(
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x,
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x,
   );
   const rightRest: number = Math.abs(
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x,
   );
   const hipWidth: Record<AutoMovieHumanSide, number> = {
-    left: Math.abs(body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!.x),
-    right: Math.abs(body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!.x),
+    left: Math.abs(body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!.x),
+    right: Math.abs(body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!.x),
   };
   function rest(side: AutoMovieHumanSide): number {
     return side === "left" ? leftRest : rightRest;

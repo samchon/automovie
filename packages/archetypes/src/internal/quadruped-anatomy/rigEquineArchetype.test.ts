@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { HORSE_BODY } from "./HORSE_BODY";
@@ -26,12 +26,12 @@ describe("rigEquineArchetype", (): void => {
     assert.ok(shoulder !== undefined && elbow !== undefined);
     const axis: number = rest.back - rest.barrel.halfDepth;
     const side: number = acrossQuadrupedBarrel(rest.barrel, shoulder.y - axis);
-    assert.ok(AutoMovieEngineVector3.distance(rig.draft, { x: side, y: shoulder.y, z: elbow.z }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(rig.draft, { x: side, y: shoulder.y, z: elbow.z }) <= 1e-12);
   });
 
   test("hitches on the barrel's axis a saddle's length behind the trunk's front", (): void => {
     const axis: number = rest.back - rest.barrel.halfDepth;
-    assert.ok(AutoMovieEngineVector3.distance(rig.hitch, { x: 0, y: axis, z: rest.trunk / 2 - AutoMovieArchetypeEquine.SADDLE }) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(rig.hitch, { x: 0, y: axis, z: rest.trunk / 2 - AutoMovieArchetypeEquine.SADDLE }) <= 1e-12);
   });
 
   test("rigs the given body in place of the horse's", (): void => {

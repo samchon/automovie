@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
+import { AutoMovieCoreSwingTwistBasis } from "@automovie/core";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
@@ -27,8 +27,8 @@ export function prepareHumanBendEnclosureMiddle(
     const values: IHumanBendEnclosureInterval = range(low, high);
     if (values[0] < -pole || values[1] > pole) return null;
     return [
-      Math.asin(values[0]) * AutoMovieEngineSwingTwistBasis.DEG - HUMAN_BEND_ENCLOSURE_SLACK,
-      Math.asin(values[1]) * AutoMovieEngineSwingTwistBasis.DEG + HUMAN_BEND_ENCLOSURE_SLACK,
+      Math.asin(values[0]) * AutoMovieCoreSwingTwistBasis.DEG - HUMAN_BEND_ENCLOSURE_SLACK,
+      Math.asin(values[1]) * AutoMovieCoreSwingTwistBasis.DEG + HUMAN_BEND_ENCLOSURE_SLACK,
     ];
   };
 }

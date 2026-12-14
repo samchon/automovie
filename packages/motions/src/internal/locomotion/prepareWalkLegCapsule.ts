@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -36,10 +36,10 @@ export function prepareWalkLegCapsule(
   const pose: IAutoMovieRigidTransform = m.rest[i]!.pose;
   const points: IAutoMovieVector3[] = m.parts[i]!.probes.map(
     (probe: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           pose.position,
-          AutoMovieEngineQuaternion.rotateVector(pose.rotation, probe),
+          AutoMovieCoreQuaternion.rotateVector(pose.rotation, probe),
         ),
         joint,
       ),
@@ -47,27 +47,27 @@ export function prepareWalkLegCapsule(
   let origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let axis: IAutoMovieVector3;
   if (child !== undefined)
-        axis = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(body.rest[child]!, joint),
+        axis = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(body.rest[child]!, joint),
         );
   else {
     for (const p of points)
-          origin = AutoMovieEngineVector3.add(
+          origin = AutoMovieCoreVector3.add(
             origin,
-            AutoMovieEngineVector3.scale(p, 1 / points.length),
+            AutoMovieCoreVector3.scale(p, 1 / points.length),
           );
 
         // The principal direction by power iteration on the scatter.
     const centred: IAutoMovieVector3[] = points.map(
       (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.subtract(p, origin),
+        AutoMovieCoreVector3.subtract(p, origin),
     );
     function scatter(v: IAutoMovieVector3): IAutoMovieVector3 {
       let x: number = 0;
       let y: number = 0;
       let z: number = 0;
       for (const d of centred) {
-        const weight: number = AutoMovieEngineVector3.dot(d, v);
+        const weight: number = AutoMovieCoreVector3.dot(d, v);
         x += d.x * weight;
         y += d.y * weight;
         z += d.z * weight;
@@ -78,26 +78,26 @@ export function prepareWalkLegCapsule(
     for (let k: number = 0; k < WALK_LEG_CAPSULES_POWER_STEPS; k++) {
       const next: IAutoMovieVector3 = scatter(axis);
       if (
-            AutoMovieEngineVector3.length(next) < WALK_LEG_CAPSULES_DEGENERATE
+            AutoMovieCoreVector3.length(next) < WALK_LEG_CAPSULES_DEGENERATE
           )
             break;
-      axis = AutoMovieEngineVector3.normalize(next);
+      axis = AutoMovieCoreVector3.normalize(next);
     }
   }
   let lo: number = Infinity;
   let hi: number = -Infinity;
   let radius: number = 0;
   for (const p of points) {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, origin);
-    const s: number = AutoMovieEngineVector3.dot(d, axis);
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(p, origin);
+    const s: number = AutoMovieCoreVector3.dot(d, axis);
     lo = Math.min(lo, s);
     hi = Math.max(hi, s);
     radius = Math.max(
           radius,
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
               d,
-              AutoMovieEngineVector3.scale(axis, s),
+              AutoMovieCoreVector3.scale(axis, s),
             ),
           ),
         );
@@ -106,13 +106,13 @@ export function prepareWalkLegCapsule(
     line: child !== undefined,
     lo,
     hi,
-    from: AutoMovieEngineVector3.add(
+    from: AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineVector3.scale(axis, lo),
+      AutoMovieCoreVector3.scale(axis, lo),
     ),
-    to: AutoMovieEngineVector3.add(
+    to: AutoMovieCoreVector3.add(
       origin,
-      AutoMovieEngineVector3.scale(axis, hi),
+      AutoMovieCoreVector3.scale(axis, hi),
     ),
     radius,
   };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -34,12 +34,12 @@ export function prepareHumanLimbBeneathGoal(
     );
     const frame: ReturnType<typeof prepareDirectPostureBones> =
       prepareDirectPostureBones(context.body, [effector]);
-    const index: number = AutoMovieEngineBoneIndex[effector];
+    const index: number = AutoMovieCoreBoneIndex[effector];
     return (t: number): Goal => {
       const observed: ReturnType<typeof observe> = observe(t);
       if (!observed.success) return observed;
       const end: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.bone(frame(observed.value)[index]!);
+        AutoMovieCoreRigidTransform.bone(frame(observed.value)[index]!);
       return {
         ...observed,
         value: {
@@ -73,7 +73,7 @@ export function prepareHumanLimbBeneathGoal(
         point,
         rotation,
         frame,
-        world: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
+        world: AutoMovieCoreRigidTransform.preparePoint(frame)(point),
       },
     };
   };

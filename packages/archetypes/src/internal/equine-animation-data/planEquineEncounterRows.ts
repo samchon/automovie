@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -45,8 +45,8 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
   function middle(end: EquineEncounterEnd): IAutoMovieVector3 {
     return pointEquineBodyPose(
       start.trunk,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
           body.chains[`left${end}`][0]!,
           body.chains[`right${end}`][0]!,
         ),
@@ -85,11 +85,11 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
           anchor: start.anchors[folded],
           fold: 0,
         });
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const contacts = moving.map((limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
     const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
-    const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const neutral: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       body.chains[limb][4]!,
       body.chains[limb][3]!,
     );
@@ -100,11 +100,11 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
         contact.point,
         EQUINE_ENCOUNTER_LIFT,
       ),
-      direction: AutoMovieEngineVector3.prepareLerp(
+      direction: AutoMovieCoreVector3.prepareLerp(
         neutral,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           contact.normal,
-          -AutoMovieEngineVector3.length(neutral),
+          -AutoMovieCoreVector3.length(neutral),
         ),
       ),
     };

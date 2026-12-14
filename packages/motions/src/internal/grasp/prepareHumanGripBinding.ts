@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieGripKind,
   IAutoMovieAffordance,
@@ -106,9 +106,9 @@ export function prepareHumanGripBinding(
         point: wrist.point,
         rotation: wrist.rotation,
         bend: grip.bend,
-        contact: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(wrist.rotation),
-          AutoMovieEngineVector3.subtract(target.point, wrist.point),
+        contact: AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(wrist.rotation),
+          AutoMovieCoreVector3.subtract(target.point, wrist.point),
         ),
         freedom: humanContactFreedom({
           body,

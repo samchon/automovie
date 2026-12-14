@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
@@ -39,7 +39,7 @@ test("names each prop and knocks plastic for the crate and the pod and wood for 
     ["cargoPod", "cargo pod", "plastic"],
   ] satisfies [CreateScenicContainerKind, string, string][]) {
     const { builder } = requireArchetypeFixture(drawScenicContainerConstruction(kind, { id: `set/${kind}` }, 1));
-    builder.box("body", AutoMovieEngineVector3.create(0.3, 0.3, 0.3), AutoMovieEngineVector3.create(0, 0.15, 0));
+    builder.box("body", AutoMovieCoreVector3.create(0.3, 0.3, 0.3), AutoMovieCoreVector3.create(0, 0.15, 0));
     const model = builder.build(1);
     assert.equal(model.name, name);
     assert.equal(model.acoustic, acoustic);

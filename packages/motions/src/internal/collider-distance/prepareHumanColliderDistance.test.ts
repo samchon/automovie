@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShapeSphere, Aut
 
 import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 function placedSphere(
@@ -94,7 +94,7 @@ describe("prepareHumanColliderDistance placed", () => {
       bone,
       pose: {
         position,
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
           x: 0,
           y: 0,
           z: 1,

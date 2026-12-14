@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -98,8 +98,8 @@ export function prepareStaggerRecovery(
   const along: AutoMovieHumanSide =
     ankle("left") > ankle("right") ? "left" : "right";
   const sideways: boolean =
-    Math.abs(AutoMovieEngineVector3.dot(push, across)) >
-    Math.abs(AutoMovieEngineVector3.dot(push, forward));
+    Math.abs(AutoMovieCoreVector3.dot(push, across)) >
+    Math.abs(AutoMovieCoreVector3.dot(push, forward));
   const first: AutoMovieHumanSide = sideways
     ? along === "left"
       ? "right"

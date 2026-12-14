@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -29,14 +29,14 @@ export function createLacrosseCrosseArchetype(
 
   const section: number = 0.007;
   const pocketDepth: number = 0.045;
-  const net: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const net: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     head / 2,
     -pocketDepth,
   );
   function rim(step: number): IAutoMovieVector3 {
     const angle: number = (2 * Math.PI * step) / 12;
-    return AutoMovieEngineVector3.create(
+    return AutoMovieCoreVector3.create(
       (width / 2 + section) * Math.sin(angle),
       section + ((head - section) * (1 + Math.cos(angle))) / 2,
       0,
@@ -45,8 +45,8 @@ export function createLacrosseCrosseArchetype(
   builder.rod(
     "shaft",
     depth / 2,
-    AutoMovieEngineVector3.create(0, head, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, head, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#28323d",
     },
@@ -67,7 +67,7 @@ export function createLacrosseCrosseArchetype(
     id: "pocket",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, head / 2 - 0.032, -0.018),
+      AutoMovieCoreVector3.create(0, head / 2 - 0.032, -0.018),
     ),
     extent: null,
   });
@@ -76,15 +76,15 @@ export function createLacrosseCrosseArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, section, section),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, section, section),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width,
     depth: section * 2,
   });
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, head / 2, 0);
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, head / 2, 0);
   const faceWidth: number = width;
   contactsStickBuild(builder, length, head, face, faceWidth, "round", depth);
   return { success: true, value: builder.build(d.mass!) };

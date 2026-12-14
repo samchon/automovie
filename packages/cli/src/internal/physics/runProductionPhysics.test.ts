@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalPlayback } from "@automovie/engine";
+import { AutoMovieCorePhysicalPlayback } from "@automovie/core";
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -88,7 +88,7 @@ describe("runProductionPhysics", () => {
       assert.equal(manifest.rate, 30);
       assert.equal(manifest.bytes, archive.length);
       // The archive loads under the identity the manifest names.
-      const decoded = await AutoMovieEnginePhysicalPlayback.decode(
+      const decoded = await AutoMovieCorePhysicalPlayback.decode(
         new Uint8Array(archive),
         manifest.identity,
         { maximumBytes: archive.length, maximumFrames: 4, maximumSegments: 1 },

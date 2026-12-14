@@ -1,0 +1,53 @@
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieQuaternion,
+  IAutoMovieSolveDistalTwist,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
+import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
+
+/** Prepare the effector axes and clinical-zero twist of a fixed base. */
+export function distalTwistPrepare(
+  props: Pick<
+    AutoMovieCoreMotionDistalTwist.IBody,
+    "effectorRest" | "effectorBasis" | "effectorFrame"
+  >,
+): AutoMovieCoreMotionDistalTwist.IPrepared {
+  const rest: IAutoMovieQuaternion = props.effectorRest;
+  const basis: IAutoMovieJointAxes = props.effectorBasis;
+  const abduction: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    rest,
+    basis.abduction,
+  );
+  const flexion: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    rest,
+    basis.flexion,
+  );
+  const handed: number =
+    AutoMovieCoreVector3.dot(
+      basis.twist,
+      AutoMovieCoreVector3.cross(basis.flexion, basis.abduction),
+    ) >= 0
+      ? 1
+      : -1;
+  const phi: number =
+    (handed *
+      (prepareToRigAngle(
+        props.effectorFrame?.twist,
+      )(0) ?? 0) *
+      Math.PI) /
+    180;
+  const zero: IAutoMovieSolveDistalTwist.IZero = {
+    cosine: Math.cos(phi),
+    sine: Math.sin(phi),
+  };
+  return {
+    abduction: (): IAutoMovieVector3 => abduction,
+    flexion: (): IAutoMovieVector3 => flexion,
+    zero: (): IAutoMovieSolveDistalTwist.IZero => zero,
+  };
+}

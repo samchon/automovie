@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -38,9 +38,9 @@ export function prepareHumanMountPushSquared(
     if (now === null || goal.rotation === undefined) return goal;
     return {
       ...goal,
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.prepareAxisAngle(now.shank)(
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.prepareAxisAngle(now.shank)(
             degrees - now.degrees,
           ),
           goal.rotation,

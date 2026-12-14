@@ -6,7 +6,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * Data contracts of static support: an entity's centre of mass over its link
  * bodies and the polygon its planted effectors support it on.
  *
- * `AutoMovieEngineMotionSupport` reads them. The margin of the centre's ground
+ * `AutoMovieCoreMotionSupport` reads them. The margin of the centre's ground
  * projection inside the support polygon is the static stability margin of
  * McGhee and Frank (1968).
  */

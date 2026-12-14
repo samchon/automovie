@@ -6,14 +6,14 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -197,7 +197,7 @@ describe("intercept give", () => {
           : vclose(
               slowGoal.position(s),
               { ...HELD, z: HELD.z - 0.3 * unit(s - CONTACT) },
-              AutoMovieEngineFilmTolerance.REFINEMENT,
+              AutoMovieCoreFilmTolerance.REFINEMENT,
             ),
       ), "a slow ball's give is the oscillator at the ball's speed");
 
@@ -218,20 +218,20 @@ describe("intercept give", () => {
       .map((s: number): IAutoMovieVector3 => fastGoal.position(s))
       .reverse();
     assert.ok(nclose(
-        AutoMovieEngineVector3.distance(fastGoal.position(CONTACT + turn), HELD),
+        AutoMovieCoreVector3.distance(fastGoal.position(CONTACT + turn), HELD),
         depth,
         1e-12,
       ) &&
         forward.every(
           (point: IAutoMovieVector3, i: number): boolean =>
-            AutoMovieEngineVector3.distance(point, HELD) <= depth + 1e-12 &&
+            AutoMovieCoreVector3.distance(point, HELD) <= depth + 1e-12 &&
             vclose(
               point,
               {
                 ...HELD,
                 z: HELD.z - cappedSpeed * unit(Math.max(0, seconds[i]! - CONTACT)),
               },
-              AutoMovieEngineFilmTolerance.REFINEMENT,
+              AutoMovieCoreFilmTolerance.REFINEMENT,
             ) &&
             vclose(point, backward[i]!, 0),
         ), "a fast ball's farthest give is the depth, the same in any read order");
@@ -616,32 +616,32 @@ describe("intercept take", () => {
     const site = ball.affordances.find(({ id }) => id === "grip");
     assert.ok(site);
     const local: IAutoMovieVector3 = shape.transform.position;
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.add(palm.point, { x: 0, y: 0.12, z: 0.06 }),
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.add(palm.point, { x: 0, y: 0.12, z: 0.06 }),
       hand.normal,
       shape.radius,
     );
     const facing: IAutoMovieQuaternion = AutoMovieArchetypeFrame.facing(
       expected,
-      AutoMovieEngineVector3.scale(hand.normal, -1),
+      AutoMovieCoreVector3.scale(hand.normal, -1),
       hand.forward,
     ).rotation;
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         facing,
-        AutoMovieEngineQuaternion.inverse(site.frame.rotation),
+        AutoMovieCoreQuaternion.inverse(site.frame.rotation),
       ),
     );
     const centreOffset: IAutoMovieVector3 =
-      AutoMovieEngineQuaternion.rotateVector(rotation, local);
+      AutoMovieCoreQuaternion.rotateVector(rotation, local);
     const closure: IAutoMovieRigidTransform = frame(OFFSET + CONTACT);
     function frame(t: number): IAutoMovieRigidTransform {
       const delta: number = t - (OFFSET + CONTACT);
       return {
-        position: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(expected, {
+        position: AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.add(expected, {
             x: 0,
-            y: -0.5 * AutoMovieEngineGravity.STANDARD * delta ** 2,
+            y: -0.5 * AutoMovieCoreGravity.STANDARD * delta ** 2,
             z: -SPEED * delta,
           }),
           centreOffset,
@@ -656,7 +656,7 @@ describe("intercept take", () => {
       point: frame(OFFSET + RELEASE).position,
       velocity: {
         x: 0,
-        y: AutoMovieEngineGravity.STANDARD * (CONTACT - RELEASE),
+        y: AutoMovieCoreGravity.STANDARD * (CONTACT - RELEASE),
         z: -SPEED,
       },
       rotation,
@@ -745,15 +745,15 @@ describe("intercept take", () => {
     assert.equal(caught.handContactStart, OFFSET);
     assert.ok(caught.matches(closure));
     const twist: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
-    const quarterTurn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    const quarterTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       rotation,
       twist,
     );
     const reseated: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         expected,
-        AutoMovieEngineQuaternion.rotateVector(quarterTurn, local),
+        AutoMovieCoreQuaternion.rotateVector(quarterTurn, local),
       ),
       rotation: quarterTurn,
     };
@@ -790,9 +790,9 @@ describe("intercept take", () => {
     }
     const closed: IAutoMovieMotionHumanHand.IFrame = palmAt(CONTACT);
     const gap: number =
-      AutoMovieEngineVector3.distance(closed.point, expected) - shape.radius;
+      AutoMovieCoreVector3.distance(closed.point, expected) - shape.radius;
     assert.ok(
-      gap >= -0.002 && gap <= AutoMovieEngineFilmTolerance.SITE,
+      gap >= -0.002 && gap <= AutoMovieCoreFilmTolerance.SITE,
       `palm gap ${gap} m`,
     );
     assert.ok(palmAt(peak).point.z < closed.point.z);
@@ -890,7 +890,7 @@ describe("sport stock court receive", () => {
       centre: shape.transform.position,
       radius: shape.radius,
     };
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const origin: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       { x: 0, y: 1.28, z: 0.42 },
       sphere.centre,
     );
@@ -898,7 +898,7 @@ describe("sport stock court receive", () => {
     const start: number = 0.29;
     const velocity: IAutoMovieVector3 = {
       x: 0,
-      y: 0.05 / intercept + (AutoMovieEngineGravity.STANDARD * intercept) / 2,
+      y: 0.05 / intercept + (AutoMovieCoreGravity.STANDARD * intercept) / 2,
       z: 0.72 / intercept,
     };
     const launch: IAutoMovieMotionPropLaunch = {
@@ -908,10 +908,10 @@ describe("sport stock court receive", () => {
       velocity,
       sphere,
     };
-    const projectile = AutoMovieEngineAir.prepareProjectile({
+    const projectile = AutoMovieCoreAir.prepareProjectile({
       origin,
       velocity,
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: AutoMovieCoreGravity.DOWN,
     });
     function frame(seconds: number): IAutoMovieRigidTransform {
       return {
@@ -1007,12 +1007,12 @@ describe("sport stock court receive", () => {
         .map((segment) => ({
           segment,
           distances: segment.shapes.map(
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance,
+            AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance,
           ),
         })),
     }));
     for (const seconds of [contact - 1 / 48, contact]) {
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         frame(start + seconds).position,
         sphere.centre,
       );
@@ -1021,17 +1021,17 @@ describe("sport stock court receive", () => {
         let distance: number = Infinity;
         for (const { segment, distances } of colliders) {
           const index: number =
-            AutoMovieEngineBoneIndex[segment.bone as IAutoMovieResolvedBone["bone"]];
+            AutoMovieCoreBoneIndex[segment.bone as IAutoMovieResolvedBone["bone"]];
           const bone: IAutoMovieResolvedBone = bones[index]!;
           const pose: IAutoMovieRigidTransform = {
-            position: AutoMovieEngineVector3.add(
+            position: AutoMovieCoreVector3.add(
               bone.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 bone.worldRotation,
                 segment.offset,
               ),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(
+            rotation: AutoMovieCoreQuaternion.multiply(
               bone.worldRotation,
               segment.rotation,
             ),

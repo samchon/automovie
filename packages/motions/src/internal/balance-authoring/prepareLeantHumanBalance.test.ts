@@ -3,7 +3,7 @@ import type { IAutoMovieMotionError, IAutoMovieMotionHumanPosture, IAutoMovieRes
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -20,7 +20,7 @@ describe("prepareLeantHumanBalance", () => {
     const context = motionActionContext(body, {});
     const posture = context.entry.posture;
     const base = readHumanBalanceFeetCentre(posture);
-    const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
+    const weight: number = body.massModel.mass * AutoMovieCoreGravity.STANDARD;
 
     // A horizontal force F = (0, 0, +100 N) applied 1.0 m directly above the feet centre
     // creates moment r x F = (0, 1, 0) x (0, 0, 100) = (+100, 0, 0) N*m.

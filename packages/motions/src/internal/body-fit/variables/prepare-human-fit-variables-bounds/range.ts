@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -15,8 +15,8 @@ export function range(
   v: IAutoMovieMotionHumanJacobian.IVariable,
 ): Readonly<IAutoMovieAngleRange> | null {
   if (v.kind !== "angle") return UNBOUNDED;
-  const joint: (typeof AutoMovieEngineDefaultHumanoidRom)[AutoMovieHumanoidBone] =
-    AutoMovieEngineDefaultHumanoidRom[v.bone];
+  const joint: (typeof AutoMovieCoreDefaultHumanoidRom)[AutoMovieHumanoidBone] =
+    AutoMovieCoreDefaultHumanoidRom[v.bone];
   const span: IAutoMovieAngleRange | null | undefined =
     joint === undefined
       ? null

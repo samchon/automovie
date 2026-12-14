@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanFootRotation } from "./HumanFootRotation";
@@ -29,7 +29,7 @@ test("gives the toes the pitch the foot was asked for and did not reach, and kee
       assert.ok(nclose(off.toes, toes, 1e-9), label);
       // ankle = anchor - R_reached * contact
       assert.ok(
-        vclose(AutoMovieEngineVector3.add(off.ankle, AutoMovieEngineQuaternion.rotateVector(actual, BALL)), ANCHOR, 1e-9),
+        vclose(AutoMovieCoreVector3.add(off.ankle, AutoMovieCoreQuaternion.rotateVector(actual, BALL)), ANCHOR, 1e-9),
         label,
       );
     }

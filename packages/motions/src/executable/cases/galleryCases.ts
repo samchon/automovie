@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
@@ -96,7 +96,7 @@ export function galleryCases(): IMotionCaptureCase[] {
           body: b,
           pose: (): IAutoMoviePose => ({
             ...galleryCaseZero(b, {}),
-            root: AutoMovieEngineTransform.of(
+            root: AutoMovieCoreTransform.of(
               { x: (i - 1) * 0.8, y: 0, z: 0 },
               { x: 0, y: 0, z: 0, w: 1 },
             ),

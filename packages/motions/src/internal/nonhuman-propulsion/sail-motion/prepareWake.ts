@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSail } from "@automovie/engine";
+import { AutoMovieCoreMotionSail } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * @see {@link https://github.com/2600th/web-ocean-3d/blob/9a165f2f980700b00ad2863accb033c28c398ed4/src/physics/Wake.ts | Web Ocean 3D, Wake.createAccumulateMaterial}
  */
 export function prepareWake(
-  props: AutoMovieEngineMotionSail.IWake,
+  props: AutoMovieCoreMotionSail.IWake,
 ): (point: IAutoMovieVector3) => number {
-  return AutoMovieEngineMotionSail.prepareWake(props);
+  return AutoMovieCoreMotionSail.prepareWake(props);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 /**
  * The times a function crosses zero, found on each grid piece whose ends
@@ -24,7 +24,7 @@ export function findVehicleCrossings(
     below = edgeValue(i) < 0;
     if (wasBelow === below) continue;
     found.push(
-      AutoMovieEngineMath.bracketedBisection(
+      AutoMovieCoreMath.bracketedBisection(
         (t: number): boolean => f(t) < 0 === wasBelow,
         edges[i - 1]!,
         edges[i]!,

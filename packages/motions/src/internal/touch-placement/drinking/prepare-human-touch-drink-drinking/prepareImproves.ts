@@ -1,4 +1,4 @@
-import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanDrinkingArm } from "@automovie/interface";
 
 import { humanTouchDrinkHolds } from "../humanTouchDrinkHolds";
@@ -10,7 +10,7 @@ import { humanTouchDrinkHolds } from "../humanTouchDrinkHolds";
 export function prepareImproves(
   tilt: number,
 ): (arm: IAutoMovieMotionHumanDrinkingArm.IArm) => boolean {
-  const most: number = tilt - AutoMovieEngineRomTolerance;
+  const most: number = tilt - AutoMovieCoreRomTolerance;
   return (arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean =>
     humanTouchDrinkHolds(arm) && arm.tilt < most;
 }

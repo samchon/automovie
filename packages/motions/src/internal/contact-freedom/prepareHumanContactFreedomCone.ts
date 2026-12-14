@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -19,19 +19,19 @@ export function prepareHumanContactFreedomCone(
     centre: IAutoMovieVector3,
     toward: IAutoMovieVector3,
   ): IAutoMovieVector3 => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
       centre,
       toward,
     );
-    const sine: number = AutoMovieEngineVector3.length(axis);
+    const sine: number = AutoMovieCoreVector3.length(axis);
     const angle: number =
-      (Math.atan2(sine, AutoMovieEngineVector3.dot(centre, toward)) * 180) /
+      (Math.atan2(sine, AutoMovieCoreVector3.dot(centre, toward)) * 180) /
       Math.PI;
     if (angle <= bound) return toward;
     if (sine < 1e-12) return centre;
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.scale(axis, 1 / sine),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.scale(axis, 1 / sine),
       )(bound),
       centre,
     );

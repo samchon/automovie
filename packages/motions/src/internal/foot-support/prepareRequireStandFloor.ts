@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -25,7 +25,7 @@ export function prepareRequireStandFloor(
     if (
       airborne &&
       ((10 / Math.sqrt(3)) * drop) / (duration * duration) >
-        AutoMovieEngineGravity.STANDARD
+        AutoMovieCoreGravity.STANDARD
     )
       return humanValidationFailure(context, [{
         kind: "base",

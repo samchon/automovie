@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -58,16 +58,16 @@ export function createParallelBarsArchetype(
     builder.rod(
       `bar-${name}`,
       slim,
-      AutoMovieEngineVector3.create(x, height, -half),
-      AutoMovieEngineVector3.create(x, height, half),
+      AutoMovieCoreVector3.create(x, height, -half),
+      AutoMovieCoreVector3.create(x, height, half),
       { color: "#c9a36b" },
     );
     for (const end of [1, -1] as const)
       builder.rod(
         `upright-${name}-${end === 1 ? "front" : "back"}`,
         PARALLEL_BARS_UPRIGHT,
-        AutoMovieEngineVector3.create(x, 0, end * half * PARALLEL_BARS_SET),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(x, 0, end * half * PARALLEL_BARS_SET),
+        AutoMovieCoreVector3.create(
           x,
           height - slim,
           end * half * PARALLEL_BARS_SET,
@@ -79,9 +79,9 @@ export function createParallelBarsArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, height, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(x, height, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       length: d.length,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -66,8 +66,8 @@ export function createPramArchetype(
     builder.rod(
       id,
       radius,
-      AutoMovieEngineVector3.create(x - 0.015, radius, z),
-      AutoMovieEngineVector3.create(x + 0.015, radius, z),
+      AutoMovieCoreVector3.create(x - 0.015, radius, z),
+      AutoMovieCoreVector3.create(x + 0.015, radius, z),
       {
         color: "#1d1f22",
       },
@@ -75,8 +75,8 @@ export function createPramArchetype(
   const floor: number = 2 * wheel + PRAM_CLEARANCE;
   builder.box(
     "bassinet",
-    AutoMovieEngineVector3.create(d.width - 0.06, PRAM_DEPTH, 2 * hz),
-    AutoMovieEngineVector3.create(0, floor + PRAM_DEPTH / 2, 0),
+    AutoMovieCoreVector3.create(d.width - 0.06, PRAM_DEPTH, 2 * hz),
+    AutoMovieCoreVector3.create(0, floor + PRAM_DEPTH / 2, 0),
     {
       color: "#3a4a6b",
     },
@@ -90,8 +90,8 @@ export function createPramArchetype(
     builder.rod(
       id,
       PRAM_GRIP / 2,
-      AutoMovieEngineVector3.create(x, floor + PRAM_DEPTH, -hz),
-      AutoMovieEngineVector3.create(x, d.handleHeight, back),
+      AutoMovieCoreVector3.create(x, floor + PRAM_DEPTH, -hz),
+      AutoMovieCoreVector3.create(x, d.handleHeight, back),
       {
         color: "#8a8d91",
       },
@@ -99,8 +99,8 @@ export function createPramArchetype(
   builder.rod(
     "bar",
     PRAM_GRIP / 2,
-    AutoMovieEngineVector3.create(-hx + 0.05, d.handleHeight, back),
-    AutoMovieEngineVector3.create(hx - 0.05, d.handleHeight, back),
+    AutoMovieCoreVector3.create(-hx + 0.05, d.handleHeight, back),
+    AutoMovieCoreVector3.create(hx - 0.05, d.handleHeight, back),
     {
       color: "#2c2f33",
     },
@@ -110,7 +110,7 @@ export function createPramArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.handleHeight, back),
+      AutoMovieCoreVector3.create(0, d.handleHeight, back),
     ),
     extent: null,
     grip: "power",
@@ -121,7 +121,7 @@ export function createPramArchetype(
     id: "bassinet",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor + PRAM_FLOOR, 0),
+      AutoMovieCoreVector3.create(0, floor + PRAM_FLOOR, 0),
     ),
     extent: null,
     width: d.width - 0.1,

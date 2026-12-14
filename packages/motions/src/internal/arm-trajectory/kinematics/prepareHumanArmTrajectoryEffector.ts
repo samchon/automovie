@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
@@ -62,13 +62,13 @@ export function prepareHumanArmTrajectoryEffector(
   const anatomical: IAutoMovieAngleRange | null | undefined =
     setup.constraint.lower?.flexion;
   const frame: IAutoMovieAxisFrame | undefined =
-    AutoMovieEngineHumanoidRestFrame[setup.bones.lower]?.flexion;
+    AutoMovieCoreHumanoidRestFrame[setup.bones.lower]?.flexion;
   const sign: number = frame?.sign ?? 1;
   const neutral: number = frame?.neutral ?? 0;
   const rad: number = Math.PI / 180;
   const rigAngle: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareToRigAngle
-  > = AutoMovieEngineKinematics.prepareToRigAngle(frame);
+    typeof AutoMovieCoreKinematics.prepareToRigAngle
+  > = AutoMovieCoreKinematics.prepareToRigAngle(frame);
   const fromAngle: number | null = rigAngle(anatomical?.min ?? null);
   const toAngle: number | null = rigAngle(anatomical?.max ?? null);
   const flexion: IAutoMovieHingedChainGeometry["range"] =
@@ -81,8 +81,8 @@ export function prepareHumanArmTrajectoryEffector(
   // The tolerance is the arm's length times the square root of machine
   // epsilon, the distance resolution after recovering a bend with acos.
   const precision: number =
-    (AutoMovieEngineVector3.length(setup.rest.lower.translation) +
-      AutoMovieEngineVector3.length(setup.rest.hand.translation)) *
+    (AutoMovieCoreVector3.length(setup.rest.lower.translation) +
+      AutoMovieCoreVector3.length(setup.rest.hand.translation)) *
     Math.sqrt(Number.EPSILON);
   const resolveAt: ReturnType<typeof prepareResolveHumanArmChain> =
     prepareResolveHumanArmChain(setup);
@@ -95,8 +95,8 @@ export function prepareHumanArmTrajectoryEffector(
   const shoulderOf: ReturnType<typeof prepareSolveHumanArmShoulder> =
     prepareSolveHumanArmShoulder(setup);
   // The arm's chain, whose root is each path's start shoulder.
-  const swivel: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
-    AutoMovieEngineHingedArmSwivel.prepare({
+  const swivel: ReturnType<typeof AutoMovieCoreHingedArmSwivel.prepare> =
+    AutoMovieCoreHingedArmSwivel.prepare({
       midOffset: setup.rest.lower.translation,
       midRest: setup.rest.lower.rotation,
       endOffset: setup.rest.hand.translation,
@@ -110,37 +110,37 @@ export function prepareHumanArmTrajectoryEffector(
     const resolve: ReturnType<typeof resolveAt> = resolveAt(from.frame);
     const start: Chain = resolve(from.coordinates);
     const finish: Chain = resolveAt(to.frame)(to.coordinates);
-    const carryTurn = AutoMovieEngineQuaternion.multiply(
+    const carryTurn = AutoMovieCoreQuaternion.multiply(
       from.frame.parent.rotation,
-      AutoMovieEngineQuaternion.inverse(to.frame.parent.rotation),
+      AutoMovieCoreQuaternion.inverse(to.frame.parent.rotation),
     );
-    const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(to.frame.parent.rotation),
-      AutoMovieEngineVector3.subtract(finish.wrist, to.frame.parent.position),
+    const away: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(to.frame.parent.rotation),
+      AutoMovieCoreVector3.subtract(finish.wrist, to.frame.parent.position),
     );
-    const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const end: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       from.frame.parent.position,
-      AutoMovieEngineQuaternion.rotateVector(from.frame.parent.rotation, away),
+      AutoMovieCoreQuaternion.rotateVector(from.frame.parent.rotation, away),
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       carryTurn,
       finish.hand,
     );
     const startPoint: IAutoMovieVector3 =
       contact === undefined
         ? start.wrist
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             start.wrist,
-            AutoMovieEngineQuaternion.rotateVector(start.hand, contact),
+            AutoMovieCoreQuaternion.rotateVector(start.hand, contact),
           );
     const endPoint: IAutoMovieVector3 =
       contact === undefined
         ? end
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             end,
-            AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+            AutoMovieCoreQuaternion.rotateVector(rotation, contact),
           );
-    const restRotation = AutoMovieEngineQuaternion.multiply(
+    const restRotation = AutoMovieCoreQuaternion.multiply(
       from.frame.parent.rotation,
       setup.rest.upper.rotation,
     );
@@ -148,22 +148,22 @@ export function prepareHumanArmTrajectoryEffector(
       worldPosition: start.shoulder,
       worldRotation: restRotation,
     });
-    const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       from.frame.parent.rotation,
       FORWARD,
     );
-    const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const pole: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       DOWN,
       ahead,
     );
     function shoulderPath(): ReturnType<typeof prepareShoulderRadialPath> {
-      const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const origin: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         start.wrist,
         start.shoulder,
       );
-      const destination: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const destination: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         carryTurn,
-        AutoMovieEngineVector3.subtract(finish.wrist, finish.shoulder),
+        AutoMovieCoreVector3.subtract(finish.wrist, finish.shoulder),
       );
       // Raising a hand past shoulder height on the same side must preserve
       // the authored lateral stroke instead of bowing outward around the head.
@@ -180,13 +180,13 @@ export function prepareHumanArmTrajectoryEffector(
     const radial: ReturnType<typeof prepareShoulderRadialPath> | undefined =
       contact === undefined ? shoulderPath() : undefined;
     const line: (ratio: number) => IAutoMovieVector3 = radial === undefined
-      ? AutoMovieEngineVector3.prepareLerp(startPoint, endPoint)
+      ? AutoMovieCoreVector3.prepareLerp(startPoint, endPoint)
       : (ratio: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(start.shoulder, radial(ratio));
+          AutoMovieCoreVector3.add(start.shoulder, radial(ratio));
     const swing: ((ratio: number) => IAutoMovieQuaternion) | undefined =
       contact === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.prepareSlerp(start.hand, rotation);
+        : AutoMovieCoreQuaternion.prepareSlerp(start.hand, rotation);
 
     // A hand that starts low over a surface turns only once the path has
     // lifted it clear (`HumanArmTrajectoryLiftTurn`), the turn then made over
@@ -211,9 +211,9 @@ export function prepareHumanArmTrajectoryEffector(
       const wrist: IAutoMovieVector3 =
         contact === undefined || hand === undefined
           ? point
-          : AutoMovieEngineVector3.subtract(
+          : AutoMovieCoreVector3.subtract(
               point,
-              AutoMovieEngineQuaternion.rotateVector(hand, contact),
+              AutoMovieCoreQuaternion.rotateVector(hand, contact),
             );
       const target: IAutoMovieHingedArmSwivel.IPreparedTarget = source.target(
         wrist,
@@ -245,15 +245,15 @@ export function prepareHumanArmTrajectoryEffector(
       for (const root of reached) {
         const pose = root.turn.pose();
         const match = (2 * Math.atan2(root.sin, root.cos)) / rad;
-        const axis = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(wrist, start.shoulder),
+        const axis = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.subtract(wrist, start.shoulder),
         );
         const around = radial === undefined
           ? match
           : hangingSwivel(
               axis,
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.multiply(
+              AutoMovieCoreQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.multiply(
                   restRotation,
                   pose(match).upper,
                 ),
@@ -279,7 +279,7 @@ export function prepareHumanArmTrajectoryEffector(
         });
         if (!c.every(Number.isFinite)) continue;
         const placed: Chain = resolve(c);
-        if (!(AutoMovieEngineVector3.distance(placed.wrist, wrist) <= precision))
+        if (!(AutoMovieCoreVector3.distance(placed.wrist, wrist) <= precision))
           continue;
         if (hand === undefined) return c;
         const turned: number[] = distal(placed.upper, hand, c);
@@ -287,7 +287,7 @@ export function prepareHumanArmTrajectoryEffector(
         const shown: Chain = resolve(turned);
         if (
           !(1 - Math.abs(dot(hand, shown.hand)) <= Math.sqrt(Number.EPSILON)) ||
-          !(AutoMovieEngineVector3.distance(shown.wrist, wrist) <= precision)
+          !(AutoMovieCoreVector3.distance(shown.wrist, wrist) <= precision)
         )
           continue;
         return turned;
@@ -306,15 +306,15 @@ function hangingSwivel(
   weight: number,
   precision: number,
 ): number {
-  const across = AutoMovieEngineVector3.cross(axis, elbow);
-  const desired = AutoMovieEngineVector3.cross(axis, pole);
-  if (AutoMovieEngineVector3.length(across) <= precision ||
-      AutoMovieEngineVector3.length(desired) <= Number.EPSILON) return match;
+  const across = AutoMovieCoreVector3.cross(axis, elbow);
+  const desired = AutoMovieCoreVector3.cross(axis, pole);
+  if (AutoMovieCoreVector3.length(across) <= precision ||
+      AutoMovieCoreVector3.length(desired) <= Number.EPSILON) return match;
   const delta = Math.atan2(
-    AutoMovieEngineVector3.dot(axis, AutoMovieEngineVector3.cross(across, desired)),
-    AutoMovieEngineVector3.dot(across, desired),
+    AutoMovieCoreVector3.dot(axis, AutoMovieCoreVector3.cross(across, desired)),
+    AutoMovieCoreVector3.dot(across, desired),
   ) * 180 / Math.PI;
-  return match + weight * AutoMovieEngineMath.shortestDegrees(delta);
+  return match + weight * AutoMovieCoreMath.shortestDegrees(delta);
 }
 
 /**

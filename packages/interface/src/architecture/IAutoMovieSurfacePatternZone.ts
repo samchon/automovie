@@ -26,7 +26,7 @@ export interface IAutoMovieSurfacePatternZone {
 
   /**
    * Lattice pitch in metres; the generator runs once per cell, over at most
-   * `AutoMovieEngineMaxPatternCells` cells.
+   * `AutoMovieCoreMaxPatternCells` cells.
    */
   period: IAutoMovieSurfacePatternZone.IPeriod;
 

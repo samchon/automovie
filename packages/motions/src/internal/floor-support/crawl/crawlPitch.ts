@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -66,8 +66,8 @@ export function crawlPitch(
   const pitch: number = findCrawlTrunkPitch((degrees: number): boolean => {
     const bones: IAutoMovieResolvedBones = at(degrees);
     return (
-      (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
+      (bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y +
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y) /
         2 >
       shoulderY
     );

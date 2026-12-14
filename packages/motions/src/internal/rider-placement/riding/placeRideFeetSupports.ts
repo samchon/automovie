@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -89,7 +89,7 @@ export function placeRideFeetSupports(
     // The ride keeps the foot where it entered on the part, so the ball
     // must already bear on it: within the bearing tolerance, as `admit`
     // holds a placed sole.
-    const gap: number = AutoMovieEngineVector3.distance(
+    const gap: number = AutoMovieCoreVector3.distance(
       enteringBall(context, side),
       began,
     );

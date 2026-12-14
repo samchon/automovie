@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanInteractionMeshSideGradient } from "./IHumanInteractionMeshSideGradient";
@@ -27,14 +27,14 @@ export function prepareHumanInteractionMeshSideGradient(
   );
   return (x: Float64Array): IHumanInteractionMeshSideGradient => {
     const origin: IAutoMovieVector3 = a(x);
-    const e1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b(x), origin);
-    const e2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c(x), origin);
-    const e3: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(d(x), origin);
-    const gb: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e2, e3);
-    const gc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e3, e1);
-    const gd: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e1, e2);
-    const ga: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(AutoMovieEngineVector3.add(gb, gc), gd),
+    const e1: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b(x), origin);
+    const e2: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(c(x), origin);
+    const e3: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(d(x), origin);
+    const gb: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e2, e3);
+    const gc: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e3, e1);
+    const gd: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e1, e2);
+    const ga: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(gb, gc), gd),
       -1,
     );
     return {

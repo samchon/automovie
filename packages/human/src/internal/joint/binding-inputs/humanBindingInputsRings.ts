@@ -1,4 +1,4 @@
-import { AutoMovieEngineLoftChain } from "@automovie/engine";
+import { AutoMovieCoreLoftChain } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
@@ -30,8 +30,8 @@ export function humanBindingInputsRings(
     const stations: number[] = [];
     const points: number[] = [];
     for (const layer of chain.layers) {
-      const ring: ReturnType<typeof AutoMovieEngineLoftChain.ring> =
-        AutoMovieEngineLoftChain.ring(chain, layer.y, phases);
+      const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> =
+        AutoMovieCoreLoftChain.ring(chain, layer.y, phases);
       if (ring.warnings !== undefined) warnings.push(...ring.warnings);
       if (!ring.success) return { ...ring, warnings };
       stations.push(layer.y);

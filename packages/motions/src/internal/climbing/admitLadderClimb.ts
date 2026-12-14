@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -49,7 +49,7 @@ export function admitLadderClimb(
     context,
     "facing",
     Math.abs(
-      AutoMovieEngineMath.wrapDegrees(
+      AutoMovieCoreMath.wrapDegrees(
         context.entry.posture.yaw - ladder.frame.yaw,
       ),
     ),
@@ -148,8 +148,8 @@ export function admitLadderClimb(
   const value: IAdmitted = {
     hands,
     lane: {
-      left: body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!.x,
-      right: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!.x,
+      left: body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!.x,
+      right: body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!.x,
     },
     feet,
     toes,

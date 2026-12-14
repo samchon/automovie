@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFluid,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
+  AutoMovieCoreFluid,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreViolationCollector,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
@@ -29,8 +29,8 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  *
  * @param props Admitted fluid inputs, consecutive solved states and a film cue.
  * @returns Placed spray and surface readers, or null with located domain, state or clock violations.
- * @see {@link AutoMovieEngineFluid.prepareFluidSpray}
- * @see {@link AutoMovieEngineFluid.prepareFluidSurfaceGeometry}
+ * @see {@link AutoMovieCoreFluid.prepareFluidSpray}
+ * @see {@link AutoMovieCoreFluid.prepareFluidSurfaceGeometry}
  * @evidence contracts/development/common.md#meaningful-documentation Specifies the cue, half-open stepping, solver clock and refusals.
  * @evidence contracts/development/implementation.md#principled-implementation Validates the domain and consecutive source steps, then selects the owner of each film second and reuses the Engine spray law.
  * @evidence contracts/development/implementation.md#efficient-algorithms Prepares film keys, spray emitters and the surface grid once. Each active read projects only the selected state.
@@ -40,7 +40,7 @@ export function spray(
 ): IAutoMovieResult<AutoMovieMotionWave.IPreparedSpray, IAutoMovieConstraintError, null> {
   const { domain, start }: AutoMovieMotionWave.ISpray = props;
   const domainCheck: IAutoMovieConstraintValidation =
-    AutoMovieEngineFluid.validateFluidDomain({ domain });
+    AutoMovieCoreFluid.validateFluidDomain({ domain });
   if (!domainCheck.success)
     return {
       success: false,
@@ -51,8 +51,8 @@ export function spray(
       }),
     };
 
-  const findings: AutoMovieEngineViolationCollector =
-    new AutoMovieEngineViolationCollector();
+  const findings: AutoMovieCoreViolationCollector =
+    new AutoMovieCoreViolationCollector();
   const states: IAutoMovieFluidState[] = [...props.states];
   const dt: number = domain.solver.fixedStepDuration;
   const end: number = start + states.length * dt;
@@ -122,16 +122,16 @@ export function spray(
   if (!validation.success) return { ...validation, value: null, ...advice };
 
   const contains: (time: number) => boolean =
-    AutoMovieEngineMotionSampling.prepareContains({ start, end });
+    AutoMovieCoreMotionSampling.prepareContains({ start, end });
   const after: (time: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       starts.length,
       (index: number): number => starts[index]!,
     );
   const surface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
-    AutoMovieEngineFluid.prepareFluidSurfaceGeometry(domain);
-  const spray: ReturnType<typeof AutoMovieEngineFluid.prepareFluidSpray> =
-    AutoMovieEngineFluid.prepareFluidSpray(domain);
+    AutoMovieCoreFluid.prepareFluidSurfaceGeometry(domain);
+  const spray: ReturnType<typeof AutoMovieCoreFluid.prepareFluidSpray> =
+    AutoMovieCoreFluid.prepareFluidSpray(domain);
   return {
     success: true,
     ...advice,

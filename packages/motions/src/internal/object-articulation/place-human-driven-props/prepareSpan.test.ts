@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -14,7 +14,7 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 describe("prepareSpan", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const tilted = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })((0.4 * 180) / Math.PI);
+  const tilted = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })((0.4 * 180) / Math.PI);
 
   const baseTrack: IAutoMovieMotionHumanPreparedProp = {
     type: "prop",

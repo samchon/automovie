@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
@@ -59,18 +59,18 @@ describe("prepareHumanArmTrajectoryContext", async () => {
   // A box held 0.3 m from the wrist across the hand's length (the wrist to
   // the fingertip, `IFrame.tip`), so no probe of the arm comes near it.
   const tip: IAutoMovieVector3 = still([]).frames[0]![0]!.tip;
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(tip, { x: 0, y: 0, z: 1 }),
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(tip, { x: 0, y: 0, z: 1 }),
   );
   const held: IAutoMovieMotionHumanColliders.IFramed = {
-    pose: { position: AutoMovieEngineVector3.scale(across, 0.3), rotation: IDENTITY },
+    pose: { position: AutoMovieCoreVector3.scale(across, 0.3), rotation: IDENTITY },
     shapes: [box("shoe", 0.04)],
   };
   // Where the hand carries the box's centre at these coordinates.
   const bare: IContext = still([], held);
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
     preparePlaceHumanArm(setup)(bare.frames[0]![0]!)(coordinates);
-  const centre: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+  const centre: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
     position: placed.wrist,
     rotation: placed.hand,
   })(held.pose.position);

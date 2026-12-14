@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
@@ -20,8 +20,8 @@ export function prepareSlideGoalEquineFootwork(
   slide: IEquineFootworkSlide | undefined,
   neutral: IAutoMovieVector3,
 ): (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal {
-  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { profile }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (
     t: number,
     goal: IQuadrupedRidePoseGoal,
@@ -39,7 +39,7 @@ export function prepareSlideGoalEquineFootwork(
       ...(goal.orientation === undefined
         ? {}
         : {
-            orientation: AutoMovieEngineQuaternion.prepareSlerp(
+            orientation: AutoMovieCoreQuaternion.prepareSlerp(
               goal.orientation,
               { x: 0, y: 0, z: 0, w: 1 },
             )(amount),

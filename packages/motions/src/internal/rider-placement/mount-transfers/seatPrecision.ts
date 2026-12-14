@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
@@ -6,7 +6,7 @@ import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
  * The roundoff shared by sagittal admission and a single support witness.
  */
 export function seatPrecision(
-  support: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>>,
+  support: ReturnType<ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>>,
   rise: number,
 ): number {
   return (

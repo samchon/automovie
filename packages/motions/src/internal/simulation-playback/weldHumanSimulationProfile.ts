@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
@@ -137,18 +137,18 @@ export function weldHumanSimulationProfile(
     riders: parts.map(({ riders }: IWelded): readonly number[] => riders),
     profile: {
       ...profile,
-      centerOfMass: AutoMovieEngineVector3.scale(
+      centerOfMass: AutoMovieCoreVector3.scale(
         segments.reduce(
           (
             sum: IAutoMovieVector3,
             s: IAutoMoviePhysicalSegment,
           ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               sum,
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.scale(
+                AutoMovieCoreVector3.add(
                   s.neutral.position,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     s.neutral.rotation,
                     s.centerOfMass,
                   ),

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -51,7 +51,7 @@ export function edgeRescueFaller(
   scene: IEdgeRescueScene,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   // Facing the wall, against the way out.
   const yaw: number = (Math.atan2(-scene.out.x, -scene.out.z) * 180) / Math.PI;
   const hang: IAutoMovieMotionHumanPosture = {
@@ -66,33 +66,33 @@ export function edgeRescueFaller(
     prepareResolveHumanPosture(body)(hang).pose,
   );
   const rightHand: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-  const hands: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+  const hands: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+    bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
     rightHand,
   )(0.5);
   const toes: number = Math.min(
-    bones[AutoMovieEngineBoneIndex.leftToes]!.worldPosition.y,
-    bones[AutoMovieEngineBoneIndex.rightToes]!.worldPosition.y,
+    bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition.y,
+    bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition.y,
   );
-  const clear: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const clear: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     scene.out,
     CLEAR,
   );
-  const hung: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.subtract(scene.lip, hands),
+  const hung: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.subtract(scene.lip, hands),
     clear,
   );
   function byRight(grip: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.subtract(grip, rightHand),
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.subtract(grip, rightHand),
       clear,
     );
   }
   const kneelPose: IAutoMovieMotionHumanPosture = {
-    root: AutoMovieEngineVector3.add(
+    root: AutoMovieCoreVector3.add(
       { ...scene.lip },
-      AutoMovieEngineVector3.scale(scene.out, -0.6),
+      AutoMovieCoreVector3.scale(scene.out, -0.6),
     ),
     yaw,
     pitch: LIE_DOWN_POSES.kneel.pitch,
@@ -161,7 +161,7 @@ export function edgeRescueFaller(
     climbed === undefined
       ? undefined
       : {
-          ...AutoMovieEngineVector3.prepareLerp(climbed.root, kneelRoot)(0.5),
+          ...AutoMovieCoreVector3.prepareLerp(climbed.root, kneelRoot)(0.5),
           y: Math.max(climbed.root.y, scene.lip.y + OVER),
         };
   const kneeled: IAutoMovieMotionHumanPosture = {
@@ -170,8 +170,8 @@ export function edgeRescueFaller(
   };
   // What each moment reads, prepared once from the postures it moves between.
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const settle: ReturnType<typeof prepareStuntFallBlend> =
     prepareStuntFallBlend(entry, at(hung));
   const rest: ReturnType<typeof prepareStuntFallRest> =
@@ -185,11 +185,11 @@ export function edgeRescueFaller(
   const rise: ((u: number) => IAutoMovieVector3) | undefined =
     climbed === undefined || waypoint === undefined
       ? undefined
-      : AutoMovieEngineVector3.prepareLerp(climbed.root, waypoint);
+      : AutoMovieCoreVector3.prepareLerp(climbed.root, waypoint);
   const settleDown: ((u: number) => IAutoMovieVector3) | undefined =
     waypoint === undefined
       ? undefined
-      : AutoMovieEngineVector3.prepareLerp(waypoint, kneelRoot);
+      : AutoMovieCoreVector3.prepareLerp(waypoint, kneelRoot);
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     t: number,
   ): IAutoMovieMotionHumanPosture => {

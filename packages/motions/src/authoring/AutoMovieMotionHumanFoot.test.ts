@@ -24,12 +24,12 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeUprightPiano } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -189,7 +189,7 @@ describe("foot", () => {
     ): FootFrame => {
       const foot = feet.map(
         display(plan(seconds)),
-      )[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+      )[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
       return { point: foot.worldPosition, rotation: foot.worldRotation };
     };
     const offsetsFor = (side: AutoMovieHumanSide) => ({
@@ -203,9 +203,9 @@ describe("foot", () => {
       side: AutoMovieHumanSide,
       point: "ball" | "heel" | "sole",
     ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           goal.rotation!,
           offsets[side][point],
         ),
@@ -265,9 +265,9 @@ describe("foot", () => {
     assert.ok(vclose(right, { ...held.point, x: -held.point.x }, 1e-6), "a mirrored right plant mirrors the left ankle");
 
     // 3: an unreachable plant.
-    const legLength: number = AutoMovieEngineVector3.distance(
-      body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-      body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    const legLength: number = AutoMovieCoreVector3.distance(
+      body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+      body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
     );
     const far: IAutoMovieMotionError = readMotionFinding(
       AutoMovieMotionHumanFoot.plant(context, {
@@ -497,7 +497,7 @@ describe("foot bounce slide", () => {
     const show = (t: number): IAutoMovieMotionHumanFoot.ISocket[] =>
       sockets(posture(t, [], undefined, context.entry.posture));
     const [heel, ball] = sockets();
-    const tolerance: number = AutoMovieEngineFilmTolerance.SLIP;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SLIP;
     for (const t of [
       1.375, 1.25, 1.125, 1, 0.875, 0.75, 0.625, 0.5, 0.375, 0.25, 0.125, 0,
     ]) {
@@ -594,19 +594,19 @@ describe("foot bounce slide", () => {
     const posed = (t: number) => read(t, [], undefined, context.entry.posture);
     const entry = bones.map(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation;
-    const peak = AutoMovieEngineQuaternion.multiply(
+    )[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation;
+    const peak = AutoMovieCoreQuaternion.multiply(
       entry,
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(6),
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(6),
     );
-    const angleBound = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+    const angleBound = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
     for (const t of [0.1, 0.3, 0.5]) {
       const posture = posed(t);
       const rotation = bones.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex.leftFoot]!.worldRotation;
+      )[AutoMovieCoreBoneIndex.leftFoot]!.worldRotation;
       assert(
-        AutoMovieEngineQuaternion.angle(rotation, peak) <= angleBound,
+        AutoMovieCoreQuaternion.angle(rotation, peak) <= angleBound,
         `rocker peak at ${t} s`,
       );
       assert(
@@ -714,13 +714,13 @@ describe("foot bounce slide", () => {
         x: original.x + distance * progress!,
       };
       assert(
-        vclose(shown[1]!.point, expected, AutoMovieEngineFilmTolerance.RIGID),
+        vclose(shown[1]!.point, expected, AutoMovieCoreFilmTolerance.RIGID),
         `slide path at ${t} s`,
       );
     }
     for (let frame: number = 0; frame <= 30; ++frame)
       for (const { point } of sockets(pose(frame / 24)))
-        assert(point.y >= -AutoMovieEngineFilmTolerance.RIGID, `sole sinks at frame ${frame}`);
+        assert(point.y >= -AutoMovieCoreFilmTolerance.RIGID, `sole sinks at frame ${frame}`);
     const report: IAutoMovieMotionHumanVerdicts.IReport = AutoMovieMotionHumanVerdicts.read(
       take,
       24,
@@ -797,16 +797,16 @@ describe("foot bounce slide", () => {
     const piano = requireArchetypeFixture(AutoMovieArchetypeUprightPiano.create());
     const plate = piano.affordances.find(({ id }) => id === "damperPedal")!;
     const hinge = piano.affordances.find(({ id }) => id === "damperPedalHinge")!;
-    const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       180,
     );
-    const placement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const placement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       ball!.point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, plate.frame.translation),
+      AutoMovieCoreQuaternion.rotateVector(rotation, plate.frame.translation),
     );
-    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       placement,
-      AutoMovieEngineQuaternion.rotateVector(rotation, hinge.frame.translation),
+      AutoMovieCoreQuaternion.rotateVector(rotation, hinge.frame.translation),
     );
     function on(position: IAutoMovieVector3): IAutoMovieMotionHumanActionContext {
       const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
@@ -855,8 +855,8 @@ describe("foot bounce slide", () => {
     const beneath: IAutoMovieMotionHumanPosture = context.entry.posture;
     const show = (t: number): IAutoMovieMotionHumanFoot.ISocket[] =>
       sockets(posture(t, [], undefined, beneath));
-    const tolerance: number = AutoMovieEngineFilmTolerance.RIGID;
-    const insideEnd: number = AutoMovieEngineMath.adjacentFloat64(
+    const tolerance: number = AutoMovieCoreFilmTolerance.RIGID;
+    const insideEnd: number = AutoMovieCoreMath.adjacentFloat64(
       phases.end,
       false,
     );
@@ -874,7 +874,7 @@ describe("foot bounce slide", () => {
     for (const [time, share] of reads) {
       const [shownHeel, shownBall] = show(time);
       const angle: number = (hinge.travel! * share * Math.PI) / 180;
-      const fromHinge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const fromHinge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         shownBall!.point,
         pivot,
       );
@@ -988,7 +988,7 @@ describe("foot bounce slide", () => {
     });
     const ball: IAutoMovieVector3 = sockets()[1]!.point;
     const depth: number = 0.008;
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const plate: IAutoMovieAffordance = {
       id: "plate",
       kind: "pedal",
@@ -1050,7 +1050,7 @@ describe("foot bounce slide", () => {
       context.entry.pose,
     );
     const bones = body.poseResolution.prepareBones(["leftFoot"]);
-    const insideEnd: number = AutoMovieEngineMath.adjacentFloat64(
+    const insideEnd: number = AutoMovieCoreMath.adjacentFloat64(
       phases.end,
       false,
     );
@@ -1069,13 +1069,13 @@ describe("foot bounce slide", () => {
       );
       const ankle: IAutoMovieVector3 = bones.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+      )[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
       const shown: IAutoMovieVector3 = sockets(posture)[1]!.point;
       assert(
         vclose(
           ankle,
           context.entry.feet.left.ankle,
-          AutoMovieEngineFilmTolerance.RIGID,
+          AutoMovieCoreFilmTolerance.RIGID,
         ),
         `ankle at ${time} s`,
       );
@@ -1083,7 +1083,7 @@ describe("foot bounce slide", () => {
         nclose(
           shown.y,
           ball.y - depth * share,
-          AutoMovieEngineFilmTolerance.RIGID,
+          AutoMovieCoreFilmTolerance.RIGID,
         ),
         `ball on the translating plate at ${time} s`,
       );
@@ -1104,7 +1104,7 @@ describe("foot bounce slide", () => {
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,

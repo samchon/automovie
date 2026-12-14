@@ -26,9 +26,9 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 ## Shots and films
 
-<!-- @reference `AutoMovieEngineShot.defineShot` and `AutoMovieEngineShotContract.compileDefinedShot` in `@automovie/engine`, `IAutoMovieEngineShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
+<!-- @reference `AutoMovieCoreShot.defineShot` and `AutoMovieCoreShotContract.compileDefinedShot` in `@automovie/core`, `IAutoMovieCoreShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
 
-Define each shot with `AutoMovieEngineShot.defineShot` from the place's prepared stage, and compile it with `AutoMovieEngineShotContract.compileDefinedShot`. Give the runtime's `frameFormat` the film's `fps`, `width` and `height`.
+Define each shot with `AutoMovieCoreShot.defineShot` from the place's prepared stage, and compile it with `AutoMovieCoreShotContract.compileDefinedShot`. Give the runtime's `frameFormat` the film's `fps`, `width` and `height`.
 
 Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, or its feed layers stay empty.
 

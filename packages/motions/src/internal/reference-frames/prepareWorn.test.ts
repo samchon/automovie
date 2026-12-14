@@ -2,9 +2,9 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -43,7 +43,7 @@ const glove: IAutoMovieMotionHumanProp = {
   worn: { subject: "actor", bone: "rightHand", offset: wear },
 };
 const target = { type: "worn", prop: "glove" } as const;
-const rotate = AutoMovieEngineQuaternion.rotateVector;
+const rotate = AutoMovieCoreQuaternion.rotateVector;
 const body = humanFixtureBody("m-average");
 
 test("retains checked site findings when a worn pocket moves out of reach", async (): Promise<void> => {
@@ -139,7 +139,7 @@ test("keeps the translated pocket on the displayed hand on shuffled reads", asyn
   const display = AutoMovieMotionHumanPosture.prepareDisplay(base.body);
   for (const second of [0.75, 0.25, 0.75]) {
     const bones = base.body.poseResolution.resolveMap(display(posture(second)));
-    const hand = bones[AutoMovieEngineBoneIndex.rightHand];
+    const hand = bones[AutoMovieCoreBoneIndex.rightHand];
     assert(hand);
     const worn: IAutoMovieRigidTransform = requireMotionValue(pocket.at(second));
     close(worn.position, translateOn(hand, { x: 0.01, y: 0.05, z: 0.12 }));
@@ -156,7 +156,7 @@ test("keeps the translated pocket on the displayed hand on shuffled reads", asyn
 
 test("wears the shield on the delayed captured partner rather than the actor", async (): Promise<void> => {
   const base = await acting();
-  const index = AutoMovieEngineBoneIndex.leftLowerArm;
+  const index = AutoMovieCoreBoneIndex.leftLowerArm;
   const entry = base.body.poseResolution.resolveMap(base.entry.pose)[index];
   assert(entry);
   const seconds: number[] = [];
@@ -205,7 +205,7 @@ test("refuses competing film-time custody, missing wear and unnamed sites", asyn
     holderAt: (film) => film === 2.5 ? { subject: "actor", side: "right" } : undefined,
     mountAt: (film) => film === 2.75 ? { prop: "rack", point: "hook" } : undefined,
   };
-  const hand = base.body.poseResolution.resolveMap(base.entry.pose)[AutoMovieEngineBoneIndex.rightHand];
+  const hand = base.body.poseResolution.resolveMap(base.entry.pose)[AutoMovieCoreBoneIndex.rightHand];
   assert(hand);
   const keep = prepareHumanFrameReader({ ...base, prop: () => reader }, target)();
   close(requireMotionValue(keep.at(0.25)).position, translateOn(hand, wear.position));

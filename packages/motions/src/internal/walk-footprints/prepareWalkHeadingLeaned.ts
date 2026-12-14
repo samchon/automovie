@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -23,12 +23,12 @@ export function prepareWalkHeadingLeaned(
     const reach: number = Math.hypot(hip.x - point.x, hip.z - point.z);
     if (reach <= leeway) return heading;
     const band: number = (Math.asin(leeway / reach) * 180) / Math.PI;
-    const line: number = AutoMovieEngineMath.wrapDegrees(
+    const line: number = AutoMovieCoreMath.wrapDegrees(
       heading - (Math.atan2(hip.x - point.x, hip.z - point.z) * 180) / Math.PI,
     );
     const off: number =
       behind && Math.abs(line) > 90
-        ? AutoMovieEngineMath.wrapDegrees(line - 180)
+        ? AutoMovieCoreMath.wrapDegrees(line - 180)
         : line;
     return heading + Math.max(-band, Math.min(band, off)) - off;
   };

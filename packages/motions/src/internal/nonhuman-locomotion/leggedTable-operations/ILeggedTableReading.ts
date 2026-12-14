@@ -8,7 +8,7 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
  *
  * A table states stride time by speed, the measure gait studies report; the
  * stride clock reads stride length, `L = v T`, at the same rows, interpolated
- * linearly in speed between them (`AutoMovieEngineMotionCycle.fromDistance`).
+ * linearly in speed between them (`AutoMovieCoreMotionCycle.fromDistance`).
  */
 /** A table read at one body. */
 export interface ILeggedTableReading<

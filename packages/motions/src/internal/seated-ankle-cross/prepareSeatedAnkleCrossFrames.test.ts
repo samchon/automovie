@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineSkeletonPose,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreSkeletonPose,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -54,7 +54,7 @@ for (const side of ["left", "right"] as const)
       };
     }
 
-    const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(skeleton);
+    const rig = AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution(skeleton);
     const moving: readonly AutoMovieHumanoidBone[] = [upper, lower, foot, toes];
     const demand = rig.prepareBones(moving);
     const probes: readonly ISeatedAnkleCrossLegPose[] = [
@@ -67,7 +67,7 @@ for (const side of ["left", "right"] as const)
       demand.map(pose(probes[index]!)),
     );
     assert.equal(fixedReads, order.length);
-    assert.deepEqual(expected[0]![AutoMovieEngineBoneIndex[foot]]!.worldPosition, {
+    assert.deepEqual(expected[0]![AutoMovieCoreBoneIndex[foot]]!.worldPosition, {
       x: 5 + sign,
       y: 1,
       z: -4,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -54,8 +54,8 @@ export function humanTrunkMassPlacementOf(
       "a level trunk frame on the world X and Z axes",
       "construction",
     );
-  const prepared: ReturnType<typeof AutoMovieEngineLoftViewSource.create> =
-    AutoMovieEngineLoftViewSource.create(part);
+  const prepared: ReturnType<typeof AutoMovieCoreLoftViewSource.create> =
+    AutoMovieCoreLoftViewSource.create(part);
   if (prepared === null)
     return humanResultFailure(
       'mass wall source failed: "girth source unavailable"',
@@ -66,8 +66,8 @@ export function humanTrunkMassPlacementOf(
     );
   if (!prepared.success) return humanResultContext(prepared, "mass wall source failed");
   const warnings: IAutoMovieGeometryError[] = [...(prepared.warnings ?? [])];
-  const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-    AutoMovieEngineLoftViewRead.values(prepared.value, y);
+  const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
+    AutoMovieCoreLoftViewRead.values(prepared.value, y);
   if (valuesResult.warnings !== undefined) warnings.push(...valuesResult.warnings);
   if (!valuesResult.success) return { ...valuesResult, warnings };
   const values: typeof valuesResult.value = valuesResult.value;
@@ -80,8 +80,8 @@ export function humanTrunkMassPlacementOf(
       "an apex within its actual source wall",
       "construction",
     ), warnings };
-  const point: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-    AutoMovieEngineLoftSectionNative.point(values);
+  const point: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
+    AutoMovieCoreLoftSectionNative.point(values);
   if (point.warnings !== undefined) warnings.push(...point.warnings);
   if (!point.success) return { ...point, warnings };
   const crossing: ReturnType<typeof humanTrunkSectionCrossing> = humanTrunkSectionCrossing(

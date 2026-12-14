@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { readHumanSeatedReachResolution } from "./readHumanSeatedReachResolution";
@@ -11,7 +11,7 @@ function bonesWithHips(hips: IAutoMovieVector3): {
   bones: readonly ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[];
 } {
   const bones: ({ worldPosition: IAutoMovieVector3; worldRotation: IAutoMovieQuaternion } | undefined)[] = [];
-  bones[AutoMovieEngineBoneIndex.hips] = { worldPosition: hips, worldRotation: IDENTITY };
+  bones[AutoMovieCoreBoneIndex.hips] = { worldPosition: hips, worldRotation: IDENTITY };
   return { bones };
 }
 

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandDigit,
@@ -14,8 +14,8 @@ export function humanHandDigitLawLineTangent(
   d: IAutoMovieHumanHandDigit,
   s: number,
 ): AutoMovieVector3Tuple {
-  return AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
+  return AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(
       humanHandDigitLawLinePoint(d, s + 0.05),
       humanHandDigitLawLinePoint(d, s - 0.05),
     ),

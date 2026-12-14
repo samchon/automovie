@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHingedArmSwivel,
@@ -29,16 +29,16 @@ export function prepareReadHumanLegSwivel(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanLegChain.ISwivel {
-  const pelvis: number = AutoMovieEngineBoneIndex.hips;
-  const hip: number = AutoMovieEngineBoneIndex[`${side}UpperLeg`];
-  const knee: number = AutoMovieEngineBoneIndex[`${side}LowerLeg`];
-  const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const pelvis: number = AutoMovieCoreBoneIndex.hips;
+  const hip: number = AutoMovieCoreBoneIndex[`${side}UpperLeg`];
+  const knee: number = AutoMovieCoreBoneIndex[`${side}LowerLeg`];
+  const ankle: number = AutoMovieCoreBoneIndex[`${side}Foot`];
   const geometry = prepareHumanLegGeometry(body, side);
   const { prepared, read } = prepareHumanLegSwivel(body, side);
   const axis: IAutoMovieVector3 | undefined =
     body.chains[side === "left" ? "leftLeg" : "rightLeg"]?.hinge;
   const hinge: IAutoMovieVector3 | undefined =
-    axis === undefined ? undefined : AutoMovieEngineVector3.normalize(axis);
+    axis === undefined ? undefined : AutoMovieCoreVector3.normalize(axis);
   return (
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanLegChain.ISwivel => {
@@ -49,13 +49,13 @@ export function prepareReadHumanLegSwivel(
       thigh.worldPosition,
       bones[ankle]!.worldPosition,
     );
-    const upper: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(chain.upper.worldRotation),
+    const upper: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(chain.upper.worldRotation),
       thigh.worldRotation,
     );
-    const lower: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(
-        AutoMovieEngineQuaternion.multiply(thigh.worldRotation, chain.midRest),
+    const lower: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(
+        AutoMovieCoreQuaternion.multiply(thigh.worldRotation, chain.midRest),
       ),
       shank.worldRotation,
     );

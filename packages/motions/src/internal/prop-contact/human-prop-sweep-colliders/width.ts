@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
@@ -22,15 +22,15 @@ export function width(shape: IAutoMoviePhysicalShape): number {
   if (shape.kind === "hull" && shape.points.length !== 0) {
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const point of shape.points)
-      sum = AutoMovieEngineVector3.add(sum, point);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      sum = AutoMovieCoreVector3.add(sum, point);
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       shape.transform.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         shape.transform.rotation,
-        AutoMovieEngineVector3.scale(sum, 1 / shape.points.length),
+        AutoMovieCoreVector3.scale(sum, 1 / shape.points.length),
       ),
     );
-    const depth: number = -AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+    const depth: number = -AutoMovieCorePhysics.preparePhysicalShapeNearest(
       shape,
     )(HUMAN_PROP_SWEEP_COLLIDERS_ORIGIN, centre, centre).distance;
     if (depth > 0) found = 2 * depth;

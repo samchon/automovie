@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieQuaternion,
@@ -22,7 +22,7 @@ function leather(
   reverse: number,
 ): IAutoMovieAffordance {
   // The +X axis turned onto -Y, then `degrees` back towards +X.
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
     x: 0,
     y: 0,
     z: 1,
@@ -68,7 +68,7 @@ describe("prepareMountLeatherTravel", () => {
     // A mount pitched 30 degrees about +X tilts a plumb run by as much.
     const pitched: IAutoMovieRigidTransform = {
       position: LEVEL.position,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
     };
     assert.ok(
       Math.abs(
@@ -79,7 +79,7 @@ describe("prepareMountLeatherTravel", () => {
     // A yaw leaves the vertical untouched.
     const turned: IAutoMovieRigidTransform = {
       position: LEVEL.position,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(70),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(70),
     };
     assert.ok(
       Math.abs(prepareMountLeatherTravel(leather(0, 0.2, 0.2), turned, 1, 0.94) - 0.06) <= 1e-12,

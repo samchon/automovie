@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -16,5 +16,5 @@ test("writes a prescribed seed only for each goal without a planned seed", async
   const seeds = write({ ...base, limbs: { leftArm: goal, rightArm: { ...goal, seed: { swivel: 10, branch: 1 } as never } } });
   assert.deepEqual(Object.keys(seeds), ["leftArm"]);
   assert.equal(seeds.leftArm!.prescribed, true);
-  assert.equal(seeds.leftArm!.tolerance, AutoMovieEngineHingedArmSwivel.RESOLUTION);
+  assert.equal(seeds.leftArm!.tolerance, AutoMovieCoreHingedArmSwivel.RESOLUTION);
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFraming } from "@automovie/engine";
+import { AutoMovieCoreFraming } from "@automovie/core";
 import type { IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ import type { IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
  */
 export function measureFurnishRoom(model: IAutoMovieModel): IAutoMoviePropBox {
   const result: IAutoMoviePropBox | null =
-    AutoMovieEngineFraming.computeModelRestExtent(model);
+    AutoMovieCoreFraming.computeModelRestExtent(model);
   if (result === null)
     throw new Error(`${model.id} has no measurable furniture geometry`);
   return result;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -28,8 +28,8 @@ export function prepareHumanClearanceCrownOpening({
   bow,
   refuse,
 }: IPrepareHumanClearanceCrownOpeningProps): IAutoMovieResult<(t: number) => number, IAutoMovieMotionError, null> {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "crown" });
   function over(posture: IAutoMovieMotionHumanPosture): number {
@@ -58,7 +58,7 @@ export function prepareHumanClearanceCrownOpening({
     // crown per share scales a film tolerance onto it.
     needs.push({
       at: t,
-      ratio: AutoMovieEngineMath.bracketedBisection(
+      ratio: AutoMovieCoreMath.bracketedBisection(
         (ratio: number): boolean => overAt(ratio) > 0,
         0,
         1,
@@ -70,7 +70,7 @@ export function prepareHumanClearanceCrownOpening({
   const spacing: number = end / samples;
   const radius: number = lead + spacing;
   const firstNeeded: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       needs.length,
       (index: number): number => needs[index]!.at,
     );

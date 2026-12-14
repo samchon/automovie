@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 
 import { prepareTerrainRimDistance } from "./prepareTerrainRimDistance";
 
 test("measures a plan point's clearance to the ring's nearest edge, the closing edge included", (): void => {
   const rim = prepareTerrainRimDistance(
-    AutoMovieEngineSpace.footprintRing([
+    AutoMovieCoreSpace.footprintRing([
       { x: 0, y: 0, z: 0 },
       { x: 10, y: 0, z: 0 },
       { x: 10, y: 0, z: 6 },

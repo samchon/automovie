@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -79,7 +79,7 @@ export async function readProductionSdkPackages(
     ])
     .sort(
       (a: [string, IResolvedSdkPackage], b: [string, IResolvedSdkPackage]): number =>
-        AutoMovieEngineText.compareCodeUnits(a[0], b[0]),
+        AutoMovieCoreText.compareCodeUnits(a[0], b[0]),
     )
     .map(([, row]: [string, IResolvedSdkPackage]): IResolvedSdkPackage => row);
 }
@@ -201,7 +201,7 @@ function entryFiles(values: readonly ExportTarget[]): string[] {
         .filter((target: string): boolean => !target.includes("*"))
         .map((target: string): string => path.posix.normalize(target)),
     ),
-  ].sort(AutoMovieEngineText.compareCodeUnits);
+  ].sort(AutoMovieCoreText.compareCodeUnits);
 }
 
 /** The names in a folder, or none when it does not exist. */

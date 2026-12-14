@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -150,11 +150,11 @@ export function planHammerTurn(
       }));
     const pivotBone = heelSocket.bone;
     const foot = preparePoseBones(context.body, [pivotBone])(context.entry.pose)[
-      AutoMovieEngineBoneIndex[pivotBone]
+      AutoMovieCoreBoneIndex[pivotBone]
     ]!;
-    const entryHeel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const entryHeel: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       foot.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, heelSocket.point),
+      AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, heelSocket.point),
     );
     let prevAuthoredBall: IAutoMovieVector3 | undefined;
     let prevActualBall: IAutoMovieVector3 | undefined;

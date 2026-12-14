@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -32,21 +32,21 @@ export function humanArmRideGripped(
 ): Omit<NonNullable<IHumanArmTrajectoryModelSite["on"]>, "arm"> {
   const turn: IAutoMovieQuaternion = lead.rotation!;
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(turn);
-  const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieCoreQuaternion.inverse(turn);
+  const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     lead.point,
-    AutoMovieEngineQuaternion.rotateVector(turn, lead.contact),
+    AutoMovieCoreQuaternion.rotateVector(turn, lead.contact),
   );
   return {
     owner: "hand",
-    point: AutoMovieEngineQuaternion.rotateVector(
+    point: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(own.point, wrist),
+      AutoMovieCoreVector3.subtract(own.point, wrist),
     ),
     ...(own.rotation === undefined
       ? {}
       : {
-          rotation: AutoMovieEngineQuaternion.multiply(inverse, own.rotation),
+          rotation: AutoMovieCoreQuaternion.multiply(inverse, own.rotation),
         }),
   };
 }

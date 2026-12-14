@@ -1,26 +1,26 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import type { IPrepareWalkLegCapsulesBones as IBones } from "./IPrepareWalkLegCapsulesBones";
 
 export const PREPARE_WALK_LEG_CAPSULES_RIGHT: readonly IBones[] = [
   {
     bone: "rightUpperLeg",
-    index: AutoMovieEngineBoneIndex.rightUpperLeg,
-    child: AutoMovieEngineBoneIndex.rightLowerLeg,
+    index: AutoMovieCoreBoneIndex.rightUpperLeg,
+    child: AutoMovieCoreBoneIndex.rightLowerLeg,
   },
   {
     bone: "rightLowerLeg",
-    index: AutoMovieEngineBoneIndex.rightLowerLeg,
-    child: AutoMovieEngineBoneIndex.rightFoot,
+    index: AutoMovieCoreBoneIndex.rightLowerLeg,
+    child: AutoMovieCoreBoneIndex.rightFoot,
   },
   {
     bone: "rightFoot",
-    index: AutoMovieEngineBoneIndex.rightFoot,
+    index: AutoMovieCoreBoneIndex.rightFoot,
     child: undefined,
   },
   {
     bone: "rightToes",
-    index: AutoMovieEngineBoneIndex.rightToes,
+    index: AutoMovieCoreBoneIndex.rightToes,
     child: undefined,
   },
 ];

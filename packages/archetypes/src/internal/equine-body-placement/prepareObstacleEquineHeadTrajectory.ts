@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { EQUINE_HEAD_TRAJECTORY_ORIGIN } from "./EQUINE_HEAD_TRAJECTORY_ORIGIN";
@@ -18,8 +18,8 @@ export function prepareObstacleEquineHeadTrajectory(
   if (obstacle.kind === "solid") {
     // Godot's convex polygon shape builds its hull in _setup and reuses it
     // for segment queries. This reader belongs to the current obstacle pose.
-    const distance: AutoMovieEnginePhysics.SegmentDistance =
-      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(
+    const distance: AutoMovieCorePhysics.SegmentDistance =
+      AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(
         EQUINE_HEAD_TRAJECTORY_ORIGIN,
       );
     return {
@@ -38,7 +38,7 @@ export function prepareObstacleEquineHeadTrajectory(
       to: IAutoMovieVector3,
       radius: number,
     ): number =>
-      AutoMovieEngineMath.closestPointsBetweenSegments(
+      AutoMovieCoreMath.closestPointsBetweenSegments(
         from,
         to,
         obstacle.from,

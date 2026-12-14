@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
 
 /**
@@ -41,7 +41,7 @@ export function prepareHumanDisplayInstants(
       },
     );
   const at: (time: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       times.length,
       (index: number): number => times[index]!,
     );

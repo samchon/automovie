@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -45,7 +45,7 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
       fix: "name an end instant after the start",
     }, context.offset + end);
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const shifted: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> = readHumanValidation(context, (): IAutoMovieVector3 => AutoMovieEngineVector3.add(
+  const shifted: ReturnType<typeof readHumanValidation<IAutoMovieVector3>> = readHumanValidation(context, (): IAutoMovieVector3 => AutoMovieCoreVector3.add(
     entry.root,
     prepareHumanForceExchangeEntry(context, {
       partner: props.partner,
@@ -55,7 +55,7 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
   ), start);
   if (!shifted.success) return shifted;
   const entered: IAutoMovieVector3 = shifted.value;
-  const keys: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
+  const keys: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [
     { type: "stop", time: start, value: entry.root },
     { type: "stop", time: end, value: entered },
   ];
@@ -71,7 +71,7 @@ export function prepareAuthoredHumanForceEntry<Instant extends string>(
         end: props.phases.end,
         position: keys,
         rotation: keys.map(
-          ({ time }: AutoMovieEngineMotionKeyCurve.IVectorKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+          ({ time }: AutoMovieCoreMotionKeyCurve.IVectorKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
             type: "stop",
             time,
             value: heading,

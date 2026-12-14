@@ -6,12 +6,12 @@ import {
   AutoMovieArchetypeQuadrupedEntity,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieMotionEntityPlan,
@@ -49,15 +49,15 @@ describe("audit entity verdicts", () => {
       43,
     ));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(dog);
-    const rest = AutoMovieEngineEntity.prepare(entity).pose({
+    const rest = AutoMovieCoreEntity.prepare(entity).pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     });
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 3 }],
       cruise: 0.75,
@@ -147,7 +147,7 @@ describe("audit entity verdicts", () => {
         sunk.findings.every(
           (finding: IAutoMovieMotionHumanVerdicts.IFinding): boolean =>
             finding.check !== "floor" ||
-            finding.limit === AutoMovieEngineFilmTolerance.RIGID,
+            finding.limit === AutoMovieCoreFilmTolerance.RIGID,
         ), `a root 5 mm low reads floor (${worst(sunk, "floor")} m)`);
 
     const stepped = read((seconds: number): { x: number; y: number } => ({
@@ -191,7 +191,7 @@ describe("audit entity verdicts", () => {
           ? 0.015 * (1 - Math.cos((2 * Math.PI * (seconds - 2)) / 0.2))
           : 0,
     }));
-    assert.ok(worst(hopping, "pull") > AutoMovieEngineGravity.STANDARD &&
+    assert.ok(worst(hopping, "pull") > AutoMovieCoreGravity.STANDARD &&
         hopping.findings.some(
           (finding: IAutoMovieMotionHumanVerdicts.IFinding): boolean =>
             finding.check === "pull" &&

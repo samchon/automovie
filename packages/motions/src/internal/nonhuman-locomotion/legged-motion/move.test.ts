@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog, AutoMovieArchetypeHorse, AutoMovieArchetypeQuadruped, AutoMovieArchetypeQuadrupedEntity, type AutoMovieArchetype, AutoMovieArchetypeEquineGait, type AutoMovieArchetypeQuadrupedGait } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionChain, AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineWorld } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreMotionTrajectoryPlanner, AutoMovieCoreQuaternion, AutoMovieCoreVector3, AutoMovieCoreKeyframeSearch, AutoMovieCoreMotionChain, AutoMovieCoreFilmTolerance, AutoMovieCorePhysics, AutoMovieCoreWorld } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3, AutoMovieQuadrupedLink, IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionLeggedMoved, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieModel, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieMotionGround, IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
 import { move as leggedMove } from "./move";
 import type { ILeggedMovePreparation } from "../ILeggedMovePreparation";
@@ -59,16 +59,16 @@ describe("legged mirrored pose", () => {
     speed: number,
   ): void {
     const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-    const reader = AutoMovieEngineEntity.prepare(entity);
+    const reader = AutoMovieCoreEntity.prepare(entity);
     const rest = reader.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     });
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 10 }],
       cruise: speed,
@@ -119,11 +119,11 @@ describe("legged mirrored pose", () => {
         left.chain.forEach((link, index) => {
           const a = first.links[link];
           const b = second.links[right.chain[index]!];
-          const point = AutoMovieEngineVector3.subtract(
+          const point = AutoMovieCoreVector3.subtract(
             a.position,
             leftPose.root.position,
           );
-          const mirrored = AutoMovieEngineVector3.subtract(
+          const mirrored = AutoMovieCoreVector3.subtract(
             b.position,
             rightPose.root.position,
           );
@@ -160,15 +160,15 @@ describe("legged mirrored pose", () => {
           const posed = reader.pose(plan.pose(seconds));
           const hip = posed.links[left.chain[0]!].position;
           const fetlock = posed.links[left.chain[3]!].position;
-          return AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.cross(
-              AutoMovieEngineQuaternion.rotateVector(
+          return AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.cross(
+              AutoMovieCoreQuaternion.rotateVector(
                 posed.links.hindquarters.rotation,
                 { x: 1, y: 0, z: 0 },
               ),
-              AutoMovieEngineVector3.subtract(fetlock, hip),
+              AutoMovieCoreVector3.subtract(fetlock, hip),
             ),
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               posed.links[left.chain[1]!].position,
               hip,
             ),
@@ -197,7 +197,7 @@ describe("legged mirrored pose", () => {
           predicate(
             `${link} turns less than 0.005 radians across the straight point`,
             () =>
-              AutoMovieEngineQuaternion.angle(
+              AutoMovieCoreQuaternion.angle(
                 before.links[link].rotation,
                 after.links[link].rotation,
               ) < 0.005,
@@ -243,7 +243,7 @@ describe("legged move", () => {
     const entity: IAutoMovieEntity<AutoMovieQuadrupedLink> =
       AutoMovieArchetypeQuadrupedEntity.of(horse);
     const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
-      AutoMovieEngineEntity.prepare(entity);
+      AutoMovieCoreEntity.prepare(entity);
     const rest: IAutoMovieEntity.IPosed<AutoMovieQuadrupedLink, string> =
       prepared.pose({
         root: {
@@ -255,7 +255,7 @@ describe("legged move", () => {
       });
     const withers: number = horse.dimensions.withersHeight!;
     const planned: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: 30 }],
         cruise: 3.6,
@@ -289,7 +289,7 @@ describe("legged move", () => {
       AutoMovieQuadrupedLink
     > = move(props);
     const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     sampledTimes = [];
     const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
       plan.pose(plan.start);
@@ -301,7 +301,7 @@ describe("legged move", () => {
     sampledTimes = undefined;
     // The reach stops within its own tolerance of the target; ten of them bound
     // what the attitude kept and the plant's ground read add.
-    const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
+    const reach: number = 10 * AutoMovieCoreMotionChain.REACH_TOLERANCE;
 
     // 1. Hoof locking on the ground.
     const straight: ILocking = locking(prepared, moved);
@@ -323,7 +323,7 @@ describe("legged move", () => {
     const strides: IAutoMovieMotionLegged.IStride<AutoMovieArchetypeQuadrupedGait.Gait>[] =
       moved.footfalls.strides;
     const strideAfter: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         strides.length,
         (index: number): number => strides[index]!.start,
       );
@@ -390,7 +390,7 @@ describe("legged move", () => {
     for (const link of caudal) {
       const swung: number = Math.max(
         ...[0.5, 1, 1.5, 2].map((t: number): number =>
-          AutoMovieEngineQuaternion.angle(
+          AutoMovieCoreQuaternion.angle(
             plan.pose(plan.start + t).links[link]!,
             identity,
           ),
@@ -563,7 +563,7 @@ describe("legged move", () => {
 
     // 8. Leaning into a left-hand circle.
     const circled: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "turn", radius: 10, angle: 360 }],
         cruise: 5,
@@ -580,13 +580,13 @@ describe("legged move", () => {
     // 9.80665 m/s² (3rd CGPM, 1901), toward the inside, about the long axis.
     const balance: number = (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;
     const roll: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-balance);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-balance);
     const midway: number = (leaning.plan.start + leaning.plan.end) / 2;
     predicate(
       "on the circle the body leans by the steady-turn balance",
       qclose(
         leaning.plan.pose(midway).root.rotation,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           circled.value.at(midway).placement.rotation,
           roll,
         ),
@@ -699,16 +699,16 @@ describe("legged moving end", () => {
     speed: number,
   ): void {
     const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-    const reader = AutoMovieEngineEntity.prepare(entity);
+    const reader = AutoMovieCoreEntity.prepare(entity);
     const rest = reader.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     });
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 6 }],
       cruise: speed,
@@ -804,12 +804,12 @@ describe("legged paw contact", () => {
       43,
     ));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(dog);
-    const prepared = AutoMovieEngineEntity.prepare(entity);
-    const draw = AutoMovieEngineEntity.prepareDraw(dog, prepared);
+    const prepared = AutoMovieCoreEntity.prepare(entity);
+    const draw = AutoMovieCoreEntity.prepareDraw(dog, prepared);
     const rest = prepared.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
@@ -821,7 +821,7 @@ describe("legged paw contact", () => {
       )
       .map((shape) => ({
         shape,
-        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+        bounds: AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(shape),
         rest: dog.parts.find((part: IAutoMovieModelPart) => part.id === shape.id)!
           .transform!,
       }));
@@ -837,32 +837,32 @@ describe("legged paw contact", () => {
       )!;
       // The solid moves with its part, from the part's rest frame to its drawn
       // one, and the drawn model stands at the pose's root.
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         drawnPart.transform!.rotation,
-        AutoMovieEngineQuaternion.inverse(rest.rotation),
+        AutoMovieCoreQuaternion.inverse(rest.rotation),
       );
       const local: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           drawnPart.transform!.translation,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turn,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               shape.transform.position,
               rest.translation,
             ),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           turn,
           shape.transform.rotation,
         ),
       };
       const world = bounds(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           root.position,
-          AutoMovieEngineQuaternion.rotateVector(root.rotation, local.position),
+          AutoMovieCoreQuaternion.rotateVector(root.rotation, local.position),
         ),
-        AutoMovieEngineQuaternion.multiply(root.rotation, local.rotation),
+        AutoMovieCoreQuaternion.multiply(root.rotation, local.rotation),
       );
       return {
         x: (world.min.x + world.max.x) / 2,
@@ -871,7 +871,7 @@ describe("legged paw contact", () => {
       };
     }
     for (const speed of [0.75, 2.69]) {
-      const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+      const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading: 0 },
         legs: [{ kind: "straight", length: 6 }],
         cruise: speed,
@@ -900,7 +900,7 @@ describe("legged paw contact", () => {
       }
       predicate(
         `at ${speed} m/s no paw sinks into the ground (deepest ${deepest} m)`,
-        deepest >= -AutoMovieEngineFilmTolerance.RIGID,
+        deepest >= -AutoMovieCoreFilmTolerance.RIGID,
       );
       for (const stance of footfalls.stances) {
         if (stance.start <= plan.start || !(stance.end < plan.end)) continue;
@@ -926,8 +926,8 @@ describe("legged paw contact", () => {
         }
         predicate(
           `at ${speed} m/s the ${stance.effector} paw stays planted from ${stance.start} s (slip ${slip} m, height ${height} m)`,
-          slip <= AutoMovieEngineFilmTolerance.SLIP &&
-            height <= AutoMovieEngineFilmTolerance.RIGID,
+          slip <= AutoMovieCoreFilmTolerance.SLIP &&
+            height <= AutoMovieCoreFilmTolerance.RIGID,
         );
       }
     }
@@ -967,16 +967,16 @@ describe("legged planted soles", () => {
     speed: number,
   ): void {
     const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-    const reader = AutoMovieEngineEntity.prepare(entity);
+    const reader = AutoMovieCoreEntity.prepare(entity);
     const rest = reader.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     });
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 10 }],
       cruise: speed,
@@ -1012,7 +1012,7 @@ describe("legged planted soles", () => {
         const seconds: number =
           stance.start + ((stance.end - stance.start) * i) / 20;
         const now: IAutoMovieRigidTransform = sole(seconds);
-        const away: number = AutoMovieEngineVector3.distance(
+        const away: number = AutoMovieCoreVector3.distance(
           now.position,
           landed.position,
         );
@@ -1023,7 +1023,7 @@ describe("legged planted soles", () => {
         height = Math.max(height, Math.abs(now.position.y));
         turn = Math.max(
           turn,
-          AutoMovieEngineQuaternion.angle(now.rotation, landed.rotation),
+          AutoMovieCoreQuaternion.angle(now.rotation, landed.rotation),
         );
       }
     }
@@ -1095,7 +1095,7 @@ describe("legged swing fold", () => {
     withers: number,
   ): void {
     const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 3 }],
       cruise: 1.5,
@@ -1153,16 +1153,16 @@ describe("legged swing fold", () => {
     dense: boolean,
   ): void {
     const entity = AutoMovieArchetypeQuadrupedEntity.of(model);
-    const reader = AutoMovieEngineEntity.prepare(entity);
+    const reader = AutoMovieCoreEntity.prepare(entity);
     const hip = reader.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     }).links.leftHindFemur.position.y;
-    const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
       start: { x: 0, z: 0, heading: 0 },
       legs: [{ kind: "straight", length: 10 }],
       cruise: speed,
@@ -1247,7 +1247,7 @@ describe("legged swing fold", () => {
         const middle = lift + (land - lift) / 2;
         const pose = read(middle);
         changed ||=
-          AutoMovieEngineQuaternion.angle(
+          AutoMovieCoreQuaternion.angle(
             pose.links[joint]!,
             straight.plan.pose(middle).links[joint]!,
           ) > 0.1;
@@ -1270,7 +1270,7 @@ describe("legged swing fold", () => {
             predicate(
               `${link} joins its edge at ${edge}`,
               () =>
-                AutoMovieEngineQuaternion.angle(
+                AutoMovieCoreQuaternion.angle(
                   at.links[link]!,
                   swing.links[link]!,
                 ) < 3e-5,
@@ -1296,7 +1296,7 @@ describe("legged swing fold", () => {
         let most = 0;
         let which = "";
         for (const link of effector.chain) {
-          const angle = AutoMovieEngineQuaternion.angle(
+          const angle = AutoMovieCoreQuaternion.angle(
             first.links[link].rotation,
             second.links[link].rotation,
           );
@@ -1385,10 +1385,10 @@ describe("legged terrain contacts", () => {
   test("a stock horse reads its support height and normal while placing its steps", () => {
     const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
     const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
-    const reader = AutoMovieEngineEntity.prepare(entity);
+    const reader = AutoMovieCoreEntity.prepare(entity);
     const heading: number = 20;
     const motion: IAutoMovieMotionTrajectory.IResult =
-      AutoMovieEngineMotionTrajectoryPlanner.plan({
+      AutoMovieCoreMotionTrajectoryPlanner.plan({
         start: { x: 0, z: 0, heading },
         legs: [{ kind: "straight", length: 9 }],
         cruise: 1.5,
@@ -1405,7 +1405,7 @@ describe("legged terrain contacts", () => {
     const height = (x: number, z: number): number =>
       0.06 * x + 0.08 * z + 0.005 * x * z;
     const fieldEnd: number = 4.5;
-    const surface: IAutoMovieWorldSurface = AutoMovieEngineWorld.heightfield({
+    const surface: IAutoMovieWorldSurface = AutoMovieCoreWorld.heightfield({
       id: "terrain",
       polygon: [
         { x: -2, z: -2 },
@@ -1421,8 +1421,8 @@ describe("legged terrain contacts", () => {
       walkable: true,
     });
     const surfaces: readonly IAutoMovieWorldSurface[] = [surface];
-    const groundHeight = AutoMovieEngineWorld.prepareGroundHeight(surfaces);
-    const groundSample = AutoMovieEngineWorld.prepareGroundSample(surfaces);
+    const groundHeight = AutoMovieCoreWorld.prepareGroundHeight(surfaces);
+    const groundSample = AutoMovieCoreWorld.prepareGroundSample(surfaces);
     const ground: IAutoMovieMotionGround = {
       height: (x: number, z: number): number => groundHeight({ x, z }) ?? 0,
     };
@@ -1520,7 +1520,7 @@ describe("legged terrain contacts", () => {
       "the hock folds over terrain with its sole unchanged",
       () =>
         foldHeights > 0 &&
-        AutoMovieEngineQuaternion.angle(
+        AutoMovieCoreQuaternion.angle(
           foldedPose.links.leftHindCannon!,
           unfoldedPose.links.leftHindCannon!,
         ) > 0.1 &&
@@ -1561,10 +1561,10 @@ describe("legged terrain contacts", () => {
     }
     const early: IAutoMovieRigidTransform = foreContact(earlier);
     const late: IAutoMovieRigidTransform = foreContact(later);
-    const tolerance: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
+    const tolerance: number = 10 * AutoMovieCoreMotionChain.REACH_TOLERANCE;
     predicate(
       "the planted hoof stays on the surface at one position",
-      AutoMovieEngineVector3.distance(early.position, late.position) <=
+      AutoMovieCoreVector3.distance(early.position, late.position) <=
         tolerance &&
         Math.abs(early.position.y - height(early.position.x, early.position.z)) <=
           tolerance,
@@ -1572,18 +1572,18 @@ describe("legged terrain contacts", () => {
     for (const contact of [early, late]) {
       // QUADRUPED_ENTITY_SOLE has +Y pointing down out of the hoof.
       // Its inward axis must meet the terrain's outward normal.
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         contact.rotation,
         { x: 0, y: -1, z: 0 },
       );
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
         x: -0.06 - 0.005 * contact.position.z,
         y: 1,
         z: -0.08 - 0.005 * contact.position.x,
       });
       predicate(
         "the planted hoof's up follows the surface normal",
-        AutoMovieEngineVector3.distance(up, normal) <= tolerance,
+        AutoMovieCoreVector3.distance(up, normal) <= tolerance,
       );
     }
     equals(
@@ -1605,13 +1605,13 @@ describe("legged terrain contacts", () => {
     const rest: IAutoMovieRigidTransform = reader.pose({
       root: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       links: {},
       travels: {},
     }).effectors.leftFore!;
     const headingRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
     predicate(
       "a missed plant uses the fallback height and rest attitude at the heading",
       () =>
@@ -1619,7 +1619,7 @@ describe("legged terrain contacts", () => {
         nclose(flat.position.y, 0, tolerance) &&
         qclose(
           flat.rotation,
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             headingRotation,
             rest.rotation,
           ),

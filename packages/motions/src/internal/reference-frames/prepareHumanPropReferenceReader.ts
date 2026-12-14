@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -38,23 +38,23 @@ export function prepareHumanPropReferenceReader(
       return (t: number): IAutoMovieRigidTransform => {
         const frame: IAutoMovieRigidTransform = prop.frame(t);
         return {
-          position: AutoMovieEngineRigidTransform.preparePoint(frame)(point),
-          rotation: AutoMovieEngineQuaternion.normalize(frame.rotation),
+          position: AutoMovieCoreRigidTransform.preparePoint(frame)(point),
+          rotation: AutoMovieCoreQuaternion.normalize(frame.rotation),
         };
       };
     }
     return (t: number): IAutoMovieRigidTransform => {
       const frame: IAutoMovieRigidTransform = prop.frame(t);
       return {
-        position: AutoMovieEngineVector3.add(
+        position: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             declared.frame.translation,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             frame.rotation,
             declared.frame.rotation,
           ),

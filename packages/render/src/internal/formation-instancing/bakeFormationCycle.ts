@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineModel,
-  AutoMovieEngineMotionClip,
-} from "@automovie/engine";
+  AutoMovieCoreModel,
+  AutoMovieCoreMotionClip,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationPoseTake,
@@ -60,11 +60,11 @@ export function bakeFormationCycle(
     FORMATION_CYCLE_SAMPLES;
   const candidates: readonly IAutoMovieFormationPoseTake[] =
     input.takes ??
-    AutoMovieEngineModel.gaits(input.model).map(
+    AutoMovieCoreModel.gaits(input.model).map(
       (gait: IAutoMovieGait): IAutoMovieFormationPoseTake => ({
         gait: gait.name,
         periodSeconds: gait.period,
-        poses: AutoMovieEngineMotionClip.prepareGaitMotion(
+        poses: AutoMovieCoreMotionClip.prepareGaitMotion(
           skeleton.id,
           gait,
           samples,

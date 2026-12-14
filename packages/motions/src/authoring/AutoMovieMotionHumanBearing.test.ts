@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -288,15 +288,15 @@ describe("bearing compress", () => {
     };
     const frame: IAutoMovieRigidTransform =
       requireMotionValue(AutoMovieMotionHumanFrame.prepareAt(context, { target: sternum })(at));
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       { x: 0, y: 1, z: 0 },
     );
     const contact: IAutoMovieRigidTransform = {
       ...frame,
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         frame.position,
-        AutoMovieEngineVector3.scale(normal, 0.03),
+        AutoMovieCoreVector3.scale(normal, 0.03),
       ),
     };
     const bound: ICompressed = compressed(
@@ -305,16 +305,16 @@ describe("bearing compress", () => {
     );
     const translated: IAutoMovieMotionHumanPosture = {
       ...rest,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         rest.root,
-        AutoMovieEngineVector3.scale(normal, 0.01),
+        AutoMovieCoreVector3.scale(normal, 0.01),
       ),
     };
     const away: IAutoMovieRigidTransform = {
       ...contact,
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         contact.position,
-        AutoMovieEngineVector3.scale(normal, 0.04),
+        AutoMovieCoreVector3.scale(normal, 0.04),
       ),
     };
     assert.ok(nclose(bound.read(at).compression ?? 0, 0.03, 1e-12) &&
@@ -518,8 +518,8 @@ describe("bearing couple", () => {
     const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
     const bone = body.poseResolution.prepareBones([frame.bone]).map(
       pose,
-    )[AutoMovieEngineBoneIndex[frame.bone]]!;
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+    )[AutoMovieCoreBoneIndex[frame.bone]]!;
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
       bone,
     );
   }
@@ -647,25 +647,25 @@ describe("bearing couple", () => {
     const still = { incline: 0, depth: 0 };
     const first: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.a)(
       still,
-    )[AutoMovieEngineBoneIndex[coupling.anchor]]!;
+    )[AutoMovieCoreBoneIndex[coupling.anchor]]!;
     const own: IAutoMovieResolvedBone = prepareHumanCarriedCouplingPoseStood(bodies.c)(
       still,
-    )[AutoMovieEngineBoneIndex[frame.anchor]]!;
+    )[AutoMovieCoreBoneIndex[frame.anchor]]!;
     const yaw: number = humanFrameHeading(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(first.worldRotation, frame.rotation),
-        AutoMovieEngineQuaternion.inverse(own.worldRotation),
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(first.worldRotation, frame.rotation),
+        AutoMovieCoreQuaternion.inverse(own.worldRotation),
       ),
     );
-    const placed: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(
+    const placed: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.add(
         first.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           first.worldRotation,
           frame.position,
         ),
       ),
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanFrameTurn(yaw),
         own.worldPosition,
       ),
@@ -694,11 +694,11 @@ describe("bearing couple", () => {
         .prepareBones([surface.bone, anchor, "hips"])
         .map(pose);
       const { worldPosition: position, worldRotation: rotation } =
-        bones[AutoMovieEngineBoneIndex[anchor]]!;
+        bones[AutoMovieCoreBoneIndex[anchor]]!;
       const palm: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           surface,
-        )(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+        )(bones[AutoMovieCoreBoneIndex[surface.bone]]!);
       const target = coupling.contacts.find(
         (contact): boolean =>
           contact.kind === "bear" &&
@@ -710,22 +710,22 @@ describe("bearing couple", () => {
       const local: IAutoMovieVector3 | undefined =
         target === undefined || role === "bearer"
           ? target
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(frame.rotation),
-              AutoMovieEngineVector3.subtract(target, frame.position),
+          : AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.inverse(frame.rotation),
+              AutoMovieCoreVector3.subtract(target, frame.position),
             );
       return {
         reading: {
           palm,
-          pelvis: bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+          pelvis: bones[AutoMovieCoreBoneIndex.hips]!.worldPosition,
           anchor: { position, rotation },
           ...(local === undefined
             ? {}
             : {
                 targetInAnchor: local,
-                targetInWorld: AutoMovieEngineVector3.add(
+                targetInWorld: AutoMovieCoreVector3.add(
                   position,
-                  AutoMovieEngineQuaternion.rotateVector(rotation, local),
+                  AutoMovieCoreQuaternion.rotateVector(rotation, local),
                 ),
               }),
         },
@@ -749,7 +749,7 @@ describe("bearing couple", () => {
     }
     const firstPalm = observe("a", "bearer", "palmRight", coupling.anchor);
     const secondPalm = observe("c", "second", "palmLeft", frame.anchor);
-    const gap: number = AutoMovieEngineVector3.distance(
+    const gap: number = AutoMovieCoreVector3.distance(
       firstPalm.reading.palm,
       secondPalm.reading.palm,
     );
@@ -814,7 +814,7 @@ describe("bearing couple", () => {
     const { anchor, places } = prepareCarriedHoldGeometry(borne, coupling, row)(
       role,
     );
-    const anchorIndex: number = AutoMovieEngineBoneIndex[anchor];
+    const anchorIndex: number = AutoMovieCoreBoneIndex[anchor];
     const anchorBones = prepareHumanCarriedCouplingPoseBones(body, anchor, [
       anchor,
     ]);
@@ -822,20 +822,20 @@ describe("bearing couple", () => {
       incline: 0,
       depth: 0,
     });
-    const inverse = AutoMovieEngineQuaternion.inverse(
+    const inverse = AutoMovieCoreQuaternion.inverse(
       anchorBones(stance)[anchorIndex]!.worldRotation,
     );
     const held = places[slot]!;
     const grip: IAutoMovieMotionHumanCarriedCouplingPose.IGrip = {
       ...held,
-      normal: AutoMovieEngineQuaternion.rotateVector(inverse, {
+      normal: AutoMovieCoreQuaternion.rotateVector(inverse, {
         x: 0,
         y: -1,
         z: 0,
       }),
       forward:
         held.forward ??
-        AutoMovieEngineQuaternion.rotateVector(inverse, { x: 0, y: 0, z: 1 }),
+        AutoMovieCoreQuaternion.rotateVector(inverse, { x: 0, y: 0, z: 1 }),
     };
     const tangent = prepareHumanCarriedGrip(
       body,
@@ -847,29 +847,29 @@ describe("bearing couple", () => {
     const beneath = prepareReadHumanStance(c)(time);
     const frame = anchorBones(beneath)[anchorIndex]!;
     const rotate = (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, direction);
+      AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, direction);
     const world = prepareHumanHandGoal(body, side, {
       bend: "front",
       shape: hold.shape,
     })(
       beneath,
       {
-        point: AutoMovieEngineVector3.add(frame.worldPosition, rotate(grip.point)),
+        point: AutoMovieCoreVector3.add(frame.worldPosition, rotate(grip.point)),
         normal: rotate(grip.normal),
       },
       tangent === undefined ? undefined : rotate(tangent),
     );
-    const unturn = AutoMovieEngineQuaternion.inverse(frame.worldRotation);
+    const unturn = AutoMovieCoreQuaternion.inverse(frame.worldRotation);
     const inAnchor = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         unturn,
-        AutoMovieEngineVector3.subtract(point, frame.worldPosition),
+        AutoMovieCoreVector3.subtract(point, frame.worldPosition),
       );
     const goal: IAutoMovieHumanLimbGoal = {
       ...world,
       point: inAnchor(world.point),
       bend: inAnchor(world.bend),
-      rotation: AutoMovieEngineQuaternion.multiply(unturn, world.rotation!),
+      rotation: AutoMovieCoreQuaternion.multiply(unturn, world.rotation!),
       on: anchor,
       clearanceOn: grip.clearance,
     };
@@ -879,7 +879,7 @@ describe("bearing couple", () => {
     });
     const asked = prepareHumanLimbGoalWorld(body, limb)(open.pose, goal);
     const bones = body.poseResolution.prepareBones([upper, lower, hand.bone]);
-    const palm = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const palm = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       hand,
     );
     function contact(
@@ -888,17 +888,17 @@ describe("bearing couple", () => {
     ): IAutoMovieVector3 {
       return goal.contact === undefined
         ? position
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             position,
-            AutoMovieEngineQuaternion.rotateVector(rotation, goal.contact),
+            AutoMovieCoreQuaternion.rotateVector(rotation, goal.contact),
           );
     }
     function measure(pose: IAutoMoviePose) {
       const resolved = bones.map(pose);
-      const wrist = resolved[AutoMovieEngineBoneIndex[hand.bone]]!;
+      const wrist = resolved[AutoMovieCoreBoneIndex[hand.bone]]!;
       return {
-        shoulder: resolved[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
-        elbow: resolved[AutoMovieEngineBoneIndex[lower]]!.worldPosition,
+        shoulder: resolved[AutoMovieCoreBoneIndex[upper]]!.worldPosition,
+        elbow: resolved[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
         wrist: wrist.worldPosition,
         palm: palm(wrist),
         contact: contact(wrist.worldPosition, wrist.worldRotation),
@@ -907,7 +907,7 @@ describe("bearing couple", () => {
     function rawPose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
       return {
         skeleton: body.skeleton.id,
-        root: AutoMovieEngineTransform.of(
+        root: AutoMovieCoreTransform.of(
           posture.root,
           humanPostureHeading(posture),
         ),
@@ -923,7 +923,7 @@ describe("bearing couple", () => {
     function clearance(parts: readonly IAutoMovieMotionHumanColliders.IPlaced[]) {
       return parts.map(({ bone, pose, shapes }) => {
         const distances = shapes.map((shape) =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
         );
         return {
           bone,
@@ -952,7 +952,7 @@ describe("bearing couple", () => {
         contact: contact(asked.point, asked.rotation!),
       },
       reach: {
-        wristDistance: AutoMovieEngineVector3.distance(
+        wristDistance: AutoMovieCoreVector3.distance(
           fitted.shoulder,
           asked.point,
         ),
@@ -1060,7 +1060,7 @@ describe("bearing couple", () => {
     assert.ok(nclose(stood.root.x, left.root.x, 1e-6) &&
         nclose(stood.root.z, left.root.z, 1e-6) &&
         nclose(stood.root.y, entry.root.y, 1e-6) &&
-        vclose(region(bodies.b, stood, "sternum"), AutoMovieEngineVector3.add(region(bodies.b, entry, "sternum"), AutoMovieEngineVector3.subtract(stood.root, entry.root)), RIDE), "the set-down stands the body on the floor straight below where it rode");
+        vclose(region(bodies.b, stood, "sternum"), AutoMovieCoreVector3.add(region(bodies.b, entry, "sternum"), AutoMovieCoreVector3.subtract(stood.root, entry.root)), RIDE), "the set-down stands the body on the floor straight below where it rode");
 
     // 4b. A lowering lays the body on the floor.
     const lowered = (side: "supine" | "left"): IAutoMovieMotionHumanPosture =>
@@ -1306,9 +1306,9 @@ describe("interfaces published", () => {
       context.entry.pose,
     );
     const hips: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const chest: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex.chest]!.worldPosition;
+      bones[AutoMovieCoreBoneIndex.chest]!.worldPosition;
     const legs: ReadonlySet<AutoMovieHumanoidBone> = new Set([
       "leftUpperLeg",
       "leftLowerLeg",
@@ -1353,7 +1353,7 @@ describe("interfaces published", () => {
         contact.support.kind === "ground" &&
         nclose(contact.start, 0.25) &&
         nclose(contact.end, 0.75), "the back bears on the wall throughout the named hold");
-    assert.ok(bones[AutoMovieEngineBoneIndex.upperChest] === undefined &&
+    assert.ok(bones[AutoMovieCoreBoneIndex.upperChest] === undefined &&
         expected > 0 &&
         nclose(contact?.load ?? 0, expected), `the stock chest gives the bearing load (${contact?.load} versus ${expected})`);
   });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanArmGuides,
   IAutoMovieHumanArmPiece,
@@ -34,7 +34,7 @@ export function humanArmGuidesPrepareShape(
   const splines: IAutoMovieNaturalCubicSpline[] = Array.from(
     { length: CHANNELS },
     (_: unknown, k: number): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(
+      AutoMovieCoreNaturalSpline.create(
         xs,
         rows.map((r: IAutoMovieHumanArmPiece.IRow): number => r.channels[k]!),
       ),
@@ -46,7 +46,7 @@ export function humanArmGuidesPrepareShape(
     const at: number = Math.min(hi, Math.max(lo, s));
     const v: number[] = splines.map(
       (sp: IAutoMovieNaturalCubicSpline): number =>
-        AutoMovieEngineNaturalSpline.evaluate(sp, at),
+        AutoMovieCoreNaturalSpline.evaluate(sp, at),
     );
 
     return {

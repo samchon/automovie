@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -20,15 +20,15 @@ export function prepareHumanTouchUprightTip(
 ): (lean: number) => IAutoMovieQuaternion {
   const level: number = Math.hypot(normal.x, normal.z);
   if (level <= 1e-6)
-    return (): IAutoMovieQuaternion => AutoMovieEngineQuaternion.identity();
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(
+    return (): IAutoMovieQuaternion => AutoMovieCoreQuaternion.identity();
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(
       { x: normal.x / level, y: 0, z: normal.z / level },
       { x: 0, y: 1, z: 0 },
     ),
   );
   const turn: (lean: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (lean: number): IAutoMovieQuaternion =>
-    lean === 0 ? AutoMovieEngineQuaternion.identity() : turn(lean);
+    lean === 0 ? AutoMovieCoreQuaternion.identity() : turn(lean);
 }

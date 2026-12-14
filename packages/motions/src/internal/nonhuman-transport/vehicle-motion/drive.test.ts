@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionCycle, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieVehicle, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieTransform, IAutoMovieVehicleTracked, IAutoMovieMotionVehicle } from "@automovie/interface";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
-import { AutoMovieEngineQuaternion, AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreEntity, AutoMovieCoreFilmTolerance, AutoMovieCoreGravity } from "@automovie/core";
 import { ocean as waveOcean } from "../../nonhuman-propulsion/wave-motion/ocean";
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
 import { imprint as vehicleImprint } from "./imprint";
@@ -542,7 +542,7 @@ describe("entity vehicle hull wave longitudinal", () => {
       const span: number = 2 * halfHull;
       const pitchedSpan: number = Math.hypot(rise, span);
       const root: IAutoMovieRigidTransform = ride.value.pose(second).root;
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         root.rotation,
         { x: 0, y: 0, z: 1 },
       );
@@ -747,11 +747,11 @@ describe("entity vehicle metamorphic", () => {
     from: IAutoMovieRigidTransform,
     to: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       to.rotation,
-      AutoMovieEngineQuaternion.inverse(from.rotation),
+      AutoMovieCoreQuaternion.inverse(from.rotation),
     );
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       from.position,
     );
@@ -770,7 +770,7 @@ describe("entity vehicle metamorphic", () => {
     motion: IAutoMovieRigidTransform,
     placement: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       motion.rotation,
       placement.position,
     );
@@ -780,7 +780,7 @@ describe("entity vehicle metamorphic", () => {
         y: motion.position.y + turned.y,
         z: motion.position.z + turned.z,
       },
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         motion.rotation,
         placement.rotation,
       ),
@@ -903,7 +903,7 @@ describe("entity vehicle settled rut", () => {
       "frontRightSpin",
       "rearRightSpin",
     ] as const;
-    const place = AutoMovieEngineEntity.prepare(following.entity).links!(wheels);
+    const place = AutoMovieCoreEntity.prepare(following.entity).links!(wheels);
     check("first rut read", bearing.value, 10.25, 3.5, depth);
     check("after the exit", bearing.value, 12, 7, 0);
     check("earlier rut read", bearing.value, 10, 3, depth);
@@ -945,7 +945,7 @@ describe("entity vehicle settled rut", () => {
       const frames = place(pose);
       for (const [i, wheel] of wheels.entries()) {
         const frame = frames[wheel]!;
-        const axle: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const axle: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           frame.rotation,
           { x: 1, y: 0, z: 0 },
         );
@@ -954,7 +954,7 @@ describe("entity vehicle settled rut", () => {
         predicate(
           `${caseName} ${wheel} axle and tread match the road`,
           vclose(axle, across, 1e-10) &&
-            nclose(treadY, i < 2 ? -sink : 0, AutoMovieEngineFilmTolerance.RIGID),
+            nclose(treadY, i < 2 ? -sink : 0, AutoMovieCoreFilmTolerance.RIGID),
         );
       }
     }
@@ -989,7 +989,7 @@ describe("entity vehicle suspension", () => {
       heave: { frequency: 1.5, damping: 1 },
     };
     const { entity, vehicle } = vehicleEntities.car(suspension);
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
 
     // 1 to 3. A straight: speed up at 2, cruise at 10, brake at 4.
     const straight: IAutoMovieMotionTrajectory.IPlan = vehicleEntities.plan({
@@ -1069,8 +1069,8 @@ describe("entity vehicle suspension", () => {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     seconds: number,
   ): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(trajectory.at(seconds).placement.rotation),
+    return AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.inverse(trajectory.at(seconds).placement.rotation),
       ride.pose(seconds).root.rotation,
     );
   }
@@ -1081,7 +1081,7 @@ describe("entity vehicle suspension", () => {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     seconds: number,
   ): number {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       offset(ride, trajectory, seconds),
       { x: 0, y: 0, z: 1 },
     );
@@ -1094,7 +1094,7 @@ describe("entity vehicle suspension", () => {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     seconds: number,
   ): number {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       offset(ride, trajectory, seconds),
       { x: 0, y: 1, z: 0 },
     );
@@ -1129,7 +1129,7 @@ describe("entity vehicle suspension", () => {
 describe("entity vehicle tracked", () => {
   test("drive a small tracked camera carrier through public vehicle and entity", () => {
     const { entity, vehicle }: IFixture = fixture();
-    const placed: IAutoMovieEntity.IPrepared = AutoMovieEngineEntity.prepare(
+    const placed: IAutoMovieEntity.IPrepared = AutoMovieCoreEntity.prepare(
       entity,
     );
     const route: Omit<IAutoMovieMotionTrajectory.ITrajectory, "legs"> = {
@@ -1169,7 +1169,7 @@ describe("entity vehicle tracked", () => {
     predicate(
       "shoe winds down around the leading corner",
       vclose(corner.position, { x: 1, y: 0.75, z: 1 }) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(corner.rotation, FORWARD), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(corner.rotation, FORWARD), {
           x: 0,
           y: -1,
           z: 0,
@@ -1270,7 +1270,7 @@ describe("entity vehicle tracked", () => {
     predicate(
       "the authored radius and heading place the chassis",
       vclose(end.root.position, { x: 2, y: 0, z: 2 }) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(end.root.rotation, FORWARD), X),
+        vclose(AutoMovieCoreQuaternion.rotateVector(end.root.rotation, FORWARD), X),
     );
 
     const tight: IAutoMovieMotionEntityPlan = drive(
@@ -1298,7 +1298,7 @@ describe("entity vehicle tracked", () => {
     predicate(
       "the authored rise places and pitches the chassis",
       vclose(climbed.position, { x: 0, y: 1, z: 3 }) &&
-        vclose(AutoMovieEngineQuaternion.rotateVector(climbed.rotation, FORWARD), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(climbed.rotation, FORWARD), {
           x: 0,
           y: 1 / Math.sqrt(10),
           z: 3 / Math.sqrt(10),
@@ -1476,7 +1476,7 @@ describe("entity vehicle tracked", () => {
 describe("entity vehicle two wheel", () => {
   test("drive a small tracked camera carrier through public vehicle and entity playback", () => {
     const { entity, vehicle } = vehicleEntities.bicycle();
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const DEG: number = 180 / Math.PI;
     const R: number = 20;
     const v: number = 5;
@@ -1524,11 +1524,11 @@ describe("entity vehicle two wheel", () => {
       const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
       equals(`cruising at ${seconds}`, state.speed, v);
       const root: IAutoMovieRigidTransform = ride.pose(seconds).root;
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         root.rotation,
         Y,
       );
-      const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const left: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         state.placement.rotation,
         X,
       );

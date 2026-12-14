@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -24,9 +24,9 @@ export function prepareHumanPlacedShoulders(
     prepareResolveHumanTrunk(body, HUMAN_BONES_SHOULDERS);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
     const bones: IAutoMovieResolvedBones = trunk(posture);
-    return AutoMovieEngineVector3.prepareLerp(
-      bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    return AutoMovieCoreVector3.prepareLerp(
+      bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
     )(0.5);
   };
 }

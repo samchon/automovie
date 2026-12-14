@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionProfile,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieError,
   IAutoMovieMotionProp,
@@ -78,10 +78,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
         AutoMovieArchetypeSiegeEngine.swing(engine, release);
     if (swing.profile.type !== "pendulum")
         throw new RangeError("A siege engine's arm swings as a pendulum.");
-    const arm: IAutoMovieResult<AutoMovieEngineMotionProfile.IPendulumPlan, IAutoMovieError, null> =
-        AutoMovieEngineMotionProfile.prepare(swing.profile);
-    const pin: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-        AutoMovieEngineMotionProfile.prepare({
+    const arm: IAutoMovieResult<AutoMovieCoreMotionProfile.IPendulumPlan, IAutoMovieError, null> =
+        AutoMovieCoreMotionProfile.prepare(swing.profile);
+    const pin: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+        AutoMovieCoreMotionProfile.prepare({
           type: "minimum-jerk",
           from: 0,
           to: engine.affordance("pin").travel!,
@@ -128,12 +128,12 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
       );
     const flight: IAutoMovieProjectile = {
       origin: { ...launch.origin },
-      velocity: AutoMovieEngineVector3.scale(launch.direction, launch.speed),
-      gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+      velocity: AutoMovieCoreVector3.scale(launch.direction, launch.speed),
+      gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
     };
     const fire: number = 0.1;
     const shotAt: (t: number) => IAutoMovieProjectileState =
-      AutoMovieEngineAir.prepareProjectile(flight);
+      AutoMovieCoreAir.prepareProjectile(flight);
     return {
       duration: fire + 0.04,
       instants: [
@@ -166,7 +166,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
                   shot: {
                     archetype: shot,
                     placement: AutoMovieArchetypeFrame.upright(
-                      AutoMovieEngineVector3.subtract(
+                      AutoMovieCoreVector3.subtract(
                         state.position,
                         shot.affordance("body").frame.translation,
                       ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
@@ -22,11 +22,11 @@ beforeAll(async (): Promise<void> => {
     {},
   );
   bones = context.body.poseResolution.resolveMap(context.entry.pose);
-  const forearm: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightLowerArm]!;
-  const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightHand]!;
-  held = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(forearm.worldRotation),
-    AutoMovieEngineVector3.subtract(hand.worldPosition, forearm.worldPosition),
+  const forearm: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightLowerArm]!;
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightHand]!;
+  held = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(forearm.worldRotation),
+    AutoMovieCoreVector3.subtract(hand.worldPosition, forearm.worldPosition),
   );
 });
 
@@ -34,7 +34,7 @@ test("admits a hand within a millimetre of its carried place on the frame bone",
   assert.ok(admitCarry("right", { frame: "rightLowerArm", position: held }, bones).success);
   assert.ok(admitCarry(
     "right",
-    { frame: "rightLowerArm", position: AutoMovieEngineVector3.add(held, { x: 0.0005, y: 0, z: 0 }) },
+    { frame: "rightLowerArm", position: AutoMovieCoreVector3.add(held, { x: 0.0005, y: 0, z: 0 }) },
     bones,
   ).success);
 });
@@ -42,7 +42,7 @@ test("admits a hand within a millimetre of its carried place on the frame bone",
 test("refuses a hand farther off on carry, reporting the miss in millimetres", () => {
   const result: ReturnType<typeof admitCarry> = admitCarry(
     "right",
-    { frame: "rightLowerArm", position: AutoMovieEngineVector3.add(held, { x: 0, y: 0.002, z: 0 }) },
+    { frame: "rightLowerArm", position: AutoMovieCoreVector3.add(held, { x: 0, y: 0.002, z: 0 }) },
     bones,
     4.25,
   );
@@ -51,7 +51,7 @@ test("refuses a hand farther off on carry, reporting the miss in millimetres", (
   assert.equal(error.kind, "reach");
   assert.equal(error.axis, "carry");
   assert.equal(error.location?.filmTime, 4.25);
-  assert.deepEqual(error.location?.point, bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition);
+  assert.deepEqual(error.location?.point, bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition);
   const miss: unknown = error.value;
   assert.ok(typeof miss === "number" && Math.abs(miss - 2) < 1e-6, `${miss}`);
   assert.deepEqual(error.feasible, { kind: "range", minimum: 0, maximum: 1, unit: "mm" });

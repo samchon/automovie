@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -32,7 +32,7 @@ export function prepareHumanMountRiderTaking(
           grip,
           ratio,
           closed,
-          (): IHumanMountRiderFree => wrists![AutoMovieEngineBoneIndex.leftHand]!,
+          (): IHumanMountRiderFree => wrists![AutoMovieCoreBoneIndex.leftHand]!,
         ),
       right: (grip, closed) =>
         right(
@@ -40,7 +40,7 @@ export function prepareHumanMountRiderTaking(
           grip,
           ratio,
           closed,
-          (): IHumanMountRiderFree => wrists![AutoMovieEngineBoneIndex.rightHand]!,
+          (): IHumanMountRiderFree => wrists![AutoMovieCoreBoneIndex.rightHand]!,
         ),
     };
   };

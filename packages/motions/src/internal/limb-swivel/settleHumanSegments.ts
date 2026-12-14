@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreKeyframeSearch,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionError,
@@ -517,7 +517,7 @@ function anchored(
         ? undefined
         : {
             fits,
-            tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
             ...(placed === undefined ? {} : { placed }),
           },
     );
@@ -773,7 +773,7 @@ function prepareArm(
   const segment: (t: number) => number =
     times.length < 2
       ? (): number => 0
-      : AutoMovieEngineKeyframeSearch.prepareSegment(
+      : AutoMovieCoreKeyframeSearch.prepareSegment(
           times.length,
           (i: number): number => times[i]!,
           "next",
@@ -797,7 +797,7 @@ function prepareArm(
       ? undefined
       : {
           ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           prescribed: true,
         };
   };

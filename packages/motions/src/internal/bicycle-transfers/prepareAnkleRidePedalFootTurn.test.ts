@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ describe("prepareAnkleRidePedalFootTurn", () => {
     const knee: number = 30;
     const reach: number = length * Math.cos((knee * Math.PI) / 360);
     const turnFoot = prepareAnkleRidePedalFootTurn(body, "right", knee, 35);
-    const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+    const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
     const hip: IAutoMovieVector3 = { x: -0.1, y: 1.0, z: 0 };
     const contact: IAutoMovieVector3 = { x: 0, y: -0.06, z: 0.14 };
 
@@ -37,12 +37,12 @@ describe("prepareAnkleRidePedalFootTurn", () => {
     assert.ok(Math.abs(solved.distance - reach) <= 1e-6);
     assert.equal(solved.shortfall, 0);
 
-    const ballBefore: IAutoMovieVector3 = AutoMovieEngineVector3.add(borderGoalPoint, contact);
-    const ballAfter: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const ballBefore: IAutoMovieVector3 = AutoMovieCoreVector3.add(borderGoalPoint, contact);
+    const ballAfter: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       solved.placement.point,
-      AutoMovieEngineQuaternion.rotateVector(solved.placement.rotation, solved.placement.contact!),
+      AutoMovieCoreQuaternion.rotateVector(solved.placement.rotation, solved.placement.contact!),
     );
-    assert.ok(AutoMovieEngineVector3.distance(ballBefore, ballAfter) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(ballBefore, ballAfter) <= 1e-9);
 
     // 3. Pedal far below the leg -> clamps to 35 deg and reports exact positive shortfall.
     const unreachable = turnFoot(

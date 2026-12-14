@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -28,16 +28,16 @@ export function verifyMeetingBearingContact(
   film: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
   const a: IAutoMovieRigidTransform = prepareHumanBoneSurfaceFrame(local)(
-    bones[AutoMovieEngineBoneIndex[local.bone]]!,
+    bones[AutoMovieCoreBoneIndex[local.bone]]!,
   );
   const b: IAutoMovieRigidTransform = prepareHumanBoneSurfaceFrame(receiving)(
-    partnerBones[AutoMovieEngineBoneIndex[receiving.bone]]!,
+    partnerBones[AutoMovieCoreBoneIndex[receiving.bone]]!,
   );
-  const gap: number = AutoMovieEngineVector3.distance(a.position, b.position);
+  const gap: number = AutoMovieCoreVector3.distance(a.position, b.position);
   const normalA: IAutoMovieVector3 = meetingBearingNormal(a);
   const normalB: IAutoMovieVector3 = meetingBearingNormal(b);
-  const facing: number = AutoMovieEngineVector3.dot(normalA, normalB);
-  if (gap > AutoMovieEngineFilmTolerance.SITE || !(facing < 0))
+  const facing: number = AutoMovieCoreVector3.dot(normalA, normalB);
+  if (gap > AutoMovieCoreFilmTolerance.SITE || !(facing < 0))
     return meetingBearingRefusal(
       "reach", "holds[0]", { gap, facing },
       `the displayed ${region} and target need coincident points and opposed normals (gap ${(gap * 1000).toFixed(3)} mm, normal dot ${facing.toFixed(4)})`,

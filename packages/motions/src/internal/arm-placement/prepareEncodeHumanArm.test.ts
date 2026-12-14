@@ -1,5 +1,5 @@
 import { nclose, qclose } from "@automovie/config";
-import { AutoMovieEngineKinematics, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreSwingTwistRange } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -22,7 +22,7 @@ describe("prepareEncodeHumanArm", () => {
   test("round-trips a shoulder whose authored reach puts forward motion on the boundary", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const limit: IAutoMovieJointConstraint =
-      AutoMovieEngineKinematics.getConstraint("rightUpperArm", null)!;
+      AutoMovieCoreKinematics.getConstraint("rightUpperArm", null)!;
     const restricted: IAutoMovieJointConstraint = {
       ...limit, swingTwist: { ...limit.swingTwist!, reach: 60 },
     };
@@ -53,10 +53,10 @@ describe("prepareEncodeHumanArm", () => {
       const chart: ReturnType<typeof prepareHumanArmChart> = prepareHumanArmChart(setup);
       const upper: ReturnType<typeof prepareReadHumanArmJointRotation> =
         prepareReadHumanArmJointRotation(setup, setup.bones.upper);
-      const read: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareRead> =
-        AutoMovieEngineSwingTwistRange.prepareRead(setup.joint);
-      const radius: ReturnType<typeof AutoMovieEngineSwingTwistRange.prepareRadius> =
-        AutoMovieEngineSwingTwistRange.prepareRadius(setup.joint);
+      const read: ReturnType<typeof AutoMovieCoreSwingTwistRange.prepareRead> =
+        AutoMovieCoreSwingTwistRange.prepareRead(setup.joint);
+      const radius: ReturnType<typeof AutoMovieCoreSwingTwistRange.prepareRadius> =
+        AutoMovieCoreSwingTwistRange.prepareRadius(setup.joint);
       const forward: ReturnType<typeof read> = read(upper([90, 0, 0]));
       assert.equal(prepareHumanArmChart(setup), chart);
       assert.notEqual(prepareHumanArmChart(prepareHumanArmSetup(body, side)), chart);

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -27,20 +27,20 @@ export function addStemHinge<Id extends string, Dimension extends string>(
   tip: IAutoMovieVector3,
   parts: readonly string[],
 ): void {
-  const run: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const run: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     tip.x - base.x,
     tip.y - base.y,
     tip.z - base.z,
   );
   const length: number = Math.hypot(run.x, run.y, run.z);
   if (!(length > 0)) throw new RangeError(`Stem ${id} has no length`);
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     run.x / length,
     run.y / length,
     run.z / length,
   );
   // The level axis square to Z, with the part of it along the stem removed.
-  const cross: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const cross: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     1 - along.x * along.x,
     -along.x * along.y,
     -along.x * along.z,
@@ -52,7 +52,7 @@ export function addStemHinge<Id extends string, Dimension extends string>(
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       base,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         cross.x / size,
         cross.y / size,
         cross.z / size,

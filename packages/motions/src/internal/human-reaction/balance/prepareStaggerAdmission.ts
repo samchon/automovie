@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -125,7 +125,7 @@ export function prepareStaggerAdmission(
   };
   function kneeFlexion(side: AutoMovieHumanSide): number {
     return (
-      AutoMovieEngineKinematics.getConstraint(
+      AutoMovieCoreKinematics.getConstraint(
         `${side}LowerLeg`,
         readHumanBone(body, `${side}LowerLeg`)?.constraint ?? null,
       )?.flexion?.max ?? 180
@@ -260,7 +260,7 @@ export function prepareStaggerAdmission(
           const foot: IWalkFootEnd = ground.stances[side]().end;
           settled[side] = foot;
           const ankle: IAutoMovieVector3 = foot.ankle;
-          const reach: number = AutoMovieEngineVector3.distance(hip, ankle);
+          const reach: number = AutoMovieCoreVector3.distance(hip, ankle);
           if (reach > fullReach) return false;
 
           // The knee's flexion by the cosine law: 180 degrees less the angle
@@ -286,7 +286,7 @@ export function prepareStaggerAdmission(
               1,
             );
             if (
-              AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
+              AutoMovieCoreVector3.distance(swung.ankle, foot.ankle) >
               STAGGER_SETTLING_DISTANCE
             )
               return false;
@@ -329,7 +329,7 @@ export function prepareStaggerAdmission(
           }
           if (
             excess(legs[0]!, legs[1]!) >
-            AutoMovieEngineFilmTolerance.SELF
+            AutoMovieCoreFilmTolerance.SELF
           )
             return false;
         }

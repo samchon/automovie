@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -20,12 +20,12 @@ export function preparePlaced({
   bone,
   local,
 }: IHumanFitBalanceRider): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const b: IAutoMovieResolvedBone = bones[index]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       b.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(b.worldRotation, local),
+      AutoMovieCoreQuaternion.rotateVector(b.worldRotation, local),
     );
   };
 }

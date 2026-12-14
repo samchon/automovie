@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -104,9 +104,9 @@ export function prepareJumpAirborne(
     const bends: ReturnType<typeof prepareHumanFrameLerp> =
       prepareHumanFrameLerp(frame, start.bend, end.bend);
     const rotations: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(start.rotation, end.rotation);
+      AutoMovieCoreQuaternion.prepareSlerp(start.rotation, end.rotation);
     return (root: IAutoMovieVector3) => {
-      const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         root,
         hipOffset,
       );
@@ -115,11 +115,11 @@ export function prepareJumpAirborne(
         arch: number,
         passed: IAutoMovieVector3,
       ): IAutoMovieHumanLimbGoal => {
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           points(ratio, root, arch),
-          AutoMovieEngineVector3.scale(passed, way),
+          AutoMovieCoreVector3.scale(passed, way),
         );
-        const asked: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        const asked: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           turn,
           rotations(ratio),
         );
@@ -160,19 +160,19 @@ export function prepareJumpAirborne(
     origin: { x: 0, y: 0, z: 0 },
     yaw: heading,
   })({ x: 0, y: 0, z: 1 });
-  const rightward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(along, { x: 0, y: 1, z: 0 }),
+  const rightward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.cross(along, { x: 0, y: 1, z: 0 }),
   );
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     fixed.start.legs.right.point,
     fixed.start.legs.left.point,
   );
-  const apartEnd: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const apartEnd: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     fixed.end.legs.right.point,
     fixed.end.legs.left.point,
   );
-  const g0: number = AutoMovieEngineVector3.dot(apart, along);
-  const g1: number = AutoMovieEngineVector3.dot(apartEnd, along);
+  const g0: number = AutoMovieCoreVector3.dot(apart, along);
+  const g1: number = AutoMovieCoreVector3.dot(apartEnd, along);
   // A pass is a sign change of two real gaps, strictly inside the
   // flight: feet landing side by side leave a floating-point zero gap,
   // whose pass at the very end made the bump 0/0. A pair whose feet change
@@ -184,14 +184,14 @@ export function prepareJumpAirborne(
       : undefined;
   const passBump: number =
     passAt === undefined ||
-    AutoMovieEngineVector3.dot(apart, rightward) <= 0 ||
-    AutoMovieEngineVector3.dot(apartEnd, rightward) <= 0
+    AutoMovieCoreVector3.dot(apart, rightward) <= 0 ||
+    AutoMovieCoreVector3.dot(apartEnd, rightward) <= 0
       ? 0
       : Math.max(
           0,
           2 * body.measure.shankRadius -
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.prepareLerp(apart, apartEnd)(passAt),
+            AutoMovieCoreVector3.dot(
+              AutoMovieCoreVector3.prepareLerp(apart, apartEnd)(passAt),
               rightward,
             ),
         );
@@ -202,13 +202,13 @@ export function prepareJumpAirborne(
     passAt === undefined || passBump === 0
       ? (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 })
       : (ratio: number): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             rightward,
             half * Math.min(1, (ratio * (1 - ratio)) / passSpan),
           );
   const minimumJerk: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (root: IAutoMovieVector3) => {
     const left: ReturnType<typeof leftLeg> = leftLeg(root);
     const right: ReturnType<typeof rightLeg> = rightLeg(root);

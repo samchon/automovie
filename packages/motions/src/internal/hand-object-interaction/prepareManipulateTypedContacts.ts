@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -25,7 +25,7 @@ export function prepareManipulateTypedContacts(
     humanTypingPassageBoard(context, context.params.prop);
   if (!layout.success) return layout;
   const board: IAutoMovieMotionHumanTypeText.IBoard = layout.value;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(board.yaw);
   const digit: IAutoMovieMotionHumanManipulate.Finger | undefined = context.params.digit;
@@ -42,9 +42,9 @@ export function prepareManipulateTypedContacts(
     value.push({
       site: letter,
       ...(entry === undefined ? {} : { hand: entry[0], digit: entry[1] }),
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         board.at,
-        AutoMovieEngineQuaternion.rotateVector(turn, key.value.at),
+        AutoMovieCoreQuaternion.rotateVector(turn, key.value.at),
       ),
       normal: { x: 0, y: 1, z: 0 },
       depth: HUMAN_TYPING_PASSAGE_TRAVEL,

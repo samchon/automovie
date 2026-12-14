@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSoftBody,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformanceSoft,
@@ -66,9 +66,9 @@ export function prepareSettlement(
   let bound: ReturnType<typeof prepareBoundary> = prepareBoundary(
     domain.anchors,
   );
-  let begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
-    AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
-  let run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration | undefined;
+  let begin: ReturnType<typeof AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries> =
+    AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(domain);
+  let run: AutoMovieCoreSoftBody.ISoftBodyBoundaryIntegration | undefined;
   let initial: IAutoMovieSoftBodyBoundarySample | undefined;
   const steps: Float64Array[] = [];
   const loads: (IAutoMovieVector3 | undefined)[][] = [[]];
@@ -119,7 +119,7 @@ export function prepareSettlement(
           const slot: number = handSlots[side].get(person)!;
           const before: IAutoMovieVector3 | undefined = row[slot];
           row[slot] =
-            before === undefined ? force : AutoMovieEngineVector3.add(before, force);
+            before === undefined ? force : AutoMovieCoreVector3.add(before, force);
         }
         loads.push(row);
       },
@@ -155,7 +155,7 @@ export function prepareSettlement(
         };
         held = readHumanSoftHeldAnchors(domain);
         bound = prepareBoundary(domain.anchors);
-        begin = AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
+        begin = AutoMovieCoreSoftBody.prepareStepSoftBodyWithBoundaries(domain);
         restart();
         return;
       }

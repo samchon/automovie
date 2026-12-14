@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -105,7 +105,7 @@ export function prepareHumanMaterialContact(
         }
         relative = { position: current.frame.translation, rotation: current.frame.rotation };
       }
-      const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(world)(
+      const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(world)(
         relative,
       );
       if (errors.length !== 0) return { success: false, value: { frame, outline }, errors, warnings };
@@ -113,11 +113,11 @@ export function prepareHumanMaterialContact(
     }
     return (opening: number, sampled?: IHumanMaterialContactSnapshot): IHumanPreparedMaterialContactSite => ({
       support: { kind: "prop", subject: reader.prop.subject, point: id },
-      prepareContact: (): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact> =>
-        AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+      prepareContact: (): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact> =>
+        AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
           {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           outline,
         ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanInteractionMesh,
@@ -71,8 +71,8 @@ export function humanInteractionMeshAdapt(
     if (!inside(anchor.index))
       throw new Error(`An anchor ${anchor.index} needs a point in the mesh`);
   const mesh: IAutoMovieTetrahedralizedMesh =
-    props.mesh ?? AutoMovieEngineMath.tetrahedralizeDelaunay(props.reference);
-  const neighbours: number[][] = AutoMovieEngineMath.delaunayNeighbours(
+    props.mesh ?? AutoMovieCoreMath.tetrahedralizeDelaunay(props.reference);
+  const neighbours: number[][] = AutoMovieCoreMath.delaunayNeighbours(
     mesh,
     n,
   );

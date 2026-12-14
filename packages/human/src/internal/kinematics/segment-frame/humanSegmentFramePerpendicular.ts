@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanSegmentFrameUnit } from "./humanSegmentFrameUnit";
@@ -9,9 +9,9 @@ export function humanSegmentFramePerpendicular(
   n: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
   return humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       a,
-      AutoMovieEngineSolidVector.scale(n, AutoMovieEngineSolidVector.dot(a, n)),
+      AutoMovieCoreSolidVector.scale(n, AutoMovieCoreSolidVector.dot(a, n)),
     ),
   );
 }

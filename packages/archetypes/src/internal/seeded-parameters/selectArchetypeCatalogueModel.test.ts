@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
@@ -20,8 +20,8 @@ const SIZES: Record<"small" | "large" | "tall", Partial<Record<Dimension, number
 
 /** The engine's seeded share of one axis of a producer's stream. */
 function share(seed: number, producer: string, axis: string): number {
-  const root: string = AutoMovieEngineRandom.deriveSeed(String(seed), "archetype", producer);
-  return AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed(root, axis)).float(0);
+  const root: string = AutoMovieCoreRandom.deriveSeed(String(seed), "archetype", producer);
+  return AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(root, axis)).float(0);
 }
 
 describe("selectArchetypeCatalogueModel", (): void => {

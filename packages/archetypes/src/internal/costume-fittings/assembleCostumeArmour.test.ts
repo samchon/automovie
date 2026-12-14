@@ -2,10 +2,10 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -60,7 +60,7 @@ const MEASURE: IAutoMovieBodyMeasure = {
   shankRadius: 0.05,
 };
 
-const TILT: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
+const TILT: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize({
   x: 0.15,
   y: 0.1,
   z: 0,
@@ -89,17 +89,17 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 function wearer(): IAssembleCostumeArmourWearer {
   const rest: (IAutoMovieVector3 | undefined)[] = [];
   const bones: (IAutoMovieBone | undefined)[] = [];
-  rest[AutoMovieEngineBoneIndex.head] = { x: 0, y: 1.55, z: 0.01 };
-  rest[AutoMovieEngineBoneIndex.chest] = { x: 0.01, y: 1.3, z: 0.02 };
-  for (const [bone, at] of HAND) rest[AutoMovieEngineBoneIndex[bone]] = at;
-  bones[AutoMovieEngineBoneIndex.hips] = record("hips", null, IDENTITY);
-  bones[AutoMovieEngineBoneIndex.spine] = record("spine", "hips", TILT);
-  bones[AutoMovieEngineBoneIndex.chest] = record("chest", "spine", IDENTITY);
-  bones[AutoMovieEngineBoneIndex.neck] = record("neck", "chest", TILT);
-  bones[AutoMovieEngineBoneIndex.head] = record("head", "neck", IDENTITY);
-  bones[AutoMovieEngineBoneIndex.leftHand] = record("leftHand", "chest", IDENTITY);
-  bones[AutoMovieEngineBoneIndex.leftMiddleProximal] = record("leftMiddleProximal", "leftHand", TILT);
-  bones[AutoMovieEngineBoneIndex.leftThumbProximal] = record("leftThumbProximal", "leftHand", TILT);
+  rest[AutoMovieCoreBoneIndex.head] = { x: 0, y: 1.55, z: 0.01 };
+  rest[AutoMovieCoreBoneIndex.chest] = { x: 0.01, y: 1.3, z: 0.02 };
+  for (const [bone, at] of HAND) rest[AutoMovieCoreBoneIndex[bone]] = at;
+  bones[AutoMovieCoreBoneIndex.hips] = record("hips", null, IDENTITY);
+  bones[AutoMovieCoreBoneIndex.spine] = record("spine", "hips", TILT);
+  bones[AutoMovieCoreBoneIndex.chest] = record("chest", "spine", IDENTITY);
+  bones[AutoMovieCoreBoneIndex.neck] = record("neck", "chest", TILT);
+  bones[AutoMovieCoreBoneIndex.head] = record("head", "neck", IDENTITY);
+  bones[AutoMovieCoreBoneIndex.leftHand] = record("leftHand", "chest", IDENTITY);
+  bones[AutoMovieCoreBoneIndex.leftMiddleProximal] = record("leftMiddleProximal", "leftHand", TILT);
+  bones[AutoMovieCoreBoneIndex.leftThumbProximal] = record("leftThumbProximal", "leftHand", TILT);
   return { rest, bones, measure: MEASURE };
 }
 
@@ -118,19 +118,19 @@ function socketOf(
 ): { at: IAutoMovieVector3; up: IAutoMovieVector3 } {
   const wear: IAutoMovieAffordance = piece.model.affordance("wear");
   return {
-    at: AutoMovieEngineVector3.add(
+    at: AutoMovieCoreVector3.add(
       joint,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         slot,
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           piece.worn.offset.position,
-          AutoMovieEngineQuaternion.rotateVector(piece.worn.offset.rotation, wear.frame.translation),
+          AutoMovieCoreQuaternion.rotateVector(piece.worn.offset.rotation, wear.frame.translation),
         ),
       ),
     ),
-    up: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(slot, piece.worn.offset.rotation),
+    up: AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(slot, piece.worn.offset.rotation),
         wear.frame.rotation,
       ),
       { x: 0, y: 1, z: 0 },
@@ -160,7 +160,7 @@ describe("assembleCostumeArmour", (): void => {
     };
     // The slot bones' world rest rotations, chained from the root.
     const slots: Readonly<Record<string, IAutoMovieQuaternion>> = {
-      head: AutoMovieEngineQuaternion.multiply(TILT, TILT),
+      head: AutoMovieCoreQuaternion.multiply(TILT, TILT),
       chest: TILT,
     };
     const joints: Readonly<Record<string, IAutoMovieVector3>> = {
@@ -176,17 +176,17 @@ describe("assembleCostumeArmour", (): void => {
       const centre: IAutoMovieVector3 | undefined = centres[bone];
       assert.ok(slot !== undefined && joint !== undefined && centre !== undefined);
       const wear: IAutoMovieAffordance = piece.model.affordance("wear");
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         slot,
         piece.worn.offset.rotation,
       );
-      const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         joint,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           slot,
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             piece.worn.offset.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               piece.worn.offset.rotation,
               wear.frame.translation,
             ),
@@ -194,8 +194,8 @@ describe("assembleCostumeArmour", (): void => {
         ),
       );
       assert.ok(vclose(socket, centre), bone);
-      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(rotation, wear.frame.rotation),
+      const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(rotation, wear.frame.rotation),
         { x: 0, y: 1, z: 0 },
       );
       assert.ok(vclose(up, { x: 0, y: 1, z: 0 }), `${bone} stands upright`);
@@ -255,8 +255,8 @@ describe("assembleCostumeArmour", (): void => {
     // The bones' world rest rotations, chained from the root.
     const slots: Readonly<Record<string, IAutoMovieQuaternion>> = {
       leftHand: TILT,
-      leftMiddleProximal: AutoMovieEngineQuaternion.multiply(TILT, TILT),
-      leftThumbProximal: AutoMovieEngineQuaternion.multiply(TILT, TILT),
+      leftMiddleProximal: AutoMovieCoreQuaternion.multiply(TILT, TILT),
+      leftThumbProximal: AutoMovieCoreQuaternion.multiply(TILT, TILT),
     };
     const joints: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map(HAND);
     for (const piece of pieces) {

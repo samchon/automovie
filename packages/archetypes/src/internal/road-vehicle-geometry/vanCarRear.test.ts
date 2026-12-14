@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -88,7 +88,7 @@ describe("vanCarRear", (): void => {
       const along: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(hinge.frame, "x");
       const axis: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(hinge.frame, "y");
       nearVector(along, -sign, 0, 0);
-      const turned: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, along);
+      const turned: IAutoMovieVector3 = AutoMovieCoreVector3.cross(axis, along);
       nearVector(turned, 0, 0, -1);
       const handle: IAutoMovieAffordance = van.affordance(`cargo${side}DoorHandle`);
       assert.deepEqual([handle.kind, handle.grip, handle.rides], ["handle", "hook", `cargo${side}Door`]);

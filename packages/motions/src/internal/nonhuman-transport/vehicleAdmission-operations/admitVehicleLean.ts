@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionVehicle,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionVehicle,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieVehicleTwoWheel,
@@ -26,9 +26,9 @@ export function admitVehicleLean(
   trajectory: IAutoMovieMotionTrajectory.IPlan,
 ): VehicleDriveRefusal | null {
   const tangent: number = Math.tan(ideal(vehicle) * RADIANS);
-  const g: number = AutoMovieEngineGravity.STANDARD;
-  const lean: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean> =
-    AutoMovieEngineMotionVehicle.prepareLean(vehicle.tyre);
+  const g: number = AutoMovieCoreGravity.STANDARD;
+  const lean: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareLean> =
+    AutoMovieCoreMotionVehicle.prepareLean(vehicle.tyre);
   for (const bend of trajectory.bends) {
     const leaned: number = Math.abs(
       lean({ speed: bend.speed, curvature: 1 / bend.radius }),

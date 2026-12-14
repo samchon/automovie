@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -39,14 +39,14 @@ export function humanBodyStripAcross(
   const j: IAutoMovieLoftSurfaceJet | null = sampled.value;
   if (j !== null) {
     const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-      AutoMovieEngineSolidVector.sum(
-        AutoMovieEngineSolidVector.scale(j.s, ds),
-        AutoMovieEngineSolidVector.scale(j.t, dt),
+      AutoMovieCoreSolidVector.sum(
+        AutoMovieCoreSolidVector.scale(j.s, ds),
+        AutoMovieCoreSolidVector.scale(j.t, dt),
       ),
-      AutoMovieEngineSolidVector.sum(
-        AutoMovieEngineSolidVector.scale(j.ss, ds * ds),
-        AutoMovieEngineSolidVector.scale(j.st, 2 * ds * dt),
-        AutoMovieEngineSolidVector.scale(j.tt, dt * dt),
+      AutoMovieCoreSolidVector.sum(
+        AutoMovieCoreSolidVector.scale(j.ss, ds * ds),
+        AutoMovieCoreSolidVector.scale(j.st, 2 * ds * dt),
+        AutoMovieCoreSolidVector.scale(j.tt, dt * dt),
       ),
     );
     return { success: true, warnings, value };
@@ -65,9 +65,9 @@ export function humanBodyStripAcross(
   );
   if (centre.warnings !== undefined) warnings.push(...centre.warnings);
   if (!centre.success) return { ...centre, warnings };
-  const probe: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sum(
+  const probe: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sum(
     offset.value,
-    AutoMovieEngineSolidVector.scale(centre.value, -1),
+    AutoMovieCoreSolidVector.scale(centre.value, -1),
   );
   const step: number = HumanBodyStripH / (Math.hypot(...probe) / 1e-4 || 1);
   function q(e: number): ReturnType<typeof humanBodyStripSurface> {
@@ -83,14 +83,14 @@ export function humanBodyStripAcross(
   const c: AutoMovieVector3Tuple = centre.value;
   const m: AutoMovieVector3Tuple = before.value;
   const value: ReturnType<typeof humanBodyStripArc> = humanBodyStripArc(
-    AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineSolidVector.sum(p, AutoMovieEngineSolidVector.scale(m, -1)),
+    AutoMovieCoreSolidVector.scale(
+      AutoMovieCoreSolidVector.sum(p, AutoMovieCoreSolidVector.scale(m, -1)),
       1 / (2 * HumanBodyStripH),
     ),
-    AutoMovieEngineSolidVector.scale(
-      AutoMovieEngineSolidVector.sum(
+    AutoMovieCoreSolidVector.scale(
+      AutoMovieCoreSolidVector.sum(
         p,
-        AutoMovieEngineSolidVector.scale(c, -2),
+        AutoMovieCoreSolidVector.scale(c, -2),
         m,
       ),
       1 / (HumanBodyStripH * HumanBodyStripH),

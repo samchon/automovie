@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultJointAxes,
-  AutoMovieEngineJacobian,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultJointAxes,
+  AutoMovieCoreJacobian,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -72,11 +72,11 @@ export function prepareHumanPinchJacobian(
     ),
   ];
   const count: number = variables.length;
-  const pointColumns: ReturnType<typeof AutoMovieEngineJacobian.preparePoint> =
-    AutoMovieEngineJacobian.preparePoint({});
+  const pointColumns: ReturnType<typeof AutoMovieCoreJacobian.preparePoint> =
+    AutoMovieCoreJacobian.preparePoint({});
   const directionColumns: ReturnType<
-    typeof AutoMovieEngineJacobian.prepareDirection
-  > = AutoMovieEngineJacobian.prepareDirection({});
+    typeof AutoMovieCoreJacobian.prepareDirection
+  > = AutoMovieCoreJacobian.prepareDirection({});
   function read(
     joints: readonly IAutoMovieJointPose[],
     frames: IAutoMovieResolvedBones,
@@ -91,8 +91,8 @@ export function prepareHumanPinchJacobian(
       movesThumb: boolean,
     ): void {
       if (moving.length === 0) return;
-      const axes: AutoMovieEngineJacobian.IVariable[] = moving.map(
-        ({ digit, read }: IVariableAxis): AutoMovieEngineJacobian.IVariable =>
+      const axes: AutoMovieCoreJacobian.IVariable[] = moving.map(
+        ({ digit, read }: IVariableAxis): AutoMovieCoreJacobian.IVariable =>
           read(joints[digit]!, frames),
       );
       const points: IAutoMovieVector3[] = pointColumns(axes, pad.point);
@@ -101,19 +101,19 @@ export function prepareHumanPinchJacobian(
         const dNormal: IAutoMovieVector3 = normals[i]!;
         const dBetween: IAutoMovieVector3 = movesThumb
           ? points[i]!
-          : AutoMovieEngineVector3.scale(points[i]!, -1);
+          : AutoMovieCoreVector3.scale(points[i]!, -1);
         // Differentiate along = between · index.normal and
         // across = between - along * index.normal by the product rule.
         const dAlong: number =
-          AutoMovieEngineVector3.dot(dBetween, at.index.normal) +
-          (movesThumb ? 0 : AutoMovieEngineVector3.dot(at.between, dNormal));
-        let dAcross: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+          AutoMovieCoreVector3.dot(dBetween, at.index.normal) +
+          (movesThumb ? 0 : AutoMovieCoreVector3.dot(at.between, dNormal));
+        let dAcross: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           dBetween,
           at.index.normal,
           -dAlong,
         );
         if (!movesThumb)
-          dAcross = AutoMovieEngineVector3.addScaled(
+          dAcross = AutoMovieCoreVector3.addScaled(
             dAcross,
             dNormal,
             -at.along,
@@ -164,7 +164,7 @@ function prepareAxis(
 ): IAxis {
   const rig: IAutoMovieMotionHumanBody["poseResolution"] = body.poseResolution;
   const basis: IAutoMovieJointAxes =
-    rig.jointAxes[bone] ?? AutoMovieEngineDefaultJointAxes;
+    rig.jointAxes[bone] ?? AutoMovieCoreDefaultJointAxes;
   const order: readonly AutoMovieClinicalAxis[] =
     basis.rotationOrder === "flexion-abduction-twist"
       ? ["flexion", "abduction", "twist"]
@@ -185,16 +185,16 @@ function prepareAxis(
   };
   // The rig's isolated quarter-turn gives the signed axis of a clinical
   // degree. The relative rotation cancels the rig's neutral angle.
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     rig.joint({ ...rest, [axis]: 90 }),
-    AutoMovieEngineQuaternion.inverse(rig.joint({ ...rest, [axis]: 0 })),
+    AutoMovieCoreQuaternion.inverse(rig.joint({ ...rest, [axis]: 0 })),
   );
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(turn);
-  const boneIndex: number = AutoMovieEngineBoneIndex[bone];
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(turn);
+  const boneIndex: number = AutoMovieCoreBoneIndex[bone];
   return (
     joint: IAutoMovieJointPose,
     frames: IAutoMovieResolvedBones,
-  ): AutoMovieEngineJacobian.IVariable => {
+  ): AutoMovieCoreJacobian.IVariable => {
     const shown: IAutoMovieResolvedBone = frames[boneIndex]!;
     // Remove the trailing factors of the displayed rotation. The remaining
     // current coordinate rotation leaves its own axis unchanged.
@@ -202,13 +202,13 @@ function prepareAxis(
     if (suffix.length !== 0) {
       const trailing: IAutoMovieJointPose = { ...rest };
       for (const next of suffix) trailing[next] = joint[next];
-      rotation = AutoMovieEngineQuaternion.multiply(
+      rotation = AutoMovieCoreQuaternion.multiply(
         rotation,
-        AutoMovieEngineQuaternion.inverse(rig.joint(trailing)),
+        AutoMovieCoreQuaternion.inverse(rig.joint(trailing)),
       );
     }
     return {
-      axis: AutoMovieEngineQuaternion.rotateVector(rotation, direction),
+      axis: AutoMovieCoreQuaternion.rotateVector(rotation, direction),
       origin: shown.worldPosition,
     };
   };
@@ -226,7 +226,7 @@ interface IPrepared {
 type IAxis = (
   joint: IAutoMovieJointPose,
   frames: IAutoMovieResolvedBones,
-) => AutoMovieEngineJacobian.IVariable;
+) => AutoMovieCoreJacobian.IVariable;
 
 interface IVariableAxis {
   column: number;

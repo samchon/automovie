@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanSupport,
@@ -21,13 +21,13 @@ export function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
   for (const step of steps) {
     for (const placing of step.place)
       current[
-        AutoMovieEngineBoneIndex[
+        AutoMovieCoreBoneIndex[
           placing.contact.part as IAutoMovieMotionHumanClimbLadder.Limb
         ]
       ] = placing;
     if (step.release !== undefined)
       current[
-        AutoMovieEngineBoneIndex[
+        AutoMovieCoreBoneIndex[
           step.release === "left" ? "leftHand" : "rightHand"
         ]
       ] = undefined;

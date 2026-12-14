@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -125,7 +125,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   });
   const localOf = prepareHumanFrameLocal(measured);
   const local = (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-    localOf(bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
+    localOf(bones[AutoMovieCoreBoneIndex[bone]]!.worldPosition);
   const nominal = crawlNominal({
     under: crawlUnder({ local, wrists }),
     local,
@@ -151,8 +151,8 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     frame,
     forward,
     nominal,
-    separation: AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    separation: AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         local("leftUpperLeg"),
         local("rightUpperLeg"),
       ),

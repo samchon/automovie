@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
@@ -46,13 +46,13 @@ export function seatedAnkleCrossVerdicts(
   const legs = prepareSeatedAnkleCrossDistances(bearing.shapes, movable.shapes);
   const furniture = (chair.shapes ?? []).map((fixed) =>
     movable.shapes.map((moving) =>
-      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(fixed, moving),
+      AutoMovieCorePhysics.preparePhysicalShapePairDistance(fixed, moving),
     ),
   );
   const pose = performance.pose(subject);
   const bones = performance.bones(subject);
   const chairAt = performance.prop(chair.subject);
-  const clamp = AutoMovieEngineKinematics.prepareClampPose(
+  const clamp = AutoMovieCoreKinematics.prepareClampPose(
     body.skeleton,
   ).joints;
   const contact = segment.offset + segment.motion.events.find(({ name }) => name === "ankleContact")!.time;
@@ -94,8 +94,8 @@ export function seatedAnkleCrossVerdicts(
     }
     if (contact <= time && time <= release) {
       holdGap = Math.max(holdGap, Math.abs(contactGap));
-      const point = frames[AutoMovieEngineBoneIndex[ankle]]!.worldPosition;
-      const station = frames[AutoMovieEngineBoneIndex[knee]]!.worldPosition;
+      const point = frames[AutoMovieCoreBoneIndex[ankle]]!.worldPosition;
+      const station = frames[AutoMovieCoreBoneIndex[knee]]!.worldPosition;
       bearingMiss = Math.max(bearingMiss, Math.hypot(point.x - station.x, point.z - station.z));
     }
     const activeHip = pose(time).joints.find(({ bone }) => bone === hip)!;
@@ -107,12 +107,12 @@ export function seatedAnkleCrossVerdicts(
   return [
     {
       name: "the ankle bears on the thigh by the knee throughout the hold",
-      passed: holdGap <= AutoMovieEngineFilmTolerance.SITE && bearingMiss <= AutoMovieEngineFilmTolerance.SITE,
+      passed: holdGap <= AutoMovieCoreFilmTolerance.SITE && bearingMiss <= AutoMovieCoreFilmTolerance.SITE,
       detail: `largest contact gap ${mm(holdGap)}, farthest from the knee in plan ${mm(bearingMiss)}`,
     },
     {
       name: "the crossed leg clears the chair and the other leg",
-      passed: furniture.length > 0 && chairGap >= -AutoMovieEngineFilmTolerance.RIGID && legGap >= -AutoMovieEngineFilmTolerance.SELF,
+      passed: furniture.length > 0 && chairGap >= -AutoMovieCoreFilmTolerance.RIGID && legGap >= -AutoMovieCoreFilmTolerance.SELF,
       detail: `minimum chair gap ${mm(chairGap)}, other-leg gap ${mm(legGap)}`,
     },
     {

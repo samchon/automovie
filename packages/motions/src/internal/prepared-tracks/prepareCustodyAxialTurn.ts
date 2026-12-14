@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -79,20 +79,20 @@ export function prepareCustodyAxialTurn(
   warnings.push(...(item.warnings ?? []));
   if (!item.success) return { ...item, warnings };
   const axis: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(item.value)({
+    AutoMovieCoreRigidTransform.prepareCompose(item.value)({
       position: site.frame.translation,
       rotation: site.frame.rotation,
     });
   const turn: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineQuaternion.rotateVector(axis.rotation, {
+    AutoMovieCoreQuaternion.prepareAxisAngle(
+      AutoMovieCoreQuaternion.rotateVector(axis.rotation, {
         x: 1,
         y: 0,
         z: 0,
       }),
     );
   const pivot: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.prepareLocalPoint(hand)(axis.position);
+    AutoMovieCoreRigidTransform.prepareLocalPoint(hand)(axis.position);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(context.body);
   const keys: readonly IHumanLimbKey[] = times.map(
@@ -100,7 +100,7 @@ export function prepareCustodyAxialTurn(
       const base: IAutoMovieMotionHumanPosture = bases[index]!;
       const rotation: IAutoMovieQuaternion = time === start
         ? hand.rotation
-        : AutoMovieEngineQuaternion.multiply(turn(degrees), hand.rotation);
+        : AutoMovieCoreQuaternion.multiply(turn(degrees), hand.rotation);
       return {
         type: "stop",
         time,
@@ -108,9 +108,9 @@ export function prepareCustodyAxialTurn(
         goal: {
           reach: "exact",
           rotation,
-          point: AutoMovieEngineVector3.subtract(
+          point: AutoMovieCoreVector3.subtract(
             axis.position,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+            AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
           ),
           bend: elbow(base).position,
         },
@@ -143,17 +143,17 @@ export function prepareCustodyAxialTurn(
     const shown: IAutoMovieRigidTransform = wrist(
       lay(key.time, [], bases[index]!),
     );
-    const error: number = AutoMovieEngineVector3.distance(
-      AutoMovieEngineRigidTransform.preparePoint(shown)(pivot),
+    const error: number = AutoMovieCoreVector3.distance(
+      AutoMovieCoreRigidTransform.preparePoint(shown)(pivot),
       axis.position,
     );
-    const angle: number = AutoMovieEngineQuaternion.angle(
+    const angle: number = AutoMovieCoreQuaternion.angle(
       shown.rotation,
       key.goal.rotation,
     );
     if (
-      error > AutoMovieEngineFilmTolerance.SITE ||
-      angle * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE
+      error > AutoMovieCoreFilmTolerance.SITE ||
+      angle * 180 / Math.PI > AutoMovieCoreFilmTolerance.SITE_ATTITUDE
     )
       errors.push(toHumanMotionError({
         kind: "reach",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -33,10 +33,10 @@ export function prepareCandidates(
       ? undefined
       : prepareHumanBeneathObservation({ ...context, beneath });
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const toEntry: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> | undefined =
+  const toEntry: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> | undefined =
     posture === undefined && context.carrier === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.preparePoint({
+      : AutoMovieCoreRigidTransform.preparePoint({
           position: entry.root,
           rotation: humanPostureHeading(entry),
         });
@@ -49,7 +49,7 @@ export function prepareCandidates(
       observed?.value ?? context.carrier?.posture(t);
     const point: IAutoMovieVector3 = flight.point(t);
     const relative: IAutoMovieVector3 = carried === undefined ? point : toEntry!(
-      AutoMovieEngineRigidTransform.prepareLocalPoint({
+      AutoMovieCoreRigidTransform.prepareLocalPoint({
         position: carried.root,
         rotation: humanPostureHeading(carried),
       })(point),

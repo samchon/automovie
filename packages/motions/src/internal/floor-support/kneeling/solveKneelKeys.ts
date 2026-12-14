@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -116,21 +116,21 @@ export function solveKneelKeys(
       forward,
       behind,
       height: hipY,
-      across: AutoMovieEngineVector3.subtract(rest[f], rest[k]),
+      across: AutoMovieCoreVector3.subtract(rest[f], rest[k]),
       ...(at === undefined ? {} : { at }),
     },
     filmTime,
   );
   if (!placed.success) return placed;
   const hipK: IAutoMovieVector3 = placed.value;
-  const rootKneel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const rootKneel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     hipK,
     rest[k],
   );
 
-  const kneeK: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const kneeK: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     hipK,
-    AutoMovieEngineVector3.scale(up, m.thigh),
+    AutoMovieCoreVector3.scale(up, m.thigh),
   );
   const backFoot: IKneelFootKey = prepareKneelTuckedFoot(body, k)(
     kneeK,
@@ -145,7 +145,7 @@ export function solveKneelKeys(
   }
   // A front foot the knee came down ahead of trails it on its toes.
   const trail: IKneelFootKey = prepareKneelTrailingFoot(body, f)(
-    AutoMovieEngineVector3.add(rootKneel, rest[f]),
+    AutoMovieCoreVector3.add(rootKneel, rest[f]),
     foot0[f],
     forward,
   );
@@ -156,35 +156,35 @@ export function solveKneelKeys(
   ];
   if (kind !== "one") {
     const secondFoot: IKneelFootKey = prepareKneelTuckedFoot(body, f)(
-      { ...AutoMovieEngineVector3.add(rootKneel, rest[f]), y: knee },
+      { ...AutoMovieCoreVector3.add(rootKneel, rest[f]), y: knee },
       yaw,
       foot0[f].at.y,
     );
     keys.push({ root: rootKneel, feet: feet(secondFoot) });
     if (kind === "sitBack") {
       // Only sitting back turns the thigh about the knee to SIT degrees.
-      const shankDir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(ankleOf(k, backFoot), kneeK),
+      const shankDir: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(ankleOf(k, backFoot), kneeK),
       );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(shankDir, up),
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.cross(shankDir, up),
       );
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(across, shankDir),
+      const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.cross(across, shankDir),
       );
       const open: number = ((180 - KNEEL_SIT_FLEXION) * Math.PI) / 180;
-      const hipSit: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hipSit: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         kneeK,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(shankDir, Math.cos(open)),
-            AutoMovieEngineVector3.scale(normal, Math.sin(open)),
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(shankDir, Math.cos(open)),
+            AutoMovieCoreVector3.scale(normal, Math.sin(open)),
           ),
           m.thigh,
         ),
       );
       keys.push({
-        root: AutoMovieEngineVector3.subtract(hipSit, rest[k]),
+        root: AutoMovieCoreVector3.subtract(hipSit, rest[k]),
         feet: feet(secondFoot),
       });
     }
@@ -199,14 +199,14 @@ export function solveKneelKeys(
     const ankle: IAutoMovieVector3 = ankleOf(side, foot0[side]);
     return Math.min(
       limit,
-      AutoMovieEngineVector3.distance(ankle, standingHips[side]),
+      AutoMovieCoreVector3.distance(ankle, standingHips[side]),
     );
   }
   const value: IKneelKeys = {
     keys,
     forward,
     rest,
-    pivot: AutoMovieEngineVector3.subtract(kneeK, rest[k]),
+    pivot: AutoMovieCoreVector3.subtract(kneeK, rest[k]),
     reach: { left: reach("left"), right: reach("right") },
   };
   return { success: true, value };

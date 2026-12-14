@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ export function placeJoints(
 ): (IAutoMovieJointPose | undefined)[] {
   const placed: (IAutoMovieJointPose | undefined)[] = [];
   for (const joint of pose.joints) {
-    const at: number = AutoMovieEngineBoneIndex[joint.bone];
+    const at: number = AutoMovieCoreBoneIndex[joint.bone];
     if (placed[at] === undefined) placed[at] = joint;
   }
   return placed;

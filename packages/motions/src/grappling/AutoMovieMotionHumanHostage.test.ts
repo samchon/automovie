@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -201,13 +201,13 @@ describe("AutoMovieMotionHumanHostage", () => {
     const knifeAt = performance.prop("knife");
     const attackerBones = performance.bones("attacker");
     const defenderBones = performance.bones("defender");
-    const startDistAttacker = AutoMovieEngineVector3.distance(
+    const startDistAttacker = AutoMovieCoreVector3.distance(
       knifeAt(0).position,
-      attackerBones(0)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      attackerBones(0)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
     );
-    const endDistDefender = AutoMovieEngineVector3.distance(
+    const endDistDefender = AutoMovieCoreVector3.distance(
       knifeAt(performance.end - 1e-6).position,
-      defenderBones(performance.end - 1e-6)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      defenderBones(performance.end - 1e-6)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
     );
     assert.ok(startDistAttacker < 0.15, `startDistAttacker=${startDistAttacker}`);
     assert.ok(endDistDefender < 0.15, `endDistDefender=${endDistDefender}`);

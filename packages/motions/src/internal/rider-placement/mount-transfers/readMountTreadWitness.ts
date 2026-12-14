@@ -1,8 +1,8 @@
 import {
-  AutoMovieEnginePhysicalPlanarPolygon,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsContactTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalPlanarPolygon,
+  AutoMovieCoreVector3,
+  type AutoMovieCorePhysicsContactTypes,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -22,34 +22,34 @@ export function readMountTreadWitness(
   ball: IAutoMovieVector3,
   shift: number,
   precision: number,
-): AutoMovieEnginePhysicsContactTypes.IPoint | undefined {
+): AutoMovieCorePhysicsContactTypes.IPoint | undefined {
   const pose: IAutoMovieRigidTransform = {
     ...actor.pose,
     position: { ...actor.pose.position, x: actor.pose.position.x + shift },
   };
-  const patch: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
-  let selected: AutoMovieEnginePhysicsContactTypes.IPoint | undefined;
+  const patch: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [];
+  let selected: AutoMovieCorePhysicsContactTypes.IPoint | undefined;
   let nearest: number = Infinity;
   for (const witness of actor.patch(pose, plate.pose, DOWN)) {
     const { pointA, pointB } = witness;
     if (
       Math.abs(pointB.y) > precision ||
-      AutoMovieEngineVector3.distance(pointA, pointB) > HUMAN_FOOT_BEARING
+      AutoMovieCoreVector3.distance(pointA, pointB) > HUMAN_FOOT_BEARING
     )
       continue;
 
     patch.push({ x: pointB.x, y: pointB.z });
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       pointB,
       ball,
     );
-    const squared: number = AutoMovieEngineVector3.dot(delta, delta);
+    const squared: number = AutoMovieCoreVector3.dot(delta, delta);
     if (squared >= nearest) continue;
     nearest = squared;
     selected = witness;
   }
-  return AutoMovieEnginePhysicalPlanarPolygon.area(
-    AutoMovieEnginePhysicalPlanarPolygon.hull(patch),
+  return AutoMovieCorePhysicalPlanarPolygon.area(
+    AutoMovieCorePhysicalPlanarPolygon.hull(patch),
   ) > 0
     ? selected
     : undefined;

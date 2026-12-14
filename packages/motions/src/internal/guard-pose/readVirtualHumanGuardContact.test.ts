@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -23,9 +23,9 @@ function ahead(
   height: number,
   range: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     { x: context.entry.posture.root.x, y: height, z: context.entry.posture.root.z },
-    AutoMovieEngineVector3.scale(readHumanGuardStance(context).line, range),
+    AutoMovieCoreVector3.scale(readHumanGuardStance(context).line, range),
   );
 }
 
@@ -37,7 +37,7 @@ function farthest(
 ): number {
   return Math.max(
     ...(["left", "right"] as const).map((side) =>
-      AutoMovieEngineVector3.distance(
+      AutoMovieCoreVector3.distance(
         prepareCheckHumanReach(context.body, `${side}${limb}`)(context.entry.posture, point).root,
         point,
       ),
@@ -47,8 +47,8 @@ function farthest(
 
 /** The point's distance ahead of the root along the stance's line. */
 function along(context: IAutoMovieMotionHumanActionContext, point: IAutoMovieVector3): number {
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(point, context.entry.posture.root),
+  return AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(point, context.entry.posture.root),
     readHumanGuardStance(context).line,
   );
 }
@@ -66,8 +66,8 @@ describe("readVirtualHumanGuardContact", () => {
     assert.ok(Math.abs(farthest(context, "Arm", point) - 0.9 * (m.upperArm + m.forearm)) < 1e-9);
     assert.ok(
       vclose(
-        AutoMovieEngineQuaternion.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 }),
-        AutoMovieEngineVector3.scale(readHumanGuardStance(context).line, -1),
+        AutoMovieCoreQuaternion.rotateVector(target.transform.rotation, { x: 0, y: 1, z: 0 }),
+        AutoMovieCoreVector3.scale(readHumanGuardStance(context).line, -1),
         1e-9,
       ),
     );

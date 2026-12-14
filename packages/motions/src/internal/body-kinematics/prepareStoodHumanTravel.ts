@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -54,10 +54,10 @@ export function prepareStoodHumanTravel(
       pose,
       velocity: { ...entry.velocity, linear: still },
       feet: {
-        left: foot(entry.feet.left, bones[AutoMovieEngineBoneIndex.leftFoot]!),
+        left: foot(entry.feet.left, bones[AutoMovieCoreBoneIndex.leftFoot]!),
         right: foot(
           entry.feet.right,
-          bones[AutoMovieEngineBoneIndex.rightFoot]!,
+          bones[AutoMovieCoreBoneIndex.rightFoot]!,
         ),
       },
       supports: [

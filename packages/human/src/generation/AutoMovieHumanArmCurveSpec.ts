@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmCurveSpec,
@@ -62,7 +62,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
+    return AutoMovieCoreSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -70,7 +70,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
+    return AutoMovieCoreSolidVector.cross(a, b);
   }
 
   /**

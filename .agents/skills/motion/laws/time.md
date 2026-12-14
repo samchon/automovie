@@ -37,7 +37,7 @@ In a function that holds two clocks, name each time by its clock. Convert it onc
 
 Before its first key a curve has the first key's value, and after its last key the last key's, as in glTF. At a key it has that key's value exactly.
 
-Find the segment with `AutoMovieEngineKeyframeSearch`. At a key two segments share, the later one holds.
+Find the segment with `AutoMovieCoreKeyframeSearch`. At a key two segments share, the later one holds.
 
 With `u = (t - times[k]) / (times[k + 1] - times[k])`, evaluate the closed form the curve's `interpolation` declares, from its prepared coefficients.
 

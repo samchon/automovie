@@ -30,7 +30,7 @@ export namespace IAutoMovieHingedArmArticulation {
    *
    * Returns `null` for a degenerate chain. That is a mid or end offset, a
    * target distance or a hinge shorter than 1e-6, or a hinge parallel to the
-   * far segment. `AutoMovieEngineKinematics.armChainFault` reports such a rig.
+   * far segment. `AutoMovieCoreKinematics.armChainFault` reports such a rig.
    */
   export interface IProps extends IAutoMovieHingedChainGeometry {
     /**
@@ -49,7 +49,7 @@ export namespace IAutoMovieHingedArmArticulation {
      * `overshoot`. Omitted, every step is scored.
      *
      * Return only certainties, such as
-     * `AutoMovieEngineKinematics.prepareBoxExcludedSwivels`; the result then equals
+     * `AutoMovieCoreKinematics.prepareBoxExcludedSwivels`; the result then equals
      * the full sweep's. Both functions run synchronously and are not kept.
      * Never mutate the rotations `upper` returns.
      */

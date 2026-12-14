@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
@@ -30,16 +30,16 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
   const half: number = inside / 2;
   builder.box(
     "tray",
-    AutoMovieEngineVector3.create(outer, step, depth),
-    AutoMovieEngineVector3.create(0, step / 2, depth / 2),
+    AutoMovieCoreVector3.create(outer, step, depth),
+    AutoMovieCoreVector3.create(0, step / 2, depth / 2),
     {
       color: SANITARY_CONSTRUCTION_CHINA,
     },
   );
   builder.box(
     "wall-back",
-    AutoMovieEngineVector3.create(outer, height - step, wall),
-    AutoMovieEngineVector3.create(0, (height + step) / 2, wall / 2),
+    AutoMovieCoreVector3.create(outer, height - step, wall),
+    AutoMovieCoreVector3.create(0, (height + step) / 2, wall / 2),
     { color: SANITARY_CONSTRUCTION_CHINA },
   );
   for (const [id, sign] of [
@@ -48,8 +48,8 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(wall, height - step, inside),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(wall, height - step, inside),
+      AutoMovieCoreVector3.create(
         sign * (half + wall / 2),
         (height + step) / 2,
         wall + half,
@@ -63,12 +63,12 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
   const out: number = half - d.seatDepth!;
   builder.box(
     "seat",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.seatDepth!,
       SANITARY_CONSTRUCTION_ESTIMATES.seatThickness,
       run,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       (half + out) / 2,
       seat - SANITARY_CONSTRUCTION_ESTIMATES.seatThickness / 2,
       wall + run / 2,
@@ -78,15 +78,15 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
   builder.rod(
     "valve",
     0.03,
-    AutoMovieEngineVector3.create(-half, d.control!, wall + run / 2),
-    AutoMovieEngineVector3.create(-half + 0.03, d.control!, wall + run / 2),
+    AutoMovieCoreVector3.create(-half, d.control!, wall + run / 2),
+    AutoMovieCoreVector3.create(-half + 0.03, d.control!, wall + run / 2),
     { color: SANITARY_CONSTRUCTION_CHROME },
   );
   builder.affordance({
     id: "tray",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, step, wall + half),
+      AutoMovieCoreVector3.create(0, step, wall + half),
     ),
     extent: null,
     width: inside,
@@ -96,9 +96,9 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "threshold",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, step, depth),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, step, depth),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: inside,
@@ -107,9 +107,9 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "entry",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, step, depth),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, step, depth),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
     ),
     extent: null,
     width: inside,
@@ -119,9 +119,9 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(out, seat, wall + run / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(out, seat, wall + run / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     width: run,
@@ -131,9 +131,9 @@ export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "control",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-half, d.control!, wall + run / 2),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-half, d.control!, wall + run / 2),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",

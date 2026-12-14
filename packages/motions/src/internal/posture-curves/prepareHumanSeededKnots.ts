@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -81,7 +81,7 @@ export function prepareHumanSeededKnotsResult<T>(
   // `instants` every time is one.
   const instants: readonly number[] = props.instants ?? [];
   const every: boolean = props.instants === undefined;
-  const reached: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const reached: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
     instants.length,
     (index: number): number => instants[index]!,
   );

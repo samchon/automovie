@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -140,7 +140,7 @@ describe("everyday hand to face", () => {
       motionActionContext.prepareDisplay(body);
     function handAt(time: number): IAutoMovieResolvedBone {
       return display(read(time, [], undefined, context.entry.posture)).bones[
-        AutoMovieEngineBoneIndex.rightHand
+        AutoMovieCoreBoneIndex.rightHand
       ]!;
     }
     const ready: number = instant(plan, "ready");
@@ -173,9 +173,9 @@ describe("everyday hand to face", () => {
         y: grip.y - 0.2 * body.measure.hand + radius,
         z: grip.z + 0.4 * body.measure.hand - Math.cos(radians) * rimHeight,
       },
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-yaw),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
+      rotation: AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-yaw),
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
       ),
     };
     const cup: IAutoMovieMotionHumanPrepared =
@@ -214,7 +214,7 @@ describe("everyday hand to face", () => {
                 "phone",
                 "screen",
                 { x: palm.x, y: palm.y - 0.025, z: palm.z + 0.006 },
-                AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+                AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
                   180,
                 ),
               ),
@@ -499,9 +499,9 @@ describe("everyday hand to face", () => {
       const { bones } = display(
         read(instant(plan, "ready"), [], undefined, context.entry.posture),
       );
-      return AutoMovieEngineVector3.distance(
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      return AutoMovieCoreVector3.distance(
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
       );
     }
     assert.ok(

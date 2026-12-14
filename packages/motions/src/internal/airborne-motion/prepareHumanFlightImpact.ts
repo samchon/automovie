@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,14 +52,14 @@ export function prepareHumanFlightImpact<Instant extends string>(
   if (target !== undefined && target.type !== "world")
     return flightImpactRefusal("target", target, "the landing surface needs a fixed world frame", context.offset + time);
   if (target !== undefined) {
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       target.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    if (up.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+    if (up.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
       return flightImpactRefusal("target", target, "the landing surface needs a level plane", context.offset + time, target.transform.position);
   }
-  const arrive: number = launch.velocity.y - AutoMovieEngineGravity.STANDARD * (time - start);
+  const arrive: number = launch.velocity.y - AutoMovieCoreGravity.STANDARD * (time - start);
   if (arrive >= 0) return flightImpactRefusal("time", time, "touchdown must follow the apex", context.offset + time);
   const flown = prepareArc(context, {
     phases,

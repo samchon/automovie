@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
@@ -23,9 +23,9 @@ export function prepareHumanSignatureHead(
   );
   return (t: number): number => {
     const b: IAutoMovieResolvedBone | undefined =
-      bones(t)[AutoMovieEngineBoneIndex.head];
+      bones(t)[AutoMovieCoreBoneIndex.head];
     if (b === undefined) throw new Error("No head");
-    const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       b.worldRotation,
       {
         x: 0,

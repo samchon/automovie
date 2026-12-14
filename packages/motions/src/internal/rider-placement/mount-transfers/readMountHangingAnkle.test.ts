@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
@@ -21,13 +21,13 @@ function bones(
 ): (IAutoMovieResolvedBone | undefined)[] {
   const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
   if (hips !== undefined) {
-    resolved[AutoMovieEngineBoneIndex.leftUpperLeg] = bone("leftUpperLeg", hips.left);
-    resolved[AutoMovieEngineBoneIndex.rightUpperLeg] = bone("rightUpperLeg", hips.right);
+    resolved[AutoMovieCoreBoneIndex.leftUpperLeg] = bone("leftUpperLeg", hips.left);
+    resolved[AutoMovieCoreBoneIndex.rightUpperLeg] = bone("rightUpperLeg", hips.right);
   }
-  resolved[AutoMovieEngineBoneIndex.leftLowerLeg] = bone("leftLowerLeg", knees.left);
-  resolved[AutoMovieEngineBoneIndex.rightLowerLeg] = bone("rightLowerLeg", knees.right);
-  resolved[AutoMovieEngineBoneIndex.leftFoot] = bone("leftFoot", ankles.left);
-  resolved[AutoMovieEngineBoneIndex.rightFoot] = bone("rightFoot", ankles.right);
+  resolved[AutoMovieCoreBoneIndex.leftLowerLeg] = bone("leftLowerLeg", knees.left);
+  resolved[AutoMovieCoreBoneIndex.rightLowerLeg] = bone("rightLowerLeg", knees.right);
+  resolved[AutoMovieCoreBoneIndex.leftFoot] = bone("leftFoot", ankles.left);
+  resolved[AutoMovieCoreBoneIndex.rightFoot] = bone("rightFoot", ankles.right);
   return resolved;
 }
 

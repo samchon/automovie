@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -9,7 +9,7 @@ export function readContactFrameAxisRigidContactFrames(
   frame: IAutoMovieTransform,
   axis: "x" | "y" | "z",
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+  return AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
     x: axis === "x" ? 1 : 0,
     y: axis === "y" ? 1 : 0,
     z: axis === "z" ? 1 : 0,

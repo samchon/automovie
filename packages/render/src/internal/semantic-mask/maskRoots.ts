@@ -1,4 +1,4 @@
-import { AutoMovieEngineRenderSemanticMask } from "@automovie/engine";
+import { AutoMovieCoreRenderSemanticMask } from "@automovie/core";
 import type {
   IAutoMovieScene,
   IAutoMovieSemanticMaskEntry,
@@ -26,8 +26,8 @@ export function maskRoots(
       `semantic mask cannot resolve staged nodes: the scene holds ${scene.children.length} top-level children for ${design.nodes.length} designed nodes`,
     );
   const byNode: ReturnType<
-    typeof AutoMovieEngineRenderSemanticMask.autoMovieSemanticMaskNodeIndex
-  > = AutoMovieEngineRenderSemanticMask.autoMovieSemanticMaskNodeIndex(mask);
+    typeof AutoMovieCoreRenderSemanticMask.autoMovieSemanticMaskNodeIndex
+  > = AutoMovieCoreRenderSemanticMask.autoMovieSemanticMaskNodeIndex(mask);
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = new Map<
     THREE.Object3D,
     IAutoMovieSemanticMaskEntry

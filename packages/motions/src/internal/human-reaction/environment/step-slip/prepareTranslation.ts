@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionFoothold,
-  AutoMovieEnginePhysicalProp,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionFoothold,
+  AutoMovieCorePhysicalProp,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -20,7 +20,7 @@ import { velocityRefusal } from "./velocityRefusal";
 
 /** Carry the Engine's moving positions and tangents into a world root curve. */
 export function prepareTranslation(
-  foothold: AutoMovieEngineMotionFoothold.IFoothold,
+  foothold: AutoMovieCoreMotionFoothold.IFoothold,
   duration: number,
   friction: number,
   root: IAutoMovieVector3,
@@ -29,7 +29,7 @@ export function prepareTranslation(
 ): IAutoMovieResult<ISlideTranslation, IAutoMovieMotionError, null> {
   if (entered === undefined) {
     const slide: IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, null> = readSlipKernel(
-      AutoMovieEngineMotionFoothold.prepareSlide({
+      AutoMovieCoreMotionFoothold.prepareSlide({
         foothold,
         duration,
         friction,
@@ -45,7 +45,7 @@ export function prepareTranslation(
         root,
         duration,
         ZERO,
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           slide.value(duration),
           foothold.position,
         ),
@@ -53,7 +53,7 @@ export function prepareTranslation(
     };
   }
 
-  const { normal }: AutoMovieEngineMotionFoothold.IFoothold = foothold;
+  const { normal }: AutoMovieCoreMotionFoothold.IFoothold = foothold;
   const sine: number = Math.hypot(normal.x, normal.z);
   const tangent: IAutoMovieVector3 = { x: 0, y: -sine, z: normal.y };
   const downhill: IAutoMovieVector3 = {
@@ -66,24 +66,24 @@ export function prepareTranslation(
     y: 0,
     z: -normal.x / sine,
   };
-  const gradeRate: number = AutoMovieEngineVector3.dot(entered, downhill);
-  const alongGrade: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const gradeRate: number = AutoMovieCoreVector3.dot(entered, downhill);
+  const alongGrade: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     downhill,
     gradeRate,
   );
-  const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  const acrossRate: number = AutoMovieEngineVector3.distance(entered, alongGrade) * duration <= refinement
+  const refinement: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  const acrossRate: number = AutoMovieCoreVector3.distance(entered, alongGrade) * duration <= refinement
     ? 0
-    : AutoMovieEngineVector3.dot(entered, across);
-  const normalDrift: number = Math.abs(AutoMovieEngineVector3.dot(entered, normal)) * duration;
+    : AutoMovieCoreVector3.dot(entered, across);
+  const normalDrift: number = Math.abs(AutoMovieCoreVector3.dot(entered, normal)) * duration;
   if (normalDrift > refinement)
     return velocityRefusal(entered, `the entry's normal velocity would leave the plane by ${normalDrift.toFixed(3)} m`, offset, root);
   if (Math.hypot(gradeRate, acrossRate) * duration <= refinement)
     return velocityRefusal(entered, "the displayed entry needs a resolvable tangential speed", offset, root);
 
   function world(x: number, z: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.scale(downhill, z),
+    return AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.scale(downhill, z),
       across,
       x,
     );
@@ -91,8 +91,8 @@ export function prepareTranslation(
 
   // Use a slope frame so a negligible transverse component takes the Engine's
   // exact straight branch regardless of the world's bearing orientation.
-  const slide: IAutoMovieResult<AutoMovieEnginePhysicalProp.ISlidePlan, IAutoMovieMotionError, null> = readSlipKernel(
-    AutoMovieEnginePhysicalProp.slide({
+  const slide: IAutoMovieResult<AutoMovieCorePhysicalProp.ISlidePlan, IAutoMovieMotionError, null> = readSlipKernel(
+    AutoMovieCorePhysicalProp.slide({
       from: { position: ZERO, rotation: foothold.rotation },
       surface: {
         point: ZERO,
@@ -112,7 +112,7 @@ export function prepareTranslation(
     root,
   );
   if (!slide.success) return slide;
-  const plan: AutoMovieEnginePhysicalProp.ISlidePlan = slide.value;
+  const plan: AutoMovieCorePhysicalProp.ISlidePlan = slide.value;
   if (plan.rest < Infinity)
     return withContactWarnings(velocityRefusal(entered, "the Engine's slide comes to permanent rest on this plane", offset + plan.rest, root), slide);
   if (plan.interval !== undefined) {
@@ -151,6 +151,6 @@ export function prepareTranslation(
 
   function displacement(time: number): IAutoMovieVector3 {
     const point: IAutoMovieVector3 = plan.at(time).transform.position;
-    return world(point.x, AutoMovieEngineVector3.dot(point, tangent));
+    return world(point.x, AutoMovieCoreVector3.dot(point, tangent));
   }
 }

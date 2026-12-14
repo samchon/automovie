@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
@@ -35,7 +35,7 @@ export function prepareEnteredPose(
   const root: IAutoMovieRigidTransform =
     carried === undefined
       ? world
-      : AutoMovieEngineRigidTransform.prepareRelative(carried.opening)(world);
+      : AutoMovieCoreRigidTransform.prepareRelative(carried.opening)(world);
   return prepareHumanPart({
     tracks: [
       prepareHumanRootTrack({

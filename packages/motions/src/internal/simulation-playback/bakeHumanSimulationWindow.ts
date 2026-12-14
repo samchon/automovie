@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysicalSimulation,
-  AutoMovieEnginePhysicsCache,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreHumanoidJointAxes,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysicalSimulation,
+  AutoMovieCorePhysicsCache,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformance,
@@ -246,7 +246,7 @@ export async function bakeHumanSimulationWindow(
   const input: IAutoMoviePhysicalSimulationInput.IInput = {
     duration,
     rate: RATE,
-    gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+    gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
     floor: FLOOR,
     floorBounds: {
       min: { x: solids.box.minimum.x, z: solids.box.minimum.z },
@@ -266,7 +266,7 @@ export async function bakeHumanSimulationWindow(
       0,
     ),
   };
-  const baked = await AutoMovieEnginePhysicalSimulation.compute(input);
+  const baked = await AutoMovieCorePhysicalSimulation.compute(input);
   if (!baked.success) {
     const prefix = baked.value;
     const errors = baked.errors.map((error) => {
@@ -279,7 +279,7 @@ export async function bakeHumanSimulationWindow(
           };
     });
     if (prefix === null || prefix.frames.length === 0) return { ...baked, value: null, errors };
-    const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    const after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       prefix.frames.length,
       (index: number): number => prefix.frames[index]!.time,
     );
@@ -298,7 +298,7 @@ export async function bakeHumanSimulationWindow(
   }
   const simulation = baked.value;
   const cache = simulation.cache;
-  const native = cache instanceof AutoMovieEnginePhysicsCache ? cache : null;
+  const native = cache instanceof AutoMovieCorePhysicsCache ? cache : null;
   return {
     ...baked,
     value: {
@@ -330,10 +330,10 @@ export async function bakeHumanSimulationWindow(
         profile,
         read: prepareReadHumanSimulatedPose(
           body,
-          AutoMovieEngineKinematics.preparePoseJointCodec({
+          AutoMovieCoreKinematics.preparePoseJointCodec({
             skeleton: body.skeleton,
-            jointAxes: AutoMovieEngineHumanoidJointAxes,
-            restFrames: AutoMovieEngineHumanoidRestFrame,
+            jointAxes: AutoMovieCoreHumanoidJointAxes,
+            restFrames: AutoMovieCoreHumanoidRestFrame,
           }),
           profile,
         ),

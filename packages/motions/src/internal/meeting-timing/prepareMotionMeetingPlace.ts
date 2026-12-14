@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPosture,
@@ -79,12 +79,12 @@ export function prepareMotionMeetingPlace(
     return {
       point,
       normal:
-        AutoMovieEngineVector3.length(back) < 1e-9
+        AutoMovieCoreVector3.length(back) < 1e-9
           ? prepareHumanFramePoint({
               origin: { x: 0, y: 0, z: 0 },
               yaw: posture.yaw,
             })({ x: 0, y: 0, z: -1 })
-          : AutoMovieEngineVector3.normalize(back),
+          : AutoMovieCoreVector3.normalize(back),
       solid,
     };
   }

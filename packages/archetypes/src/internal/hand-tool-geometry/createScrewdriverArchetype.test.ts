@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -35,7 +35,7 @@ test("points the working face out of the tip and holds the handle round", (): vo
   const screwdriver = requireArchetypeFixture(createScrewdriverArchetype({}, 1));
   const face: IAutoMovieAffordance = screwdriver.affordance("face");
   near(face.frame.translation, { x: 0, y: 8.25 * INCH, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(face.direction, "along");
   assert.equal(screwdriver.affordance("grip").symmetry, "round");
 });

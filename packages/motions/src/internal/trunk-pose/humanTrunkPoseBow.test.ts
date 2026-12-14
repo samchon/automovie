@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -26,9 +26,9 @@ describe("humanTrunkPoseBow", async () => {
     limbs: {},
   };
   const hip = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieEngineBoneIndex.hips]!),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), body.rest[AutoMovieCoreBoneIndex.hips]!),
     );
 
   test("writes the peak pitch times the clamped weight on the root and the trunk, the hips still", () => {

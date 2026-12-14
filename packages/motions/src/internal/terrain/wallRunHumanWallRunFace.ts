@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -72,15 +72,15 @@ export function wallRunHumanWallRunFace(
     warnings: [...world.warnings, ...(placed.warnings ?? [])],
   };
   const frame: IAutoMovieRigidTransform = placed.value;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );
   const value: IWall = {
     center: { ...world.value.position, y: 0 },
     floor: context.entry.posture.root.y,
     // A wall's outward normal is its own FORWARD and its run its own LEFT.
-    normal: flat(AutoMovieEngineQuaternion.rotateVector(world.value.rotation, FORWARD)),
-    axis: flat(AutoMovieEngineQuaternion.rotateVector(world.value.rotation, LEFT)),
+    normal: flat(AutoMovieCoreQuaternion.rotateVector(world.value.rotation, FORWARD)),
+    axis: flat(AutoMovieCoreQuaternion.rotateVector(world.value.rotation, LEFT)),
     at: (
       point: IAutoMovieVector3,
       normal: IAutoMovieVector3,
@@ -88,11 +88,11 @@ export function wallRunHumanWallRunFace(
       type: "offset",
       of: site,
       transform: {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(point, frame.position),
+          AutoMovieCoreVector3.subtract(point, frame.position),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, upTo(normal)),
+        rotation: AutoMovieCoreQuaternion.multiply(inverse, upTo(normal)),
       },
     }),
   };

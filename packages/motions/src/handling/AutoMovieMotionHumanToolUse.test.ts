@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -57,7 +57,7 @@ test("useTool reports the absent vessel for a held stirring tool", async (): Pro
 function driverWithFace(face: IAutoMovieVector3): IAutoMovieMotionHumanProp {
   const frame: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
   return {
     subject: "driver",
@@ -120,29 +120,29 @@ test("useTool drives into a ceiling and refuses an unreachable height", async ()
       const time: number | undefined = plan.events.find(({ name }) => name === cue)?.time;
       assert.ok(time !== undefined, cue);
       const { bones } = display(read(time, [], undefined, context.entry.posture));
-      const hand: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightHand]!;
-      const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hand: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightHand]!;
+      const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, face),
+        AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, face),
       );
-      const shaft: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const shaft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         hand.worldRotation,
         up,
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(shown, on.at) <= 0.01,
+        AutoMovieCoreVector3.distance(shown, on.at) <= 0.01,
         `${person} ${cue} meets the screw`,
       );
       assert.ok(
-        (AutoMovieEngineVector3.angleBetween(shaft, up) * 180) / Math.PI <=
-          AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+        (AutoMovieCoreVector3.angleBetween(shaft, up) * 180) / Math.PI <=
+          AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
         `${person} ${cue} drives along the ceiling normal`,
       );
       for (const side of ["leftFoot", "rightFoot"] as const) {
-        const index: number = AutoMovieEngineBoneIndex[side];
+        const index: number = AutoMovieCoreBoneIndex[side];
         assert.ok(
-          AutoMovieEngineVector3.distance(bones[index]!.worldPosition, entry[index]!.worldPosition) <=
-            AutoMovieEngineFilmTolerance.SLIP,
+          AutoMovieCoreVector3.distance(bones[index]!.worldPosition, entry[index]!.worldPosition) <=
+            AutoMovieCoreFilmTolerance.SLIP,
           `${person} ${cue} keeps its ${side} plant`,
         );
       }
@@ -207,7 +207,7 @@ test("useTool retains the kneeling and seated supports through floor and bench c
           entry.entry.posture,
         );
       const { bones: before } = display(posture);
-      const hand: IAutoMovieVector3 = before[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      const hand: IAutoMovieVector3 = before[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
       const supports: IAutoMovieMotionHumanEntryState.ISupport[] = motion.contacts
         .filter(({ end }) => end === 1)
         .map(({ part, kind, support }) => ({ part, kind, support }));
@@ -247,17 +247,17 @@ test("useTool retains the kneeling and seated supports through floor and bench c
       const { bones: at } = display(
         AutoMovieMotionHumanEvaluator.prepareRead(body, plan)(contact, [], undefined, posture),
       );
-      const wrist: IAutoMovieResolvedBone = at[AutoMovieEngineBoneIndex.rightHand]!;
-      const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const wrist: IAutoMovieResolvedBone = at[AutoMovieCoreBoneIndex.rightHand]!;
+      const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         wrist.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(wrist.worldRotation, face),
+        AutoMovieCoreQuaternion.rotateVector(wrist.worldRotation, face),
       );
-      assert.ok(AutoMovieEngineVector3.distance(tip, on.at) <= AutoMovieEngineFilmTolerance.SITE, person);
+      assert.ok(AutoMovieCoreVector3.distance(tip, on.at) <= AutoMovieCoreFilmTolerance.SITE, person);
       for (const bone of witnesses) {
-        const index: number = AutoMovieEngineBoneIndex[bone];
+        const index: number = AutoMovieCoreBoneIndex[bone];
         assert.ok(
-          AutoMovieEngineVector3.distance(at[index]!.worldPosition, before[index]!.worldPosition) <=
-            AutoMovieEngineFilmTolerance.SLIP,
+          AutoMovieCoreVector3.distance(at[index]!.worldPosition, before[index]!.worldPosition) <=
+            AutoMovieCoreFilmTolerance.SLIP,
           `${person} holds its ${bone} support`,
         );
       }

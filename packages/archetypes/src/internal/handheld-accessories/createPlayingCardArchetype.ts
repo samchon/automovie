@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -35,12 +35,12 @@ export function createPlayingCardArchetype(
   });
   builder.box(
     "card",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       PLAYING_CARD.width,
       PLAYING_CARD.thickness,
       PLAYING_CARD.length,
     ),
-    AutoMovieEngineVector3.create(0, PLAYING_CARD.thickness / 2, 0),
+    AutoMovieCoreVector3.create(0, PLAYING_CARD.thickness / 2, 0),
     { color: "#b22a2a" },
   );
   contactsTabletopStack(

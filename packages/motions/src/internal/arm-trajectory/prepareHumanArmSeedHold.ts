@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanArmGeometry,
@@ -303,9 +303,9 @@ export function prepareHumanArmSeedHold(
                     ? other
                     : {
                         ...site,
-                        point: AutoMovieEngineVector3.add(
+                        point: AutoMovieCoreVector3.add(
                           site.point,
-                          AutoMovieEngineVector3.scale(axis, distance),
+                          AutoMovieCoreVector3.scale(axis, distance),
                         ),
                         disc: 0,
                       },
@@ -472,29 +472,29 @@ function readReachEnvelope(
   )(point.rest[a]!).shoulder;
   const rest: IAutoMovieMotionHumanArmGeometry.ISetup["rest"] = setup.rest;
   const reach: number =
-    AutoMovieEngineVector3.length(rest.lower.translation) +
-    AutoMovieEngineVector3.length(rest.hand.translation) +
-    AutoMovieEngineVector3.length(site.contact);
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.length(rest.lower.translation) +
+    AutoMovieCoreVector3.length(rest.hand.translation) +
+    AutoMovieCoreVector3.length(site.contact);
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     site.point,
     shoulder,
   );
   const normal: IAutoMovieVector3 | undefined = point.normals[a]![1];
   // The sum of link lengths bounds contact displacement on every
   // projection. A surface site only bounds the two tangent components.
-  const required: number = AutoMovieEngineVector3.length(
+  const required: number = AutoMovieCoreVector3.length(
     normal === undefined
       ? offset
-      : AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.subtract(
           offset,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             normal,
-            AutoMovieEngineVector3.dot(offset, normal),
+            AutoMovieCoreVector3.dot(offset, normal),
           ),
         ),
   );
   const inner: number =
-    normal === undefined && AutoMovieEngineVector3.length(site.contact) === 0
+    normal === undefined && AutoMovieCoreVector3.length(site.contact) === 0
       ? HumanArmWristShell(setup)
       : 0;
   return {
@@ -580,25 +580,25 @@ function prepareFollow(
         const located: IHumanArmTrajectoryPairsLocated = locate(
           (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced => placed[b]!,
         );
-        const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           located.point,
           pad(placed[a]!),
         );
         const normal: IAutoMovieVector3 | undefined = located.normal;
         const slide: IAutoMovieVector3 =
           nearest && normal !== undefined
-            ? AutoMovieEngineVector3.subtract(
+            ? AutoMovieCoreVector3.subtract(
                 delta,
-                AutoMovieEngineVector3.scale(
+                AutoMovieCoreVector3.scale(
                   normal,
-                  AutoMovieEngineVector3.dot(delta, normal),
+                  AutoMovieCoreVector3.dot(delta, normal),
                 ),
               )
             : delta;
-        const distance: number = AutoMovieEngineVector3.length(slide);
+        const distance: number = AutoMovieCoreVector3.length(slide);
         if (distance === 0 || (nearest && distance <= site.disc)) return [...q];
         const displacement: IAutoMovieVector3 = nearest
-          ? AutoMovieEngineVector3.scale(
+          ? AutoMovieCoreVector3.scale(
               slide,
               (distance - site.disc) / distance,
             )

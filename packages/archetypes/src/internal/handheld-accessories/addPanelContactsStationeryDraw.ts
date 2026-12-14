@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -27,9 +27,9 @@ export function addPanelContactsStationeryDraw(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, thick / 2, length / 2 - gripInset),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, thick / 2, length / 2 - gripInset),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -41,7 +41,7 @@ export function addPanelContactsStationeryDraw(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, 0),
+      AutoMovieCoreVector3.create(0, thick, 0),
     ),
     extent: null,
     width,

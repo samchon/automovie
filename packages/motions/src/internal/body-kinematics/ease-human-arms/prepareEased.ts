@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -39,7 +39,7 @@ export function prepareEased(
   // Each linked bone's blend, by its place in the pose.
   const blends: ReturnType<typeof prepareBlendHumanJointBetween>[] = [];
   for (const bone of Object.keys(LINKED) as AutoMovieHumanoidBone[])
-    blends[AutoMovieEngineBoneIndex[bone]] = prepareBlendHumanJointBetween(
+    blends[AutoMovieCoreBoneIndex[bone]] = prepareBlendHumanJointBetween(
       body,
       bone,
     );
@@ -58,7 +58,7 @@ export function prepareEased(
       const a: readonly [number, number, number] = from(bone) ?? own;
       const b: readonly [number, number, number] = to(bone) ?? own;
       joints[bone] = LINKED[bone] !== undefined
-        ? blends[AutoMovieEngineBoneIndex[bone]]!(a, b)(weight)
+        ? blends[AutoMovieCoreBoneIndex[bone]]!(a, b)(weight)
         : [
             a[0] + (b[0] - a[0]) * weight,
             a[1] + (b[1] - a[1]) * weight,

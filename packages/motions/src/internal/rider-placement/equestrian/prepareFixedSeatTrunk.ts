@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -52,8 +52,8 @@ export function prepareFixedSeatTrunk(
   const twists: IVariable[] = [];
   for (const bone of TRUNK_BONES) {
     const limit: IAutoMovieJointConstraint | undefined =
-      body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ??
-      AutoMovieEngineDefaultHumanoidRom[bone];
+      body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ??
+      AutoMovieCoreDefaultHumanoidRom[bone];
     if (
       !limit ||
       limit.swingTwist ||
@@ -63,7 +63,7 @@ export function prepareFixedSeatTrunk(
     for (let index: number = 0; index < AXES.length; ++index) {
       const axis: Axis = AXES[index]!;
       const range: IAutoMovieAngleRange | null | undefined = limit[axis];
-      if (!range || range.max - range.min <= AutoMovieEngineRomTolerance)
+      if (!range || range.max - range.min <= AutoMovieCoreRomTolerance)
         continue;
       if (range.max - range.min >= 360)
         return (): (() => readonly FixedSeatJoints[]) => (): readonly FixedSeatJoints[] => [];
@@ -89,10 +89,10 @@ export function prepareFixedSeatTrunk(
   const ancestors: AutoMovieHumanoidBone[] = [];
   for (const shoulder of HUMAN_BONES_SHOULDERS) {
     let ancestor: AutoMovieHumanoidBone | null | undefined =
-      body.bones[AutoMovieEngineBoneIndex[shoulder]]?.parent;
+      body.bones[AutoMovieCoreBoneIndex[shoulder]]?.parent;
     while (ancestor) {
       ancestors.push(ancestor);
-      ancestor = body.bones[AutoMovieEngineBoneIndex[ancestor]]?.parent;
+      ancestor = body.bones[AutoMovieCoreBoneIndex[ancestor]]?.parent;
     }
   }
   const read: ReturnType<IAutoMovieSkeletonPoseResolution.IRig["prepareTuples"]> =
@@ -115,17 +115,17 @@ export function prepareFixedSeatTrunk(
     return (sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>): readonly FixedSeatJoints[] => {
       function squared(joints: FixedSeatJoints): FixedSeatPair {
         const bones: IAutoMovieResolvedBones = read(joints)(root);
-        const left: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        const left: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
           sites.left,
         );
-        const right: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+        const right: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
           sites.right,
         );
         return [
-          AutoMovieEngineVector3.dot(left, left),
-          AutoMovieEngineVector3.dot(right, right),
+          AutoMovieCoreVector3.dot(left, left),
+          AutoMovieCoreVector3.dot(right, right),
         ];
       }
       const candidates: ICandidate[] = [];
@@ -159,7 +159,7 @@ export function prepareFixedSeatTrunk(
             variable.turn(joints, angle);
           }
           score = maximum(squared(joints));
-          if (score >= previous || moved <= AutoMovieEngineRomTolerance) break;
+          if (score >= previous || moved <= AutoMovieCoreRomTolerance) break;
         }
         candidates.push({ joints, squared: score });
       }

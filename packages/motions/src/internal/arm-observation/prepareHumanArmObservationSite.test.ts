@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ describe("prepareHumanArmObservationSite", () => {
       skinDistance: 0.005,
     });
 
-    const rot90Y = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const rot90Y = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -62,6 +62,6 @@ describe("prepareHumanArmObservationSite", () => {
       point: { x: -0.2, y: 1.0, z: 0.3 },
       bend: { x: -0.2, y: 0.9, z: 0.1 },
     });
-    assert.equal(defaultDiscSite.disc, AutoMovieEngineFilmTolerance.SELF);
+    assert.equal(defaultDiscSite.disc, AutoMovieCoreFilmTolerance.SELF);
   });
 });

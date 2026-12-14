@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieChainBone,
@@ -60,9 +60,9 @@ export function prepareHumanArmJacobianColumns(
     lower,
     hand,
   }: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
-  const upperIndex: number = AutoMovieEngineBoneIndex[upper];
-  const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
-  const handIndex: number = AutoMovieEngineBoneIndex[hand];
+  const upperIndex: number = AutoMovieCoreBoneIndex[upper];
+  const lowerIndex: number = AutoMovieCoreBoneIndex[lower];
+  const handIndex: number = AutoMovieCoreBoneIndex[hand];
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
     jointVariables(lower, hand);
   const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
@@ -94,9 +94,9 @@ export function prepareHumanArmJacobianColumns(
     d: number,
     sign: number,
   ): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.multiply(
+      return AutoMovieCoreQuaternion.multiply(
         at.parent.rotation,
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           setup.rest.upper.rotation,
           shoulder(
             c.map((v: number, i: number): number =>
@@ -149,11 +149,11 @@ export function prepareHumanArmJacobianColumns(
         handJoint.abduction ?? 0,
         handJoint.twist ?? 0,
       ];
-      const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const elbow: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         placed.elbow,
         placed.shoulder,
       );
-      const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         placed.wrist,
         placed.shoulder,
       );
@@ -182,11 +182,11 @@ export function prepareHumanArmJacobianColumns(
         upper: { angular: omega, linear: { x: 0, y: 0, z: 0 } },
         lower: {
           angular: omega,
-          linear: AutoMovieEngineVector3.cross(omega, elbow),
+          linear: AutoMovieCoreVector3.cross(omega, elbow),
         },
         hand: {
           angular: omega,
-          linear: AutoMovieEngineVector3.cross(omega, wrist),
+          linear: AutoMovieCoreVector3.cross(omega, wrist),
         },
       };
     });
@@ -237,9 +237,9 @@ function turn(
   to: IAutoMovieQuaternion,
   span: number,
 ): IAutoMovieVector3 {
-  let q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  let q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     to,
-    AutoMovieEngineQuaternion.inverse(from),
+    AutoMovieCoreQuaternion.inverse(from),
   );
   if (q.w < 0) q = { x: -q.x, y: -q.y, z: -q.z, w: -q.w };
   const s: number = Math.hypot(q.x, q.y, q.z);

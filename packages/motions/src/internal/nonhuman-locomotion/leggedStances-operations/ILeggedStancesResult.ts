@@ -21,7 +21,7 @@ import type {
  * nothing after the departure.
  *
  * A trajectory that ends moving ends its stride clock with it
- * (`AutoMovieEngineMotionCycle.prepareFromDistance` reads no distance past the end),
+ * (`AutoMovieCoreMotionCycle.prepareFromDistance` reads no distance past the end),
  * though the gait goes on past the take. There each touchdown and lift-off past
  * the end is the clock's turn run on at its period at the end, so a foot in the
  * air at the end swings toward the landing its gait gives it, as a legged

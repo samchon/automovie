@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieMeshRayHit,
   IAutoMovieNearSurfaceError,
@@ -155,7 +155,7 @@ export function measureInspectionNearSurface(
             b: AutoMovieRenderInspectionCamera.INearSurfaceNode,
           ): number =>
             b.fraction - a.fraction ||
-            AutoMovieEngineText.compareCodeUnits(a.path, b.path),
+            AutoMovieCoreText.compareCodeUnits(a.path, b.path),
         ),
     },
   };

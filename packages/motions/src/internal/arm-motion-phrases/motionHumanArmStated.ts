@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
 /**
@@ -36,7 +36,7 @@ export function motionHumanArmStated(
 
   // The instant between two samples where the condition starts to hold.
   function crossing(i: number, met: (v: number) => boolean): number {
-    return AutoMovieEngineMath.bracketedBisection(
+    return AutoMovieCoreMath.bracketedBisection(
       (t: number): boolean => !met(weight(t)),
       at(i - 1),
       at(i),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
@@ -35,38 +35,38 @@ export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landma
     [0, 0, 0],
   ];
   for (const p of landmarks) {
-    const q: [number, number, number] = AutoMovieEngineSolidVector.sub(p, mean);
+    const q: [number, number, number] = AutoMovieCoreSolidVector.sub(p, mean);
     for (let i: number = 0; i < 3; ++i) for (let j: number = 0; j < 3; ++j) S[i]![j] = S[i]![j]! + q[i]! * q[j]!;
   }
   const trace: number = S[0]![0]! + S[1]![1]! + S[2]![2]!;
   let n: [number, number, number] = [0, 0, 1];
   for (let k: number = 0; k < 200; ++k) n = unit([0, 1, 2].map((i: number): number => trace * n[i]! - (S[i]![0]! * n[0] + S[i]![1]! * n[1] + S[i]![2]! * n[2])));
-  if (AutoMovieEngineSolidVector.dot(n, AutoMovieEngineSolidVector.sub(toward, mean)) < 0) n = [-n[0], -n[1], -n[2]];
+  if (AutoMovieCoreSolidVector.dot(n, AutoMovieCoreSolidVector.sub(toward, mean)) < 0) n = [-n[0], -n[1], -n[2]];
 
   // The plane's chart: `pu` level where the normal is not upright, as the fit's.
   const pu: [number, number, number] = unit(
-    AutoMovieEngineSolidVector.cross(n, [0, 1, 0]),
+    AutoMovieCoreSolidVector.cross(n, [0, 1, 0]),
   );
-  const pv: [number, number, number] = AutoMovieEngineSolidVector.cross(pu, n);
+  const pv: [number, number, number] = AutoMovieCoreSolidVector.cross(pu, n);
   const origin: [number, number, number] = [0, 1, 2].map(
-    (k: number): number => centre[k]! - AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(centre, mean), n) * n[k]!,
+    (k: number): number => centre[k]! - AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(centre, mean), n) * n[k]!,
   ) as [number, number, number];
   function polar(p: HumanLandmarkSurfaceV): IHumanLandmarkSurfacePolar {
-    const q: [number, number, number] = AutoMovieEngineSolidVector.sub(
+    const q: [number, number, number] = AutoMovieCoreSolidVector.sub(
       p,
       origin,
     );
     return {
       theta: wrap(
         Math.atan2(
-          AutoMovieEngineSolidVector.dot(q, pv),
-          AutoMovieEngineSolidVector.dot(q, pu),
+          AutoMovieCoreSolidVector.dot(q, pv),
+          AutoMovieCoreSolidVector.dot(q, pu),
         ),
       ),
-      off: AutoMovieEngineSolidVector.dot(q, n),
+      off: AutoMovieCoreSolidVector.dot(q, n),
       r: Math.hypot(
-        AutoMovieEngineSolidVector.dot(q, pu),
-        AutoMovieEngineSolidVector.dot(q, pv),
+        AutoMovieCoreSolidVector.dot(q, pu),
+        AutoMovieCoreSolidVector.dot(q, pv),
       ),
     };
   }

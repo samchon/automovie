@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -107,7 +107,7 @@ export function motionHumanToolCycles(
   const left: IAutoMovieVector3 = axes({ x: 1, y: 0, z: 0 });
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     left,
     side === "left" ? -1 : 1,
   );
@@ -131,11 +131,11 @@ export function motionHumanToolCycles(
       ...(gripSite.success ? [] : gripSite.errors),
     ]), admitted, manner, custody, faceSite, gripSite);
   const face: IPlanFace = faceSite.value;
-  const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     face.point,
     gripSite.value.point,
   );
-  const length: number = AutoMovieEngineVector3.length(reach);
+  const length: number = AutoMovieCoreVector3.length(reach);
 
   // A face no farther from the grip than the closed hand's own half
   // thickness, bounded by the wrist's radius, lies inside the fist and
@@ -148,7 +148,7 @@ export function motionHumanToolCycles(
       reason: `${subject}'s face lies ${(length * 1000).toFixed(1)} mm from its grip, inside the hand that holds it (${(m.forearmRadius * 1000).toFixed(0)} mm)`,
       fix: "hold a tool whose working face stands off its grip, as createTool's do",
     }]), admitted, manner, custody, faceSite, gripSite);
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     reach,
     1 / length,
   );
@@ -172,7 +172,7 @@ export function motionHumanToolCycles(
   )().point;
   const placed: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(gripOffset);
-  const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     gripOffset,
     face.point,
   );
@@ -183,7 +183,7 @@ export function motionHumanToolCycles(
   // names no side to turn down, so the palm keys the turn instead.
   const keyed: boolean =
     (kind === "hammer" || kind === "saw") &&
-    Math.abs(AutoMovieEngineVector3.dot(face.direction, line)) < 0.95;
+    Math.abs(AutoMovieCoreVector3.dot(face.direction, line)) < 0.95;
   const align: (
     world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
   ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
@@ -192,7 +192,7 @@ export function motionHumanToolCycles(
     forward: keyed ? face.direction : tangent(PALM, line, FORWARD),
   });
   const surface: IAutoMovieVector3 = work.normal ?? up;
-  const intoWork: IAutoMovieVector3 = AutoMovieEngineVector3.scale(surface, -1);
+  const intoWork: IAutoMovieVector3 = AutoMovieCoreVector3.scale(surface, -1);
   const alongWork: IAutoMovieVector3 = work.normal === undefined
     ? forward
     : tangent(forward, surface, up);
@@ -204,9 +204,9 @@ export function motionHumanToolCycles(
     });
     return {
       axis,
-      grip: AutoMovieEngineVector3.subtract(
+      grip: AutoMovieCoreVector3.subtract(
         on,
-        AutoMovieEngineQuaternion.rotateVector(rotation, face.point),
+        AutoMovieCoreQuaternion.rotateVector(rotation, face.point),
       ),
       rotation,
     };
@@ -282,8 +282,8 @@ export function motionHumanToolCycles(
         (a: IAutoMovieAffordance): boolean => a.id === "face",
       )?.width,
   })(
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         pose.grip,
         prepareHumanArmTargetPoint(origin)(context.entry.posture),
       ),
@@ -321,7 +321,7 @@ export function motionHumanToolCycles(
     kind === "hammer"
       ? prepareHumanToolTurn(
           pose,
-          AutoMovieEngineVector3.cross(surface, pose.axis),
+          AutoMovieCoreVector3.cross(surface, pose.axis),
           placed(pose.grip, pose.rotation).point,
         )
       : kind === "screwdriver"
@@ -543,7 +543,7 @@ export function motionHumanToolCycles(
     // their orientation-dependent re-aim and share the fixed bend setup.
     const workFace: IAutoMovieVector3 | undefined =
       kind === "stir"
-        ? AutoMovieEngineQuaternion.rotateVector(edge.rotation, face.point)
+        ? AutoMovieCoreQuaternion.rotateVector(edge.rotation, face.point)
         : undefined;
     const playback: IAutoMovieMotionHumanUseTool.IPlan = prepareToolPlayback({
       plan,
@@ -562,7 +562,7 @@ export function motionHumanToolCycles(
               face: (t: number): IAutoMovieVector3 => {
                 const at: ReturnType<typeof cycle> =
                   ready <= t && t < recover ? cycle(phaseAt(t)) : edge;
-                return AutoMovieEngineVector3.add(at.grip, workFace);
+                return AutoMovieCoreVector3.add(at.grip, workFace);
               },
             },
           }
@@ -579,18 +579,18 @@ function tangent(
   normal: IAutoMovieVector3,
   guide: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const rejected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const rejected: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     direction,
     normal,
-    -AutoMovieEngineVector3.dot(direction, normal),
+    -AutoMovieCoreVector3.dot(direction, normal),
   );
-  if (AutoMovieEngineVector3.length(rejected) > Number.EPSILON)
-    return AutoMovieEngineVector3.normalize(rejected);
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
+  if (AutoMovieCoreVector3.length(rejected) > Number.EPSILON)
+    return AutoMovieCoreVector3.normalize(rejected);
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.addScaled(
       guide,
       normal,
-      -AutoMovieEngineVector3.dot(guide, normal),
+      -AutoMovieCoreVector3.dot(guide, normal),
     ),
   );
 }

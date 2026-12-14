@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { MarchingConstructionBuilder } from "./MarchingConstructionBuilder";
@@ -21,8 +21,8 @@ export function sideDrumMarchingConstruction(builder: MarchingConstructionBuilde
   builder.rod(
     "shell",
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, depth, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, depth, 0),
     {
       color: "#a3262d",
     },
@@ -31,7 +31,7 @@ export function sideDrumMarchingConstruction(builder: MarchingConstructionBuilde
     id: "head",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, depth, 0),
+      AutoMovieCoreVector3.create(0, depth, 0),
     ),
     extent: null,
     width: 2 * radius,
@@ -41,7 +41,7 @@ export function sideDrumMarchingConstruction(builder: MarchingConstructionBuilde
     id: "sling",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(radius, depth, 0),
+      AutoMovieCoreVector3.create(radius, depth, 0),
     ),
     extent: null,
   });

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionError,
@@ -89,8 +89,8 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
       fix: "give hips for balance.by",
     });
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const weightAt: (t: number) => number = prepareWeightAt(window);
   function freeTravel(t: number): number {
     return share(t / across);
@@ -100,8 +100,8 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
   const fall: number = Math.min(
     contact,
     1 /
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+        AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
           body.measure.hipHeight,
         ),
       ),
@@ -119,7 +119,7 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
     const centre: ReturnType<typeof prepareHumanBalanceCentre> =
       prepareHumanBalanceCentre(body);
     function ahead(t: number, back: number): number {
-      return AutoMovieEngineVector3.dot(centre(lowered(t, back)), heading);
+      return AutoMovieCoreVector3.dot(centre(lowered(t, back)), heading);
     }
     const stood: number = ahead(0, 0);
 
@@ -135,7 +135,7 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
       if (far >= 0) return free;
       const near: number = behind(0);
       if (near <= 0 || way <= 0) return 0;
-      return AutoMovieEngineMath.bracketedRoot(
+      return AutoMovieCoreMath.bracketedRoot(
         (trial: number): number =>
           trial === 0 ? near : trial === free ? far : behind(trial),
         0,

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionFoothold,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionFoothold,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -80,14 +80,14 @@ export function prepareHumanWalkGround(
     const sole: IAutoMovieVector3[] = [];
     for (const socket of HUMAN_FOOT_SOCKETS) {
       const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, socket)();
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         ankle,
-        AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+        AutoMovieCoreQuaternion.rotateVector(rotation, offset),
       );
       const gap: number = point.y - height(point);
       if (
-        gap < -AutoMovieEngineFilmTolerance.RIGID ||
-        gap > AutoMovieEngineFilmTolerance.SITE
+        gap < -AutoMovieCoreFilmTolerance.RIGID ||
+        gap > AutoMovieCoreFilmTolerance.SITE
       )
         return humanValidationFailure(context, [{
           kind: "base",
@@ -104,8 +104,8 @@ export function prepareHumanWalkGround(
     };
 
     function place(near: IAutoMovieVector3, yaw: number, time: number): IAutoMovieResult<Omit<IHumanWalkPrint, "side" | "yaw">, IAutoMovieMotionError, null> {
-      const fit: ReturnType<typeof AutoMovieEngineMotionFoothold.find> =
-        AutoMovieEngineMotionFoothold.find({
+      const fit: ReturnType<typeof AutoMovieCoreMotionFoothold.find> =
+        AutoMovieCoreMotionFoothold.find({
           near,
           heading: yaw,
           sole,
@@ -143,7 +143,7 @@ export function prepareHumanWalkGround(
       return {
         success: true,
         value: {
-          ankle: AutoMovieEngineVector3.addScaled(contact, normal, depth),
+          ankle: AutoMovieCoreVector3.addScaled(contact, normal, depth),
           rotation,
           contact,
         },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandDigit,
@@ -10,8 +10,8 @@ export function humanHandDigitLawLinePoint(
   s: number,
 ): AutoMovieVector3Tuple {
   return [
-    AutoMovieEngineNaturalSpline.evaluate(d.line[0]!, s),
-    AutoMovieEngineNaturalSpline.evaluate(d.line[1]!, s),
-    AutoMovieEngineNaturalSpline.evaluate(d.line[2]!, s),
+    AutoMovieCoreNaturalSpline.evaluate(d.line[0]!, s),
+    AutoMovieCoreNaturalSpline.evaluate(d.line[1]!, s),
+    AutoMovieCoreNaturalSpline.evaluate(d.line[2]!, s),
   ];
 }

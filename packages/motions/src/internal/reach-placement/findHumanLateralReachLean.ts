@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Find the first lean that reaches the target's lateral line. */
@@ -17,16 +17,16 @@ export function findHumanLateralReachLean(props: {
     const shoulder: IAutoMovieVector3 = props.shoulder(degrees);
     return (
       props.side * (shoulder.x - props.target.x) >= 0 &&
-      AutoMovieEngineVector3.distance(shoulder, props.target) <= props.reach
+      AutoMovieCoreVector3.distance(shoulder, props.target) <= props.reach
     );
   }
   if (props.limit === 0 || fits(0)) return 0;
   if (!fits(props.limit)) return props.limit;
-  return AutoMovieEngineMath.bracketedBisection(
+  return AutoMovieCoreMath.bracketedBisection(
     (degrees: number): boolean => !fits(degrees),
     0,
     props.limit,
-    AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     "upper",
   );
 }

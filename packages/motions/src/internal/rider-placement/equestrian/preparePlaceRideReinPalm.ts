@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMountRider,
@@ -38,21 +38,21 @@ export function preparePlaceRideReinPalm(
     fingers: IAutoMovieVector3,
     cross?: number,
   ): IAutoMovieMotionHumanHand.IWrist {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       grip.point,
       grip.normal,
       grip.radius ?? 0,
     );
     const square: IAutoMovieQuaternion = align({
-      normal: AutoMovieEngineVector3.scale(grip.normal, -1),
+      normal: AutoMovieCoreVector3.scale(grip.normal, -1),
       forward: fingers,
     });
     const rotation: IAutoMovieQuaternion =
       cross === undefined
         ? square
-        : AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.prepareAxisAngle(grip.normal)(cross),
+        : AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.prepareAxisAngle(grip.normal)(cross),
               square,
             ),
           );

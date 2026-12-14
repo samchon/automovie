@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
@@ -30,8 +30,8 @@ export function createBaseballBatArchetype(
     builder.rod(
       id,
       radius,
-      AutoMovieEngineVector3.create(0, from, 0),
-      AutoMovieEngineVector3.create(0, to, 0),
+      AutoMovieCoreVector3.create(0, from, 0),
+      AutoMovieCoreVector3.create(0, to, 0),
       {
         color: wood,
       },

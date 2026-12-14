@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -85,7 +85,7 @@ export function prepareHumanPostureTrajectory(
       const yaw: number = before.at(-1) ?? first.yaw;
       return [
         ...before,
-        yaw + AutoMovieEngineMath.wrapDegrees(posture.yaw - yaw),
+        yaw + AutoMovieCoreMath.wrapDegrees(posture.yaw - yaw),
       ];
     },
     [],
@@ -145,12 +145,12 @@ export function prepareHumanPostureTrajectory(
       ...limbs.flatMap((limb): number[] => {
         const goal: IAutoMovieHumanLimbGoal = p.limbs[limb]!;
         return [
-          ...AutoMovieEngineVector3.toTuple(goal.point),
-          ...AutoMovieEngineVector3.toTuple(goal.bend),
+          ...AutoMovieCoreVector3.toTuple(goal.point),
+          ...AutoMovieCoreVector3.toTuple(goal.bend),
         ];
       }),
       ...contacted.flatMap((limb): number[] =>
-        AutoMovieEngineVector3.toTuple(p.limbs[limb]!.contact!),
+        AutoMovieCoreVector3.toTuple(p.limbs[limb]!.contact!),
       ),
       ...turns.flatMap((rows): number[] => {
         const q: IAutoMovieQuaternion = rows[k]!;
@@ -230,7 +230,7 @@ export function prepareHumanPostureTrajectory(
         ...(turn === undefined
           ? {}
           : {
-              rotation: AutoMovieEngineQuaternion.normalize({
+              rotation: AutoMovieCoreQuaternion.normalize({
                 x: c[turn]!,
                 y: c[turn + 1]!,
                 z: c[turn + 2]!,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Read the horizontal direction to the target or use the current heading at zero displacement. */
@@ -12,7 +12,7 @@ export function readStrikingTargetLine(
     y: 0,
     z: target.z - root.z,
   };
-  if (AutoMovieEngineVector3.length(d) > 1e-6)
-    return AutoMovieEngineVector3.normalize(d);
-  return AutoMovieEngineVector3.fromHeading(yaw);
+  if (AutoMovieCoreVector3.length(d) > 1e-6)
+    return AutoMovieCoreVector3.normalize(d);
+  return AutoMovieCoreVector3.fromHeading(yaw);
 }

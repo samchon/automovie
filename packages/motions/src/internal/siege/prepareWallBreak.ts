@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEnginePhysicalProp,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCorePhysicalProp,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionProp,
@@ -179,7 +179,7 @@ export function prepareWallBreak<WallLink extends string>(
     }
 
     const startOnFloor: boolean = clearance <= FLOOR_CONTACT_EPSILON && velocity.y <= 0;
-    let flight: AutoMovieEngineMotionBallistic.IFlightLeg | null = null;
+    let flight: AutoMovieCoreMotionBallistic.IFlightLeg | null = null;
     let landTime: number = impact.time;
     let landPosition: IAutoMovieVector3 = {
       x: frame.position.x,
@@ -212,11 +212,11 @@ export function prepareWallBreak<WallLink extends string>(
           ),
         };
       }
-      const flightRes = AutoMovieEngineMotionBallistic.prepareFlight({
+      const flightRes = AutoMovieCoreMotionBallistic.prepareFlight({
         projectile: {
           origin: frame.position,
           velocity,
-          gravity: AutoMovieEngineGravity.DOWN,
+          gravity: AutoMovieCoreGravity.DOWN,
           attitude: { kind: "fixed", rotation },
         },
         radius: 0,
@@ -238,8 +238,8 @@ export function prepareWallBreak<WallLink extends string>(
           { filmTime: impact.time, point: frame.position },
         );
       }
-      const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flightRes.value;
-      const contactRes = AutoMovieEnginePhysicalProjectile.firstPlaneContact(
+      const leg: AutoMovieCoreMotionBallistic.IFlightLeg = flightRes.value;
+      const contactRes = AutoMovieCorePhysicalProjectile.firstPlaneContact(
         leg,
         [floorCollider.value],
         { window: leg.interval, includeEnd: true },
@@ -286,13 +286,13 @@ export function prepareWallBreak<WallLink extends string>(
     contacts.push(Object.freeze({ name: "floor-contact", time: landTime }));
 
     const horizSpeed: number = Math.hypot(slideVelocity.x, slideVelocity.z);
-    let slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide>["value"] = null;
+    let slide: ReturnType<typeof AutoMovieCorePhysicalProp.slide>["value"] = null;
     let settledFrame: IAutoMovieRigidTransform = {
       position: { ...landPosition },
       rotation: { ...rotation },
     };
     if (landTime < end && horizSpeed > 1e-6) {
-      const slideRes = AutoMovieEnginePhysicalProp.slide({
+      const slideRes = AutoMovieCorePhysicalProp.slide({
         from: { position: landPosition, rotation },
         velocity: slideVelocity,
         surface: {

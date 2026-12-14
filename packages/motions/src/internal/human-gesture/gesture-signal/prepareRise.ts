@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * A rise held to the end, for a push: minimum-jerk over the first 60 % of the
@@ -9,7 +9,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  */
 export function prepareRise(): (u: number) => number {
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (u: number): number => share(u / 0.6);
 }

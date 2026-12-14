@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
@@ -57,9 +57,9 @@ export function prepareHumanFootPivot(
     ): IAutoMovieMotionHumanFoot.IPlacement => {
       const r: IAutoMovieQuaternion = turned(pitch);
       return {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           contact,
-          AutoMovieEngineQuaternion.rotateVector(r, local),
+          AutoMovieCoreQuaternion.rotateVector(r, local),
         ),
         rotation: r,
       };

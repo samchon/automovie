@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import type { IHumanMaterialContactInterval } from "./IHumanMaterialContactInterval";
 
@@ -29,8 +29,8 @@ export function prepareHumanMaterialContactIntervals(
       const after: number = gap(high);
       const entering: boolean = after <= 0;
       if (before <= 0 !== entering) {
-        const at: ReturnType<typeof AutoMovieEngineMath.bracketedCrossing> =
-          AutoMovieEngineMath.bracketedCrossing({
+        const at: ReturnType<typeof AutoMovieCoreMath.bracketedCrossing> =
+          AutoMovieCoreMath.bracketedCrossing({
             f: gap,
             low,
             high,

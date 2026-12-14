@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
 import { prepareHumanTrunkPoseKneeAngles } from "./prepareHumanTrunkPoseKneeAngles";
 
-const footLimit: number = humanTrunkPoseFlexionLimit(AutoMovieEngineDefaultHumanoidRom.leftFoot);
-const hipRange: number = humanTrunkPoseFlexionLimit(AutoMovieEngineDefaultHumanoidRom.leftUpperLeg);
+const footLimit: number = humanTrunkPoseFlexionLimit(AutoMovieCoreDefaultHumanoidRom.leftFoot);
+const hipRange: number = humanTrunkPoseFlexionLimit(AutoMovieCoreDefaultHumanoidRom.leftUpperLeg);
 
 test("tilts the shank by the ankle's dorsiflexion plus the heel and the thigh by the rest of the knee", () => {
   const angles: ReturnType<ReturnType<typeof prepareHumanTrunkPoseKneeAngles>> = prepareHumanTrunkPoseKneeAngles(10, "depth")(50, 5);

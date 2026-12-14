@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareAdvance } from "./prepareAdvance";
@@ -28,12 +28,12 @@ describe("prepareAdvance", () => {
     // A quarter turn about +Y carries +X to -Z.
     near(frame.position, { x: 1, y: 2, z: 2 });
     // Parent, rest, then the link's own turn: +Y goes to +Z, then to +X.
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }), {
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }), {
       x: 1,
       y: 0,
       z: 0,
     });
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }), {
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }), {
       x: 0,
       y: 0,
       z: -1,
@@ -45,7 +45,7 @@ describe("prepareAdvance", () => {
     const advance = prepareAdvance({ position: { x: 0, y: 0, z: 0 }, rotation: Y90 });
     const frame = advance({ position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY }, X90);
     // The link's own +Y goes to +Z under X90, then to +X under the rest's Y90.
-    near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }), {
+    near(AutoMovieCoreQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }), {
       x: 1,
       y: 0,
       z: 0,

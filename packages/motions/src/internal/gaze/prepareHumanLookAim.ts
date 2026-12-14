@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
@@ -104,14 +104,14 @@ export function prepareHumanLookAim<Instant extends string>(
     prepareHumanChainWrite(body, chain);
   const tip: IAutoMovieRigidTransform = placed.frames.at(-1)!;
   const local: IAutoMovieRigidTransform = offset ?? ORIGIN;
-  const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(tip.rotation, local.rotation),
+  const world: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(tip.rotation, local.rotation),
     props.axis,
   );
   // A vertical axis turns about the body's left instead of the up.
   const up: IAutoMovieVector3 =
     Math.abs(world.y) > VERTICAL
-      ? AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(entry), LEFT)
+      ? AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(entry), LEFT)
       : UP;
   const readTarget: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
     AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -125,14 +125,14 @@ export function prepareHumanLookAim<Instant extends string>(
   if (frozen?.warnings !== undefined) warnings.push(...frozen.warnings);
   // The chain solved once per key on the entry posture, refused where the
   // axis cannot come within the tolerance of the target.
-  const turning: ReturnType<typeof AutoMovieEngineMotionChain.prepareAim> =
-    AutoMovieEngineMotionChain.prepareAim({
+  const turning: ReturnType<typeof AutoMovieCoreMotionChain.prepareAim> =
+    AutoMovieCoreMotionChain.prepareAim({
       chain: chain.links,
       axis: props.axis,
       ...(offset === undefined ? {} : { offset }),
       solver: {
-        iterations: AutoMovieEngineMotionChain.AIM_ITERATIONS,
-        tolerance: AutoMovieEngineMotionChain.AIM_TOLERANCE,
+        iterations: AutoMovieCoreMotionChain.AIM_ITERATIONS,
+        tolerance: AutoMovieCoreMotionChain.AIM_TOLERANCE,
       },
     });
   const fitted: IFitted[] = [];
@@ -176,7 +176,7 @@ export function prepareHumanLookAim<Instant extends string>(
             (_bone: AutoMovieHumanoidBone, i: number): number =>
               1 / (bones.length - i),
           ),
-          axis: AutoMovieEngineQuaternion.rotateVector(
+          axis: AutoMovieCoreQuaternion.rotateVector(
             offset?.rotation ?? ORIGIN.rotation,
             props.axis,
           ),
@@ -208,7 +208,7 @@ export function prepareHumanLookAim<Instant extends string>(
           bone,
           blend: "replace",
           angles: fitted.map(
-            (key: IFitted): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+            (key: IFitted): AutoMovieCoreMotionKeyCurve.IVectorKey => {
               const angles: readonly [number, number, number] =
                 key.posture.joints[bone] ?? ZERO;
               return {

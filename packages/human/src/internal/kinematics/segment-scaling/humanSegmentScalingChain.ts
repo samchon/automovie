@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentJoint,
@@ -33,7 +33,7 @@ export function humanSegmentScalingChain(
       throw new Error(`segment length ratio must be positive: ${joint.name}`);
     if (scale.type === "uniform" && scale.ratio === 1) return joint;
     const offset: AutoMovieVector3Tuple = scale.type === "uniform"
-      ? AutoMovieEngineSolidVector.scale(joint.offset, scale.ratio)
+      ? AutoMovieCoreSolidVector.scale(joint.offset, scale.ratio)
       : scale.transform(joint.offset);
     if (offset === joint.offset) return joint;
     changed = true;

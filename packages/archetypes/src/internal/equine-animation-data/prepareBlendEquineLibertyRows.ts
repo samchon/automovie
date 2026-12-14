@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -38,8 +38,8 @@ export function prepareBlendEquineLibertyRows<
   >,
   tail: number,
 ): (share: number) => IEquineBodyPoseGoal {
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const feet: Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineBodyPoseLimb> =
     placedEquineStanceSupport(start.anchors);
   function prepareLimb(
@@ -49,24 +49,24 @@ export function prepareBlendEquineLibertyRows<
     if (goal.kind === "folded")
       return (share: number): IEquineBodyPoseFolded =>
         foldedEquineStanceSupport(goal.chain, goal.turns, eased(Math.max(0, Math.min(1, 2 * share))));
-    if (AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) === 0)
+    if (AutoMovieCoreVector3.distance(goal.anchor, start.anchors[limb]) === 0)
       return (): EquineBodyPoseLimb => feet[limb];
-    const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const flat: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       body.chains[limb][4]!,
       body.chains[limb][3]!,
     );
     const arc: (share: number) => IAutoMovieVector3 =
       prepareArcEquineStanceSupport(start.anchors[limb], goal.anchor, 0.05);
     const turn: (share: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(
+      AutoMovieCoreQuaternion.prepareSlerp(
         { x: 0, y: 0, z: 0, w: 1 },
-        AutoMovieEngineMath.rotationBetween(flat, goal.direction ?? flat),
+        AutoMovieCoreMath.rotationBetween(flat, goal.direction ?? flat),
       );
     return (_share: number, stepped: number): IEquineBodyPosePlaced => ({
       kind: "placed",
       anchor: arc(stepped),
       fold: goal.fold * stepped,
-      direction: AutoMovieEngineQuaternion.rotateVector(turn(stepped), flat),
+      direction: AutoMovieCoreQuaternion.rotateVector(turn(stepped), flat),
     });
   }
   const leftFore: ReturnType<typeof prepareLimb> = prepareLimb("leftFore");

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -40,8 +40,8 @@ export function prepareFixedToolCourse(
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
   const opening: IHumanLimbKey = props.keys[0]!;
   const frame: IAutoMovieRigidTransform = opening.frame!;
-  const world: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+  const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const inputs: IAutoMovieMotionFrameSample[] = [
     {
@@ -95,28 +95,28 @@ export function prepareFixedToolCourse(
       );
       function miss(time: number): number {
         const shown: IAutoMovieRigidTransform = hand(lay(time, inputs, posture));
-        const actual: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shown)(localTip);
-        const expected: IAutoMovieVector3 = world(AutoMovieEngineVector3.add(position(time), lever));
-        return AutoMovieEngineVector3.distance(actual, expected);
+        const actual: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(shown)(localTip);
+        const expected: IAutoMovieVector3 = world(AutoMovieCoreVector3.add(position(time), lever));
+        return AutoMovieCoreVector3.distance(actual, expected);
       }
       // Refinement keeps the required keys. A joint limit at a mark cannot
       // be corrected by adding bends on either side of it.
       if (keys.length === props.keys.length)
         for (const [i, required] of keys.entries()) {
           const distance: number = miss(required.time);
-          if (distance > AutoMovieEngineFilmTolerance.SITE)
+          if (distance > AutoMovieCoreFilmTolerance.SITE)
             return withContactWarnings(refuseHumanMotion({
               kind: "reach",
               axis: `path.points[${i}]`,
               value: distance,
-              feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+              feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
               reason: `the displayed tool misses its mark by ${(1000 * distance).toFixed(1)} mm at ${required.time} s`,
               fix: "present the tool with a grip and stance that keep the wrist within range",
             }, offset + required.time), track);
         }
       return {
         ...track,
-        value: (time: number): number => miss(time) / AutoMovieEngineFilmTolerance.REFINEMENT,
+        value: (time: number): number => miss(time) / AutoMovieCoreFilmTolerance.REFINEMENT,
       };
     },
   });

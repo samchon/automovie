@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanSectionSite,
   IAutoMovieHumanSectionSource,
@@ -58,7 +58,7 @@ export function humanSiteRegionControlsCreate(
   const constraints: IAutoMovieHumanSiteConstraints.IOwner =
     humanSiteConstraintsCreate();
   const edgeScale: number =
-    (Math.PI - AutoMovieEngineViewParameter.at(parameter, support.station)) /
+    (Math.PI - AutoMovieCoreViewParameter.at(parameter, support.station)) /
     Math.PI;
   const fullnessScale: number =
     (pole.top - support.station) / (pole.top - pole.bottom);
@@ -222,7 +222,7 @@ export function humanSiteRegionControlsCreate(
       station: number,
       normalization: number,
     ): NonNullable<IAutoMovieViewPart.IKnot["jet"]> {
-      const readingResult = AutoMovieEngineViewOutlineRead.at(outline, station);
+      const readingResult = AutoMovieCoreViewOutlineRead.at(outline, station);
       if (!readingResult.success)
         throw new Error(`Shared distal parameter jet: ${humanResultReason(readingResult)}`);
       const reading = readingResult.value;

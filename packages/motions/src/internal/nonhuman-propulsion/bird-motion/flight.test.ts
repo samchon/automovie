@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose } from "@automovie/interface";
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
 import { flight as birdFlight } from "./flight";
@@ -42,7 +42,7 @@ describe("entity bird", () => {
   function flap(): void {
     const plan: IAutoMovieMotionEntityPlan<Link> = planFlight(flight());
     const prepared: IAutoMovieEntity.IPrepared<Link> =
-      AutoMovieEngineEntity.prepare(plan.entity);
+      AutoMovieCoreEntity.prepare(plan.entity);
     const low: IAutoMovieMotionPose<Link> = plan.pose(10.25);
     const displayed: IAutoMovieEntity.IPosed<Link> = prepared.pose(low);
     const tipHeight: number = 3 - 0.4 * Math.sin((40 * Math.PI) / 180);
@@ -101,7 +101,7 @@ describe("entity bird", () => {
         },
       });
       const end: IAutoMovieMotionPose<Link> = plan.pose(plan.end);
-      const shown: IAutoMovieEntity.IPosed<Link> = AutoMovieEngineEntity.prepare(
+      const shown: IAutoMovieEntity.IPosed<Link> = AutoMovieCoreEntity.prepare(
         plan.entity,
       ).pose(end);
       predicate(

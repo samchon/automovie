@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieVector3,
@@ -21,7 +21,7 @@ export function centreAuthoredHumanBalance(
       0,
     ) / reading.hull.length;
   const omega: number = Math.sqrt(
-    AutoMovieEngineGravity.STANDARD / (centre.y - floor),
+    AutoMovieCoreGravity.STANDARD / (centre.y - floor),
   );
   return {
     centre,

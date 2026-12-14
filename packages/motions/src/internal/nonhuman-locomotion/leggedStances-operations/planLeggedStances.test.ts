@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionLegged,
@@ -39,7 +39,7 @@ function planned(
   strides: ILeggedStride<"trot">[];
   trajectory: IAutoMovieMotionTrajectory.IPlan;
 } {
-  const result = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const result = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 6 }],
     cruise: 2,

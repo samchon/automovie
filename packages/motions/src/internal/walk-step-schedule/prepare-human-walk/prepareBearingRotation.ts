@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPreparedRoot,
@@ -68,7 +68,7 @@ export function prepareBearingRotation(
       }),
     );
     const next: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         own.length,
         (i: number): number => own[i]!.lands,
       );
@@ -99,7 +99,7 @@ export function prepareBearingRotation(
       finest: HUMAN_ARM_TRAJECTORY_STEP,
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
       },
       evaluate: (t: number): readonly number[] => {
         if (t === start || t === end) return [0];
@@ -112,13 +112,13 @@ export function prepareBearingRotation(
   return prepareHumanCurve({
     type: "rotation",
     keys: knots.times.map(
-      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey => {
+      (time: number, i: number): AutoMovieCoreMotionKeyCurve.IRotationKey => {
         const source: IAutoMovieQuaternion = read(time);
         const turn: number = knots.values[i]![0]!;
         const value: IAutoMovieQuaternion =
           turn === 0
             ? source
-            : AutoMovieEngineQuaternion.multiply(
+            : AutoMovieCoreQuaternion.multiply(
                 humanPostureHeading({ yaw: turn, pitch: 0, roll: 0 }),
                 source,
               );

@@ -19,7 +19,7 @@ import { readHumanLimits } from "../internal/reach-range/readHumanLimits";
  * (Dobrowolski 2015; Baerlocher and Boulic 2001), a hinge by one interval, and
  * any axis may be locked. The ranges are the engine's humanoid range of motion
  * for this body: a bone's own constraint on the rig where it has one, else the
- * engine's default humanoid table (`AutoMovieEngineDefaultHumanoidRom`), the
+ * engine's default humanoid table (`AutoMovieCoreDefaultHumanoidRom`), the
  * same pair the posture's projection clamps by.
  */
 export namespace AutoMovieMotionHumanLimits {
@@ -35,7 +35,7 @@ export namespace AutoMovieMotionHumanLimits {
    * | `external`  | `twist.max`            |
    * | `internal`  | `twist.min`            |
    *
-   * The endpoints are from `AutoMovieEngineDefaultHumanoidRom` under the
+   * The endpoints are from `AutoMovieCoreDefaultHumanoidRom` under the
    * `IAutoMovieJointConstraint` clinical sign convention. Rotation uses
    * the clinical `twist` interval. Use `of` for a particular body's ranges.
    *

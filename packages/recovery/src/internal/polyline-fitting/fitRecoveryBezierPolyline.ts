@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBernsteinAlgebra64,
-  AutoMovieEngineBernsteinSubdivision64,
-  AutoMovieEngineCurveMath64,
-} from "@automovie/engine";
+  AutoMovieCoreBernsteinAlgebra64,
+  AutoMovieCoreBernsteinSubdivision64,
+  AutoMovieCoreCurveMath64,
+} from "@automovie/core";
 import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieCubicBezierControls3,
@@ -114,11 +114,11 @@ export function fitRecoveryBezierPolyline(
     return { ...failure, value: spans.length === 0 ? null : value(false) };
   }
   function tangent(at: number): AutoMovieVector3Tuple | null {
-    if (!input.closed && at === 0) return unit(AutoMovieEngineCurveMath64.sub(points[1]!, points[0]!));
+    if (!input.closed && at === 0) return unit(AutoMovieCoreCurveMath64.sub(points[1]!, points[0]!));
     if (!input.closed && at === n - 1)
-      return unit(AutoMovieEngineCurveMath64.sub(points[n - 1]!, points[n - 2]!));
+      return unit(AutoMovieCoreCurveMath64.sub(points[n - 1]!, points[n - 2]!));
     return unit(
-      AutoMovieEngineCurveMath64.sub(
+      AutoMovieCoreCurveMath64.sub(
         source[(at + 1) % n]!,
         source[(at + n - 1) % n]!,
       ),
@@ -129,10 +129,10 @@ export function fitRecoveryBezierPolyline(
     const first: number = ordered[k]!,
       last: number = ordered[k + 1]!;
     const left: AutoMovieVector3Tuple | null = declared.has(first % n)
-      ? unit(AutoMovieEngineCurveMath64.sub(points[first + 1]!, points[first]!))
+      ? unit(AutoMovieCoreCurveMath64.sub(points[first + 1]!, points[first]!))
       : tangent(first);
     const right: AutoMovieVector3Tuple | null = declared.has(last % n)
-      ? unit(AutoMovieEngineCurveMath64.sub(points[last - 1]!, points[last]!))
+      ? unit(AutoMovieCoreCurveMath64.sub(points[last - 1]!, points[last]!))
       : tangent(last % n);
     if (left === null || right === null) {
       const index: number = (left === null ? first : last) % n;
@@ -148,7 +148,7 @@ export function fitRecoveryBezierPolyline(
       left,
       right: declared.has(last % n)
         ? right
-        : AutoMovieEngineCurveMath64.scale(right, -1),
+        : AutoMovieCoreCurveMath64.scale(right, -1),
     });
   }
   while (work.length > 0) {
@@ -187,18 +187,18 @@ export function fitRecoveryBezierPolyline(
       round++
     ) {
       const d: AutoMovieBernsteinPolynomial64 =
-          AutoMovieEngineBernsteinAlgebra64.tangent(controls),
+          AutoMovieCoreBernsteinAlgebra64.tangent(controls),
         dd: AutoMovieBernsteinPolynomial64 =
-          AutoMovieEngineBernsteinAlgebra64.tangent(d);
+          AutoMovieCoreBernsteinAlgebra64.tangent(d);
       const next: number[] = u.slice();
       for (let i: number = 1; i < u.length - 1; i++) {
-        const q: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
-          AutoMovieEngineBernsteinAlgebra64.value(controls, u[i]!),
+        const q: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.sub(
+          AutoMovieCoreBernsteinAlgebra64.value(controls, u[i]!),
           p[i]!,
         );
         const v: AutoMovieVector3Tuple =
-            AutoMovieEngineBernsteinAlgebra64.value(d, u[i]!),
-          a: AutoMovieVector3Tuple = AutoMovieEngineBernsteinAlgebra64.value(
+            AutoMovieCoreBernsteinAlgebra64.value(d, u[i]!),
+          a: AutoMovieVector3Tuple = AutoMovieCoreBernsteinAlgebra64.value(
             dd,
             u[i]!,
           );
@@ -243,12 +243,12 @@ export function fitRecoveryBezierPolyline(
     } else {
       const split: number =
         job.first + Math.max(1, Math.min(p.length - 2, errors.split));
-      let center: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+      let center: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.sub(
         points[split + 1]!,
         points[split - 1]!,
       );
       if (Math.hypot(...center) === 0)
-        center = AutoMovieEngineCurveMath64.sub(points[split]!, points[split - 1]!);
+        center = AutoMovieCoreCurveMath64.sub(points[split]!, points[split - 1]!);
       const direction: AutoMovieVector3Tuple | null = unit(center);
       if (direction === null)
         return retain(refuse(`$input.pointsMm[${split}]`, points[split], "Observation tangent is unresolved"));
@@ -262,7 +262,7 @@ export function fitRecoveryBezierPolyline(
         first: job.first,
         last: split,
         left: job.left,
-        right: AutoMovieEngineCurveMath64.scale(direction, -1),
+        right: AutoMovieCoreCurveMath64.scale(direction, -1),
       });
     }
   }
@@ -292,19 +292,19 @@ function solve(
   for (let i: number = 0; i < p.length; i++) {
     const t: number = u[i]!,
       s: number = 1 - t;
-    const a: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+    const a: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.scale(
       left,
       3 * t * s * s,
     ),
-      b: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.scale(
+      b: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.scale(
         right,
         3 * t * t * s,
       );
-    const residual: AutoMovieVector3Tuple = AutoMovieEngineCurveMath64.sub(
+    const residual: AutoMovieVector3Tuple = AutoMovieCoreCurveMath64.sub(
       p[i]!,
-      AutoMovieEngineCurveMath64.add(
-        AutoMovieEngineCurveMath64.scale(start, s * s * s + 3 * t * s * s),
-        AutoMovieEngineCurveMath64.scale(end, t * t * t + 3 * t * t * s),
+      AutoMovieCoreCurveMath64.add(
+        AutoMovieCoreCurveMath64.scale(start, s * s * s + 3 * t * s * s),
+        AutoMovieCoreCurveMath64.scale(end, t * t * t + 3 * t * t * s),
       ),
     );
     const weight: number = weights[i]!;
@@ -330,13 +330,13 @@ function solve(
   return {
     controls: [
       start,
-      AutoMovieEngineCurveMath64.add(
+      AutoMovieCoreCurveMath64.add(
         start,
-        AutoMovieEngineCurveMath64.scale(left, alpha),
+        AutoMovieCoreCurveMath64.scale(left, alpha),
       ),
-      AutoMovieEngineCurveMath64.add(
+      AutoMovieCoreCurveMath64.add(
         end,
-        AutoMovieEngineCurveMath64.scale(right, beta),
+        AutoMovieCoreCurveMath64.scale(right, beta),
       ),
       end,
     ],
@@ -361,18 +361,18 @@ function error(
       sample,
       distance(
         p[i]!,
-        AutoMovieEngineBernsteinAlgebra64.value(controls, u[i]!),
+        AutoMovieCoreBernsteinAlgebra64.value(controls, u[i]!),
       ),
     );
   for (let i: number = 0; i < p.length - 1; i++) {
     const restricted: AutoMovieBernsteinPolynomial64 =
-      AutoMovieEngineBernsteinSubdivision64.restrict(
+      AutoMovieCoreBernsteinSubdivision64.restrict(
         controls,
         u[i]!,
         u[i + 1]!,
       );
     const chord: AutoMovieBernsteinPolynomial64 =
-      AutoMovieEngineBernsteinAlgebra64.elevate([p[i]!, p[i + 1]!], 3);
+      AutoMovieCoreBernsteinAlgebra64.elevate([p[i]!, p[i + 1]!], 3);
     const estimate: number = Math.max(
       ...restricted.map((v: AutoMovieVector3Tuple, j: number): number =>
         distance(v, chord[j]!),
@@ -412,7 +412,7 @@ function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple | null {
   const length: number = Math.hypot(...a);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (length <= 0 || length === Infinity) return null;
-  return AutoMovieEngineCurveMath64.scale(a, 1 / length);
+  return AutoMovieCoreCurveMath64.scale(a, 1 / length);
 }
 
 interface IFitWorkItem {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IHumanSoftGripAnchor } from "./IHumanSoftGripAnchor";
 import type { IHumanSoftGripOwners } from "./prepare-human-soft-grip-owners/IHumanSoftGripOwners";
@@ -27,12 +27,12 @@ export function prepareHumanSoftGripOwners(
     ].sort((left: number, right: number): number => left - right),
   ];
   const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       starts.length,
       (index: number): number => starts[index]!,
     );
   const firstAtOrAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       starts.length,
       (index: number): number => starts[index]!,
     );

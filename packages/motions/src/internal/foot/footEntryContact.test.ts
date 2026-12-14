@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -25,7 +25,7 @@ describe("footEntryContact", () => {
     )
       return;
 
-    assert.deepEqual(leftSole.target.transform.rotation, AutoMovieEngineQuaternion.identity());
+    assert.deepEqual(leftSole.target.transform.rotation, AutoMovieCoreQuaternion.identity());
     assert.ok(leftSole.target.transform.position.x > 0);
     assert.ok(
       Math.abs(leftSole.target.transform.position.x + rightSole.target.transform.position.x) <= 1e-6,

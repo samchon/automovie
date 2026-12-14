@@ -1,12 +1,12 @@
 import { AutoMovieArchetypeCart } from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionFlight,
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  AutoMovieEngineRigidTransform,
-  type IAutoMovieEngineMotionPlan,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionFlight,
+  AutoMovieCoreMotionPath,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  AutoMovieCoreRigidTransform,
+  type IAutoMovieCoreMotionPlan,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieError,
@@ -68,7 +68,7 @@ export function playgroundEntityGroupLaw(
         const draft: IAutoMovieMotionAnimalDraft.IResult<string, string, AutoMovieQuadrupedLink, string> =
           AutoMovieMotionAnimalDraft.prepare({
             animal: move,
-            cart: { entity: AutoMovieEngineEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" },
+            cart: { entity: AutoMovieCoreEntity.fromModel(cart), vehicle: vehicle.value, site: "hitch" },
           });
         const locate: (finding: DraftFinding) => DraftFinding = (finding: DraftFinding): DraftFinding => ({
           ...finding,
@@ -99,9 +99,9 @@ export function playgroundEntityGroupLaw(
       const leader: playgroundEntityLaw.IPlan = playgroundEntityLaw.bind(animal, plan, prepared, restLinks);
       if (!vehicle.success) return { ...vehicle, value: [leader, null], warnings };
       const result = PlaygroundConstraintRefusal.located(AutoMovieMotionVehicle.tow({
-        entity: AutoMovieEngineEntity.fromModel(cart),
+        entity: AutoMovieCoreEntity.fromModel(cart),
         vehicle: vehicle.value,
-        leader: AutoMovieEngineEntity.prepareReader(plan),
+        leader: AutoMovieCoreEntity.prepareReader(plan),
         site: "hitch",
         start: plan.start,
         end: plan.end,
@@ -126,7 +126,7 @@ export function playgroundEntityGroupLaw(
     case "AutoMovieMotionFlock.birds": {
       const { guide, ...params } = law.params;
       const subject = law.subjects[0] ?? "flock";
-      const course = PlaygroundConstraintRefusal.located(AutoMovieEngineMotionFlight.prepare(guide), subject);
+      const course = PlaygroundConstraintRefusal.located(AutoMovieCoreMotionFlight.prepare(guide), subject);
       const flock = PlaygroundConstraintRefusal.located(
         AutoMovieMotionFlock.birds({ ...params, guide: course.value }),
         subject,
@@ -160,7 +160,7 @@ export function playgroundEntityGroupLaw(
           "Supply car dimensions in the same order as the placed subjects.",
         );
       const track = PlaygroundConstraintRefusal.located(
-        AutoMovieEngineMotionPath.prepare(path),
+        AutoMovieCoreMotionPath.prepare(path),
         law.subjects[0] ?? "train",
       );
       if (!track.success) return { ...track, value: null };
@@ -171,7 +171,7 @@ export function playgroundEntityGroupLaw(
           const dimensions = cars[index]!;
           return {
             ...dimensions,
-            entity: AutoMovieEngineEntity.fromModel(model),
+            entity: AutoMovieCoreEntity.fromModel(model),
             mount: {
               position: { x: 0, y: 0, z: -dimensions.length / 2 },
               rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -211,7 +211,7 @@ export function playgroundEntityGroupLaw(
       const errors: IAutoMovieError[] = [];
       for (const [index, { trajectory, ...lane }] of lanes.entries()) {
         const route = PlaygroundConstraintRefusal.located(
-          AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory), `lanes[${index}]`,
+          AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory), `lanes[${index}]`,
         );
         warnings.push(...(route.warnings ?? []));
         if (route.success) planned.push({ ...lane, trajectory: route.value });
@@ -242,7 +242,7 @@ export function playgroundEntityGroupLaw(
 }
 
 function fromFrame(
-  plan: IAutoMovieEngineMotionPlan,
+  plan: IAutoMovieCoreMotionPlan,
   mount?: IAutoMovieRigidTransform,
 ): playgroundEntityLaw.IPlan {
   return {
@@ -252,7 +252,7 @@ function fromFrame(
     at: (seconds: number): playgroundEntityLaw.ISample => {
       const { transform } = plan.at(seconds);
       return {
-        root: mount === undefined ? transform : AutoMovieEngineRigidTransform.prepareCompose(transform)(mount),
+        root: mount === undefined ? transform : AutoMovieCoreRigidTransform.prepareCompose(transform)(mount),
         parts: [],
       };
     },

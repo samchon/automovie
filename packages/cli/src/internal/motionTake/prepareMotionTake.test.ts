@@ -183,7 +183,7 @@ async function withProduction(run: (root: string) => Promise<void>): Promise<voi
       path.join(root, "src", "branch.mjs"),
       takeSource("take-2", { artifact: "takes/take.json", source: "src/take.mjs" }),
     );
-    for (const name of ["@automovie/engine", "@automovie/motions"]) {
+    for (const name of ["@automovie/core", "@automovie/motions"]) {
       const folder: string = path.join(root, "node_modules", ...name.split("/"));
       await fs.mkdir(folder, { recursive: true });
       await fs.writeFile(path.join(folder, "package.json"), JSON.stringify({ name, version: "1.0.0" }));

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -26,12 +26,12 @@ export function reinEquineSaddle(
   side: "left" | "right",
 ): void {
   const sign: number = side === "left" ? 1 : -1;
-  const hand: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const hand: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sign * 0.08,
     rig.back + 0.15,
     rig.trunk / 2 - 0.1,
   );
-  const bit: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const bit: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     sign * 0.05 * d.withersHeight,
     rig.mouth.y,
     rig.mouth.z,
@@ -42,8 +42,8 @@ export function reinEquineSaddle(
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       hand,
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.subtract(bit, hand),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.subtract(bit, hand),
     ),
     extent: null,
     grip: "power",

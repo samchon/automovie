@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -42,14 +42,14 @@ export function prepareSolveHumanArmDifferentialStep(
     function point(c: readonly number[]): IAutoMovieVector3 {
       const p: Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes"> =
         resolve(c);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         p.wrist,
-        AutoMovieEngineQuaternion.rotateVector(p.hand, contact),
+        AutoMovieCoreQuaternion.rotateVector(p.hand, contact),
       );
     }
     return (q: readonly number[], r: IAutoMovieVector3): number[] => {
       const out: number[] = new Array(q.length).fill(0);
-      if (AutoMovieEngineVector3.length(r) === 0) return out;
+      if (AutoMovieCoreVector3.length(r) === 0) return out;
       const columns: Float64Array = new Float64Array(3 * free.length);
       const up: number[] = [...q];
       const down: number[] = [...q];

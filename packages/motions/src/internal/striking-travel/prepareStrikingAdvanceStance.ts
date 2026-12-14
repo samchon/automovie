@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -40,7 +40,7 @@ export function prepareStrikingAdvanceStance(
     AutoMovieHumanSide,
     IAutoMovieMotionHumanFoot.IPlacement
   > = readStrikingEntryFeet(context.entry);
-  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const legs: ReturnType<typeof prepareLiftedStrikingLegGoals> =
     prepareLiftedStrikingLegGoals(context.body, feet, lead);
   const left: boolean = lead === "left";
@@ -57,9 +57,9 @@ export function prepareStrikingAdvanceStance(
     raised: number | null,
   ): IAutoMovieMotionHumanPosture => {
     const carried: IAutoMovieMotionHumanPosture = carry({
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         entry.root,
-        AutoMovieEngineVector3.scale(line, CARRY * along),
+        AutoMovieCoreVector3.scale(line, CARRY * along),
       ),
       rotation: identity,
     });

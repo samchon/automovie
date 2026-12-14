@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -84,7 +84,7 @@ function measurePace(
         for (let k: number = 0; k < now.length; ++k)
           arm.peak = Math.max(
             arm.peak,
-            (AutoMovieEngineVector3.distance(now[k]!, last[k]!) * steps) /
+            (AutoMovieCoreVector3.distance(now[k]!, last[k]!) * steps) /
               duration,
           );
       arm.previous = now;
@@ -121,9 +121,9 @@ function points(goal: IAutoMovieHumanLimbGoal): readonly IAutoMovieVector3[] {
           (
             limit: NonNullable<IAutoMovieHumanLimbGoal["limits"]>[number],
           ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               goal.point,
-              AutoMovieEngineQuaternion.rotateVector(goal.rotation!, limit.contact),
+              AutoMovieCoreQuaternion.rotateVector(goal.rotation!, limit.contact),
             ),
         )),
   ];
@@ -135,8 +135,8 @@ function points(goal: IAutoMovieHumanLimbGoal): readonly IAutoMovieVector3[] {
 function site(goal: IAutoMovieHumanLimbGoal): IAutoMovieVector3 {
   return goal.contact === undefined || goal.rotation === undefined
     ? goal.point
-    : AutoMovieEngineVector3.add(
+    : AutoMovieCoreVector3.add(
         goal.point,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation, goal.contact),
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation, goal.contact),
       );
 }

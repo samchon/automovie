@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -15,7 +15,7 @@ export function planDrawLayers(
   seconds: number,
 ): IAutoMoviePlaybackLayer[] | null {
   if (scene.sequence === undefined || scene.cut === undefined) return null;
-  const layers: IAutoMoviePlaybackLayer[] = AutoMovieEnginePlayback.playbackLayersAt(
+  const layers: IAutoMoviePlaybackLayer[] = AutoMovieCorePlayback.playbackLayersAt(
     scene.sequence,
     scene.cut,
     seconds,

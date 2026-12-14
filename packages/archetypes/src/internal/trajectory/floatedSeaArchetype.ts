@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -21,7 +21,7 @@ export function floatedSeaArchetype(
     t,
   );
   const tilt: IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
+    AutoMovieCoreQuaternion.multiply(
       pitchTurn(moved.pitch / AutoMovieArchetypeUnits.DEGREE),
       rollTurn(moved.roll / AutoMovieArchetypeUnits.DEGREE),
     );
@@ -30,18 +30,18 @@ export function floatedSeaArchetype(
       ...level.translation,
       y: level.translation.y + moved.heave,
     },
-    rotation: AutoMovieEngineQuaternion.multiply(level.rotation, tilt),
+    rotation: AutoMovieCoreQuaternion.multiply(level.rotation, tilt),
     scale: { ...AutoMovieArchetypeFrame.UNIT },
   };
 }
 
-const pitchTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+const pitchTurn = AutoMovieCoreQuaternion.prepareAxisAngle({
   x: -1,
   y: 0,
   z: 0,
 });
 
-const rollTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+const rollTurn = AutoMovieCoreQuaternion.prepareAxisAngle({
   x: 0,
   y: 0,
   z: 1,

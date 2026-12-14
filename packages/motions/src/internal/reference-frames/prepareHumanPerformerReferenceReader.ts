@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -35,14 +35,14 @@ export function prepareHumanPerformerReferenceReader(
     name: AutoMovieHumanoidBone,
   ): (t: number) => IAutoMovieResolvedBone {
     const requested: readonly AutoMovieHumanoidBone[] = [name];
-    const index: number = AutoMovieEngineBoneIndex[name];
+    const index: number = AutoMovieCoreBoneIndex[name];
     const bones: (t: number) => IAutoMovieResolvedBones =
       performer.prepareBones(requested);
     return (t: number): IAutoMovieResolvedBone =>
       bones(earlier(t))[index]!;
   }
   const about: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return {
     entity,
     type: "body",
@@ -72,7 +72,7 @@ export function prepareHumanPerformerReferenceReader(
         link as AutoMovieHumanoidBone,
       );
       return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.prepareCompose(readPosedBoneRigidFrame(bone(t)))(point.value);
+        AutoMovieCoreRigidTransform.prepareCompose(readPosedBoneRigidFrame(bone(t)))(point.value);
     },
     site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
       const frame: IAutoMovieHumanoidSurfaces.IFrame = readHumanBodySurfaceFrame(

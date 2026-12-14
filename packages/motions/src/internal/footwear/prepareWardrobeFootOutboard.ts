@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,9 +30,9 @@ export function prepareWardrobeFootOutboard(
   const requested: readonly AutoMovieHumanoidBone[] = [thigh, shank];
   const resolve = prepareResolveHumanPosture(body, requested);
   const read = preparePoseBones(body, requested);
-  const lateral = AutoMovieEngineRigidTransform.prepareRelative({
+  const lateral = AutoMovieCoreRigidTransform.prepareRelative({
     position: shoulder,
-    rotation: AutoMovieEngineMath.rotationBetween(
+    rotation: AutoMovieCoreMath.rotationBetween(
       { x: 1, y: 0, z: 0 },
       outward,
     ),
@@ -41,7 +41,7 @@ export function prepareWardrobeFootOutboard(
     (segment) => segment.bone === thigh || segment.bone === shank,
   );
   const place = prepareHumanColliderPlacementPlace(segments, ({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeBounds),
+    shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
   const upperShare = body.measure.upperArm / (body.measure.upperArm + body.measure.forearm);
   return (posture, wrist): number => {
@@ -54,8 +54,8 @@ export function prepareWardrobeFootOutboard(
           bounds(frame).max.x + body.measure.upperArmRadius + HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
         );
     }
-    const wristOffset = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(wrist, shoulder),
+    const wristOffset = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(wrist, shoulder),
       outward,
     );
     // Set the shoulder far enough out for the inward shoulder–wrist chord at

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -30,7 +30,7 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 function nearestRing(rings: readonly IAutoMoviePhysicalShape[]): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
-  const queries = rings.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape));
+  const queries = rings.map((shape) => AutoMovieCorePhysics.preparePhysicalShapeNearest(shape));
   return (a, b) => Math.min(...queries.map((query): number => query(AT_REST, a, b).distance));
 }
 
@@ -40,14 +40,14 @@ describe("buildBasketballHoop", (): void => {
       const model = hoop({ ...D, ring });
       const rings = model.shapes().filter((shape) => shape.id.startsWith("ring-"));
       assert.equal(rings.length, 16);
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, D.height - D.bar / 2, D.offset + ring / 2);
+      const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, D.height - D.bar / 2, D.offset + ring / 2);
       const opening = model.affordance("rimOpening");
       assert.equal(opening.kind, "circular-aperture");
       assert(opening.radius !== undefined, "opening radius");
       near(nearestRing(rings)(centre, centre), ring / 2, `${ring} clear radius from the tubes`);
       near(opening.radius, ring / 2, `${ring} published radius`);
-      near(AutoMovieEngineVector3.distance(opening.frame.translation, centre), 0, `${ring} centre`);
-      const normal = AutoMovieEngineQuaternion.rotateVector(opening.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
+      near(AutoMovieCoreVector3.distance(opening.frame.translation, centre), 0, `${ring} centre`);
+      const normal = AutoMovieCoreQuaternion.rotateVector(opening.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0));
       near(normal.y, 1, `${ring} opening faces up`);
     }
   });

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -57,14 +57,14 @@ export function prepareBendLowerPitch(
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, [name]);
-  const shoulderIndex: number = AutoMovieEngineBoneIndex[name];
+  const shoulderIndex: number = AutoMovieCoreBoneIndex[name];
   const lowerAt: ReturnType<typeof prepareBendLowerLower> =
     prepareBendLowerLower(body, strategy);
   // The palm's reach, read only for a caller that gives none.
   let palmed: number | undefined;
   function palmReach(): number {
     palmed ??= BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
-      AutoMovieEngineVector3.length(humanHandPrepareOffset(body, side, "palm")().point);
+      AutoMovieCoreVector3.length(humanHandPrepareOffset(body, side, "palm")().point);
     return palmed;
   }
   return (
@@ -94,7 +94,7 @@ export function prepareBendLowerPitch(
         point.z - shoulder.z,
       );
       return {
-        gap: AutoMovieEngineVector3.distance(point, shoulder) - reach,
+        gap: AutoMovieCoreVector3.distance(point, shoulder) - reach,
         floor:
           across <= reach
             ? shoulder.y - Math.sqrt(reach * reach - across * across)

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFlame } from "@automovie/engine";
+import { AutoMovieCoreFlame } from "@automovie/core";
 import type { IAutoMovieFlameCue } from "@automovie/interface";
 
 import { sameFlameSize } from "./sameFlameSize";
@@ -9,7 +9,7 @@ export function prepareFlameSampler(
 ): (
   current: IAutoMovieFlameCue,
   seconds: number,
-) => AutoMovieEngineFlame.ISampleAutoMovieFlameResult {
+) => AutoMovieCoreFlame.ISampleAutoMovieFlameResult {
   const seed: number = cue.seed;
   const authored: IAutoMovieFlameCue["size"] = cue.size;
   const size: IAutoMovieFlameCue["size"] =
@@ -22,10 +22,10 @@ export function prepareFlameSampler(
             heatRelease: authored.heatRelease,
           }
         : { kind: "ember", radius: authored.radius };
-  const sample: ReturnType<typeof AutoMovieEngineFlame.prepareSampleAutoMovieFlame> =
-    AutoMovieEngineFlame.prepareSampleAutoMovieFlame({ seed, size });
-  return (current, seconds): AutoMovieEngineFlame.ISampleAutoMovieFlameResult =>
+  const sample: ReturnType<typeof AutoMovieCoreFlame.prepareSampleAutoMovieFlame> =
+    AutoMovieCoreFlame.prepareSampleAutoMovieFlame({ seed, size });
+  return (current, seconds): AutoMovieCoreFlame.ISampleAutoMovieFlameResult =>
     seed === current.seed && sameFlameSize(size, current.size)
       ? sample(seconds)
-      : AutoMovieEngineFlame.sampleAutoMovieFlame(current, seconds);
+      : AutoMovieCoreFlame.sampleAutoMovieFlame(current, seconds);
 }

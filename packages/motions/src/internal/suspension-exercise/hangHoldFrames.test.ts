@@ -13,7 +13,7 @@ import type {
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -123,7 +123,7 @@ test("reads the moving rigid bar once for each bilateral placement", async () =>
       near(
         read(posed).point,
         { ...anchor, x: anchor.x + advance },
-        AutoMovieEngineFilmTolerance.SELF,
+        AutoMovieCoreFilmTolerance.SELF,
       );
     }
   }

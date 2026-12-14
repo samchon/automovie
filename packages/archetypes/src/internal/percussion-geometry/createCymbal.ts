@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -47,22 +47,22 @@ export function createCymbal(
   builder.rod(
     "plate",
     radius,
-    AutoMovieEngineVector3.create(0, edgeHeight - plateThickness, 0),
-    AutoMovieEngineVector3.create(0, edgeHeight, 0),
+    AutoMovieCoreVector3.create(0, edgeHeight - plateThickness, 0),
+    AutoMovieCoreVector3.create(0, edgeHeight, 0),
     { color: bronze },
   );
   builder.rod(
     "bell",
     bellRadius,
-    AutoMovieEngineVector3.create(0, edgeHeight, 0),
-    AutoMovieEngineVector3.create(0, edgeHeight + bellRise, 0),
+    AutoMovieCoreVector3.create(0, edgeHeight, 0),
+    AutoMovieCoreVector3.create(0, edgeHeight + bellRise, 0),
     { color: bronze },
   );
   builder.rod(
     "mast",
     mastRadius,
-    AutoMovieEngineVector3.create(0, legJointHeight, 0),
-    AutoMovieEngineVector3.create(0, edgeHeight - plateThickness, 0),
+    AutoMovieCoreVector3.create(0, legJointHeight, 0),
+    AutoMovieCoreVector3.create(0, edgeHeight - plateThickness, 0),
     { color: steel },
   );
   for (let leg: number = 0; leg < 3; leg++) {
@@ -70,8 +70,8 @@ export function createCymbal(
     builder.rod(
       `leg-${leg + 1}`,
       legRadius,
-      AutoMovieEngineVector3.create(0, legJointHeight, 0),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0, legJointHeight, 0),
+      AutoMovieCoreVector3.create(
         legSpread * Math.sin(angle),
         legRadius,
         legSpread * Math.cos(angle),
@@ -84,7 +84,7 @@ export function createCymbal(
     id: "edge",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, edgeHeight, -radius),
+      AutoMovieCoreVector3.create(0, edgeHeight, -radius),
     ),
     extent: null,
   });
@@ -92,7 +92,7 @@ export function createCymbal(
     id: "bell",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, edgeHeight + bellRise, 0),
+      AutoMovieCoreVector3.create(0, edgeHeight + bellRise, 0),
     ),
     extent: null,
   });

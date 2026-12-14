@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieResolvedBone,
@@ -15,7 +15,7 @@ export function prepareHipOf(
   side: AutoMovieHumanSide,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   const thigh: "leftUpperLeg" | "rightUpperLeg" = `${side}UpperLeg`;
-  const index: number = AutoMovieEngineBoneIndex[thigh];
+  const index: number = AutoMovieCoreBoneIndex[thigh];
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const hip: IAutoMovieResolvedBone | undefined = bones[index];
     if (hip === undefined)

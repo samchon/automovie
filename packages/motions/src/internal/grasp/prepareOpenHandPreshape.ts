@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -44,8 +44,8 @@ export function prepareOpenHandPreshape(
   const thumb: AutoMovieHumanoidBone =
     `${side}ThumbMetacarpal` as AutoMovieHumanoidBone;
   const clamp: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf
-  > = AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    typeof AutoMovieCoreKinematics.prepareClampJointToSkeletonOf
+  > = AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
     thumb,
     body.skeleton,
   );

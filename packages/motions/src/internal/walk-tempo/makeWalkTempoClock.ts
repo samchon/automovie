@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkTempoClock } from "./IWalkTempoClock";
@@ -41,12 +41,12 @@ export function makeWalkTempoClock(
 
   // The step a second falls in, on either clock: the last one that has begun.
   const begunOnFilm: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       steps.length,
       (index: number): number => steps[index]!.film,
     );
   const begunOnPlan: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       steps.length,
       (index: number): number => steps[index]!.plan,
     );

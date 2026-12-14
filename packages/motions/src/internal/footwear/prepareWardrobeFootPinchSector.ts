@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieVector3,
@@ -25,41 +25,41 @@ export function prepareWardrobeFootPinchSector(
   groundY: number,
   envelope: Pick<IWardrobeFootHandEnvelope, "lowest">,
 ): IWardrobeFootPinchSector | undefined {
-  const pivot = AutoMovieEngineVector3.add(
+  const pivot = AutoMovieCoreVector3.add(
     wrist.point,
-    AutoMovieEngineQuaternion.rotateVector(wrist.rotation, contact),
+    AutoMovieCoreQuaternion.rotateVector(wrist.rotation, contact),
   );
-  const up = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(wrist.rotation),
+  const up = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(wrist.rotation),
     { x: 0, y: 1, z: 0 },
   );
-  const outward = AutoMovieEngineVector3.scale(contact, -1);
-  const radial = AutoMovieEngineVector3.addScaled(
+  const outward = AutoMovieCoreVector3.scale(contact, -1);
+  const radial = AutoMovieCoreVector3.addScaled(
     outward,
     normal,
-    -AutoMovieEngineVector3.dot(outward, normal),
+    -AutoMovieCoreVector3.dot(outward, normal),
   );
-  const towardUp = AutoMovieEngineVector3.addScaled(
+  const towardUp = AutoMovieCoreVector3.addScaled(
     up,
     normal,
-    -AutoMovieEngineVector3.dot(up, normal),
+    -AutoMovieCoreVector3.dot(up, normal),
   );
   const zenith = (180 / Math.PI) * Math.atan2(
-    AutoMovieEngineVector3.dot(normal, AutoMovieEngineVector3.cross(radial, towardUp)),
-    AutoMovieEngineVector3.dot(radial, towardUp),
+    AutoMovieCoreVector3.dot(normal, AutoMovieCoreVector3.cross(radial, towardUp)),
+    AutoMovieCoreVector3.dot(radial, towardUp),
   );
-  const floor = groundY + AutoMovieEngineFilmTolerance.RIGID;
-  const spin = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+  const floor = groundY + AutoMovieCoreFilmTolerance.RIGID;
+  const spin = AutoMovieCoreQuaternion.prepareAxisAngle(normal);
   function at(degrees: number): IAutoMovieMotionHumanHand.IWrist {
     if (degrees === 0) return wrist;
-    const rotation = AutoMovieEngineQuaternion.multiply(
+    const rotation = AutoMovieCoreQuaternion.multiply(
       wrist.rotation,
       spin(degrees),
     );
     return {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
       ),
       rotation,
     };
@@ -68,7 +68,7 @@ export function prepareWardrobeFootPinchSector(
     const candidate = at(degrees);
     return candidate.point.y + envelope.lowest(candidate.rotation) >= floor;
   }
-  if (AutoMovieEngineVector3.length(towardUp) <= 1e-9)
+  if (AutoMovieCoreVector3.length(towardUp) <= 1e-9)
     return clears(0) ? { wrist, turn: { from: -180, to: 180 } } : undefined;
 
   // Keep the anatomical upper sector around zenith. The extra five degrees
@@ -81,11 +81,11 @@ export function prepareWardrobeFootPinchSector(
   if (seed === undefined) return undefined;
   function edge(endpoint: number): number {
     if (clears(endpoint)) return endpoint;
-    return AutoMovieEngineMath.bracketedBisection(
+    return AutoMovieCoreMath.bracketedBisection(
       clears,
       seed!,
       endpoint,
-      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
       "lower",
     );
   }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -38,17 +38,17 @@ export function prepareHumanTouchEffectorDirection(
       readDirection(direction);
     if (mode.type === "axis") return { success: true, value: axisOf(mode.axis) };
     const { weights } = mode;
-    const sum: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+    const sum: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           { x: 0, y: 0, z: 0 },
-          AutoMovieEngineVector3.scale(fingers, weights.fingers ?? 0),
+          AutoMovieCoreVector3.scale(fingers, weights.fingers ?? 0),
         ),
-        AutoMovieEngineVector3.scale(palm, weights.palm ?? 0),
+        AutoMovieCoreVector3.scale(palm, weights.palm ?? 0),
       ),
-      AutoMovieEngineVector3.scale(thumb, weights.thumb ?? 0),
+      AutoMovieCoreVector3.scale(thumb, weights.thumb ?? 0),
     );
-    if (AutoMovieEngineVector3.length(sum) <= 1e-9)
+    if (AutoMovieCoreVector3.length(sum) <= 1e-9)
       return refuseHumanMotion({
         kind: "parameter",
         axis: "direction",
@@ -61,6 +61,6 @@ export function prepareHumanTouchEffectorDirection(
           "a direction of the hand weighs its three axes, and every weight given is 0, so it points nowhere",
         fix: "name one of the hand's axes, or give at least one axis a weight that is not 0",
       });
-    return { success: true, value: AutoMovieEngineVector3.normalize(sum) };
+    return { success: true, value: AutoMovieCoreVector3.normalize(sum) };
   };
 }

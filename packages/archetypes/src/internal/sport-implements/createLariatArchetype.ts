@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -59,12 +59,12 @@ export function createLariatArchetype(
       builder.rod(
         `${id}${k}`,
         r,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           centre.x + radius * Math.sin(a),
           centre.y,
           centre.z + radius * Math.cos(a),
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           centre.x + radius * Math.sin(b),
           centre.y,
           centre.z + radius * Math.cos(b),
@@ -74,12 +74,12 @@ export function createLariatArchetype(
     }
   }
   const loop: number = d.loop / 2;
-  ring("loop", AutoMovieEngineVector3.create(0, r, 0), loop);
+  ring("loop", AutoMovieCoreVector3.create(0, r, 0), loop);
   builder.rod(
     "hondo",
     r * 1.5,
-    AutoMovieEngineVector3.create(0, r, loop),
-    AutoMovieEngineVector3.create(0, r, loop + LARIAT_HONDO),
+    AutoMovieCoreVector3.create(0, r, loop),
+    AutoMovieCoreVector3.create(0, r, loop + LARIAT_HONDO),
     {
       color: "#b09a70",
     },
@@ -88,8 +88,8 @@ export function createLariatArchetype(
   builder.rod(
     "spoke",
     r,
-    AutoMovieEngineVector3.create(0, r, loop + LARIAT_HONDO),
-    AutoMovieEngineVector3.create(0, r, hand),
+    AutoMovieCoreVector3.create(0, r, loop + LARIAT_HONDO),
+    AutoMovieCoreVector3.create(0, r, hand),
     {
       color: "#c9b48a",
     },
@@ -100,7 +100,7 @@ export function createLariatArchetype(
     1,
     Math.round((d.length - used) / (2 * Math.PI * LARIAT_COIL)),
   );
-  const coilCentre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const coilCentre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     r,
     hand + LARIAT_COIL_SLACK + LARIAT_COIL,
@@ -108,7 +108,7 @@ export function createLariatArchetype(
   for (let t: number = 0; t < turns; ++t)
   ring(
     `coil${t}-`,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       coilCentre.x,
       r + t * d.diameter,
       coilCentre.z,
@@ -120,9 +120,9 @@ export function createLariatArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, hand),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, r, hand),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -134,9 +134,9 @@ export function createLariatArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, coilCentre.z - LARIAT_COIL),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, r, coilCentre.z - LARIAT_COIL),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -148,9 +148,9 @@ export function createLariatArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, loop),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, r, loop),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -159,7 +159,7 @@ export function createLariatArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, r, 0),
+      AutoMovieCoreVector3.create(0, r, 0),
     ),
     extent: null,
     width: d.loop,

@@ -1,9 +1,9 @@
 import type {
-  AutoMovieEngineMotionFlight,
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionSail,
-  AutoMovieEnginePhysicalProp,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFlight,
+  AutoMovieCoreMotionPath,
+  AutoMovieCoreMotionSail,
+  AutoMovieCorePhysicalProp,
+} from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieMotionLegged,
@@ -45,16 +45,16 @@ interface ILawInputs {
   "AutoMovieMotionProp.fracture": IPropFracture;
   "AutoMovieMotionProp.vegetationPose": Placed<AutoMovieMotionProp.IVegetationPose<string>>;
   "AutoMovieMotionProp.vegetationSiblingPose": Placed<AutoMovieMotionProp.IVegetationSiblingPose<string>>;
-  "AutoMovieMotionProp.roll": IPropMotion<AutoMovieEnginePhysicalProp.IRoll>;
-  "AutoMovieMotionProp.slide": IPropMotion<AutoMovieEnginePhysicalProp.ISlide>;
-  "AutoMovieMotionProp.spinDown": IPropMotion<Omit<AutoMovieEnginePhysicalProp.ISpinDown, "mass" | "radius" | "thickness">>;
-  "AutoMovieMotionProp.flutter": IPropMotion<Omit<AutoMovieEnginePhysicalProp.IFlutter, "wind">>;
+  "AutoMovieMotionProp.roll": IPropMotion<AutoMovieCorePhysicalProp.IRoll>;
+  "AutoMovieMotionProp.slide": IPropMotion<AutoMovieCorePhysicalProp.ISlide>;
+  "AutoMovieMotionProp.spinDown": IPropMotion<Omit<AutoMovieCorePhysicalProp.ISpinDown, "mass" | "radius" | "thickness">>;
+  "AutoMovieMotionProp.flutter": IPropMotion<Omit<AutoMovieCorePhysicalProp.IFlutter, "wind">>;
   "AutoMovieMotionProp.flutterInWind": Placed<AutoMovieMotionProp.IWindFlutter<string>>;
   "AutoMovieMotionMachine.stroke": Placed<AutoMovieMotionMachine.IStroke<string>>;
   "AutoMovieMotionRail.tram": ITram;
   "AutoMovieMotionSail.steady": ISailStudy & ISailHold;
-  "AutoMovieMotionSail.turn": Omit<AutoMovieEngineMotionSail.ITurn, "before"> & ISailTurn;
-  "AutoMovieMotionSail.plane": Omit<AutoMovieEngineMotionSail.IPlane, "mass" | "beam"> & ISailPlane;
+  "AutoMovieMotionSail.turn": Omit<AutoMovieCoreMotionSail.ITurn, "before"> & ISailTurn;
+  "AutoMovieMotionSail.plane": Omit<AutoMovieCoreMotionSail.IPlane, "mass" | "beam"> & ISailPlane;
   "AutoMovieMotionSpacecraft.launch": Placed<AutoMovieMotionSpacecraft.ILaunch<string>>;
   "AutoMovieMotionSpacecraft.land": Placed<AutoMovieMotionSpacecraft.ILanding<string>>;
   "AutoMovieMotionSpacecraft.slew": Placed<AutoMovieMotionSpacecraft.ISlew<string>>;
@@ -77,8 +77,8 @@ interface ISlipStudy {
   slide: Omit<IAutoMovieMotionVehicleDrive.ISlip, "handbrake">;
 }
 
-interface ISailStudy extends Omit<AutoMovieEngineMotionSail.ISail, "hull"> {
-  hull: Omit<AutoMovieEngineMotionSail.IHull, "mass" | "length" | "beam">;
+interface ISailStudy extends Omit<AutoMovieCoreMotionSail.ISail, "hull"> {
+  hull: Omit<AutoMovieCoreMotionSail.IHull, "mass" | "length" | "beam">;
   payload: number;
 }
 
@@ -89,7 +89,7 @@ interface IEntityLaw<Name extends keyof ILawInputs> {
 }
 
 interface IBirdCourse {
-  course: AutoMovieEngineMotionFlight.IProps;
+  course: AutoMovieCoreMotionFlight.IProps;
 }
 
 interface ITrajectoryInputs {
@@ -137,7 +137,7 @@ interface IPropMotion<Motion> {
 }
 
 interface ITram {
-  path: AutoMovieEngineMotionPath.IProps;
+  path: AutoMovieCoreMotionPath.IProps;
   run: AutoMovieMotionRail.ITrip["run"];
   length: number;
 }

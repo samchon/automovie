@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -64,8 +64,8 @@ export function prepareSitHandSpans(
         "leftHand", "leftLowerArm", "rightHand", "rightLowerArm",
       ])(props.entry);
       return SIDES.some((side: AutoMovieHumanSide): boolean =>
-        entry[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y >
-        entry[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition.y,
+        entry[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition.y >
+        entry[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!.worldPosition.y,
       );
     }
     if (props.releasing || raised()) {

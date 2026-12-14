@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieRecoverySqpMix,
   IAutoMovieSimplexAtom,
@@ -72,18 +72,18 @@ export function mixRecoveryFeasibleSqpStep(
       const b: number = row.values[entry]! * tilted[row.indices[entry]!]!;
       first += a;
       second += b;
-      magnitude = AutoMovieEngineMath.adjacentFloat64(
+      magnitude = AutoMovieCoreMath.adjacentFloat64(
         magnitude + Math.abs(a) + Math.abs(b),
         true,
       );
     }
     const operations: number = 4 * row.indices.length + 16;
     const product: number = operations * (Number.EPSILON / 2);
-    const gamma: number = AutoMovieEngineMath.adjacentFloat64(
-      product / AutoMovieEngineMath.adjacentFloat64(1 - product, false),
+    const gamma: number = AutoMovieCoreMath.adjacentFloat64(
+      product / AutoMovieCoreMath.adjacentFloat64(1 - product, false),
       true,
     );
-    const margin: number = AutoMovieEngineMath.adjacentFloat64(
+    const margin: number = AutoMovieCoreMath.adjacentFloat64(
       gamma * magnitude + operations * Number.MIN_VALUE,
       true,
     );
@@ -94,7 +94,7 @@ export function mixRecoveryFeasibleSqpStep(
       if (first > -margin)
         lower = Math.max(
           lower,
-          AutoMovieEngineMath.adjacentFloat64(
+          AutoMovieCoreMath.adjacentFloat64(
             (first + margin) / -difference,
             true,
           ),
@@ -102,7 +102,7 @@ export function mixRecoveryFeasibleSqpStep(
     } else if (difference > 0)
       upper = Math.min(
         upper,
-        AutoMovieEngineMath.adjacentFloat64(
+        AutoMovieCoreMath.adjacentFloat64(
           (-margin - first) / difference,
           false,
         ),

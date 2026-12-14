@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -34,7 +34,7 @@ export function prepareLieDownPelvis(
 ) => IAutoMovieVector3 {
   const { left, right }: Record<AutoMovieHumanSide, number> = prepared.bearing;
   const body: IAutoMovieMotionHumanBody = prepared.body;
-  const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   const leftSockets: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(body, "left");
   const rightSockets: ReturnType<typeof prepareHumanFootSockets> =
@@ -43,17 +43,17 @@ export function prepareLieDownPelvis(
     posed: IAutoMovieMotionHumanPosture,
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    const contact: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         leftSockets(bones)[left]!.point,
         rightSockets(bones)[right]!.point,
       ),
       0.5,
     );
     // The bearing sockets' mean less the pelvis's offset, both at root zero.
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       contact,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posed), rest),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posed), rest),
     );
   };
 }

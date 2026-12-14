@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -34,29 +34,29 @@ export function createBookArchetype(
   const pageHeight: number = (thick + pageThickness) / 2;
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(width, thick / 2, length),
-    AutoMovieEngineVector3.create(0, thick / 4, 0),
+    AutoMovieCoreVector3.create(width, thick / 2, length),
+    AutoMovieCoreVector3.create(0, thick / 4, 0),
     { color: "#7a3b2e" },
   );
   builder.box(
     "front",
-    AutoMovieEngineVector3.create(width, thick / 2 - pageThickness, length),
-    AutoMovieEngineVector3.create(0, (3 * thick) / 4 + pageThickness / 2, 0),
+    AutoMovieCoreVector3.create(width, thick / 2 - pageThickness, length),
+    AutoMovieCoreVector3.create(0, (3 * thick) / 4 + pageThickness / 2, 0),
     { color: "#8d4636" },
   );
   builder.box(
     "leaf",
-    AutoMovieEngineVector3.create(width, pageThickness, length),
-    AutoMovieEngineVector3.create(0, pageHeight, 0),
+    AutoMovieCoreVector3.create(width, pageThickness, length),
+    AutoMovieCoreVector3.create(0, pageHeight, 0),
     { color: "#f4f2ec" },
   );
   builder.affordance({
     id: "hinge",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-width / 2, thick / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(-width / 2, thick / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: 180,
@@ -66,9 +66,9 @@ export function createBookArchetype(
     id: "page",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-width / 2, pageHeight, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(-width / 2, pageHeight, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     travel: 180,
@@ -79,9 +79,9 @@ export function createBookArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(width / 2, pageHeight, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(width / 2, pageHeight, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",
@@ -95,9 +95,9 @@ export function createBookArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-width / 2, thick / 2, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-width / 2, thick / 2, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
@@ -109,7 +109,7 @@ export function createBookArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, 0),
+      AutoMovieCoreVector3.create(0, thick, 0),
     ),
     extent: null,
     width,
@@ -121,13 +121,13 @@ export function createBookArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         width / 2,
         (3 * thick) / 4 + pageThickness / 2,
         0,
       ),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "precision",

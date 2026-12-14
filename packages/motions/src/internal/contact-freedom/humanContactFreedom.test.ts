@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieAffordanceKind,
   AutoMovieGripKind,
@@ -20,7 +20,7 @@ import { humanContactFreedom } from "./humanContactFreedom";
 describe("humanContactFreedom", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   // A hand turned a quarter about +X holds a bar along world +Z, its own +Y.
-  const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const hand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   const axis: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };
   const affordance = (
     kind: AutoMovieAffordanceKind,
@@ -30,7 +30,7 @@ describe("humanContactFreedom", async () => {
     kind,
     frame: {
       translation: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
       scale: { x: 1, y: 1, z: 1 },
     },
     extent: null,
@@ -63,7 +63,7 @@ describe("humanContactFreedom", async () => {
     const free = freedom(affordance("handle", { symmetry: "round", length: 0.3 }), "hook");
     if (free.type !== "hook") return assert.fail(free.type);
     assert.ok(vclose(free.axis, { x: 0, y: 1, z: 0 }, 1e-12));
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(free.across) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(free.across) - 1) < 1e-12);
     assert.equal(free.diagonal, HUMAN_CONTACT_HOOK_DIAGONAL);
   });
 
@@ -71,7 +71,7 @@ describe("humanContactFreedom", async () => {
     for (const kind of ["surface", "ledge", "stack-top"] as const) {
       const free = freedom(affordance(kind), "power");
       if (free.type !== "slab") return assert.fail(free.type);
-      assert.ok(Math.abs(AutoMovieEngineVector3.length(free.normal) - 1) < 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreVector3.length(free.normal) - 1) < 1e-12);
     }
   });
 

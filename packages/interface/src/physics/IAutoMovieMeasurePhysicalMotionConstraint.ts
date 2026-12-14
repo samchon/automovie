@@ -61,7 +61,7 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    *
    * Kind chooses required witnesses; limits use metres for goal/distance and
    * radians for bend, where straight is zero. The inclusive window uses film
-   * seconds. AutoMovieEngineMotionAudit invokes optional enabled before
+   * seconds. AutoMovieCoreMotionAudit invokes optional enabled before
    * measuring and target only for enabled goal samples; callbacks are
    * synchronous, borrowed for the run and must not mutate poses. Admission
    * requires a nonblank label, an ordered window and at least one bound;
@@ -103,7 +103,7 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    *
    * Samples counts all sampled instants including both endpoints; findings
    * retains every measured bound violation, with units selected by its kind.
-   * AutoMovieEngineMotionAudit.run allocates the result and finding records;
+   * AutoMovieCoreMotionAudit.run allocates the result and finding records;
    * callers may edit them after the promise resolves. A refusal retains the
    * samples the audit actually completed. An empty findings array certifies
    * only the sampled instants.

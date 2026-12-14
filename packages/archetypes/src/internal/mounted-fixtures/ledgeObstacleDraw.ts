@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IFixtureDrawContactWriter } from "./IFixtureDrawContactWriter";
@@ -24,7 +24,7 @@ export function ledgeObstacleDraw(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, centre),
+      AutoMovieCoreVector3.create(0, height, centre),
     ),
     extent: null,
     width: length,
@@ -34,9 +34,9 @@ export function ledgeObstacleDraw(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height, centre + depth / 2),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, height, centre + depth / 2),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length,

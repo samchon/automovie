@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,9 +16,9 @@ export function prepareHumanFitTargetsTurn(
   goal: IAutoMovieQuaternion,
 ): (current: IAutoMovieQuaternion) => IAutoMovieVector3 {
   return (current: IAutoMovieQuaternion): IAutoMovieVector3 => {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       goal,
-      AutoMovieEngineQuaternion.inverse(current),
+      AutoMovieCoreQuaternion.inverse(current),
     );
     const sign: number = q.w < 0 ? -1 : 1;
     const v: IAutoMovieVector3 = {
@@ -26,10 +26,10 @@ export function prepareHumanFitTargetsTurn(
       y: q.y * sign,
       z: q.z * sign,
     };
-    const sine: number = AutoMovieEngineVector3.length(v);
+    const sine: number = AutoMovieCoreVector3.length(v);
     return sine < 1e-12
       ? { ...HUMAN_FIT_TARGETS_ZERO }
-      : AutoMovieEngineVector3.scale(
+      : AutoMovieCoreVector3.scale(
           v,
           (2 * Math.atan2(sine, Math.abs(q.w))) / sine,
         );

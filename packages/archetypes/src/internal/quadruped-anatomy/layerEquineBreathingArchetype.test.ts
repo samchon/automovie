@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieTransform } from "@automovie/interface";
 import {
   AutoMovieRenderSceneLayout,
@@ -104,16 +104,16 @@ describe("layerEquineBreathingArchetype", (): void => {
         const state: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(swollen.span(part.id));
         assert.ok(after.geometry.type === "primitive" && after.geometry.shape.type === "cylinder", part.id);
         assert.ok(Math.abs(after.geometry.shape.height - state.length) <= 1e-12, part.id);
-        assert.ok(AutoMovieEngineVector3.distance(
+        assert.ok(AutoMovieCoreVector3.distance(
           after.transform.translation,
-          AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(state.from, state.to), 0.5),
+          AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(state.from, state.to), 0.5),
         ) <= 1e-12, part.id);
         continue;
       }
-      const shift: number = AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation);
+      const shift: number = AutoMovieCoreVector3.distance(after.transform.translation, part.transform.translation);
       if (carriers.parts[place] === "trunk" && part.id !== "withers") {
         const { x, y, z } = part.transform.translation;
-        assert.ok(AutoMovieEngineVector3.distance(
+        assert.ok(AutoMovieCoreVector3.distance(
           after.transform.translation, new THREE.Vector3(x, y, z).applyMatrix4(fit),
         ) <= 1e-12, part.id);
         assert.deepEqual(after.transform.rotation, part.transform.rotation);
@@ -191,7 +191,7 @@ describe("layerEquineBreathingArchetype", (): void => {
       const after: IAutoMovieModelPart | undefined = empty.parts[place];
       assert.ok(after !== undefined && (part.transform === null) === (after.transform === null));
       if (part.transform !== null && after.transform !== null)
-        assert.ok(AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation) <= 1e-12, part.id);
+        assert.ok(AutoMovieCoreVector3.distance(after.transform.translation, part.transform.translation) <= 1e-12, part.id);
     }
   });
 
@@ -209,6 +209,6 @@ describe("layerEquineBreathingArchetype", (): void => {
     const saddledBreathing = requireArchetypeFixture(layerEquineBreathingArchetype(saddled, saddledRide, { gait: "walk" }));
     const sample = saddledBreathing.at(0.4);
     const expected = AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("seat").frame);
-    assert.ok(AutoMovieEngineVector3.distance(saddledBreathing.frame("seat", 0.4).translation, expected.translation) <= 1e-12);
+    assert.ok(AutoMovieCoreVector3.distance(saddledBreathing.frame("seat", 0.4).translation, expected.translation) <= 1e-12);
   });
 });

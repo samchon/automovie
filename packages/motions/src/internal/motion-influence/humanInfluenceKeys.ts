@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
@@ -18,7 +18,7 @@ export function humanInfluenceKeys(
 ): IHumanTrackKeys {
   const { start, end, rise, fall, peak } = influence;
   if (peak === 1 && rise === 0 && fall === 0) return { start, end };
-  const keys: readonly AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const keys: readonly AutoMovieCoreMotionKeyCurve.IKey[] = [
     ...(rise > 0 ? [{ type: "stop" as const, time: start, value: 0 }] : []),
     { type: "stop" as const, time: start + rise, value: peak },
     { type: "stop" as const, time: end - fall, value: peak },
@@ -30,9 +30,9 @@ export function humanInfluenceKeys(
     // A key no later than the one kept before it falls away.
     weight: keys.reduce(
       (
-        kept: AutoMovieEngineMotionKeyCurve.IKey[],
-        key: AutoMovieEngineMotionKeyCurve.IKey,
-      ): AutoMovieEngineMotionKeyCurve.IKey[] =>
+        kept: AutoMovieCoreMotionKeyCurve.IKey[],
+        key: AutoMovieCoreMotionKeyCurve.IKey,
+      ): AutoMovieCoreMotionKeyCurve.IKey[] =>
         kept.length !== 0 && key.time <= kept[kept.length - 1]!.time
           ? kept
           : [...kept, key],

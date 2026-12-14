@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -87,7 +87,7 @@ export function prepareHumanFloorReading(
             index,
             sphere: shape.kind === "sphere",
             transform: shape.transform,
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
+            bounds: AutoMovieCorePhysics.preparePhysicalShapeBoundsFromFrame(
               shape,
             ),
             candidates: shape.kind === "hull"
@@ -100,7 +100,7 @@ export function prepareHumanFloorReading(
   );
   const read: readonly ITarget[] = targets.map(
     ({ bone, point }: IOfTargetsItem): ITarget => ({
-      bone: AutoMovieEngineBoneIndex[bone],
+      bone: AutoMovieCoreBoneIndex[bone],
       point,
     }),
   );
@@ -173,7 +173,7 @@ export function prepareHumanFloorReading(
           for (let j: number = 0; j < shapes.length; ++j) {
             const { index, sphere, transform, bounds, candidates }: IShape =
               shapes[j]!;
-            AutoMovieEngineQuaternion.rotateVectorInto(
+            AutoMovieCoreQuaternion.rotateVectorInto(
               poseRot,
               transform.position,
               scratchRotated,
@@ -191,7 +191,7 @@ export function prepareHumanFloorReading(
               centre = scratchCentre;
             }
             const rotation: IAutoMovieQuaternion =
-              AutoMovieEngineQuaternion.multiply(poseRot, transform.rotation);
+              AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
             let box: IOfBox;
             if (candidates !== undefined) {
               box = bounds(centre, rotation, undefined);
@@ -239,7 +239,7 @@ export function prepareHumanFloorReading(
           points[i] = at.worldPosition;
         } else {
           const out: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-          AutoMovieEngineQuaternion.rotateVectorInto(
+          AutoMovieCoreQuaternion.rotateVectorInto(
             at.worldRotation,
             target.point,
             out,

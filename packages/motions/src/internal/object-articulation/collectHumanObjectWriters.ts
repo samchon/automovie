@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPerformanceState,
@@ -35,7 +35,7 @@ export function collectHumanObjectWriters(
         out.push({
           articulation: drive.articulation,
           leader:
-            AutoMovieEngineAffordanceArticulation.leader(
+            AutoMovieCoreAffordanceArticulation.leader(
               prop.affordances ?? [],
               drive.articulation,
             ) ?? drive.articulation,
@@ -55,7 +55,7 @@ export function collectHumanObjectWriters(
     out.push({
       articulation: track.articulation,
       leader:
-        AutoMovieEngineAffordanceArticulation.leader(
+        AutoMovieCoreAffordanceArticulation.leader(
           prop.affordances ?? [],
           track.articulation,
         ) ?? track.articulation,

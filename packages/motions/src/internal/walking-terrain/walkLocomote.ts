@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -108,7 +108,7 @@ export function walkLocomote(
   if (!timingManner.success) return finishWalkStation(stationed, span, timingManner);
   const manner: IAutoMovieMotionManner.IModifiers = timingManner.value;
   const speed: number =
-    Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
+    Math.sqrt(froude * AutoMovieCoreGravity.STANDARD * l) / manner.tempo;
   const avoidance: ReturnType<typeof prepareHumanTravelAvoidance<typeof resolved.params>> | undefined =
     resolved.params.avoid === undefined
       ? undefined

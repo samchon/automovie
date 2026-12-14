@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -25,7 +25,7 @@ export function linked(
   bone: IAutoMovieBone,
   above: number | undefined,
 ): readonly ILink[] {
-  const index: number = AutoMovieEngineBoneIndex[bone.bone];
+  const index: number = AutoMovieCoreBoneIndex[bone.bone];
   const segment: number = profile.segments.findIndex(
     (each: IAutoMoviePhysicalSegment): boolean => each.bone === bone.bone,
   );
@@ -44,16 +44,16 @@ export function linked(
           : {
               joint,
               parent:
-                AutoMovieEngineBoneIndex[joint.parent as AutoMovieHumanoidBone],
-              anchor: AutoMovieEngineQuaternion.inverse(
+                AutoMovieCoreBoneIndex[joint.parent as AutoMovieHumanoidBone],
+              anchor: AutoMovieCoreQuaternion.inverse(
                 joint.childFrame.rotation,
               ),
               project:
-                AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(
+                AutoMovieCorePhysics.prepareProjectPhysicalJointRotation(
                   joint,
                 ),
               relative:
-                AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(
+                AutoMovieCorePhysics.preparePhysicalJointRelativeRotation(
                   joint,
                 ),
               mobile:
@@ -61,7 +61,7 @@ export function linked(
                   ? prepareMobile(bone.bone, joint)
                   : undefined,
             },
-      inverse: AutoMovieEngineQuaternion.inverse(bone.rest.rotation),
+      inverse: AutoMovieCoreQuaternion.inverse(bone.rest.rotation),
       neutral: [
         rest(bone.bone, "flexion"),
         rest(bone.bone, "abduction"),

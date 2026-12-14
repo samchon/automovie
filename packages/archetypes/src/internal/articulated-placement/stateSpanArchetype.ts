@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -48,7 +48,7 @@ export function stateSpanArchetype(
   const end: IAutoMovieVector3 = anchoredEnd.value;
   const fromOverhang: number = fromExtension.value;
   const toOverhang: number = toExtension.value;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(end, start);
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(end, start);
   const distance: number = Math.hypot(offset.x, offset.y, offset.z);
   if (
     span.radius <= 0 ||
@@ -72,14 +72,14 @@ export function stateSpanArchetype(
       z: offset.z / distance,
     };
     if (fromOverhang > 0)
-      from = AutoMovieEngineVector3.subtract(
+      from = AutoMovieCoreVector3.subtract(
         start,
-        AutoMovieEngineVector3.scale(direction, fromOverhang),
+        AutoMovieCoreVector3.scale(direction, fromOverhang),
       );
     if (toOverhang > 0)
-      to = AutoMovieEngineVector3.add(
+      to = AutoMovieCoreVector3.add(
         end,
-        AutoMovieEngineVector3.scale(direction, toOverhang),
+        AutoMovieCoreVector3.scale(direction, toOverhang),
       );
     length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
     if (length === 0 || Math.abs(length) === Infinity)

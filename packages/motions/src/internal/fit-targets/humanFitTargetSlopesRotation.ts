@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ export function humanFitTargetSlopesRotation(
   motions: readonly IAutoMovieMotionHumanJacobian.ITwist[],
 ): IAutoMovieVector3[] {
   if (motions.length === 0) return [];
-  const angle: number = AutoMovieEngineVector3.length(e);
+  const angle: number = AutoMovieCoreVector3.length(e);
   const factor: number =
     angle < Number.EPSILON ** 0.25
       ? 1 / 12 + (angle * angle) / 720
@@ -26,13 +26,13 @@ export function humanFitTargetSlopesRotation(
   return motions.map(
     (motion: IAutoMovieMotionHumanJacobian.ITwist): IAutoMovieVector3 => {
       const omega: IAutoMovieVector3 = motion.angular;
-      const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(e, omega);
-      return AutoMovieEngineVector3.add(
+      const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(e, omega);
+      return AutoMovieCoreVector3.add(
         omega,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(cross, 0.5),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.cross(e, cross),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(cross, 0.5),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.cross(e, cross),
             factor,
           ),
         ),

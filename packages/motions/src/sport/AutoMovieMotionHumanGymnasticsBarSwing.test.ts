@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEntryState,
@@ -40,13 +40,13 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
     limbs: {},
     joints: { leftUpperArm: [170, 0, 0], rightUpperArm: [170, 0, 0] },
   };
-  const rotation = AutoMovieEngineQuaternion.identity();
+  const rotation = AutoMovieCoreQuaternion.identity();
   const sides = ["left", "right"] as const;
   const entered = motionActionContext(body, {}, { posture });
   const grasps = sides.map((side) => AutoMovieMotionHumanHandFrame.prepareOfPose(
     body, side, "grip",
   )(entered.entry.pose).point);
-  const centre = AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(grasps[0]!, grasps[1]!), 0.5);
+  const centre = AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(grasps[0]!, grasps[1]!), 0.5);
   const bar: IAutoMovieMotionHumanProp = {
     subject: "bar",
     fixed: true,
@@ -60,7 +60,7 @@ test("draws off a dead hang on two offset grips and times complete bar cycles", 
     target: {
       type: "offset",
       of: { type: "site", entity: "bar", site: "bar" },
-      transform: { position: AutoMovieEngineVector3.subtract(grasps[index]!, centre), rotation },
+      transform: { position: AutoMovieCoreVector3.subtract(grasps[index]!, centre), rotation },
     },
   }));
   const supports = sides.map((side, index): IAutoMovieMotionHumanEntryState.ISupport => ({

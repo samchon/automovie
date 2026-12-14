@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -52,7 +52,7 @@ export function prepareSupportPinFloor(
 ) => ISupportPinFloor {
   const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
     form(contact)(at).target;
-  const index: number = AutoMovieEngineBoneIndex[target.bone];
+  const index: number = AutoMovieCoreBoneIndex[target.bone];
   let posed:
     | ((
         posture: IAutoMovieMotionHumanPosture,
@@ -81,9 +81,9 @@ export function prepareSupportPinFloor(
       projection,
     );
     const bone: IAutoMovieResolvedBone = bones[index]!;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, offset),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, offset),
     );
     return {
       point: { ...point, y: point.y + posture.root.y },

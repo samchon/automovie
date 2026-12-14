@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
 import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
@@ -37,8 +37,8 @@ export function atmFascia(
   const front: number = depth / 2 + ATM_SHELF.out;
   builder.box(
     "shelf",
-    AutoMovieEngineVector3.create(width, ATM_ESTIMATES.shelf, ATM_SHELF.out),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(width, ATM_ESTIMATES.shelf, ATM_SHELF.out),
+    AutoMovieCoreVector3.create(
       0,
       ATM_SHELF.height - ATM_ESTIMATES.shelf / 2,
       depth / 2 + ATM_SHELF.out / 2,
@@ -56,8 +56,8 @@ export function atmFascia(
         : item.clock >= 7 && item.clock <= 11
           ? -1
           : 0;
-    const at: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(
+    const at: ReturnType<typeof AutoMovieCoreVector3.create> =
+      AutoMovieCoreVector3.create(
         side *
           Math.sqrt(Math.max(0, item.distance ** 2 - rise ** 2)) *
           AutoMovieArchetypeUnits.MILLIMETRE,
@@ -71,8 +71,8 @@ export function atmFascia(
             kind: "button",
             frame: AutoMovieArchetypeFrame.facing(
               at,
-              AutoMovieEngineVector3.create(0, 0, 1),
-              AutoMovieEngineVector3.create(1, 0, 0),
+              AutoMovieCoreVector3.create(0, 0, 1),
+              AutoMovieCoreVector3.create(1, 0, 0),
             ),
             extent: null,
           }
@@ -81,8 +81,8 @@ export function atmFascia(
             kind: "socket",
             frame: AutoMovieArchetypeFrame.facing(
               at,
-              AutoMovieEngineVector3.create(0, 0, 1),
-              AutoMovieEngineVector3.create(1, 0, 0),
+              AutoMovieCoreVector3.create(0, 0, 1),
+              AutoMovieCoreVector3.create(1, 0, 0),
             ),
             extent: null,
           },
@@ -94,13 +94,13 @@ export function atmFascia(
     id: "screen",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         ATM_SCREEN.height * AutoMovieArchetypeUnits.MILLIMETRE,
         depth / 2,
       ),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width:

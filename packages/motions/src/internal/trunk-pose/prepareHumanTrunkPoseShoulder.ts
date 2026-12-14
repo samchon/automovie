@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -24,8 +24,8 @@ export function prepareHumanTrunkPoseShoulder(
   ]);
   const shoulder: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
   const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
     prepareAuthoredHumanTrunkPose(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>

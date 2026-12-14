@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
@@ -18,9 +18,9 @@ describe("prepareBendFloorThumb", async () => {
   });
 
   test("keeps the turned metacarpal within its twist range", () => {
-    const range = AutoMovieEngineKinematics.getConstraint(
+    const range = AutoMovieCoreKinematics.getConstraint(
       "rightThumbMetacarpal",
-      body.bones[AutoMovieEngineBoneIndex.rightThumbMetacarpal]?.constraint ?? null,
+      body.bones[AutoMovieCoreBoneIndex.rightThumbMetacarpal]?.constraint ?? null,
     )?.twist;
     const twist: number = prepareBendFloorThumb(body, "right")(stance({ x: 0, y: 0, z: 0 }, 0, {}));
     if (range === null || range === undefined) return assert.equal(twist, 0);

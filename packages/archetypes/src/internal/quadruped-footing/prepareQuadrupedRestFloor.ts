@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
@@ -62,20 +62,20 @@ export function prepareQuadrupedRestFloor(
     | ((pose: IAutoMovieRigidTransform) => number)
     | undefined =
     shape?.type === "sphere"
-      ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
+      ? AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest({
           ...base,
           kind: "sphere",
           radius: shape.radius,
         })
       : shape?.type === "capsule"
-        ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
+        ? AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest({
             ...base,
             kind: "capsule",
             radius: shape.radius,
             halfLength: shape.height / 2,
           })
         : shape?.type === "box"
-          ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
+          ? AutoMovieCorePhysics.preparePhysicalShapeBoundsLowest({
               ...base,
               kind: "box",
               halfExtents: {
@@ -104,7 +104,7 @@ export function prepareQuadrupedRestFloor(
     if (Math.abs(norm - 1) > 64 * Number.EPSILON)
       throw new RangeError(`Rest requires a unit rotation: ${part.id}`);
     const unit: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.normalize(rotation);
+      AutoMovieCoreQuaternion.normalize(rotation);
     if (shape === undefined) {
       // A linear coordinate on a closed convex cell takes its minimum at a corner.
       // Compute the rotation matrix's Y row once for all corners (gl-matrix mat3 from quat).
@@ -123,7 +123,7 @@ export function prepareQuadrupedRestFloor(
     }
     if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")
       return bounds!({ position: transform.translation, rotation: unit });
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       unit,
       { x: 0, y: 1, z: 0 },
     );

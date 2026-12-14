@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanGlutealParent,
@@ -44,8 +44,8 @@ export function humanGlutealParentTrunkChord(
       "a level world +X/+Z source frame",
       "construction",
     );
-  const valuesResult: ReturnType<typeof AutoMovieEngineLoftViewRead.values> =
-    AutoMovieEngineLoftViewRead.values(field.source, y);
+  const valuesResult: ReturnType<typeof AutoMovieCoreLoftViewRead.values> =
+    AutoMovieCoreLoftViewRead.values(field.source, y);
   if (!valuesResult.success) return valuesResult;
   const values: typeof valuesResult.value = valuesResult.value;
   const across: number = z - frame.origin[2];
@@ -65,8 +65,8 @@ export function humanGlutealParentTrunkChord(
   if (across > values.extents[1]! || across < -values.extents[3]!)
     return { success: true, value: [] };
   try {
-    const read: ReturnType<typeof AutoMovieEngineLoftSectionNative.point> =
-      AutoMovieEngineLoftSectionNative.point(values);
+    const read: ReturnType<typeof AutoMovieCoreLoftSectionNative.point> =
+      AutoMovieCoreLoftSectionNative.point(values);
     if (!read.success) return read;
     const point: typeof read.value = read.value;
     function at(

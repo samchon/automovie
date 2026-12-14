@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieTwoBoneIK,
@@ -396,7 +396,7 @@ export function prepareQuadrupedLimb(
     ): IAutoMovieVector3[] => {
       const lower: IQuadrupedLimbPiece = piece(fold, false);
       return checked([
-        ...fit(root, goal, fold, lower, AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower), false),
+        ...fit(root, goal, fold, lower, AutoMovieCoreKinematics.prepareSolveTwoBoneIK(a, lower.lower), false),
         { ...goal },
       ]);
     },
@@ -418,8 +418,8 @@ export function prepareQuadrupedLimb(
             y: direction.y / magnitude,
             z: direction.z / magnitude,
           }
-        : AutoMovieEngineVector3.normalize(direction);
-      if (!direct && AutoMovieEngineVector3.length(axis) <= 0)
+        : AutoMovieCoreVector3.normalize(direction);
+      if (!direct && AutoMovieCoreVector3.length(axis) <= 0)
         throw new RangeError(
           "A terminal direction must have representable positive magnitude",
         );
@@ -459,7 +459,7 @@ export function prepareQuadrupedLimb(
           reach: { minimum: lower.minimum, maximum: lower.maximum },
           lowerLength: lower.lower,
           solve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] => {
-            solve ??= AutoMovieEngineKinematics.prepareSolveTwoBoneIK(a, lower.lower);
+            solve ??= AutoMovieCoreKinematics.prepareSolveTwoBoneIK(a, lower.lower);
             return checked([
               ...fit(root, target(endpoint), fold, lower, solve, true, supportPlane),
               { ...endpoint },

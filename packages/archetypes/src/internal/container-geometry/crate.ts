@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { CrateWriter } from "./CrateWriter";
 import type { ScenicContainerConstructionShapeWriter } from "./ScenicContainerConstructionShapeWriter";
@@ -23,8 +23,8 @@ export function crate(
 
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(width, floor, depth),
-    AutoMovieEngineVector3.create(0, floor / 2, 0),
+    AutoMovieCoreVector3.create(width, floor, depth),
+    AutoMovieCoreVector3.create(0, floor / 2, 0),
     { color },
   );
   for (const sign of [-1, 1]) {
@@ -32,14 +32,14 @@ export function crate(
     const z: number = (sign * (depth - wall)) / 2;
     builder.box(
       `rim-x-${sign}`,
-      AutoMovieEngineVector3.create(width, rail, wall),
-      AutoMovieEngineVector3.create(0, height - rail / 2, z),
+      AutoMovieCoreVector3.create(width, rail, wall),
+      AutoMovieCoreVector3.create(0, height - rail / 2, z),
       { color },
     );
     builder.box(
       `rim-z-${sign}`,
-      AutoMovieEngineVector3.create(wall, rail, insideDepth),
-      AutoMovieEngineVector3.create(x, height - rail / 2, 0),
+      AutoMovieCoreVector3.create(wall, rail, insideDepth),
+      AutoMovieCoreVector3.create(x, height - rail / 2, 0),
       { color },
     );
     for (let step: number = 0; step <= stride; step++) {
@@ -47,15 +47,15 @@ export function crate(
       const y: number = floor + insideHeight / 2;
       builder.box(
         `rib-x-${sign}-${step}`,
-        AutoMovieEngineVector3.create(wall, insideHeight, wall),
-        AutoMovieEngineVector3.create(across * (width - wall), y, z),
+        AutoMovieCoreVector3.create(wall, insideHeight, wall),
+        AutoMovieCoreVector3.create(across * (width - wall), y, z),
         { color },
       );
       if (step !== 0 && step !== stride)
         builder.box(
           `rib-z-${sign}-${step}`,
-          AutoMovieEngineVector3.create(wall, insideHeight, wall),
-          AutoMovieEngineVector3.create(x, y, across * (depth - wall)),
+          AutoMovieCoreVector3.create(wall, insideHeight, wall),
+          AutoMovieCoreVector3.create(x, y, across * (depth - wall)),
           { color },
         );
     }

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
@@ -35,8 +35,8 @@ function standing() {
   const bones = performance.bones("a")(0);
   const sockets = body.surfaces.sockets;
   function position(socket: typeof sockets.soleLeft): IAutoMovieVector3 {
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-      bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+      bones[AutoMovieCoreBoneIndex[socket.bone]]!,
     );
   }
   return { bones, left: position(sockets.soleLeft), right: position(sockets.soleRight) };
@@ -49,7 +49,7 @@ function deck(): IAutoMovieMotionHumanProp[] {
   const frame = pose(0, 0, 0);
   const motion = (seconds: number): IAutoMovieRigidTransform => pose(0, 0, 0.08 * seconds);
   const grips = (["left", "right"] as const).map((side) => {
-    const shoulder = bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder = bones[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition;
     return {
       ...site(side + "Grip", "bar", { x: shoulder.x, y: shoulder.y - 0.22, z: shoulder.z + 0.31 }),
       length: 0.18, aperture: 0.03,
@@ -85,9 +85,9 @@ export function profileVehiclePlans(cases: HumanCases): void {
   }), () => {
     const { bones } = standing();
     return (["left", "right"] as const).map((side): IAutoMovieMotionHumanProp => {
-      const bone = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
-      const wheel = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
+      const bone = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
+      const wheel = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(bone.worldRotation),
         { x: 0, y: -bone.worldPosition.y, z: 0 },
       );
       return {
@@ -121,7 +121,7 @@ export function profileVehiclePlans(cases: HumanCases): void {
     const leftGripShape = barShape(leftGrip);
     const controlShape = barShape(control);
     function model(drives: Readonly<Record<string, number>>) {
-      const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(drives.lever ?? 0);
+      const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(drives.lever ?? 0);
       const leverSite = {
         ...site("lever", "hinge", leverPos),
         travel: 15,
@@ -174,8 +174,8 @@ export function profileVehiclePlans(cases: HumanCases): void {
     const bones = seated.bones("a")(offset);
     const sockets = body.surfaces.sockets;
     const pointOf = (socket: typeof sockets.soleLeft): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
-        bones[AutoMovieEngineBoneIndex[socket.bone]]!,
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+        bones[AutoMovieCoreBoneIndex[socket.bone]]!,
       );
     const normal = { x: 0, y: 1, z: 0 };
     const travel = (seconds: number): IAutoMovieRigidTransform => pose(0, 0, 0.08 * (seconds - offset));

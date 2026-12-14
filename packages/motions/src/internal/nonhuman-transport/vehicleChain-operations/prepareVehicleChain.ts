@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionCycle,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionCycle,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieJoint,
@@ -117,7 +117,7 @@ export function prepareVehicleChain<Link extends string>(
   // (`start <= t`) are the first `entered(t)` of them, and one holds `t`
   // while `t < end`.
   const entered: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       still.length,
       (index: number): number => still[index]!.start,
     );
@@ -142,7 +142,7 @@ export function prepareVehicleChain<Link extends string>(
     );
   // The gear a wheel speed is in: the thresholds it has reached.
   const gear: (velocity: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       thresholds.length,
       (index: number): number => thresholds[index]!,
     );
@@ -170,7 +170,7 @@ export function prepareVehicleChain<Link extends string>(
     at = endRoll;
   }
   const segmentsBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       segments.length,
       (index: number): number => segments[index]!.start,
     );
@@ -271,7 +271,7 @@ export function prepareVehicleChain<Link extends string>(
   return {
     link: chain.crank,
     crank: (t: number, distance?: number): number => travel(crank(t, distance)),
-    cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
+    cycle: AutoMovieCoreMotionCycle.prepareFromTurns({
       name: "crank",
       turns: (t: number): number => crank(t) / 360,
       period: (t: number): number => {

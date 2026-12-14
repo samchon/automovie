@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePlanarGeometry,
-  type AutoMovieEngineGroundImprint,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePlanarGeometry,
+  type AutoMovieCoreGroundImprint,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieEntity,
@@ -24,7 +24,7 @@ export function prepareLeggedImprint<
   Link extends string,
 >(
   props: AutoMovieMotionLegged.IImprint<Gait, Effector, Link>,
-): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
   const { movement, ground, material }: AutoMovieMotionLegged.IImprint<
     Gait,
     Effector,
@@ -32,7 +32,7 @@ export function prepareLeggedImprint<
   > = props;
   const { plan, footfalls }: IAutoMovieMotionLeggedMoved<Gait, Effector, Link> =
     movement;
-  const contacts: (AutoMovieEngineGroundImprint.IContact & { index: number })[] = [];
+  const contacts: (AutoMovieCoreGroundImprint.IContact & { index: number })[] = [];
   const errors: IAutoMovieConstraintError[] = [];
   const yielding: boolean = material.compliance > 0 && material.depth > 0;
   let reader: IAutoMovieEntity.IPrepared<Link, string> | undefined;
@@ -69,7 +69,7 @@ export function prepareLeggedImprint<
     if (stance === undefined || errors.length !== before) continue;
     if (yielding && load > 0) {
       if (time !== stance.start) {
-        reader ??= AutoMovieEngineEntity.prepare(plan.entity);
+        reader ??= AutoMovieCoreEntity.prepare(plan.entity);
         posed = reader.pose(plan.pose(stance.start));
         time = stance.start;
       }
@@ -79,7 +79,7 @@ export function prepareLeggedImprint<
         ground.sample?.(sole.x, sole.z).height ?? ground.height(sole.x, sole.z);
       const gap: number = sole.y - height;
       // The surface height and the XZ patch constrain separate coordinates.
-      if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID) {
+      if (Math.abs(gap) > AutoMovieCoreFilmTolerance.RIGID) {
         errors.push(
           refuseImprintContact(
             `${axis}.ground`,
@@ -89,7 +89,7 @@ export function prepareLeggedImprint<
         );
       }
       if (
-        !AutoMovieEnginePlanarGeometry.pointInPolygon(
+        !AutoMovieCorePlanarGeometry.pointInPolygon(
           { x: sole.x, y: sole.z },
           outline.map(
             (point: IAutoMovieVector3): IAutoMoviePlanarPoint => ({

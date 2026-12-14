@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -12,7 +12,7 @@ import type { DinghyBuilder } from "./DinghyBuilder";
  * Main sail, boom and sheet, sharing the mast pivot and a posed hand end.
  */
 export function rigDinghy(builder: DinghyBuilder, length: number): void {
-  const tack: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const tack: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     1.18,
     length * 0.25,
@@ -23,16 +23,16 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     ...tack,
     y: tack.y + (2 * DINGHY_MAIN_AREA) / boomLength,
   };
-  const band: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(clew, head)(
+  const band: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(clew, head)(
     0.29,
   );
-  const luff: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(tack, head)(
+  const luff: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(tack, head)(
     0.29,
   );
   builder.rod(
     "mast",
     0.045,
-    AutoMovieEngineVector3.create(0, DINGHY_FLOOR, tack.z),
+    AutoMovieCoreVector3.create(0, DINGHY_FLOOR, tack.z),
     { ...head, y: head.y + 0.08 },
     { color: DINGHY_SPARS },
   );
@@ -44,8 +44,8 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     builder.convex(
       id,
       face.flatMap((point) => [
-        AutoMovieEngineVector3.create(-0.006, point.y, point.z),
-        AutoMovieEngineVector3.create(0.006, point.y, point.z),
+        AutoMovieCoreVector3.create(-0.006, point.y, point.z),
+        AutoMovieCoreVector3.create(0.006, point.y, point.z),
       ]),
       undefined,
       { color },
@@ -56,7 +56,7 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     frame: AutoMovieArchetypeFrame.facing(
       tack,
       UP,
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     reverse: 65,
@@ -72,12 +72,12 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
   });
   // Centre mainsheet: the sheet runs from the clew down to a floor block,
   // and its tail leads up from the block to the helm's forward hand.
-  const block: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const block: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     DINGHY_FLOOR + 0.11,
     -0.05,
   );
-  const take: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0.7, 0.45);
+  const take: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, 0.7, 0.45);
   builder.ball("sheet-block", 0.049, block, { color: DINGHY_SPARS });
   builder.affordance({
     id: "sheetBlock",
@@ -93,7 +93,7 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     frame: AutoMovieArchetypeFrame.facing(
       block,
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: 180,
@@ -103,8 +103,8 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
       block,
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     reverse: 60,
@@ -117,8 +117,8 @@ export function rigDinghy(builder: DinghyBuilder, length: number): void {
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
       take,
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.subtract(take, block),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.subtract(take, block),
     ),
     extent: null,
     grip: "power",

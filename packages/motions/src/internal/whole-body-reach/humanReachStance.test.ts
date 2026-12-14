@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -15,8 +15,8 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 describe("humanReachStance", async () => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
-  const rightHand = body.rest[AutoMovieEngineBoneIndex.rightHand]!;
-  const rightShoulder = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
+  const rightHand = body.rest[AutoMovieCoreBoneIndex.rightHand]!;
+  const rightShoulder = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
 
   test("returns null when the entry posture already reaches every stop", () => {
     const closeStop = {

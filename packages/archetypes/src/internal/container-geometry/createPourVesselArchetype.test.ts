@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineGeometry, AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreGeometry, AutoMovieCorePhysics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { test } from "vitest";
 
@@ -9,7 +9,7 @@ import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { createPourVesselArchetype } from "./createPourVesselArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-const IDENTITY: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() };
+const IDENTITY: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() };
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -23,8 +23,8 @@ function close(actual: number, expected: number, label: string, tolerance: numbe
 }
 
 /** Each collider's signed segment distance in model coordinates. */
-function probes(shapes: readonly IAutoMoviePhysicalShape[]): AutoMovieEnginePhysics.SegmentDistance[] {
-  return shapes.map((shape) => AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(IDENTITY));
+function probes(shapes: readonly IAutoMoviePhysicalShape[]): AutoMovieCorePhysics.SegmentDistance[] {
+  return shapes.map((shape) => AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(IDENTITY));
 }
 
 /** The travel of a downward ray to the vessel's first placed triangle. */
@@ -36,14 +36,14 @@ function downwardMeshTravel(parts: readonly IAutoMovieModelPart[], from: IAutoMo
     const { translation, rotation, scale } = part.transform;
     const positions: number[] = [];
     for (let i: number = 0; i < mesh.positions.length; i += 3) {
-      const turned = AutoMovieEngineQuaternion.rotateVector(rotation, {
+      const turned = AutoMovieCoreQuaternion.rotateVector(rotation, {
         x: mesh.positions[i]! * (scale?.x ?? 1),
         y: mesh.positions[i + 1]! * (scale?.y ?? 1),
         z: mesh.positions[i + 2]! * (scale?.z ?? 1),
       });
       positions.push(turned.x + translation.x, turned.y + translation.y, turned.z + translation.z);
     }
-    const hit: number | null = AutoMovieEngineGeometry.createMeshRayCaster({ ...mesh, positions }).nearest([from.x, from.y, from.z], [0, -1, 0], from.y + 0.001);
+    const hit: number | null = AutoMovieCoreGeometry.createMeshRayCaster({ ...mesh, positions }).nearest([from.x, from.y, from.z], [0, -1, 0], from.y + 0.001);
     if (hit !== null) travel = Math.min(travel, hit);
   }
   return travel;
@@ -135,7 +135,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     assert.equal(handle.grip, "hook");
     assert.equal(handle.length, loop);
     assert.equal(handle.aperture, 2 * bar);
-    near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
+    near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
     for (const stub of ["handle-low", "handle-high"]) {
       const z = archetypeExtent(vessel, "z", [stub]);
       close(z.low, -reach, `${kind} ${stub} end`);
@@ -155,7 +155,7 @@ test("admits a finger through the published cup's and pitcher's handle loop, the
     const finger: IAutoMovieVector3 = { x: 0, y: height / 2, z: -gap };
     assert.ok(probes(shapes).every((distance) => distance(finger, finger) > 0.005), `${kind} loop admits a finger`);
     assert.ok(handle.frame.translation.z < -gap, `${kind} grip behind the loop`);
-    const bar = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shapes.find(({ id }) => id === "handle")!)(IDENTITY);
+    const bar = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shapes.find(({ id }) => id === "handle")!)(IDENTITY);
     assert.ok(bar(handle.frame.translation, handle.frame.translation) < -0.003, `${kind} grip on the bar`);
   }
 });

@@ -1,4 +1,4 @@
-import { AutoMovieEngineAir } from "@automovie/engine";
+import { AutoMovieCoreAir } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFlightLeapt,
   IAutoMovieMotionHumanPosture,
@@ -12,6 +12,6 @@ export interface ISeatedLeap {
   entry: IAutoMovieMotionHumanPosture;
   approach: IAutoMovieMotionHumanPosture;
   geometry: ReturnType<ReturnType<typeof prepareJumpLanding>>;
-  flight: ReturnType<typeof AutoMovieEngineAir.prepareProjectile>;
+  flight: ReturnType<typeof AutoMovieCoreAir.prepareProjectile>;
   carry?: ISeatedLeapCarry;
 }

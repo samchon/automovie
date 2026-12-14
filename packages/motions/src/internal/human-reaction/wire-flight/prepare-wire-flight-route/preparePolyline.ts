@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
@@ -14,10 +14,10 @@ export function preparePolyline(
   for (let k: number = 1; k < points.length; ++k)
     lengths.push(
       lengths[k - 1]! +
-        AutoMovieEngineVector3.distance(points[k - 1]!, points[k]!),
+        AutoMovieCoreVector3.distance(points[k - 1]!, points[k]!),
     );
   const locate: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       lengths.length,
       (index: number): number => lengths[index]!,
       "previous",
@@ -26,7 +26,7 @@ export function preparePolyline(
     (point: IAutoMovieVector3, k: number): IPolylineSegment => ({
       start: lengths[k]!,
       span: lengths[k + 1]! - lengths[k]!,
-      read: AutoMovieEngineVector3.prepareLerp(point, points[k + 1]!),
+      read: AutoMovieCoreVector3.prepareLerp(point, points[k + 1]!),
     }),
   );
   return {

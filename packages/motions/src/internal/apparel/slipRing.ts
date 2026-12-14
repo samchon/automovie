@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionContactFreedomSlab,
@@ -81,7 +81,7 @@ export function slipRing(
   const { base, tip: fingertipSite }: IFinger = fingerOf(left, finger);
   if (
     context.performer(params.partner).body.bones[
-      AutoMovieEngineBoneIndex[base]
+      AutoMovieCoreBoneIndex[base]
     ] === undefined
   )
     return refuseHumanMotion({
@@ -122,12 +122,12 @@ export function slipRing(
   )(0);
   if (!tipAt.success) return withContactWarnings(tipAt, held, wornAt);
   const fingertip: IAutoMovieVector3 = tipAt.value.position;
-  const axial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const axial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     fingertip,
     seated.position,
   );
   const setback: number =
-    AutoMovieEngineVector3.length(axial) + SLIP_RING_LINE_UP;
+    AutoMovieCoreVector3.length(axial) + SLIP_RING_LINE_UP;
   const aligned: IAutoMovieMotionFrameTargetWorld = {
     type: "world",
     transform: {

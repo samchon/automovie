@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { drawStorageMechanisms } from "./drawStorageMechanisms";
@@ -11,7 +11,7 @@ const INCH: number = 0.0254;
 /** The drawn figures and the built case's identity, with one placeholder box to build. */
 function drawn(kind: AutoMovieArchetypeStorage.Kind, params: Omit<AutoMovieArchetypeStorage.IParams, "kind">) {
   const { builder, d } = requireArchetypeFixture(drawStorageMechanisms(kind, params, 1));
-  builder.box("case", AutoMovieEngineVector3.create(0.1, 0.1, 0.1), AutoMovieEngineVector3.create(0, 0.05, 0));
+  builder.box("case", AutoMovieCoreVector3.create(0.1, 0.1, 0.1), AutoMovieCoreVector3.create(0, 0.05, 0));
   return { d, built: builder.build(10) };
 }
 

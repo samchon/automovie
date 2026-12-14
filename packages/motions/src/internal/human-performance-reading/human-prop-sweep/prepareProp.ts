@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysicalProjectile } from "@automovie/engine";
+import { AutoMovieCorePhysicalProjectile } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFlight,
@@ -142,7 +142,7 @@ export function prepareProp(
     };
     return shapes.map((shape: IAutoMoviePhysicalShape, k: number): IHumanPropSweepMet => {
       const shaped: IAutoMovieProjectileFirstContact.ICollider =
-        AutoMovieEnginePhysicalProjectile.shapeCollider(
+        AutoMovieCorePhysicalProjectile.shapeCollider(
           `prop:${subject}:${k}`,
           shape,
           fixed ?? pose,

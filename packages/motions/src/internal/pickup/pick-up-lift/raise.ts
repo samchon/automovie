@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -71,15 +71,15 @@ export function raise(
   const arm: number = body.measure.upperArm + body.measure.forearm;
   const readShoulder: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, [`${side}UpperArm`]);
-  const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const upperArm: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
   function shoulder(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3 {
     return readShoulder(posture)[upperArm]!.worldPosition;
   }
   function far(posture: IAutoMovieMotionHumanPosture): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(lifted, shoulder(posture)),
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(lifted, shoulder(posture)),
     );
   }
   // A straightening's share is resolved until what is left of it moves the
@@ -92,7 +92,7 @@ export function raise(
     to: number,
     at: (ratio: number) => IAutoMovieMotionHumanPosture,
   ): number {
-    const travel: number = AutoMovieEngineVector3.distance(
+    const travel: number = AutoMovieCoreVector3.distance(
       shoulder(at(from)),
       shoulder(at(to)),
     );
@@ -103,8 +103,8 @@ export function raise(
   }
   // A foot that stepped stays where it landed: the stance straightens no
   // further than the share of the way at which it lands.
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const floor: number =
     stance?.step === undefined ? 0 : share(stance.step.on);
   const solveTrunk: ReturnType<typeof prepareBendLowerSolve> =
@@ -126,7 +126,7 @@ export function raise(
     if (!short(floor))
       return {
         trunk: null,
-        share: AutoMovieEngineMath.bracketedBisection(
+        share: AutoMovieCoreMath.bracketedBisection(
           short,
           1,
           floor,
@@ -172,7 +172,7 @@ export function raise(
     if (reached === null) continue;
     return {
       trunk: null,
-      share: AutoMovieEngineMath.bracketedBisection(
+      share: AutoMovieCoreMath.bracketedBisection(
         (ratio: number): boolean => far(stance.at(ratio)) > reach,
         before,
         reached,

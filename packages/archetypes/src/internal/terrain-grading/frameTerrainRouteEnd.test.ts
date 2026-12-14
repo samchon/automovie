@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ITerrainGradePath } from "./ITerrainGradePath";
@@ -26,11 +26,11 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 
 test("faces the start frame along the route and the end frame back out of it, upright", (): void => {
   const start = frameTerrainRouteEnd(PATH, { kind: "constant", value: 0 }, 0, 1);
-  near(AutoMovieEngineQuaternion.rotateVector(start.rotation, { x: 0, y: 0, z: 1 }), { x: 0.6, y: 0, z: 0.8 });
-  near(AutoMovieEngineQuaternion.rotateVector(start.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(start.rotation, { x: 0, y: 0, z: 1 }), { x: 0.6, y: 0, z: 0.8 });
+  near(AutoMovieCoreQuaternion.rotateVector(start.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   // The end looks along the arrival direction, away from the previous waypoint.
   const end = frameTerrainRouteEnd(PATH, { kind: "constant", value: 0 }, 1, -1);
-  near(AutoMovieEngineQuaternion.rotateVector(end.rotation, { x: 0, y: 0, z: 1 }), { x: 0.6, y: 0, z: 0.8 });
+  near(AutoMovieCoreQuaternion.rotateVector(end.rotation, { x: 0, y: 0, z: 1 }), { x: 0.6, y: 0, z: 0.8 });
 });
 
 test("stands each frame on the ground's height at its waypoint", (): void => {

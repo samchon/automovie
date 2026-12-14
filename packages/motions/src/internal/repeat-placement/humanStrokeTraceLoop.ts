@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -24,7 +24,7 @@ export function humanStrokeTraceLoop(
   );
   if (!layout.success) return layout;
   const laid: IAutoMovieVector3[] = layout.value;
-  const closed: IAutoMovieVector3[] = AutoMovieEngineVector3.distance(laid.at(-1)!, laid[0]!) === 0
+  const closed: IAutoMovieVector3[] = AutoMovieCoreVector3.distance(laid.at(-1)!, laid[0]!) === 0
     ? laid
     : [...laid, { ...laid[0]! }];
   return { ...layout, value: closed };

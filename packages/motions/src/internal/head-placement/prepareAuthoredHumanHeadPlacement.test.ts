@@ -71,13 +71,13 @@ test("tries each tip attitude once on an overlapping key and never solves its fr
   assert.equal(error.location?.filmTime, context.offset + 0.4);
   assert.match(error.reason, /the head colliders still overlap/);
   const solves: string[] = work
-    .filter(({ operation }) => operation.startsWith("AutoMovieEngineMotionChain."))
+    .filter(({ operation }) => operation.startsWith("AutoMovieCoreMotionChain."))
     .map(({ operation }) => operation);
   // One free fit for the contact key, then one solve per attitude. No free
   // fit follows a missed attitude.
   assert.deepEqual(solves, [
-    "AutoMovieEngineMotionChain.reach",
-    "AutoMovieEngineMotionChain.reachAttitude",
-    "AutoMovieEngineMotionChain.reachAttitude",
+    "AutoMovieCoreMotionChain.reach",
+    "AutoMovieCoreMotionChain.reachAttitude",
+    "AutoMovieCoreMotionChain.reachAttitude",
   ]);
 });

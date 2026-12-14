@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -20,20 +20,20 @@ export function prepareHumanArmSweepHalfStepSphere(
 ): (a: IAutoMovieVector3, b: IAutoMovieVector3) => number {
   const { centre, radius }: IAutoMovieMotionHumanArmGeometry.IShape = shape;
   return (a: IAutoMovieVector3, b: IAutoMovieVector3): number => {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-    const length: number = AutoMovieEngineVector3.dot(span, span);
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+    const length: number = AutoMovieCoreVector3.dot(span, span);
     const u: number =
       length > 0
         ? Math.min(
             1,
             Math.max(
               0,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(centre, a), span) / length,
+              AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(centre, a), span) / length,
             ),
           )
         : 0;
     return (
-      AutoMovieEngineVector3.distance(centre, AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(span, u))) -
+      AutoMovieCoreVector3.distance(centre, AutoMovieCoreVector3.add(a, AutoMovieCoreVector3.scale(span, u))) -
       radius
     );
   };

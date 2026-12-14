@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -68,14 +68,14 @@ export function jacket(
   const collarAt: ReturnType<typeof wardrobeCollar> = wardrobeCollar(context);
   if (!collarAt.success) return withContactWarnings(collarAt, custody, wear);
   const target: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(wardrobeAffordanceFrame(wear.value))(
+    AutoMovieCoreRigidTransform.prepareParent(wardrobeAffordanceFrame(wear.value))(
       collarAt.value,
     );
   const fitted = wardrobeSleeve(context, reader, target, side);
   if (!fitted.success) return withContactWarnings(fitted, custody, wear, collarAt);
   const reach = fitted.value;
   const kept: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareParent(held.frame)(target);
+    AutoMovieCoreRigidTransform.prepareParent(held.frame)(target);
   const carrying: IAutoMovieRigidTransform = prepareWardrobeGrip(
     body,
     hand,

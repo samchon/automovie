@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -31,7 +31,7 @@ export function readHumanGuardStance(
     dominance?: Pick<IAutoMovieMotionHumanDominance, "hand">;
   },
 ): IAutoMovieMotionHumanGuard.IStance {
-  const heading: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(
+  const heading: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(
     context.entry.posture.yaw,
   );
   if (context.entry.feet.left.planted !== context.entry.feet.right.planted) {
@@ -45,11 +45,11 @@ export function readHumanGuardStance(
       length: 0,
     };
   }
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     context.entry.feet.right.ankle,
     context.entry.feet.left.ankle,
   );
-  const ahead: number = AutoMovieEngineVector3.dot(apart, heading);
+  const ahead: number = AutoMovieCoreVector3.dot(apart, heading);
   const level: boolean = Math.abs(ahead) <= HUMAN_GUARD_LEVEL_TOLERANCE;
   const lead: AutoMovieHumanSide = level
     ? context.dominance?.hand === "left"
@@ -58,17 +58,17 @@ export function readHumanGuardStance(
     : ahead > 0
       ? "right"
       : "left";
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const span: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     { x: apart.x, y: 0, z: apart.z },
     lead === "right" ? 1 : -1,
   );
-  const length: number = AutoMovieEngineVector3.length(span);
+  const length: number = AutoMovieCoreVector3.length(span);
   return {
     lead,
     rear: lead === "left" ? "right" : "left",
     line: level || length === 0
       ? heading
-      : AutoMovieEngineVector3.scale(span, 1 / length),
+      : AutoMovieCoreVector3.scale(span, 1 / length),
     length,
   };
 }

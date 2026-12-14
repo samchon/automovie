@@ -52,7 +52,7 @@ export function prepareHumanCustodyRebound(
     // The horizontal: the gap over the time for a frictionless bounce. A ball
     // the surface grips loses part of its sliding at the bounce by Coulomb's
     // impulse `min(mu (1 + e) |v_n|, |v_t| k / (1 + k))` (the engine's own
-    // bounce, `AutoMovieEnginePhysicalProjectile.continueFlight`, a ball
+    // bounce, `AutoMovieCorePhysicalProjectile.continueFlight`, a ball
     // released without spin), so it keeps `1 / (1 + k)` of its horizontal
     // speed when gripped and loses the impulse when it slides; the push is
     // the speed that still covers the gap by `T`.

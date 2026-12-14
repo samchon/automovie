@@ -16,7 +16,7 @@ export namespace IAutoMovieResolveBuiltPlacementBody {
    * when both corners are equal and element-geometry-bounds otherwise. A point
    * can arise from the world-origin fallback or genuine degenerate geometry.
    * Populations delegate to
-   * {@link AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds}: compact
+   * {@link AutoMovieCoreBuiltEnvironment.instanceSetPlacementBounds}: compact
    * layouts use an envelope and explicit layouts fold stored transforms.
    * An inadmissible population leaves a null body and its original findings.
    *

@@ -1,4 +1,4 @@
-import { AutoMovieEngineViolationCollector } from "@automovie/engine";
+import { AutoMovieCoreViolationCollector } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieConstraintViolation,
@@ -121,8 +121,8 @@ export function validateInitialPropMounts(
       });
 
     const frame: IAutoMovieRigidTransform = mount.offset;
-    const admission: AutoMovieEngineViolationCollector =
-      new AutoMovieEngineViolationCollector();
+    const admission: AutoMovieCoreViolationCollector =
+      new AutoMovieCoreViolationCollector();
     admission.unitQuaternion(
       `${axis}.offset.rotation`,
       frame.rotation,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -9,7 +9,7 @@ import type {
  * of its swing-twist split, retaining atan2's signed endpoints.
  */
 export function twist(q: IAutoMovieQuaternion, axis: IAutoMovieVector3): number {
-  const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
+  const n: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(q);
   const sign: number = n.w < 0 ? -1 : 1;
   return (
     (2 *

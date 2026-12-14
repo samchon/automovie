@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -95,9 +95,9 @@ export function prepareCatchGlovePocket(
     : site(context.offset);
   if (!frame.success) return { ...frame, value: null };
   const at: IAutoMovieVector3 = site === undefined
-    ? AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.add(
         frame.value.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           frame.value.rotation,
           pocket.frame.translation,
         ),
@@ -113,11 +113,11 @@ export function prepareCatchGlovePocket(
   )(bones);
   return {
     ...frame,
-    value: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation,
+    value: AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(
+        bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldRotation,
       ),
-      AutoMovieEngineVector3.subtract(at, palm),
+      AutoMovieCoreVector3.subtract(at, palm),
     ),
   };
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -14,15 +14,15 @@ export function relativeToBuildingDoorFrame(
   transform: IAutoMovieTransform,
   frame: IAutoMovieTransform,
 ): IAutoMovieTransform {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );
   return {
     ...transform,
-    translation: AutoMovieEngineQuaternion.rotateVector(
+    translation: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(transform.translation, frame.translation),
+      AutoMovieCoreVector3.subtract(transform.translation, frame.translation),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, transform.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(inverse, transform.rotation),
   };
 }

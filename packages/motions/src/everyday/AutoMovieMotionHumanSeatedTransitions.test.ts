@@ -3,7 +3,7 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../internal/test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -123,7 +123,7 @@ describe("everyday seated transitions plan", () => {
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -224,7 +224,7 @@ describe("everyday seated transitions plan", () => {
       if (!result.success) assert.fail(JSON.stringify(result.errors));
       // IDisplayedContacts has half-open windows. The last active instant
       // and the exact end event must both display all three bearings.
-      const before: number = AutoMovieEngineMath.adjacentFloat64(last.end, false);
+      const before: number = AutoMovieCoreMath.adjacentFloat64(last.end, false);
       for (const time of [cutAt, (cutAt + last.end) / 2, before]) {
         const contacts = result.value(time).people[0]!.contacts!.active;
         for (const part of ["seat", "leftFoot", "rightFoot"] as const)
@@ -265,9 +265,9 @@ describe("everyday seated transitions plan", () => {
     const end = read(take.end);
     const later = read(take.end + 2);
     for (const part of ["hips", "leftFoot", "rightFoot"] as const)
-      assert.deepEqual(later[AutoMovieEngineBoneIndex[part]], end[AutoMovieEngineBoneIndex[part]]);
-    const head = AutoMovieEngineBoneIndex.head;
-    const distance = AutoMovieEngineVector3.distance(end[head]!.worldPosition, later[head]!.worldPosition);
+      assert.deepEqual(later[AutoMovieCoreBoneIndex[part]], end[AutoMovieCoreBoneIndex[part]]);
+    const head = AutoMovieCoreBoneIndex.head;
+    const distance = AutoMovieCoreVector3.distance(end[head]!.worldPosition, later[head]!.worldPosition);
     assert.ok(0 < distance && distance < 0.01, `${distance} m`);
   });
 
@@ -455,7 +455,7 @@ describe("everyday seated transition outputs plan", () => {
         at: {
           x: 0,
           y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-          z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+          z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
         },
         yaw: 0,
         depth: 0.45,

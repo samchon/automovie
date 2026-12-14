@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMinimumJerk,
@@ -83,8 +83,8 @@ export function prepareStaggerClose(
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   ): IAutoMovieVector3 {
     return flat(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(feet.left.ankle, feet.right.ankle),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(feet.left.ankle, feet.right.ankle),
         0.5,
       ),
     );
@@ -93,7 +93,7 @@ export function prepareStaggerClose(
   // The centre over the entry's feet: where the middle of the ankles stood
   // under the centre of mass.
   const entryMiddle: IAutoMovieVector3 = middle(entered);
-  const over: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const over: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     flat(centre),
     entryMiddle,
   );
@@ -104,8 +104,8 @@ export function prepareStaggerClose(
   const decay: number = 1 / grow;
   const rate: number = righting * w;
 
-  const { profile, share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { profile, share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const initial: IAutoMovieMinimumJerk.IProfile = profile(0);
   const first: number = initial.ds / rate;
   return (
@@ -114,8 +114,8 @@ export function prepareStaggerClose(
   ): IStaggerRecovery | null => {
     const anchor: AutoMovieHumanSide = stepped;
     const closer: AutoMovieHumanSide = anchor === "left" ? "right" : "left";
-    const stance: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(
+    const stance: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(
         entered[closer].ankle,
         entered[anchor].ankle,
       ),
@@ -136,11 +136,11 @@ export function prepareStaggerClose(
     function closingFor(
       xi: IAutoMovieVector3,
     ): IAutoMovieMotionHumanFoot.IPlacement {
-      const under: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(centre, xi),
+      const under: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(centre, xi),
         over,
       );
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         under,
         flat(placed),
       );
@@ -149,18 +149,18 @@ export function prepareStaggerClose(
         side *
         Math.max(
           Math.abs(stance),
-          2 * side * AutoMovieEngineVector3.dot(toward, across),
+          2 * side * AutoMovieCoreVector3.dot(toward, across),
         );
       return {
         ankle: {
-          ...AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(
+          ...AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.add(
               placed,
-              AutoMovieEngineVector3.scale(across, wide),
+              AutoMovieCoreVector3.scale(across, wide),
             ),
-            AutoMovieEngineVector3.scale(
+            AutoMovieCoreVector3.scale(
               forward,
-              2 * AutoMovieEngineVector3.dot(toward, forward),
+              2 * AutoMovieCoreVector3.dot(toward, forward),
             ),
           ),
           y: entered[closer].ankle.y,
@@ -171,7 +171,7 @@ export function prepareStaggerClose(
     function swingFor(closing: IAutoMovieMotionHumanFoot.IPlacement): number {
       return pendulum.bound(
         flat(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             closing.ankle,
             transferred.feet[closer].ankle,
           ),
@@ -237,7 +237,7 @@ export function prepareStaggerClose(
     // weight shift (`TRANSFER`, the loading every landed foot gets) the
     // centre of pressure runs on a minimum-jerk share from where the swing
     // held it to where the tracking law puts it, so it never jumps.
-    const rest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const rest: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       middle(feet),
       entryMiddle,
     );
@@ -252,21 +252,21 @@ export function prepareStaggerClose(
     let x: IAutoMovieVector3 = closed.s;
     let e: IAutoMovieVector3 = begin;
     let rested: boolean = false;
-    const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       rest,
       begin,
     );
     const towardRest: (u: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(begin, rest);
+      AutoMovieCoreVector3.prepareLerp(begin, rest);
     // The landing's offset from the first aimed point, which the loading
     // carries off: the first step's aim, from the drift's start, where it
     // tracks nothing yet.
-    const jump: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const jump: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       landed,
       nearest(
-        AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           begin,
-          AutoMovieEngineVector3.scale(travel, first),
+          AutoMovieCoreVector3.scale(travel, first),
         ),
       ),
     );
@@ -277,21 +277,21 @@ export function prepareStaggerClose(
           : profile(((i - 1) * STEP) / righting);
       const towards: IAutoMovieVector3 = towardRest(reference.s);
       const aimed: IAutoMovieVector3 = nearest(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.subtract(
             e,
-            AutoMovieEngineVector3.scale(travel, reference.ds / rate),
+            AutoMovieCoreVector3.scale(travel, reference.ds / rate),
           ),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(e, towards),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(e, towards),
             TRACKING,
           ),
         ),
       );
       const p: IAutoMovieVector3 = nearest(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           aimed,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             jump,
             1 -
               share(
@@ -304,28 +304,28 @@ export function prepareStaggerClose(
 
       // The exact step with the centre of pressure held: xi - p grows as
       // e^(omega t), and x - p is half of it plus a part that decays.
-      const z: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(e, p);
-      const y: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(x, p);
-      x = AutoMovieEngineVector3.add(
+      const z: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(e, p);
+      const y: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(x, p);
+      x = AutoMovieCoreVector3.add(
         p,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(z, halfGrowth),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(z, halfGrowth),
+          AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(
               y,
-              AutoMovieEngineVector3.scale(z, 0.5),
+              AutoMovieCoreVector3.scale(z, 0.5),
             ),
             decay,
           ),
         ),
       );
-      e = AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(z, grow));
+      e = AutoMovieCoreVector3.add(p, AutoMovieCoreVector3.scale(z, grow));
       settle.push(x);
       drifting.push(e);
       if (
         i * STEP >= righting &&
-        AutoMovieEngineVector3.distance(x, rest) <= SETTLED &&
-        AutoMovieEngineVector3.distance(e, rest) <= SETTLED
+        AutoMovieCoreVector3.distance(x, rest) <= SETTLED &&
+        AutoMovieCoreVector3.distance(e, rest) <= SETTLED
       ) {
         rested = true;
         break;
@@ -349,7 +349,7 @@ export function prepareStaggerClose(
       pressure: (t: number): IAutoMovieVector3 => {
         if (t >= last)
           return flat(
-            AutoMovieEngineVector3.add(
+            AutoMovieCoreVector3.add(
               centre,
               pressing[
                 Math.min(pressing.length - 1, Math.floor((t - last) / STEP))
@@ -360,7 +360,7 @@ export function prepareStaggerClose(
       },
       extrapolated: (t: number): IAutoMovieVector3 => {
         if (t >= last)
-          return flat(AutoMovieEngineVector3.add(centre, driftAt(t)));
+          return flat(AutoMovieCoreVector3.add(centre, driftAt(t)));
         return readers.extrapolated(t);
       },
     };

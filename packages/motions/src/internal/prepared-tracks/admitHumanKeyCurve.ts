@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEngineMotionKeyChannels as Channels,
-  IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionKeyChannels as Channels,
+  IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -12,10 +12,10 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 
 /** Locate an engine key finding in the action that owns the keys. */
 export function admitHumanKeyCurve<T>(
-  result: IAutoMovieResult<T, IAutoMovieEngineKernelError<Channels.RefusalKind | "channel">, null>,
+  result: IAutoMovieResult<T, IAutoMovieCoreKernelError<Channels.RefusalKind | "channel">, null>,
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<T, IAutoMovieMotionError, null> {
-  function locate(error: IAutoMovieEngineKernelError<Channels.RefusalKind | "channel">): IAutoMovieMotionError {
+  function locate(error: IAutoMovieCoreKernelError<Channels.RefusalKind | "channel">): IAutoMovieMotionError {
     return toHumanMotionError({
       kind: "parameter",
       ...(context === undefined ? {} : { performer: context.subject }),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 
 import { RADIANS } from "../../../angle-units/RADIANS";
@@ -14,7 +14,7 @@ export function ideal(vehicle: IAutoMovieVehicleTwoWheel): number {
   const goal: number = vehicle.lean * RADIANS;
   // The crowned lean rises with the ideal one, so the engine's bisection to
   // adjacent doubles finds the one boundary below the limit.
-  const lean: number = AutoMovieEngineMath.bracketedBisection(
+  const lean: number = AutoMovieCoreMath.bracketedBisection(
     (ideal: number): boolean =>
       ideal + Math.asin(ratio * Math.sin(ideal)) < goal,
     0,

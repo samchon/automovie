@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
@@ -36,7 +36,7 @@ test("moves the region's place across by its share of the half shoulder width to
       "nape",
       across,
     )(bones);
-    const shift = AutoMovieEngineVector3.subtract(moved.point, centre.point);
+    const shift = AutoMovieCoreVector3.subtract(moved.point, centre.point);
     const expected: number = across * body.measure.shoulderHalfWidth;
     assert.ok(Math.abs(shift.x - expected) < 1e-12, `x at ${across}`);
     assert.ok(Math.abs(shift.y) < 1e-12, `y at ${across}`);
@@ -57,7 +57,7 @@ test("follows the partner's shoulder line, not a world axis", () => {
   ]);
   const centre = preparePlace(body, "nape", 0)(turned);
   const moved = preparePlace(body, "nape", 0.5)(turned);
-  const shift = AutoMovieEngineVector3.subtract(moved.point, centre.point);
+  const shift = AutoMovieCoreVector3.subtract(moved.point, centre.point);
   assert.ok(Math.abs(shift.x) < 1e-12);
   assert.ok(
     Math.abs(shift.z - 0.5 * body.measure.shoulderHalfWidth) < 1e-12,

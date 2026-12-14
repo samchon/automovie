@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -25,7 +25,7 @@ export function preparePinnedMany(
   if (parts.length === 0) return (): IAutoMovieVector3[] => [];
   const requested: readonly AutoMovieHumanoidBone[] = parts.map(originOf);
   const indices: readonly number[] = requested.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+    (bone: AutoMovieHumanoidBone): number => AutoMovieCoreBoneIndex[bone],
   );
   const directBones = prepareStrikingTrunkBones(body, requested);
   let bonesOf: IHumanPoseBones | undefined;

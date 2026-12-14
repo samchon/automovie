@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieHumanJointCentres,
@@ -79,7 +79,7 @@ export function humanJointTurnDerive(
       const axes: IAutoMovieHumanSkeletonMath.IAxes = humanSkeletonMathBoneAxes(
         bone,
         humanSegmentFrameUnit(
-          AutoMovieEngineSolidVector.sub(own.toward, own.position),
+          AutoMovieCoreSolidVector.sub(own.toward, own.position),
         ),
         standing,
       );

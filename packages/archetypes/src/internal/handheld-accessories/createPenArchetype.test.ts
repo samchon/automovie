@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPenArchetype } from "./createPenArchetype";
@@ -13,7 +13,7 @@ describe("createPenArchetype", (): void => {
       const z = archetypeExtent(pen, "z");
       const face = pen.affordance("face");
       assert.ok(Math.abs(face.frame.translation.z - z.high) <= 1e-12);
-      assert.ok(Math.abs(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
+      assert.ok(Math.abs(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }).z - 1) <= 1e-12);
       const grip = pen.affordance("grip");
       assert.ok(Math.abs(grip.frame.translation.z - (z.high - 0.03)) <= 1e-12);
       assert.ok(Math.abs((grip.aperture ?? 0) - archetypeExtent(pen, "x").size) <= 1e-12);

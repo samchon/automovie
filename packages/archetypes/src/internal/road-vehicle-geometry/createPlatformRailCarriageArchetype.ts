@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -38,8 +38,8 @@ export function createPlatformRailCarriageArchetype(
     RAIL_CARRIAGE_REFERENCE.width / 2 + 0.075;
   builder.box(
     "platform-edge-strip",
-    AutoMovieEngineVector3.create(AutoMovieArchetypeUnits.FOOT, height, length),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(AutoMovieArchetypeUnits.FOOT, height, length),
+    AutoMovieCoreVector3.create(
       edge + AutoMovieArchetypeUnits.FOOT / 2,
       height / 2,
       0,
@@ -50,12 +50,12 @@ export function createPlatformRailCarriageArchetype(
   );
   builder.box(
     "platform-deck",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       depth - AutoMovieArchetypeUnits.FOOT,
       height,
       length,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       edge + (depth + AutoMovieArchetypeUnits.FOOT) / 2,
       height / 2,
       0,
@@ -68,7 +68,7 @@ export function createPlatformRailCarriageArchetype(
     id: "platform",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(edge + depth / 2, height, 0),
+      AutoMovieCoreVector3.create(edge + depth / 2, height, 0),
     ),
     extent: null,
     width: depth,
@@ -78,9 +78,9 @@ export function createPlatformRailCarriageArchetype(
     id: "platformEdge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(edge, height, 0),
+      AutoMovieCoreVector3.create(edge, height, 0),
       UP,
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     length,

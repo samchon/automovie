@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import { prepareLoad } from "./prepareLoad";
@@ -20,7 +20,7 @@ describe("prepareLoad", () => {
   test("decelerates by g rolling + drag v^2 while moving (SAE J1263)", () => {
     const load = prepareLoad({ ...CAR, resistance: { rolling: 0.01, drag: 0.0004 } });
     // At 20 m/s: 0.01 g + 0.0004 x 400 = 0.0981 + 0.16 m/s^2.
-    assert.ok(Math.abs(load(20) - (0.01 * AutoMovieEngineGravity.STANDARD + 0.16)) <= 1e-15);
+    assert.ok(Math.abs(load(20) - (0.01 * AutoMovieCoreGravity.STANDARD + 0.16)) <= 1e-15);
     assert.equal(load(-20), load(20));
   });
 

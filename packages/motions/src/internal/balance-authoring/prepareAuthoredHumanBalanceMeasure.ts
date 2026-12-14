@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
@@ -39,7 +39,7 @@ export function prepareAuthoredHumanBalanceMeasure(
     return {
       ...weighed,
       support: { points: reading.hull },
-      margin: AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      margin: AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         reading.hull,
       )(weighed.extrapolated),
       offset: humanBalanceReadingProjected(

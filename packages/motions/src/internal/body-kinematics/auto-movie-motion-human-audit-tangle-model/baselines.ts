@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -47,7 +47,7 @@ export function baselines(
         shared = Math.max(shared, baseline[k]!);
       for (let k: number = 0; k < surface; k++)
         baseline[k] =
-          shared > AutoMovieEngineFilmTolerance.SELF ? Infinity : shared;
+          shared > AutoMovieCoreFilmTolerance.SELF ? Infinity : shared;
       out[i * parts.length + j] = baseline;
     }
   }

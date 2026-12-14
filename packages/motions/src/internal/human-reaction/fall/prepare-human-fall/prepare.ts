@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -81,9 +81,9 @@ export function prepare(
     }, context.offset + start, origin), landing);
 
   const factor: number =
-    AutoMovieEngineAir.DENSITY / (2 * context.body.massModel.mass);
+    AutoMovieCoreAir.DENSITY / (2 * context.body.massModel.mass);
   const k: number = factor * drag;
-  const terminal: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / k);
+  const terminal: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / k);
   const launch: IState = {
     position: { ...origin },
     velocity: props.velocity === undefined ? ZERO : { ...props.velocity },
@@ -140,11 +140,11 @@ export function prepare(
       return stopped(filling, open + through, duringFill, open, open);
     if (through < canopy.inflation || full.position.y <= ground) {
       const last = full.position.y < ground
-        ? AutoMovieEngineMath.bracketedRoot(
+        ? AutoMovieCoreMath.bracketedRoot(
             (time: number): number => fill(time).position.y - ground,
             0,
             through,
-            AutoMovieEngineFilmTolerance.REFINEMENT / (10 * Math.max(1, -full.velocity.y)),
+            AutoMovieCoreFilmTolerance.REFINEMENT / (10 * Math.max(1, -full.velocity.y)),
           )
         : through;
       const until = open + last;
@@ -163,7 +163,7 @@ export function prepare(
             open,
             land: until,
             terminal,
-            speed: AutoMovieEngineVector3.length(witness.velocity),
+            speed: AutoMovieCoreVector3.length(witness.velocity),
           },
           opened: open,
           landed: false,
@@ -199,17 +199,17 @@ export function prepare(
       open,
       land: end,
       terminal,
-      speed: AutoMovieEngineVector3.length(arrived.velocity),
+      speed: AutoMovieCoreVector3.length(arrived.velocity),
     },
     ...(inflated === undefined ? {} : { inflated }),
     at,
   };
   if (target !== undefined) {
-    const miss: number = AutoMovieEngineVector3.distance(
+    const miss: number = AutoMovieCoreVector3.distance(
       arrived.position,
       target,
     );
-    if (miss > AutoMovieEngineFilmTolerance.SITE) {
+    if (miss > AutoMovieCoreFilmTolerance.SITE) {
       const refused = refuseHumanMotion({
         kind: "reach",
         axis: "land",
@@ -273,7 +273,7 @@ export function prepare(
               open: opened ?? end,
               land: end,
               terminal,
-              speed: AutoMovieEngineVector3.length(witness.velocity),
+              speed: AutoMovieCoreVector3.length(witness.velocity),
             },
             ...(opened === undefined ? {} : { opened }),
             ...(inflated === undefined ? {} : { inflated }),

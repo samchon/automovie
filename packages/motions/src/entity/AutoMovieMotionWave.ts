@@ -1,4 +1,4 @@
-import { AutoMovieEngineWaterSurface } from "@automovie/engine";
+import { AutoMovieCoreWaterSurface } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFluidDomain,
@@ -29,13 +29,13 @@ export namespace AutoMovieMotionWave {
    * @param surface Still-water level and the authored or seeded wave inputs.
    * @returns The prepared surface or the water engine's refusal with the input
    *   at fault and guidance to correct it.
-   * @see {@link AutoMovieEngineWaterSurface.prepare} for admission and read limits.
+   * @see {@link AutoMovieCoreWaterSurface.prepare} for admission and read limits.
    * @see {@link https://github.com/blender/blender/blob/2cf106e232cc15a1ce7848a16ec3a9c09bcc17ed/source/blender/modifiers/intern/MOD_ocean.cc#L60-L63 | Blender Ocean modifier time input}
    * @see {@link https://github.com/blender/blender/blob/2cf106e232cc15a1ce7848a16ec3a9c09bcc17ed/source/blender/blenkernel/intern/ocean.cc#L360-L363 | Blender Ocean XZ lookup}
    */
   export function ocean(
     surface: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
-  ): ReturnType<typeof AutoMovieEngineWaterSurface.prepare> {
+  ): ReturnType<typeof AutoMovieCoreWaterSurface.prepare> {
     return oceanImplementation(surface);
   }
 
@@ -102,8 +102,8 @@ export namespace AutoMovieMotionWave {
    *
    * @param props Admitted fluid inputs, consecutive solved states and a film cue.
    * @returns Placed spray and surface readers, or null with located domain, state or clock violations.
-   * @see {@link AutoMovieEngineFluid.prepareFluidSpray}
-   * @see {@link AutoMovieEngineFluid.prepareFluidSurfaceGeometry}
+   * @see {@link AutoMovieCoreFluid.prepareFluidSpray}
+   * @see {@link AutoMovieCoreFluid.prepareFluidSurfaceGeometry}
    * @evidence contracts/development/common.md#meaningful-documentation Specifies the cue, half-open stepping, solver clock and refusals.
    * @evidence contracts/development/implementation.md#principled-implementation Validates the domain and consecutive source steps, then selects the owner of each film second and reuses the Engine spray law.
    * @evidence contracts/development/implementation.md#efficient-algorithms Prepares film keys, spray emitters and the surface grid once. Each active read projects only the selected state.

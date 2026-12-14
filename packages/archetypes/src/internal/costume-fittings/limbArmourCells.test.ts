@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
@@ -41,7 +41,7 @@ function placed(cell: IArmourProfileCell): readonly IAutoMovieVector3[] {
     ? cell.points
     : cell.points.map(
         (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineQuaternion.rotateVector(rotation, p),
+          AutoMovieCoreQuaternion.rotateVector(rotation, p),
       );
 }
 

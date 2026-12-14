@@ -1,14 +1,14 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionBrachiation,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMotionBrachiation,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -110,20 +110,20 @@ export function prepareBaseHandsCourse(
   const entered: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, {
     side: first,
   })(bones).position;
-  const miss: number = AutoMovieEngineVector3.distance(
+  const miss: number = AutoMovieCoreVector3.distance(
     entered,
     handhold.frame.position,
   );
-  if (miss > AutoMovieEngineFilmTolerance.SITE)
+  if (miss > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis: "route.holds[0]", value: miss,
-      feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+      feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
       reason: "the displayed entry grip does not meet the first hold",
       fix: "enter with the first bar held at its named site",
     }, context.offset, entered), { warnings });
 
-  const mass: ReturnType<typeof AutoMovieEngineKinematics.prepareAutoMovieMassModel> =
-    AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
+  const mass: ReturnType<typeof AutoMovieCoreKinematics.prepareAutoMovieMassModel> =
+    AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel);
   const { centre }: ReturnType<typeof mass.pose> = mass.pose(bones);
   const drop: number = handhold.frame.position.y - centre.y;
   const next: IAutoMovieVector3 = holds[1]!.frame.position;
@@ -131,15 +131,15 @@ export function prepareBaseHandsCourse(
     next.x - handhold.frame.position.x,
     next.z - handhold.frame.position.z,
   ) / 2;
-  const prepared: ReturnType<typeof AutoMovieEngineMotionBrachiation.prepare> =
-    AutoMovieEngineMotionBrachiation.prepare({
+  const prepared: ReturnType<typeof AutoMovieCoreMotionBrachiation.prepare> =
+    AutoMovieCoreMotionBrachiation.prepare({
       holds: holds.map(({ frame }): IAutoMovieVector3 => frame.position),
       mode: "continuous",
       arm: Math.hypot(drop, halfSpan),
-      angle: Math.atan2(halfSpan, drop) / AutoMovieEngineQuaternion.DEG2RAD,
+      angle: Math.atan2(halfSpan, drop) / AutoMovieCoreQuaternion.DEG2RAD,
     });
   const locate = (
-    source: IAutoMovieEngineKernelError<AutoMovieEngineMotionBrachiation.RefusalKind>,
+    source: IAutoMovieCoreKernelError<AutoMovieCoreMotionBrachiation.RefusalKind>,
   ): IAutoMovieMotionError =>
     toHumanMotionError(
       {
@@ -162,7 +162,7 @@ export function prepareBaseHandsCourse(
   warnings.push(...(prepared.warnings ?? []).map(locate));
   if (!prepared.success)
     return { success: false, value: null, errors: prepared.errors.map(locate), warnings };
-  const clock: AutoMovieEngineMotionBrachiation.IPlan = prepared.value;
+  const clock: AutoMovieCoreMotionBrachiation.IPlan = prepared.value;
   for (const [subject, reader] of readers) {
     const fixed: ReturnType<typeof admitStationary> =
       admitStationary(context, subject, reader, horizon ?? clock.end);
@@ -174,11 +174,11 @@ export function prepareBaseHandsCourse(
   const grips: readonly IAutoMovieHumanLimbGoal[] = holds.map(
     ({ frame }, i): IAutoMovieHumanLimbGoal => {
       if (i === 0) return initial[first];
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         UP,
       );
-      const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         ACROSS,
       );
@@ -189,19 +189,19 @@ export function prepareBaseHandsCourse(
       };
     },
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const windows: readonly AutoMovieEngineMotionBrachiation.IHold[] = clock.holds.slice(
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
+  const windows: readonly AutoMovieCoreMotionBrachiation.IHold[] = clock.holds.slice(
     0,
     -1,
   );
   const shifts: readonly IShift[] = windows.map(({ hold, start, end }): IShift => {
     const from: IAutoMovieHumanLimbGoal = hold === 0 ? initial[spare] : grips[hold - 1]!;
     const into: IAutoMovieHumanLimbGoal = grips[hold + 1]!;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(into.point, from.point);
-    const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(into.bend, from.bend);
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(into.point, from.point);
+    const bend: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(into.bend, from.bend);
     const rotation: (u: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(from.rotation!, into.rotation!);
+      AutoMovieCoreQuaternion.prepareSlerp(from.rotation!, into.rotation!);
     const rate: number = 1 / (end - start);
     return {
       bearing: side(hold),
@@ -211,14 +211,14 @@ export function prepareBaseHandsCourse(
         return {
           ...into,
           planted: false,
-          point: AutoMovieEngineVector3.add(from.point, AutoMovieEngineVector3.scale(point, u)),
-          bend: AutoMovieEngineVector3.add(from.bend, AutoMovieEngineVector3.scale(bend, u)),
+          point: AutoMovieCoreVector3.add(from.point, AutoMovieCoreVector3.scale(point, u)),
+          bend: AutoMovieCoreVector3.add(from.bend, AutoMovieCoreVector3.scale(bend, u)),
           rotation: rotation(u),
         };
       },
     };
   });
-  const segment: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const segment: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     clock.holds.length,
     (i: number): number => clock.holds[i]!.start,
     "next",
@@ -249,7 +249,7 @@ export function prepareBaseHandsCourse(
     ),
     posture(t): IAutoMovieMotionHumanPosture {
       const { position }: IAutoMovieRigidTransform = clock.at(t).transform;
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         position,
         opening,
       );
@@ -263,7 +263,7 @@ export function prepareBaseHandsCourse(
         : shift.fixed;
       return {
         ...pose,
-        root: AutoMovieEngineVector3.add(
+        root: AutoMovieCoreVector3.add(
           pose.root,
           swings ? delta : { ...delta, y: 0 },
         ),
@@ -290,11 +290,11 @@ export function prepareBaseHandsCourse(
   }
 
   function entryGoal(hand: AutoMovieHumanSide): IAutoMovieHumanLimbGoal {
-    const wrist = bones[AutoMovieEngineBoneIndex[`${hand}Hand`]]!;
+    const wrist = bones[AutoMovieCoreBoneIndex[`${hand}Hand`]]!;
     return {
       point: wrist.worldPosition,
       rotation: wrist.worldRotation,
-      bend: bones[AutoMovieEngineBoneIndex[`${hand}LowerArm`]]!.worldPosition,
+      bend: bones[AutoMovieCoreBoneIndex[`${hand}LowerArm`]]!.worldPosition,
       contact: humanHandPrepareOffset(body, hand, "grip")().point,
       planted: hand === first,
       reach: "exact",

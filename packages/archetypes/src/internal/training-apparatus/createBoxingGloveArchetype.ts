@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -55,20 +55,20 @@ export function createBoxingGloveArchetype(
   });
   builder.box(
     "fist",
-    AutoMovieEngineVector3.create(d.width, d.height, d.length),
-    AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
+    AutoMovieCoreVector3.create(d.width, d.height, d.length),
+    AutoMovieCoreVector3.create(0, d.height / 2, d.length / 2),
     {
       color: "#b3262d",
     },
   );
   builder.box(
     "cuff",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.width * BOXING_GLOVE_CUFF,
       d.height * BOXING_GLOVE_CUFF,
       d.cuff,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (d.height * BOXING_GLOVE_CUFF) / 2,
       -d.cuff / 2,
@@ -79,9 +79,9 @@ export function createBoxingGloveArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height / 2, d.length / 2),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -90,9 +90,9 @@ export function createBoxingGloveArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height / 2, d.length),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height / 2, d.length),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width,

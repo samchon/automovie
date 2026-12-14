@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMovieArchetypeRopeStanchions";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -40,8 +40,8 @@ export function createRopeStanchionsArchetype(
     builder.rod(
       `${id}-base`,
       d.base! / 2,
-      AutoMovieEngineVector3.create(x, 0, z),
-      AutoMovieEngineVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
+      AutoMovieCoreVector3.create(x, 0, z),
+      AutoMovieCoreVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
       {
         color: "#55595f",
       },
@@ -49,8 +49,8 @@ export function createRopeStanchionsArchetype(
     builder.rod(
       `${id}-post`,
       r,
-      AutoMovieEngineVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
-      AutoMovieEngineVector3.create(x, height, z),
+      AutoMovieCoreVector3.create(x, ROPE_STANCHIONS_BASE_THICKNESS, z),
+      AutoMovieCoreVector3.create(x, height, z),
       {
         color: "#c9a845",
       },
@@ -60,9 +60,9 @@ export function createRopeStanchionsArchetype(
       kind: "bar",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(x, height / 2, z),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(x, height / 2, z),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
@@ -73,8 +73,8 @@ export function createRopeStanchionsArchetype(
   builder.rod(
     "rope",
     d.ropeDiameter! / 2,
-    AutoMovieEngineVector3.create(-length / 2 + r, hang, z),
-    AutoMovieEngineVector3.create(length / 2 - r, hang, z),
+    AutoMovieCoreVector3.create(-length / 2 + r, hang, z),
+    AutoMovieCoreVector3.create(length / 2 - r, hang, z),
     {
       color: "#8a1c2b",
     },
@@ -84,9 +84,9 @@ export function createRopeStanchionsArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, hang, z),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, hang, z),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

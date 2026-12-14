@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -42,17 +42,17 @@ export function preparePoseEquineExpressionPose(
   current: readonly (IAutoMovieTransform | undefined)[],
   channels: IEquineExpressionPoseChannels,
 ) => AutoMovieArchetypeRide.IPose<Id, D> {
-  const inverseTrunk: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseTrunk: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     prepared.trunk,
   );
-  const inverseHead: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseHead: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     prepared.head,
   );
-  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const swing: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   const raise: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL);
+    AutoMovieCoreQuaternion.prepareAxisAngle(EQUINE_LATERAL);
   return <Id extends string, D extends string>(
     sample: AutoMovieArchetypeRide.IPose<Id, D>,
     current: readonly (IAutoMovieTransform | undefined)[],
@@ -61,7 +61,7 @@ export function preparePoseEquineExpressionPose(
     const animal: AutoMovieArchetype<Id, D> = sample.archetype;
     const posed: (IAutoMovieTransform | undefined)[] = [...current];
     const trunk: IAutoMovieTransform = current[QUADRUPED_SKELETON_INDEX.trunk]!;
-    const body: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const body: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       trunk.rotation,
       inverseTrunk,
     );
@@ -74,49 +74,49 @@ export function preparePoseEquineExpressionPose(
       const neck: IAutoMovieTransform = current[QUADRUPED_SKELETON_INDEX.neck]!;
       const head: IAutoMovieTransform = current[QUADRUPED_SKELETON_INDEX.head]!;
       const turned: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.prepareSlerp(
           identity,
           channels.head?.turn.neck ?? identity,
         )(channels.head?.share ?? 0);
 
       // A roll turns the turned neck about its own bar and carries the head with it.
       const roll: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(turned, neck.rotation),
+        AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.multiply(turned, neck.rotation),
             UP,
           ),
         )(channels.roll);
       const turnNeck: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(roll, turned);
+        AutoMovieCoreQuaternion.multiply(roll, turned);
       const turnHead: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           roll,
-          AutoMovieEngineQuaternion.prepareSlerp(
+          AutoMovieCoreQuaternion.prepareSlerp(
             identity,
             channels.head?.turn.head ?? identity,
           )(channels.head?.share ?? 0),
         );
       posed[QUADRUPED_SKELETON_INDEX.neck] = {
         ...neck,
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(turnNeck, neck.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(turnNeck, neck.rotation),
         ),
       };
       posed[QUADRUPED_SKELETON_INDEX.head] = {
         ...head,
-        translation: AutoMovieEngineVector3.add(
+        translation: AutoMovieCoreVector3.add(
           neck.translation,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             turnNeck,
-            AutoMovieEngineVector3.subtract(
+            AutoMovieCoreVector3.subtract(
               head.translation,
               neck.translation,
             ),
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(turnHead, head.rotation),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(turnHead, head.rotation),
         ),
       };
     }
@@ -125,15 +125,15 @@ export function preparePoseEquineExpressionPose(
     if (channels.tail.raise !== 0 || channels.tail.swing !== 0)
       curlQuadrupedTail(
         current,
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             body,
-            AutoMovieEngineQuaternion.multiply(
+            AutoMovieCoreQuaternion.multiply(
               swing(channels.tail.swing),
               raise(channels.tail.raise),
             ),
           ),
-          AutoMovieEngineQuaternion.inverse(body),
+          AutoMovieCoreQuaternion.inverse(body),
         ),
       ).forEach((frame: IAutoMovieTransform, k: number): void => {
         posed[QUADRUPED_SKELETON_INDEX[AutoMovieArchetypeQuadrupedBody.TAIL[k]!]] = frame;
@@ -142,13 +142,13 @@ export function preparePoseEquineExpressionPose(
     // The face bones ride the head, then each turns about its own joint: the ears toward their carriage, the jaw and the lip about the head's lateral axis.
     const carried: (IAutoMovieTransform | undefined)[] =
       carryQuadrupedRigChildren(current, posed);
-    const head: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const head: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       carried[QUADRUPED_SKELETON_INDEX.head]!.rotation,
       inverseHead,
     );
     const hinge: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineQuaternion.rotateVector(head, EQUINE_LATERAL),
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreQuaternion.rotateVector(head, EQUINE_LATERAL),
       );
     for (const [bone, sign] of [
       ["leftEar", 1],
@@ -173,8 +173,8 @@ export function preparePoseEquineExpressionPose(
       if (bar !== undefined && angle !== 0)
         carried[QUADRUPED_SKELETON_INDEX[bone]] = {
           ...bar,
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(hinge(angle), bar.rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(hinge(angle), bar.rotation),
           ),
         };
     }

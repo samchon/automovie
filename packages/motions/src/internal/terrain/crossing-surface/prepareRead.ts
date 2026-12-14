@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -65,32 +65,32 @@ export function prepareRead(
       "the crossing needs a fixed level and dimensioned surface",
     );
     const world: IAutoMovieRigidTransform = reader.frame(context.offset);
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       world.rotation,
       surface.frame.rotation,
     );
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         world.rotation,
         surface.frame.translation,
       ),
     );
     const center: IAutoMovieVector3 = frame.local(at);
     const across: IAutoMovieVector3 = frame.local(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         at,
-        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+        AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
       ),
     );
     const ahead: IAutoMovieVector3 = frame.local(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         at,
-        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+        AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
       ),
     );
     if (
-    AutoMovieEngineQuaternion.rotateVectorY(rotation, { x: 0, y: 1, z: 0 }) < 0.999 ||
+    AutoMovieCoreQuaternion.rotateVectorY(rotation, { x: 0, y: 1, z: 0 }) < 0.999 ||
     Math.abs(across.z - center.z) > 0.03 ||
     Math.abs(ahead.x - center.x) > 0.03
   )

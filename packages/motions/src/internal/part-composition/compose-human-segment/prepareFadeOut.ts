@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * Remaining release share for the given fade duration.
@@ -8,8 +8,8 @@ export function prepareFadeOut(): (
   duration: number,
 ) => number {
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (remaining: number, duration: number): number =>
     share(Math.min(1, Math.max(0, remaining / duration)));
 }

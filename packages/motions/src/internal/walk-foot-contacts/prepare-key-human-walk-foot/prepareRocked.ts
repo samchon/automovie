@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -28,15 +28,15 @@ export function prepareRocked(
       return {
         type: "pass",
         time,
-        ankle: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(
+        ankle: AutoMovieCoreVector3.subtract(
+          AutoMovieCoreVector3.add(
             print.ankle,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               print.rotation ?? levelPitch(print.yaw, 0),
               offset,
             ),
           ),
-          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
+          AutoMovieCoreQuaternion.rotateVector(rotation, offset),
         ),
         rotation,
         toes,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -21,22 +21,22 @@ export function prepareSwung(direction: IAutoMovieVector3, bound: number): Turne
     asked: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
-    const from: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const from: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       asked,
       direction,
     );
     const to: IAutoMovieVector3 = cone(
       from,
-      AutoMovieEngineQuaternion.rotateVector(hand, direction),
+      AutoMovieCoreQuaternion.rotateVector(hand, direction),
     );
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    const sine: number = AutoMovieEngineVector3.length(axis);
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(from, to);
+    const sine: number = AutoMovieCoreVector3.length(axis);
     if (sine < 1e-12) return asked;
     const angle: number =
-      (Math.atan2(sine, AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI;
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.scale(axis, 1 / sine),
+      (Math.atan2(sine, AutoMovieCoreVector3.dot(from, to)) * 180) / Math.PI;
+    return AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.scale(axis, 1 / sine),
       )(angle),
       asked,
     );

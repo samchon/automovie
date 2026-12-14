@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -264,8 +264,8 @@ export function prepareHumanLookAt<Instant extends string>(
     const clear: NonNullable<typeof swing> = swing;
     const first: Key = held[0]!;
     const last: Key = held.at(-1)!;
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     function ramp(time: number): IAutoMovieResult<Key, IAutoMovieMotionError, null> {
       const rising: boolean = time < start;
       const key: Key = rising ? first : last;
@@ -313,7 +313,7 @@ export function prepareHumanLookAt<Instant extends string>(
             bone,
             blend: "replace",
             angles: placed.value.keys.map(
-              (key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+              (key: Key): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
                 type: stop(key) ? "stop" : "pass",
                 time: key.time,
                 value: value(bone, key),
@@ -339,7 +339,7 @@ export function prepareHumanLookAt<Instant extends string>(
           bone,
           blend,
           angles: keys.map(
-            (key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+            (key: Key): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
               type: live ? "pass" : "stop",
               time: key.time,
               value: value(bone, key),

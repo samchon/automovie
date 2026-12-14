@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
@@ -25,7 +25,7 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const length: number = d.length!;
   const breech: number = length - d.barrel!;
-  layFlintlockFirearm(builder, AutoMovieEngineVector3.create(0, 0, breech), {
+  layFlintlockFirearm(builder, AutoMovieCoreVector3.create(0, 0, breech), {
     cock: "cock",
     spur: "spur",
     frizzen: "frizzen",
@@ -38,8 +38,8 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
   builder.rod(
     "ramrod",
     LONG_GUN_LOCK_ESTIMATES.rod.radius,
-    AutoMovieEngineVector3.create(0, below, length - rod),
-    AutoMovieEngineVector3.create(0, below, length),
+    AutoMovieCoreVector3.create(0, below, length - rod),
+    AutoMovieCoreVector3.create(0, below, length),
     steel,
   );
   const front: number = pipeFrontLongGunLock(d);
@@ -47,12 +47,12 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     builder.rod(
       `pipe-${k + 1}`,
       LONG_GUN_LOCK_ESTIMATES.rod.band,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         below,
         front - (k * (front - breech)) / LONG_GUN_LOCK_PIPES - LONG_GUN_LOCK_ESTIMATES.rod.ring,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         below,
         front - (k * (front - breech)) / LONG_GUN_LOCK_PIPES + LONG_GUN_LOCK_ESTIMATES.rod.ring,
@@ -66,9 +66,9 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     id: "ramrod",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, below, length),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, below, length),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
     travel: mouth - (length - rod),
@@ -78,9 +78,9 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     id: "pipe",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, below, mouth),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, below, mouth),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -88,9 +88,9 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     id: "bayonet",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, length),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, length),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -101,13 +101,13 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     id: "bayonetEntry",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         0,
         length + LONG_GUN_LOCK_BAYONET_APPROACH,
       ),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

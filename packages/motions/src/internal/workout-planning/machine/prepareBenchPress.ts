@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -161,11 +161,11 @@ export function prepareBenchPress(
       if (!chestFrame.success) return withContactWarnings(chestFrame, posture, localFrame);
       const local: IAutoMovieRigidTransform = localFrame.value;
       const breast: IAutoMovieRigidTransform = chestFrame.value;
-      const outward: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> = AutoMovieEngineQuaternion.rotateVector(breast.rotation, UP);
-      const compose: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> = AutoMovieEngineRigidTransform.prepareCompose(local);
+      const outward: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> = AutoMovieCoreQuaternion.rotateVector(breast.rotation, UP);
+      const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> = AutoMovieCoreRigidTransform.prepareCompose(local);
       const guess: IAutoMovieRigidTransform = compose(chest);
-      const shaft: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> = AutoMovieEngineQuaternion.rotateVector(guess.rotation, AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT));
-      if (Math.abs(AutoMovieEngineVector3.dot(shaft, outward)) > AutoMovieEngineFilmTolerance.SITE) {
+      const shaft: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> = AutoMovieCoreQuaternion.rotateVector(guess.rotation, AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, LEFT));
+      if (Math.abs(AutoMovieCoreVector3.dot(shaft, outward)) > AutoMovieCoreFilmTolerance.SITE) {
         const refused: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach", axis: "chest.rotation", value: chest.rotation,
           reason: "the shaft must run along the sternum's contact plane",
@@ -173,42 +173,42 @@ export function prepareBenchPress(
         }, context.offset + time, breast.position);
         return withContactWarnings(refused, posture, localFrame, chestFrame);
       }
-      const shaftOrigin: IAutoMovieRigidTransform["position"] = AutoMovieEngineRigidTransform.preparePoint(guess)(bar.frame.translation);
-      const distance: number = AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(breast.position, shaftOrigin), shaft);
-      const closest: ReturnType<typeof AutoMovieEngineVector3.addScaled> = AutoMovieEngineVector3.addScaled(shaftOrigin, shaft, distance);
-      const placed: ReturnType<typeof AutoMovieEngineVector3.addScaled> = AutoMovieEngineVector3.addScaled(breast.position, outward, bar.aperture / 2);
+      const shaftOrigin: IAutoMovieRigidTransform["position"] = AutoMovieCoreRigidTransform.preparePoint(guess)(bar.frame.translation);
+      const distance: number = AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(breast.position, shaftOrigin), shaft);
+      const closest: ReturnType<typeof AutoMovieCoreVector3.addScaled> = AutoMovieCoreVector3.addScaled(shaftOrigin, shaft, distance);
+      const placed: ReturnType<typeof AutoMovieCoreVector3.addScaled> = AutoMovieCoreVector3.addScaled(breast.position, outward, bar.aperture / 2);
       const down: IAutoMovieRigidTransform = {
         ...guess,
-        position: AutoMovieEngineVector3.add(guess.position, AutoMovieEngineVector3.subtract(placed, closest)),
+        position: AutoMovieCoreVector3.add(guess.position, AutoMovieCoreVector3.subtract(placed, closest)),
       };
       const up: IAutoMovieRigidTransform = compose(lockout);
       // A barbell shaft is cylindrically symmetric about its grip axis. If the
       // authored 0-deg shaft roll leaves the lead wrist outside ROM after the
       // standing pick-up hand frame lies supine, spin the bar rigidly about its
       // shaft centerline so both grip sites and sternum contact stay invariant.
-      const barAxisLocal: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
-        AutoMovieEngineQuaternion.rotateVector(bar.frame.rotation, LEFT);
+      const barAxisLocal: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> =
+        AutoMovieCoreQuaternion.rotateVector(bar.frame.rotation, LEFT);
       const barPivot: IAutoMovieRigidTransform["position"] = bar.frame.translation;
-      const turnShaft: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-        AutoMovieEngineQuaternion.prepareAxisAngle(barAxisLocal);
+      const turnShaft: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+        AutoMovieCoreQuaternion.prepareAxisAngle(barAxisLocal);
       function spinAboutShaft(
         pose: IAutoMovieRigidTransform,
         degrees: number,
       ): IAutoMovieRigidTransform {
         if (degrees === 0) return pose;
         const spin: ReturnType<typeof turnShaft> = turnShaft(degrees);
-        const rotation: ReturnType<typeof AutoMovieEngineQuaternion.normalize> =
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(pose.rotation, spin),
+        const rotation: ReturnType<typeof AutoMovieCoreQuaternion.normalize> =
+          AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(pose.rotation, spin),
           );
-        const beforePivot: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
-          AutoMovieEngineQuaternion.rotateVector(pose.rotation, barPivot);
-        const afterPivot: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
-          AutoMovieEngineQuaternion.rotateVector(rotation, barPivot);
+        const beforePivot: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> =
+          AutoMovieCoreQuaternion.rotateVector(pose.rotation, barPivot);
+        const afterPivot: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> =
+          AutoMovieCoreQuaternion.rotateVector(rotation, barPivot);
         return {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             pose.position,
-            AutoMovieEngineVector3.subtract(beforePivot, afterPivot),
+            AutoMovieCoreVector3.subtract(beforePivot, afterPivot),
           ),
           rotation,
         };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -15,10 +15,10 @@ export function prepareOrderHumanLimbs(): (
   limbs: IAutoMovieMotionHumanPosture["limbs"],
 ) => AutoMovieHumanLimb[] {
   const owners: number[] = [];
-  for (const [bone, index] of Object.entries(AutoMovieEngineBoneIndex))
+  for (const [bone, index] of Object.entries(AutoMovieCoreBoneIndex))
     owners[index] = owner(bone as AutoMovieHumanoidBone);
   function ownerOf(bone: AutoMovieHumanoidBone): number {
-    return owners[AutoMovieEngineBoneIndex[bone]] ?? owner(bone);
+    return owners[AutoMovieCoreBoneIndex[bone]] ?? owner(bone);
   }
   return (limbs) => orderHumanLimbs(limbs, ownerOf);
 }

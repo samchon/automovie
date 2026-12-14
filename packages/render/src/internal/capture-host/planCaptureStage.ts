@@ -1,4 +1,4 @@
-import { AutoMovieEngineBuildup } from "@automovie/engine";
+import { AutoMovieCoreBuildup } from "@automovie/core";
 import type {
   AutoMovieCaptureStages,
   IAutoMovieBuildup,
@@ -80,8 +80,8 @@ export function planCaptureStage(
       `Build-up parts of subject ${subject.name} match no drawn object: ${missing.join(", ")}`,
       "Name drawn parts in the build-up or stage the missing parts.",
     );
-  const prepared: ReturnType<typeof AutoMovieEngineBuildup.prepare> =
-    AutoMovieEngineBuildup.prepare(buildup);
+  const prepared: ReturnType<typeof AutoMovieCoreBuildup.prepare> =
+    AutoMovieCoreBuildup.prepare(buildup);
   if (!prepared.success) return prepared;
   const { positions, at } = prepared.value;
   const value: ICaptureStage[] = [];

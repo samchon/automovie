@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -41,12 +41,12 @@ export function buildCartHorseCart(
   // The body: a floor on the axle from behind it to the single tree, a dash at its front, and the seat over the axle.
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * half,
       0.04,
       AutoMovieArchetypeCart.SINGLE_TREE + 0.3,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       radius + 0.02,
       (AutoMovieArchetypeCart.SINGLE_TREE - 0.3) / 2,
@@ -57,8 +57,8 @@ export function buildCartHorseCart(
   );
   builder.box(
     "dash",
-    AutoMovieEngineVector3.create(2 * half, 0.4, 0.03),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(2 * half, 0.4, 0.03),
+    AutoMovieCoreVector3.create(
       0,
       radius + 0.24,
       AutoMovieArchetypeCart.SINGLE_TREE,
@@ -69,23 +69,23 @@ export function buildCartHorseCart(
   );
   builder.box(
     "seat-box",
-    AutoMovieEngineVector3.create(2 * half, seat - 0.05 - radius, 0.4),
-    AutoMovieEngineVector3.create(0, (seat - 0.05 + radius) / 2, middle),
+    AutoMovieCoreVector3.create(2 * half, seat - 0.05 - radius, 0.4),
+    AutoMovieCoreVector3.create(0, (seat - 0.05 + radius) / 2, middle),
     {
       color: AutoMovieArchetypeCart.COLORS.paint,
     },
   );
   builder.box(
     "cushion",
-    AutoMovieEngineVector3.create(2 * half - 0.1, 0.05, 0.4),
-    AutoMovieEngineVector3.create(0, seat - 0.025, middle),
+    AutoMovieCoreVector3.create(2 * half - 0.1, 0.05, 0.4),
+    AutoMovieCoreVector3.create(0, seat - 0.025, middle),
     { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 },
   );
   builder.affordance({
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, seat, edge),
+      AutoMovieCoreVector3.create(0, seat, edge),
     ),
     extent: null,
     depth: 0.4,
@@ -95,7 +95,7 @@ export function buildCartHorseCart(
     id: "footboard",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         radius + 0.04,
         (AutoMovieArchetypeCart.SINGLE_TREE + 0.15) / 2,
@@ -112,8 +112,8 @@ export function buildCartHorseCart(
     builder.rod(
       `shaft-${side}`,
       AutoMovieArchetypeCart.SHAFT_RADIUS,
-      AutoMovieEngineVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
-      AutoMovieEngineVector3.create(x, tug, tip),
+      AutoMovieCoreVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
+      AutoMovieCoreVector3.create(x, tug, tip),
       {
         color: AutoMovieArchetypeCart.COLORS.wood,
       },
@@ -121,12 +121,12 @@ export function buildCartHorseCart(
     builder.rod(
       `strut-${side}`,
       AutoMovieArchetypeCart.SHAFT_RADIUS,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         sign * half,
         radius + 0.04,
         AutoMovieArchetypeCart.SINGLE_TREE,
       ),
-      AutoMovieEngineVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
+      AutoMovieCoreVector3.create(x, tug, AutoMovieArchetypeCart.SINGLE_TREE),
       { color: AutoMovieArchetypeCart.COLORS.wood },
     );
   }
@@ -134,7 +134,7 @@ export function buildCartHorseCart(
     id: "coupling",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, tug, coupling),
+      AutoMovieCoreVector3.create(0, tug, coupling),
     ),
     extent: null,
   });
@@ -144,12 +144,12 @@ export function buildCartHorseCart(
   builder.rod(
     "bar",
     AutoMovieArchetypeCart.SHAFT_RADIUS,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -(barrel + AutoMovieArchetypeCart.SHAFT_RADIUS),
       tug,
       AutoMovieArchetypeCart.SINGLE_TREE,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       barrel + AutoMovieArchetypeCart.SHAFT_RADIUS,
       tug,
       AutoMovieArchetypeCart.SINGLE_TREE,
@@ -159,8 +159,8 @@ export function buildCartHorseCart(
   builder.rod(
     "stay",
     AutoMovieArchetypeCart.SHAFT_RADIUS / 2,
-    AutoMovieEngineVector3.create(0, tug, AutoMovieArchetypeCart.SINGLE_TREE),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(0, tug, AutoMovieArchetypeCart.SINGLE_TREE),
+    AutoMovieCoreVector3.create(
       0,
       draft.y,
       AutoMovieArchetypeCart.SINGLE_TREE,
@@ -172,12 +172,12 @@ export function buildCartHorseCart(
   builder.rod(
     "single-tree",
     AutoMovieArchetypeCart.SHAFT_RADIUS,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       -draft.x,
       draft.y,
       AutoMovieArchetypeCart.SINGLE_TREE,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       draft.x,
       draft.y,
       AutoMovieArchetypeCart.SINGLE_TREE,
@@ -190,30 +190,30 @@ export function buildCartHorseCart(
     passesEquineHarness(horse);
   const ahead: number = coupling - horse.hitch.z;
   const used: number =
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(pass.ring, pass.bit),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(pass.ring, pass.bit),
     ) +
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(pass.terret, pass.ring),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(pass.terret, pass.ring),
     );
   const run: number = AutoMovieArchetypeCart.LINES - used;
-  const rest: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const rest: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     seat + AutoMovieArchetypeCart.REST.elbow,
     edge,
   );
   for (const [side, sign] of EQUINE_HARNESS_SIDES) {
-    const terret: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const terret: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       sign * pass.terret.x,
       pass.terret.y,
       pass.terret.z + ahead,
     );
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(rest, terret),
+    const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(rest, terret),
     );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const up: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       UP,
-      AutoMovieEngineVector3.scale(along, along.y),
+      AutoMovieCoreVector3.scale(along, along.y),
     );
     builder.affordance({
       id: `${side}Line`,
@@ -221,12 +221,12 @@ export function buildCartHorseCart(
       symmetry: "round",
       // `+X` runs forward along the run to the terret, `+Y` up, square to it.
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           terret,
-          AutoMovieEngineVector3.scale(along, run / 2),
+          AutoMovieCoreVector3.scale(along, run / 2),
         ),
         up,
-        AutoMovieEngineVector3.scale(along, -1),
+        AutoMovieCoreVector3.scale(along, -1),
       ),
       extent: null,
       grip: "power",
@@ -239,25 +239,25 @@ export function buildCartHorseCart(
     // behind the hand. The hand station is provisional for this cart.
     const station: number =
       edge + (AutoMovieArchetypeCart.SINGLE_TREE - edge) / 3;
-    const toHand: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.create(
+    const toHand: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.create(
         terret.x,
         terret.y + ((station - terret.z) / along.z) * along.y,
         station,
       ),
       terret,
     );
-    const reach: number = AutoMovieEngineVector3.length(toHand);
+    const reach: number = AutoMovieCoreVector3.length(toHand);
     const toward: IAutoMovieVector3 =
-      reach === 0 ? along : AutoMovieEngineVector3.scale(toHand, 1 / reach);
-    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      reach === 0 ? along : AutoMovieCoreVector3.scale(toHand, 1 / reach);
+    const grip: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       terret,
       toward,
       Math.min(run, reach),
     );
-    const handUp: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const handUp: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       UP,
-      AutoMovieEngineVector3.scale(toward, toward.y),
+      AutoMovieCoreVector3.scale(toward, toward.y),
     );
     builder.affordance({
       id: `${side}LineGrip`,
@@ -266,7 +266,7 @@ export function buildCartHorseCart(
       frame: AutoMovieArchetypeFrame.facing(
         grip,
         handUp,
-        AutoMovieEngineVector3.scale(toward, -1),
+        AutoMovieCoreVector3.scale(toward, -1),
       ),
       extent: null,
       grip: "power",
@@ -277,9 +277,9 @@ export function buildCartHorseCart(
       kind: "rein",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.addScaled(terret, toward, run),
+        AutoMovieCoreVector3.addScaled(terret, toward, run),
         handUp,
-        AutoMovieEngineVector3.scale(toward, -1),
+        AutoMovieCoreVector3.scale(toward, -1),
       ),
       extent: null,
     });

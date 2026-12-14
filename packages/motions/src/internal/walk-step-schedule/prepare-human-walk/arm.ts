@@ -1,4 +1,4 @@
-import { type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { type AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -54,7 +54,7 @@ export function arm(
         ...moving.map(
           (
             step: IHumanWalkStep,
-          ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const ahead: number = swing * (step.side === side ? -1 : 1);
             return {
               type: "pass",

@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGymMachine,
@@ -57,10 +57,10 @@ export function prepareCycling(
   });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const keys: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const keys: AutoMovieCoreMotionKeyCurve.IKey[] = [
     { type: "stop", time: 0, value: 0 },
     { type: "stop", time: ready, value: 0 },
-    ...reps.map((n: number): AutoMovieEngineMotionKeyCurve.IKey => ({
+    ...reps.map((n: number): AutoMovieCoreMotionKeyCurve.IKey => ({
       type: n === count ? "stop" : "pass",
       time: n === count ? phases.end : phases.time(`drive${n + 1}`),
       value: 360 * n,

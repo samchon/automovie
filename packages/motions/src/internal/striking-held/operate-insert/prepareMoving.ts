@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -69,8 +69,8 @@ export function prepareMoving(
   )().point;
   const place: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(grip);
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(socket.normal),
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.normalize(socket.normal),
     -1,
   );
   const depthOf: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
@@ -84,7 +84,7 @@ export function prepareMoving(
   const peakHand: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
     peakDepth > 1e-9 ? handAt(entry, peakRatio) : startHand;
   const turn: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
+    AutoMovieCoreQuaternion.prepareSlerp(
       startHand.rotation,
       peakHand.rotation,
     );
@@ -93,14 +93,14 @@ export function prepareMoving(
     const u: number =
       peakDepth > 1e-9 ? Math.min(1, Math.max(0, d / peakDepth)) : 0;
     const rotation: IAutoMovieQuaternion = u === 0 ? startHand.rotation : turn(u);
-    const tipAt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const tipAt: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       socket.point,
-      AutoMovieEngineVector3.scale(inward, d),
+      AutoMovieCoreVector3.scale(inward, d),
     );
     const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
-      point: AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
         tipAt,
-        AutoMovieEngineQuaternion.rotateVector(rotation, tool.tip),
+        AutoMovieCoreQuaternion.rotateVector(rotation, tool.tip),
       ),
       rotation,
     };

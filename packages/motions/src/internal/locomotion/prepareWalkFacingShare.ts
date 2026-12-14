@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
@@ -27,8 +27,8 @@ export function prepareWalkFacingShare(
   longest: number,
 ) => number {
   const apart: number =
-    Math.abs(body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x) +
-    Math.abs(body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x);
+    Math.abs(body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x) +
+    Math.abs(body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x);
   return (entry, way, facing, longest) => {
     const from: IAutoMovieVector3 = {
       x: (entry.feet.left.ankle.x + entry.feet.right.ankle.x) / 2,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -31,9 +31,9 @@ export function prepareCrawlRootForHips(
       humanPostureHeading(tilted),
       tilted.joints.hips,
     );
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       hips,
-      AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5),
+      AutoMovieCoreVector3.prepareLerp(joints.left, joints.right)(0.5),
     );
   };
 }

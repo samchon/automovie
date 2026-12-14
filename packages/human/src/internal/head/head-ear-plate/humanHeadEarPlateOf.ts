@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-  AutoMovieEngineLoftViewSource,
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+  AutoMovieCoreLoftViewSource,
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionView,
   IAutoMovieHumanHeadEarFrame,
@@ -110,14 +110,14 @@ export function humanHeadEarPlateOf(
   widthSites.sort(
     (a: [number, number], b: [number, number]): number => a[0] - b[0],
   );
-  const width: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+  const width: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
     widthSites.map((p: [number, number]): number => theta(p[0])),
     widthSites.map((p: [number, number]): number => p[1]),
   );
   function half(y: number): number {
     return y === low || y === high
       ? 0
-      : AutoMovieEngineNaturalSpline.evaluate(width, theta(y));
+      : AutoMovieCoreNaturalSpline.evaluate(width, theta(y));
   }
   const stand: number = (f.protrusion * 8.3) / 17.3;
   function rootZ(y: number): number {
@@ -198,7 +198,7 @@ export function humanHeadEarPlateOf(
           (station: number): IAutoMovieViewPart.IKnot => ({
             site: "auricle.ellipse",
             station,
-            value: AutoMovieEngineViewSection.ELLIPSE,
+            value: AutoMovieCoreViewSection.ELLIPSE,
           }),
         ),
       },
@@ -220,16 +220,16 @@ export function humanHeadEarPlateOf(
   const actualLow: number = station("subaurale");
   const actualHigh: number = station("superaurale");
   const admitted: IAutoMovieLoftViewSource.IResult | null =
-    AutoMovieEngineLoftViewSource.create(actual.part);
+    AutoMovieCoreLoftViewSource.create(actual.part);
   if (admitted === null || !admitted.success)
     throw new Error(`Ear ${side} has no admitted original plate field`);
   const original: IAutoMovieLoftViewSource.ISource = admitted.value;
   function section(at: number): IAutoMovieHumanHeadEarPlate.ISection {
-    const inputsResult = AutoMovieEngineLoftViewRead.values(original, at);
+    const inputsResult = AutoMovieCoreLoftViewRead.values(original, at);
     if (!inputsResult.success)
       throw new Error(`Ear source section: ${humanResultReason(inputsResult)}`);
     const inputs = inputsResult.value;
-    const jets = AutoMovieEngineLoftViewRead.jets(original, at);
+    const jets = AutoMovieCoreLoftViewRead.jets(original, at);
     return {
       frame: actual.part.axis.at(at),
       inputs,
@@ -237,7 +237,7 @@ export function humanHeadEarPlateOf(
       jetFailure: !jets.success ? humanResultReason(jets) : null,
       phase: inputs.extents.every((value: number): boolean => value === 0)
         ? null
-        : humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs)),
+        : humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs)),
     };
   }
   return {

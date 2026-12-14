@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineConvexFracture,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEnginePhysicalProp,
-  AutoMovieEngineWind,
-} from "@automovie/engine";
+  AutoMovieCoreConvexFracture,
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCorePhysicalProp,
+  AutoMovieCoreWind,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -51,7 +51,7 @@ import { vegetationSiblingPose as vegetationSiblingPoseImplementation } from "..
  * Prop laws: an entity's own joint movements, such as a door on its closer or
  * a cannon's recoiling barrel, as the entity's pose over film seconds.
  *
- * Each move is a closed profile of `AutoMovieEngineMotionProfile`:
+ * Each move is a closed profile of `AutoMovieCoreMotionProfile`:
  * minimum-jerk for a hand-moved part (Flash and Hogan 1985), trapezoid or
  * jerk-limited for a driven part, a critically damped closer, or an exact
  * pendulum at any amplitude by the Jacobi elliptic functions.
@@ -67,7 +67,7 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A placed prop plan or the physical kernel's original refusal. */
-  export type IRootResult<Link extends string, Cause extends string = AutoMovieEnginePhysicalProp.RefusalKind> =
+  export type IRootResult<Link extends string, Cause extends string = AutoMovieCorePhysicalProp.RefusalKind> =
     IAutoMovieResult<IAutoMovieMotionEntityPlan<Link> | null, IAutoMovieMotionProp.IError<Cause>>;
 
   /** A realized replacement, or available shard motion with the findings to repair. */
@@ -76,8 +76,8 @@ export namespace AutoMovieMotionProp {
 
   /** Failed capture, release, or floor contact in a prepared fracture. */
   export type FractureFallCause = "source" | "floor" | "span"
-    | AutoMovieEngineMotionBallistic.FlightLegRefusal
-    | AutoMovieEnginePhysicalProjectile.PlaneContactRefusal;
+    | AutoMovieCoreMotionBallistic.FlightLegRefusal
+    | AutoMovieCorePhysicalProjectile.PlaneContactRefusal;
 
   /**
    * A convex prop hull and the sites that partition it in model metres.
@@ -124,7 +124,7 @@ export namespace AutoMovieMotionProp {
     readonly frame: IAutoMovieRigidTransform;
 
     /** The closed piece meshes in the shared model frame, in site order. */
-    readonly shards: readonly AutoMovieEngineConvexFracture.IShard[];
+    readonly shards: readonly AutoMovieCoreConvexFracture.IShard[];
   }
 
   /**
@@ -204,7 +204,7 @@ export namespace AutoMovieMotionProp {
     "frame" | "velocity"
   > {
     /** The local mesh and its original site ordinal. */
-    readonly shard: AutoMovieEngineConvexFracture.IShard;
+    readonly shard: AutoMovieCoreConvexFracture.IShard;
   }
 
   /** A film reader for the separate trajectories of the staged pieces. */
@@ -237,7 +237,7 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The rigid entity plan, the cue and the ordered local sites.
    * @returns The placed replacement or a typed cue, entity or geometry refusal.
-   * @see AutoMovieEngineConvexFracture.partition
+   * @see AutoMovieCoreConvexFracture.partition
    * @evidence contracts/development/common.md#meaningful-documentation The signature and cue document the source frame, time and intact boundary.
    * @evidence contracts/development/implementation.md#principled-implementation The Engine partitions the convex hull in model metres; its site order and pieces are unchanged by one rigid world transform.
    * @evidence contracts/development/implementation.md#efficient-algorithms Preparation partitions once and samples the source once. The time reader only selects the captured replacement.
@@ -259,8 +259,8 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The prepared fracture, the film-second end and the floor height.
    * @returns The fall reader or a typed source, span, floor or Engine refusal.
-   * @see AutoMovieEngineMotionBallistic.prepareFlight
-   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   * @see AutoMovieCoreMotionBallistic.prepareFlight
+   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
    * @evidence contracts/development/common.md#meaningful-documentation Names the film clock, from-rest release, fixed orientation, floor and endpoint behavior.
    * @evidence contracts/development/implementation.md#principled-implementation Common vertical translation preserves geometry and its lowest rotated offset. The Engine's half-open plane query certifies the interval.
    * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads one capture, reduces its vertices once and prepares one leg; sampling only reads that leg and returns shared meshes.
@@ -282,8 +282,8 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The prepared fracture, the film span, floor and world rates.
    * @returns The piece trajectories or a typed source, span, floor, rate count or Engine refusal.
-   * @see AutoMovieEngineMotionBallistic.prepareFlight
-   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   * @see AutoMovieCoreMotionBallistic.prepareFlight
+   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
    */
   export function fractureSeparate(
     props: IFractureSeparation,
@@ -302,8 +302,8 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The prepared fracture, closing film second and floor height.
    * @returns The piece trajectories and their contact cues, or a typed refusal.
-   * @see AutoMovieEngineMotionBallistic.prepareFlight
-   * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+   * @see AutoMovieCoreMotionBallistic.prepareFlight
+   * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
    */
   export function fractureSettle(
     props: IFractureFall,
@@ -319,13 +319,13 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The entity and the centre, surface and release inputs.
    * @returns The entity plan or the unchanged support or roll refusal.
-   * @see AutoMovieEnginePhysicalProp.roll
+   * @see AutoMovieCorePhysicalProp.roll
    */
   export function roll<Link extends string>(
-    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IRoll>,
+    props: IRootMotion<Link, AutoMovieCorePhysicalProp.IRoll>,
   ): IAutoMovieResult<
     IAutoMovieMotionEntityPlan<Link> | null,
-    IAutoMovieMotionProp.IError<AutoMovieEnginePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
+    IAutoMovieMotionProp.IError<AutoMovieCorePhysicalProp.RefusalKind> | IAutoMovieTrajectoryIntegrationError
   > {
     return rollImplementation<Link>(props);
   }
@@ -339,10 +339,10 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The entity and the release frame, velocity and surface.
    * @returns The entity plan or the unchanged slide refusal.
-   * @see AutoMovieEnginePhysicalProp.slide
+   * @see AutoMovieCorePhysicalProp.slide
    */
   export function slide<Link extends string>(
-    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISlide>,
+    props: IRootMotion<Link, AutoMovieCorePhysicalProp.ISlide>,
   ): IRootResult<Link> {
     return slideImplementation<Link>(props);
   }
@@ -355,10 +355,10 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The entity and its disc, tilt and support inputs.
    * @returns The entity plan or the unchanged spin-down refusal.
-   * @see AutoMovieEnginePhysicalProp.spinDown
+   * @see AutoMovieCorePhysicalProp.spinDown
    */
   export function spinDown<Link extends string>(
-    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.ISpinDown>,
+    props: IRootMotion<Link, AutoMovieCorePhysicalProp.ISpinDown>,
   ): IRootResult<Link> {
     return spinDownImplementation<Link>(props);
   }
@@ -371,10 +371,10 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The entity and the plate, release and air inputs.
    * @returns The entity plan or the unchanged flutter refusal.
-   * @see AutoMovieEnginePhysicalProp.flutter
+   * @see AutoMovieCorePhysicalProp.flutter
    */
   export function flutter<Link extends string>(
-    props: IRootMotion<Link, AutoMovieEnginePhysicalProp.IFlutter>,
+    props: IRootMotion<Link, AutoMovieCorePhysicalProp.IFlutter>,
   ): IRootResult<Link> {
     return flutterImplementation<Link>(props);
   }
@@ -382,7 +382,7 @@ export namespace AutoMovieMotionProp {
   /** A falling plate-shaped prop in the shot's authored wind. */
   export interface IWindFlutter<Link extends string> extends IRootMotion<
     Link,
-    Omit<AutoMovieEnginePhysicalProp.IFlutter, "wind">
+    Omit<AutoMovieCorePhysicalProp.IFlutter, "wind">
   > {
     /** The world wind, with optional shear and seeded gusts. */
     wind: IAutoMovieWind;
@@ -396,19 +396,19 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The entity, plate and release, and the shot's wind.
    * @returns The plan or the original wind or fall refusal.
-   * @see AutoMovieEngineWind.prepare
+   * @see AutoMovieCoreWind.prepare
    * @see flutter
    */
   export function flutterInWind<Link extends string>(
     props: IWindFlutter<Link>,
-  ): IRootResult<Link, AutoMovieEnginePhysicalProp.RefusalKind | AutoMovieEngineWind.RefusalKind> {
+  ): IRootResult<Link, AutoMovieCorePhysicalProp.RefusalKind | AutoMovieCoreWind.RefusalKind> {
     return flutterInWindImplementation<Link>(props);
   }
 
   /** One branch placed in the wind on the film clock. */
   export interface IVegetation {
     /** The branch's world placement and material. */
-    branch: AutoMovieEngineWind.IBranch;
+    branch: AutoMovieCoreWind.IBranch;
 
     /** The mean wind and any shear or seeded gusts for the shot. */
     wind: IAutoMovieWind;
@@ -423,12 +423,12 @@ export namespace AutoMovieMotionProp {
    *
    * @param props The placed branch and the shot's wind.
    * @returns The prepared bend or the original wind or branch refusal.
-   * @see AutoMovieEngineWind.prepare
-   * @see AutoMovieEngineWind.sway
+   * @see AutoMovieCoreWind.prepare
+   * @see AutoMovieCoreWind.sway
    */
   export function vegetation(
     props: IVegetation,
-  ): ReturnType<typeof AutoMovieEngineWind.sway> {
+  ): ReturnType<typeof AutoMovieCoreWind.sway> {
     return vegetationImplementation(props);
   }
 
@@ -446,7 +446,7 @@ export namespace AutoMovieMotionProp {
     link: Link;
 
     /** Beam properties. Rest placement and direction come from the link. */
-    branch: Omit<AutoMovieEngineWind.IBranch, "base" | "direction">;
+    branch: Omit<AutoMovieCoreWind.IBranch, "base" | "direction">;
   }
 
   /**
@@ -487,7 +487,7 @@ export namespace AutoMovieMotionProp {
    * @param props The fixed entity placement, one hinge, material, wind and window.
    * @returns The articulated plan or a refusal for its clock, hinge, branch or wind.
    * @throws {RangeError} If the entity rig or its rigid placement is malformed.
-   * @see AutoMovieEngineWind.sway
+   * @see AutoMovieCoreWind.sway
    * @mechanics delegated
    * @evidence contracts/development/common.md#meaningful-documentation Names the angular fit, fixed root, boundary ownership and the rigid link's tip-tangent representation.
    * @evidence contracts/development/implementation.md#principled-implementation Projects the free beam tangent into the admitted hinge's plane of rotation.
@@ -495,7 +495,7 @@ export namespace AutoMovieMotionProp {
    */
   export function vegetationPose<Link extends string>(
     props: IVegetationPose<Link>,
-  ): IRootResult<Link, AutoMovieEngineWind.RefusalKind | "hinge" | "clock"> {
+  ): IRootResult<Link, AutoMovieCoreWind.RefusalKind | "hinge" | "clock"> {
     return vegetationPoseImplementation<Link>(props);
   }
 
@@ -537,7 +537,7 @@ export namespace AutoMovieMotionProp {
    */
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,
-  ): IRootResult<Link, AutoMovieEngineWind.RefusalKind | "hinge" | "clock" | "duplicate" | "non-sibling"> {
+  ): IRootResult<Link, AutoMovieCoreWind.RefusalKind | "hinge" | "clock" | "duplicate" | "non-sibling"> {
     return vegetationSiblingPoseImplementation<Link>(props);
   }
 
@@ -563,7 +563,7 @@ export namespace AutoMovieMotionProp {
    *   not a revolute, continuous or prismatic joint, a track that begins before
    *   the track of its link before it ends, one that does not begin at the
    *   value that track ends at, or a pose the rig refuses, at its second.
-   * @throws {Error} As `AutoMovieEngineMotionProfile.prepare` refuses a
+   * @throws {Error} As `AutoMovieCoreMotionProfile.prepare` refuses a
    *   profile's own figures.
    */
   export function articulate<Link extends string>(

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
@@ -48,12 +48,12 @@ export function prepareEquineTuck(
       goal.surface === undefined
         ? undefined
         : {
-            point: AutoMovieEngineVector3.prepareLerp(goal.surface.point, {
+            point: AutoMovieCoreVector3.prepareLerp(goal.surface.point, {
               ...goal.surface.point,
               y: 0,
             })(weight),
-            normal: AutoMovieEngineVector3.normalize(
-              AutoMovieEngineVector3.prepareLerp(goal.surface.normal, {
+            normal: AutoMovieCoreVector3.normalize(
+              AutoMovieCoreVector3.prepareLerp(goal.surface.normal, {
                 x: 0,
                 y: 1,
                 z: 0,

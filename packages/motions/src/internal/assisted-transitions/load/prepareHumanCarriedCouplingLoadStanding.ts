@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
@@ -50,7 +50,7 @@ export function prepareHumanCarriedCouplingLoadStanding(
       (c: IAutoMovieMotionCoupling.IContact): boolean =>
         c.load === 0 || c.at !== undefined,
     )
-      ? AutoMovieEngineVector3.scale(
+      ? AutoMovieCoreVector3.scale(
           own.reduce(
             (
               s: IAutoMovieVector3,
@@ -58,9 +58,9 @@ export function prepareHumanCarriedCouplingLoadStanding(
             ): IAutoMovieVector3 =>
               c.load === 0
                 ? s
-                : AutoMovieEngineVector3.add(
+                : AutoMovieCoreVector3.add(
                     s,
-                    AutoMovieEngineVector3.scale(c.at!, c.load),
+                    AutoMovieCoreVector3.scale(c.at!, c.load),
                   ),
             { x: 0, y: 0, z: 0 },
           ),
@@ -72,17 +72,17 @@ export function prepareHumanCarriedCouplingLoadStanding(
   const centre: IAutoMovieVector3 =
     frame === undefined
       ? pressed
-      : AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(frame.rotation),
-          AutoMovieEngineVector3.subtract(pressed, frame.position),
+      : AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(frame.rotation),
+          AutoMovieCoreVector3.subtract(pressed, frame.position),
         );
   const index: number =
-    AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor];
+    AutoMovieCoreBoneIndex[frame?.anchor ?? coupling.anchor];
   const model: IAutoMovieResolveCenterOfMass.IModel = bearer.massModel;
   const load: number = coupling.mass * share;
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return {
     // The first bearer stands in the stance the key pose was placed on; a
     // further one stands upright. Both are read on the same fitted stance
@@ -98,15 +98,15 @@ export function prepareHumanCarriedCouplingLoadStanding(
         mass: model.mass,
         own: place(bones),
         load,
-        borne: AutoMovieEngineVector3.add(
+        borne: AutoMovieCoreVector3.add(
           anchor.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(anchor.worldRotation, centre),
+          AutoMovieCoreQuaternion.rotateVector(anchor.worldRotation, centre),
         ),
         get pivot(): IAutoMovieVector3 {
-          return AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.add(
-              bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
-              bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+          return AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.add(
+              bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
+              bones[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition,
             ),
             0.5,
           );

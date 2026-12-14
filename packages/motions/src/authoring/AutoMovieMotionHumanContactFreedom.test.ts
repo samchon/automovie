@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
@@ -56,7 +56,7 @@ describe("freedom path", () => {
       rotation: IDENTITY,
     };
     const aboutZ: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -84,7 +84,7 @@ describe("freedom path", () => {
       length: 0.6,
     };
     const quarter: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const fixed: AutoMovieMotionHumanContactFreedom.Read =
       AutoMovieMotionHumanContactFreedom.prepareAt(context, path);
     const moving: AutoMovieMotionHumanContactFreedom.Read =
@@ -191,10 +191,10 @@ describe("freedom slab of", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const reads: number[] = [];
     const aboutX: (degrees: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     const world: IAutoMovieRigidTransform = {
       position: { x: 1, y: 2, z: 3 },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const fixture: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -222,7 +222,7 @@ describe("freedom slab of", () => {
         return fixture.prop(subject);
       },
     };
-    const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    const hand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
       { x: 0, y: 0, z: 1 },
     )(90);
     const contact: IAutoMovieVector3 = { x: 0, y: 1, z: 0.4 };
@@ -385,8 +385,8 @@ describe("posture contact freedom", () => {
   }
 
   test("Projects rotation and contact points within the limb's authored freedom", () => {
-    const Q: typeof AutoMovieEngineQuaternion = AutoMovieEngineQuaternion;
-    const V: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+    const Q: typeof AutoMovieCoreQuaternion = AutoMovieCoreQuaternion;
+    const V: typeof AutoMovieCoreVector3 = AutoMovieCoreVector3;
     function turn(
       axis: IAutoMovieVector3,
       degrees: number,

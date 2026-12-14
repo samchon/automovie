@@ -1,4 +1,4 @@
-import { AutoMovieEngineSeamStation } from "@automovie/engine";
+import { AutoMovieCoreSeamStation } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanShoulderRing,
@@ -110,7 +110,7 @@ export function humanTrunkChainsBuild(
       },
     );
 
-    return AutoMovieEngineSeamStation.continuous(
+    return AutoMovieCoreSeamStation.continuous(
       {
         name,
         basis: "spline",

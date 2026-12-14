@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -22,14 +22,14 @@ describe("prepareHumanAuditHeldSole", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   // The average man's quiet stance.
   const still: IAutoMovieResolvedBones = auditStanceMotion(body).bones("a")(0);
-  const foot: IAutoMovieResolvedBone = still[AutoMovieEngineBoneIndex.leftFoot]!;
+  const foot: IAutoMovieResolvedBone = still[AutoMovieCoreBoneIndex.leftFoot]!;
   const sole: IAutoMovieMotionHumanFoot.ISocket[] = prepareHumanFootSockets(body, "left")(still);
 
   test("places a declared rest-frame point by the displayed foot", () => {
     const declared: IAutoMovieVector3 = { x: 0, y: -0.05, z: 0.1 };
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       foot.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, declared),
+      AutoMovieCoreQuaternion.rotateVector(foot.worldRotation, declared),
     );
     for (const socket of [declared, { type: "point", point: declared }] as const)
       assert.deepEqual(prepareHumanAuditHeldSole(body, "left", socket)(still), {

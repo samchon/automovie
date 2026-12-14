@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,6 +11,6 @@ import { DIGITS } from "./DIGITS";
 export function digitBones(side: AutoMovieHumanSide): AutoMovieHumanoidBone[] {
   return DIGITS.flatMap(
     (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(`${side}${digit}`),
+      AutoMovieCoreKinematics.humanoidDigitBones(`${side}${digit}`),
   );
 }

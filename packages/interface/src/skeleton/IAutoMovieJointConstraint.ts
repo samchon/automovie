@@ -22,7 +22,7 @@ import type { IAutoMovieSwingTwistLimit } from "./IAutoMovieSwingTwistLimit";
  * abduction, negative adduction (shoulder `[-50, 180]`). - `twist`: transverse;
  * positive external, negative internal rotation (shoulder `[-90, 90]`).
  *
- * The numeric tables live in `@automovie/engine`, sourced from goniometry
+ * The numeric tables live in `@automovie/core`, sourced from goniometry
  * norms.
  *
  * Reference: clinical goniometry joint ROM norms (AAOS; Norkin & White,

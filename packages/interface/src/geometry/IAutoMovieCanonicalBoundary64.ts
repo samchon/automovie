@@ -2,7 +2,7 @@ import type { IAutoMovieCanonicalBoundaryPhase64 } from "./IAutoMovieCanonicalBo
 
 /**
  * Exact normalized boundary addresses and directed interval incidence.
- * AutoMovieEngineCanonicalBoundary64 admits phases in [0,1], distinct interval
+ * AutoMovieCoreCanonicalBoundary64 admits phases in [0,1], distinct interval
  * endpoints and nonempty exact authority and use identifiers. Use identifiers
  * are unique. Inversion borrows its monotone map and anchors; partition returns
  * new atom arrays and diagnostics.

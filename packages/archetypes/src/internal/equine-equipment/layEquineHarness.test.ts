@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -28,20 +28,20 @@ describe("layEquineHarness", (): void => {
   }
   // A point in a frame's local space.
   function local(frame: IAutoMovieTransform, point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(frame.rotation), AutoMovieEngineVector3.subtract(point, frame.translation));
+    return AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.inverse(frame.rotation), AutoMovieCoreVector3.subtract(point, frame.translation));
   }
 
   test("holds a cart's shafts at the hitch", (): void => {
     const hitch = horse.affordance("hitch");
     assert.equal(hitch.kind, "hook");
-    assert.ok(AutoMovieEngineVector3.distance(hitch.frame.translation, rig.hitch) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(hitch.frame.translation, rig.hitch) <= 1e-9);
   });
 
   test("sets the driving saddle's pad on the back at the hitch, a tug at each flank on the barrel's axis", (): void => {
-    assert.ok(AutoMovieEngineVector3.distance(at("pad").translation, { x: 0, y: rig.back + EQUINE_HARNESS_ESTIMATES.pad.thickness / 2, z: rig.hitch.z }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(at("pad").translation, { x: 0, y: rig.back + EQUINE_HARNESS_ESTIMATES.pad.thickness / 2, z: rig.hitch.z }) <= 1e-9);
     const axis: number = rig.back - rig.barrel.halfDepth;
-    assert.ok(AutoMovieEngineVector3.distance(at("tug-left").translation, { x: rig.barrel.halfWidth + r, y: axis, z: rig.hitch.z }) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(at("tug-right").translation, { x: -(rig.barrel.halfWidth + r), y: axis, z: rig.hitch.z }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(at("tug-left").translation, { x: rig.barrel.halfWidth + r, y: axis, z: rig.hitch.z }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(at("tug-right").translation, { x: -(rig.barrel.halfWidth + r), y: axis, z: rig.hitch.z }) <= 1e-9);
   });
 
   test("runs the girth round the barrel in the saddle's cross-section", (): void => {
@@ -51,7 +51,7 @@ describe("layEquineHarness", (): void => {
   test("runs the backstrap from behind the pad to the croup a strap's radius over the quarters", (): void => {
     const from = { x: 0, y: rig.back + r, z: rig.hitch.z - EQUINE_HARNESS_ESTIMATES.pad.length / 2 };
     const croup = { x: 0, y: rig.quarters.y + rig.barrel.halfDepth + r, z: rig.quarters.z };
-    assert.ok(AutoMovieEngineVector3.distance(at("backstrap").translation, AutoMovieEngineVector3.prepareLerp(from, croup)(0.5)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(at("backstrap").translation, AutoMovieCoreVector3.prepareLerp(from, croup)(0.5)) <= 1e-9);
   });
 
   test("lays the breeching level at its drop below the point of buttock", (): void => {
@@ -78,14 +78,14 @@ describe("layEquineHarness", (): void => {
       "hip-right-drop",
     ]);
     for (const id of rear)
-      assert.ok(AutoMovieEngineVector3.distance(local(now, placed(posed, id).translation), local(rest, at(id).translation)) <= 1e-9, id);
+      assert.ok(AutoMovieCoreVector3.distance(local(now, placed(posed, id).translation), local(rest, at(id).translation)) <= 1e-9, id);
     // The backstrap leaves the trunk where it did and meets the turned croup.
     const before: NonNullable<ReturnType<typeof horse.span>["value"]> = requireArchetypeFixture(horse.span("backstrap"));
     const after: typeof before = requireArchetypeFixture(posed.span("backstrap"));
-    assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(after.to, before.to) > 1e-3);
-    assert.ok(AutoMovieEngineVector3.distance(placed(posed, "backstrap").translation, AutoMovieEngineVector3.prepareLerp(after.from, after.to)(0.5)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(after.from, before.from) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(after.to, before.to) > 1e-3);
+    assert.ok(AutoMovieCoreVector3.distance(placed(posed, "backstrap").translation, AutoMovieCoreVector3.prepareLerp(after.from, after.to)(0.5)) <= 1e-9);
   });
 
   test("mirrors the collar's side straps across the spine", (): void => {

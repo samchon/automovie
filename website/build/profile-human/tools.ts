@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { SceneBuild } from "@automovie/gallery";
 import type {
   IAutoMovieAffordance, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform,
@@ -55,7 +55,7 @@ function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
 
 /** Local turns about the vessel axis or the fastener axis. */
 function turn(degrees: number, y: number = 0): IAutoMovieRigidTransform {
-  return { position: { x: 0, y, z: 0 }, rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees) };
+  return { position: { x: 0, y, z: 0 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees) };
 }
 
 export function tools(cases: HumanCases): void {
@@ -120,7 +120,7 @@ export function tools(cases: HumanCases): void {
   const mouth: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 1.55, 0.13) };
   stage(cases, act("takeMedicine", {
     cup: "cup", side: "right", mouth, atLips: pose(0, -0.06, 0.04),
-    tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
+    tipped: { position: { x: 0, y: -0.045, z: 0.065 }, rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(20) },
     lowered: pose(-0.15, -0.35, 0.2), raiseSeconds: 1, tipSeconds: 0.45, dwellSeconds: 0.4, lowerSeconds: 1,
   }), () => [inHand("cup", "createDrinkware", "body", "right", { kind: "cup" })]);
   stage(cases, act("useInhaler", {

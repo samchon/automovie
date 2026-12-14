@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -29,12 +29,12 @@ export function shakeEquineComfortRows<Id extends string, D extends string>(
   const heading: IAutoMovieQuaternion = headingEquineStanceSupport(start.trunk);
   const pivot: IAutoMovieVector3 = pointEquineBodyPose(
     start.trunk,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       AutoMovieArchetypeQuadrupedBody.LIMBS.reduce(
         (
           sum: IAutoMovieVector3,
           limb: AutoMovieArchetypeQuadrupedBody.Limb,
-        ) => AutoMovieEngineVector3.add(sum, body.chains[limb][0]!),
+        ) => AutoMovieCoreVector3.add(sum, body.chains[limb][0]!),
         ZERO,
       ),
       1 / AutoMovieArchetypeQuadrupedBody.LIMBS.length,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -46,9 +46,9 @@ export function prepareHumanAuditModelFrame(
         ): IAutoMovieVector3[] =>
           model.parts[i]!.probes.map(
             (probe: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.add(
                 segment.pose.position,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   segment.pose.rotation,
                   probe,
                 ),

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedomCylinder,
   IAutoMovieMotionError,
@@ -42,16 +42,16 @@ export function prepareHumanContactFreedomResolved(
       half,
       Math.max(
         -half,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(contact, origin),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(contact, origin),
           direction,
         ),
       ),
     );
     return {
       type: "cylinder",
-      axis: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(hand),
+      axis: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(hand),
         direction,
       ),
       slide: { back: along + half, ahead: half - along },

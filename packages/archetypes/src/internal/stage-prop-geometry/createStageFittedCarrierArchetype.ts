@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -78,8 +78,8 @@ export function createStageFittedCarrierArchetype(
   const offset: number = (inner + STAGE_FITTED_CARRIER_WALL) / 2;
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(outer, STAGE_FITTED_CARRIER_WALL, outer),
-    AutoMovieEngineVector3.create(0, STAGE_FITTED_CARRIER_WALL / 2, 0),
+    AutoMovieCoreVector3.create(outer, STAGE_FITTED_CARRIER_WALL, outer),
+    AutoMovieCoreVector3.create(0, STAGE_FITTED_CARRIER_WALL / 2, 0),
     {
       color: "#49415c",
     },
@@ -90,8 +90,8 @@ export function createStageFittedCarrierArchetype(
   ] as const)
     builder.box(
       side + "-wall",
-      AutoMovieEngineVector3.create(STAGE_FITTED_CARRIER_WALL, height, outer),
-      AutoMovieEngineVector3.create(sign * offset, center, 0),
+      AutoMovieCoreVector3.create(STAGE_FITTED_CARRIER_WALL, height, outer),
+      AutoMovieCoreVector3.create(sign * offset, center, 0),
       {
         color: "#756688",
       },
@@ -102,8 +102,8 @@ export function createStageFittedCarrierArchetype(
   ] as const)
     builder.box(
       side + "-wall",
-      AutoMovieEngineVector3.create(inner, height, STAGE_FITTED_CARRIER_WALL),
-      AutoMovieEngineVector3.create(0, center, sign * offset),
+      AutoMovieCoreVector3.create(inner, height, STAGE_FITTED_CARRIER_WALL),
+      AutoMovieCoreVector3.create(0, center, sign * offset),
       {
         color: "#8a789c",
       },
@@ -112,7 +112,7 @@ export function createStageFittedCarrierArchetype(
     id: "mouth",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, mouthY, 0),
+      AutoMovieCoreVector3.create(0, mouthY, 0),
     ),
     extent: null,
   });
@@ -124,9 +124,9 @@ export function createStageFittedCarrierArchetype(
       id: site,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, y, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, y, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
     });
@@ -134,9 +134,9 @@ export function createStageFittedCarrierArchetype(
     id: "belt",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-outer / 2, mouthY - outer / 2, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(-outer / 2, mouthY - outer / 2, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

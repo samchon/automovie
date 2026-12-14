@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanGuardFist } from "../../guard-pose/IHumanGuardFist";
@@ -28,14 +28,14 @@ export function prepareHumanGuardFist(
   return ({ jaw, outward, ear, shoulder, forward }): IAutoMovieVector3 => {
     const outsideEar: number = Math.max(
       0,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(ear, jaw),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(ear, jaw),
         outward,
       ),
     );
     const inFrontOfShoulder: number = beforeShoulder
-      ? AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(shoulder, jaw),
+      ? AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(shoulder, jaw),
           outward,
         )
       : 0;
@@ -45,12 +45,12 @@ export function prepareHumanGuardFist(
       ? outsideEar + hug
       : Math.max(inFrontOfShoulder, outsideEar + forearmRadius) * leading +
         (outsideEar + forearmRadius) * trailing;
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         { ...jaw, y: boxing ? 0.5 * (ear.y + jaw.y) : ear.y },
-        AutoMovieEngineVector3.scale(outward, beside),
+        AutoMovieCoreVector3.scale(outward, beside),
       ),
-      AutoMovieEngineVector3.scale(forward, near),
+      AutoMovieCoreVector3.scale(forward, near),
     );
   };
 }

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * One value of one metric at one place, for a field overlay.
  *
  * Its key must name a metric the same run measured. A run carries at most
- * `AutoMovieEngineAnalysisMaxSamples` (4096) samples; a larger field is
+ * `AutoMovieCoreAnalysisMaxSamples` (4096) samples; a larger field is
  * refused, never truncated.
  */
 export interface IAutoMovieAnalysisSample {

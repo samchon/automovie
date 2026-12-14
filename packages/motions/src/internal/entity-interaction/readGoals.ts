@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -35,21 +35,21 @@ export function readGoals(
   )
     return invalidGoal(goal);
   const frame: IAutoMovieRigidTransform = film.prop(goal.subject)(0);
-  const position: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const position: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       mouth.frame.translation,
     ),
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     frame.rotation,
     mouth.frame.rotation,
   );
 
   // The scoring plane must stand vertical with the waterline as its sill,
   // so a level mouth frame is required within rounding of a unit vector.
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     {
       x: 0,
@@ -60,11 +60,11 @@ export function readGoals(
   if (Math.abs(up.x) > LEVEL || Math.abs(up.z) > LEVEL || up.y < 1 - LEVEL)
     return invalidGoal(goal);
   const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(rotation);
+    AutoMovieCoreQuaternion.inverse(rotation);
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, position),
+      AutoMovieCoreVector3.subtract(point, position),
     );
   }
   const cues: IAutoMovieMotionHumanWaterPolo.ICue[] = [];
@@ -75,7 +75,7 @@ export function readGoals(
       flight.published.sphere;
     if (sphere === undefined || flight.projectile.drag !== undefined) continue;
     const origin: IAutoMovieVector3 = local(flight.projectile.origin);
-    const velocity: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const velocity: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inverse,
       flight.projectile.velocity,
     );
@@ -89,7 +89,7 @@ export function readGoals(
       t >= (flight.capturedAt ?? Infinity)
     )
       continue;
-    const center: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile(
+    const center: IAutoMovieVector3 = AutoMovieCoreAir.prepareProjectile(
       flight.projectile,
     )(travel).position;
     const at: IAutoMovieVector3 = local(center);

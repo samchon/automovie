@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -29,7 +29,7 @@ import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadin
 export function prepareHumanBalanceReading(
   body: IAutoMovieMotionHumanBody,
   frames?: IHumanPoseBones,
-  mass?: AutoMovieEngineKinematics.IPreparedMassModel,
+  mass?: AutoMovieCoreKinematics.IPreparedMassModel,
   propose: boolean = false,
 ): (posture: IAutoMovieMotionHumanPosture) => IHumanBalanceReadingReading {
   const placement: (
@@ -49,7 +49,7 @@ export function prepareHumanBalanceReading(
     const placed: IHumanBalanceReadingPlaced = placement(posture);
     const forward: IAutoMovieVector3 = heading(posture.yaw);
     const margin: number =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         placed.base,
       )(placed.centre);
     const candidate: HumanPhysicsSupportOffset =

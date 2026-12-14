@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -196,17 +196,17 @@ function referenceClosure(
   keys: readonly ILimbKey[],
   bent: boolean,
 ): (t: number) => IClosed {
-  const vector = AutoMovieEngineMotionKeyCurve.prepareVector(
+  const vector = AutoMovieCoreMotionKeyCurve.prepareVector(
     keys.map(({ time, type, tip }: ILimbKey) => ({ time, type, value: tip.position })),
   );
   const rotation = (pick: (key: ILimbKey) => IAutoMovieQuaternion) => {
-    const curve = AutoMovieEngineMotionKeyCurve.prepareRotation(
+    const curve = AutoMovieCoreMotionKeyCurve.prepareRotation(
       keys.map((key: ILimbKey) => ({ time: key.time, type: key.type, value: pick(key) })),
     );
     assert.ok(curve.success);
     return curve.value.at;
   };
-  const weight = AutoMovieEngineMotionKeyCurve.prepare(
+  const weight = AutoMovieCoreMotionKeyCurve.prepare(
     keys.map(({ time, type, seated }: ILimbKey) => ({ time, type, value: seated ? 1 : 0 })),
   );
   assert.ok(vector.success && weight.success);

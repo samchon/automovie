@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionError,
@@ -45,7 +45,7 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
     return parameter(context, `${axis}.effector`, effector, "a wrist origin is a pose point", "choose a hand surface for a material contact", start);
   if (surface !== undefined && surface.frame.bone !== bone)
     return parameter(context, `${axis}.effector`, effector, "the point must be rigid in the wrist or ankle frame", "choose a palm or rigid sole socket", start);
-  if (on.normal !== undefined && (surface === undefined || AutoMovieEngineVector3.length(on.normal) === 0))
+  if (on.normal !== undefined && (surface === undefined || AutoMovieCoreVector3.length(on.normal) === 0))
     return parameter(context, `${axis}.on.normal`, on.normal, "a relative normal needs a nonzero direction and a limb surface", "give the surface's outward direction or omit the normal", start);
   const point = surface?.frame.point ?? ZERO;
   const window: IAutoMovieMotionHumanPreparedContact | undefined =
@@ -81,7 +81,7 @@ export function prepareHumanKeyedSelfSupport<Instant extends string>(
         goal: on.point,
         on: on.bone,
         ...(on.normal === undefined || surface === undefined ? {} : {
-          normal: { local: surface.frame.normal, world: AutoMovieEngineVector3.scale(on.normal, -1) },
+          normal: { local: surface.frame.normal, world: AutoMovieCoreVector3.scale(on.normal, -1) },
         }),
       },
       ...(window === undefined ? {} : { window }),

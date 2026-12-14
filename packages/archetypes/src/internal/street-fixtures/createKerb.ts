@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
@@ -62,15 +62,15 @@ export function createKerb(
   });
   builder.box(
     kind,
-    AutoMovieEngineVector3.create(d.length, d.height, d.depth),
-    AutoMovieEngineVector3.create(0, d.height / 2, d.depth / 2),
+    AutoMovieCoreVector3.create(d.length, d.height, d.depth),
+    AutoMovieCoreVector3.create(0, d.height / 2, d.depth / 2),
     { color: kind === "kerb" ? "#9a9a96" : "#b8b2a7" },
   );
   builder.affordance({
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, d.depth / 2),
+      AutoMovieCoreVector3.create(0, d.height, d.depth / 2),
     ),
     extent: null,
     width: d.length,
@@ -80,9 +80,9 @@ export function createKerb(
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height, d.depth),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.height, d.depth),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length: d.length,

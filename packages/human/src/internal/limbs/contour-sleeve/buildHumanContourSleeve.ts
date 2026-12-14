@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineCurve,
-  AutoMovieEngineMeshPath,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreCurve,
+  AutoMovieCoreMeshPath,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanContourSleeveMesh } from "./IHumanContourSleeveMesh";
@@ -15,12 +15,12 @@ import type { IHumanContourSleeveRing } from "./IHumanContourSleeveRing";
  * orientation and exact contour-strip triangulation.
  *
  * Mathematical basis (`Derived` topology & orientation):
- * - Computes each ring's Newell area normal (`AutoMovieEngineMeshPath.newell`)
+ * - Computes each ring's Newell area normal (`AutoMovieCoreMeshPath.newell`)
  *   and aligns every contour walk consistently against the distal ring's
  *   measured outward/distal normal.
  * - Triangulates adjacent contour walks in the injected physical chart
  *   (`params.unitScale`, `params.zSign`) via
- *   `AutoMovieEngineCurve.tessellateContourStrip64`, preserving exact input
+ *   `AutoMovieCoreCurve.tessellateContourStrip64`, preserving exact input
  *   vertex coordinates in the returned buffer and ensuring consistent outward
  *   triangle winding along the distal ring.
  */
@@ -43,8 +43,8 @@ export function buildHumanContourSleeve(
 
   function orientation(ring: IHumanContourSleeveRing): number {
     return Math.sign(
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineMeshPath.newell(ring.points),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreMeshPath.newell(ring.points),
         ring.normal,
       ),
     );
@@ -76,7 +76,7 @@ export function buildHumanContourSleeve(
   );
 
   for (let i: number = 1; i < walks.length; ++i) {
-    AutoMovieEngineCurve.tessellateContourStrip64(
+    AutoMovieCoreCurve.tessellateContourStrip64(
       walks[i - 1]!,
       walks[i]!,
       (
@@ -92,7 +92,7 @@ export function buildHumanContourSleeve(
         diagnostics,
       }: Parameters<
         NonNullable<
-          Parameters<typeof AutoMovieEngineCurve.tessellateContourStrip64>[4]
+          Parameters<typeof AutoMovieCoreCurve.tessellateContourStrip64>[4]
         >
       >[0]): void => {
         if (!qualified)

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreGravity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -51,9 +51,9 @@ function ends(parts: readonly IAutoMovieModelPart[]): { dock: IAutoMovieVector3;
 /** A bar's angle from another's direction, degrees. */
 function bent(bar: IQuadrupedTailBar, rigid: IQuadrupedTailBar): number {
   return (
-    (AutoMovieEngineVector3.angleBetween(
-      AutoMovieEngineVector3.subtract(bar.tip, bar.base),
-      AutoMovieEngineVector3.subtract(rigid.tip, rigid.base),
+    (AutoMovieCoreVector3.angleBetween(
+      AutoMovieCoreVector3.subtract(bar.tip, bar.base),
+      AutoMovieCoreVector3.subtract(rigid.tip, rigid.base),
     ) *
       180) /
     Math.PI
@@ -69,10 +69,10 @@ describe("followQuadrupedTail", (): void => {
   const pivot: IAutoMovieVector3 = rest.translation;
   const moving = (t: number): IAutoMovieTransform => ({
     ...PLACEMENT,
-    translation: AutoMovieEngineVector3.scale(FORWARD, travel(t)),
+    translation: AutoMovieCoreVector3.scale(FORWARD, travel(t)),
   });
   const rigid = ends(horse.parts);
-  const length: number = AutoMovieEngineVector3.distance(rigid.dock, rigid.tip);
+  const length: number = AutoMovieCoreVector3.distance(rigid.dock, rigid.tip);
 
   function follower(quarters: (t: number) => IAutoMovieTransform) {
     const follow = requireArchetypeFixture(
@@ -86,17 +86,17 @@ describe("followQuadrupedTail", (): void => {
     const tail = follower(moving);
     assert.ok(vclose(tail(0.5).tip, rigid.tip, 1e-9), "the standing tail lies on the rigid one");
     // A hanging uniform rod lags a steady acceleration a by a / omega^2 = 2 a L / 3 g at its far end; the softer outer bars lag more.
-    const lag: number = (2 * 1 * length) / (3 * AutoMovieEngineGravity.STANDARD);
+    const lag: number = (2 * 1 * length) / (3 * AutoMovieCoreGravity.STANDARD);
     let trailing: number = Infinity;
     let ahead: number = -Infinity;
     let past: number = -Infinity;
     for (let k: number = 1; k <= 24; ++k) {
       const starting = tail(1 + (2 * k) / 24);
       const halting = tail(5 + (3 * k) / 24);
-      trailing = Math.min(trailing, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(starting.tip, rigid.tip), FORWARD));
-      ahead = Math.max(ahead, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(halting.tip, rigid.tip), FORWARD));
+      trailing = Math.min(trailing, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(starting.tip, rigid.tip), FORWARD));
+      ahead = Math.max(ahead, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(halting.tip, rigid.tip), FORWARD));
       for (const shown of [starting, halting])
-        past = Math.max(past, AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shown.tip, shown.dock), FORWARD));
+        past = Math.max(past, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(shown.tip, shown.dock), FORWARD));
     }
     assert.ok(trailing <= -lag / 2, `trailing ${trailing} m against a lag of ${lag} m`);
     assert.ok(ahead > 1e-3, `ahead ${ahead} m`);
@@ -127,7 +127,7 @@ describe("followQuadrupedTail", (): void => {
     const zeta: number = 1.47 / Math.hypot(2 * Math.PI, 1.47);
     // The last bar, from two thirds of the tail to its far end, swings slowest as a stretch of a rod hung from the dock.
     const a: number = (2 * length) / 3;
-    const omega: number = Math.sqrt((AutoMovieEngineGravity.STANDARD * ((a + length) / 2) * 3 * (length - a)) / (length ** 3 - a ** 3));
+    const omega: number = Math.sqrt((AutoMovieCoreGravity.STANDARD * ((a + length) / 2) * 3 * (length - a)) / (length ** 3 - a ** 3));
     const settled: number = 7 + Math.log((4 * length) / 1e-7) / (zeta * omega);
     assert.ok(settled < 30);
     assert.ok(vclose(tail(settled).tip, rigid.tip, 1e-6));
@@ -210,16 +210,16 @@ describe("followQuadrupedTail", (): void => {
   test("swings with the hindquarters' own turn, not only their travel", (): void => {
     // The hindquarters pitch 5 degrees at 1 Hz about their own centre.
     const pitching = (t: number): IAutoMovieTransform => {
-      const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(5 * Math.sin(2 * Math.PI * t));
+      const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(5 * Math.sin(2 * Math.PI * t));
       return {
         ...PLACEMENT,
         rotation,
-        translation: AutoMovieEngineVector3.subtract(pivot, AutoMovieEngineQuaternion.rotateVector(rotation, pivot)),
+        translation: AutoMovieCoreVector3.subtract(pivot, AutoMovieCoreQuaternion.rotateVector(rotation, pivot)),
       };
     };
     const tail = follower(pitching);
     let moved: number = 0;
-    for (let k: number = 1; k <= 48; ++k) moved = Math.max(moved, AutoMovieEngineVector3.distance(tail((3 * k) / 48).tip, rigid.tip));
+    for (let k: number = 1; k <= 48; ++k) moved = Math.max(moved, AutoMovieCoreVector3.distance(tail((3 * k) / 48).tip, rigid.tip));
     assert.ok(moved > 1e-3, `${moved} m`);
   });
 });

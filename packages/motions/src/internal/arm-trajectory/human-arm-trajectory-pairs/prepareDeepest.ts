@@ -361,7 +361,7 @@ export function prepareDeepest(
   };
 }
 
-/** Exact Euclidean norm matching AutoMovieEngineVector3.distance. */
+/** Exact Euclidean norm matching AutoMovieCoreVector3.distance. */
 function distance3(dx: number, dy: number, dz: number): number {
   const largest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
   return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)

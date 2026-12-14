@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -50,7 +50,7 @@ export function readBallStrikeDirection(
     y: 0,
     z: aim.value.position.z - ball.value.position.z,
   };
-  if (AutoMovieEngineVector3.length(level) < radius)
+  if (AutoMovieCoreVector3.length(level) < radius)
     return withContactWarnings(refuseHumanMotion({
       kind: "parameter",
       axis: "target",
@@ -59,7 +59,7 @@ export function readBallStrikeDirection(
       fix: `aim the ${strike} at a point away from the ball`,
     }, context.offset + t, ball.value.position), ball, frame, aim);
   return withContactWarnings(
-    { ...aim, value: AutoMovieEngineVector3.normalize(level) },
+    { ...aim, value: AutoMovieCoreVector3.normalize(level) },
     ball,
     frame,
   );

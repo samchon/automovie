@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -255,7 +255,7 @@ export function preparePinned(
       const legGoal = posture.limbs[`${side}Leg`];
       if (legGoal === undefined) return false;
       const hip: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex[`${side}UpperLeg`]]!.worldPosition;
       const ankle: IAutoMovieVector3 = legGoal.point;
       const dx: number = ankle.x - hip.x;
       const dy: number = ankle.y - hip.y;
@@ -353,8 +353,8 @@ export function preparePinned(
     return lazyBounds;
   }
   const span: number = b.time - a.time;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return {
     placed,
     ...(sample === undefined ? {} : { sample }),

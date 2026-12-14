@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,22 +30,22 @@ export function createLampPostArchetype(
   builder.rod(
     "base",
     d.base! / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, foot, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, foot, 0),
     { color },
   );
   builder.rod(
     "shaft",
     diameter / 2,
-    AutoMovieEngineVector3.create(0, foot, 0),
-    AutoMovieEngineVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, foot, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
     { color },
   );
   builder.rod(
     "luminaire",
     d.head! / 2,
-    AutoMovieEngineVector3.create(0, height, 0),
-    AutoMovieEngineVector3.create(0, height + d.headHeight!, 0),
+    AutoMovieCoreVector3.create(0, height, 0),
+    AutoMovieCoreVector3.create(0, height + d.headHeight!, 0),
     { color: "#f4f1e0" },
   );
   shaftStreetFixtureDraw(builder, foot, height, diameter);

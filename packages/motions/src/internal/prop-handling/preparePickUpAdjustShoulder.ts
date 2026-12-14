@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -18,7 +18,7 @@ export function preparePickUpAdjustShoulder(
   side: AutoMovieHumanSide,
   read: ReturnType<typeof prepareHumanTrunkResolve>,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     read(posture)[index]!.worldPosition;
 }

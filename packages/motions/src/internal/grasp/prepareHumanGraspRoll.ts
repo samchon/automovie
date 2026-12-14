@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -32,44 +32,44 @@ export function prepareHumanGraspRoll(
   toward: IAutoMovieVector3,
 ): (grasp: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanHand.IWrist {
   function across(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       v,
-      AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+      AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(v, axis)),
     );
   }
   const q: IAutoMovieVector3 = across(
-    AutoMovieEngineVector3.subtract(toward, point),
+    AutoMovieCoreVector3.subtract(toward, point),
   );
-  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+  const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(axis);
   return (
     grasp: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanHand.IWrist => {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       grasp.point,
       point,
     );
     const p: IAutoMovieVector3 = across(offset);
     if (
-      AutoMovieEngineVector3.length(p) < 1e-9 ||
-      AutoMovieEngineVector3.length(q) < 1e-9
+      AutoMovieCoreVector3.length(p) < 1e-9 ||
+      AutoMovieCoreVector3.length(q) < 1e-9
     )
       return grasp;
     const degrees: number =
       (Math.atan2(
-        AutoMovieEngineVector3.dot(axis, AutoMovieEngineVector3.cross(p, q)),
-        AutoMovieEngineVector3.dot(p, q),
+        AutoMovieCoreVector3.dot(axis, AutoMovieCoreVector3.cross(p, q)),
+        AutoMovieCoreVector3.dot(p, q),
       ) *
         180) /
       Math.PI;
     const roll: IAutoMovieQuaternion = about(degrees);
     return {
-      point: AutoMovieEngineVector3.add(
+      point: AutoMovieCoreVector3.add(
         point,
-        AutoMovieEngineQuaternion.rotateVector(roll, offset),
+        AutoMovieCoreQuaternion.rotateVector(roll, offset),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(roll, grasp.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(roll, grasp.rotation),
       ),
     };
   };

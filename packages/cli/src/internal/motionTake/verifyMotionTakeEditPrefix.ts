@@ -1,4 +1,4 @@
-import { AutoMovieEngineEditorial } from "@automovie/engine";
+import { AutoMovieCoreEditorial } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMoviePlaybackEntry,
@@ -106,7 +106,7 @@ export function verifyMotionTakeEditPrefix(
 
   /** Project the event plays that the audience has reached at the join. */
   function events(cut: typeof original): IAutoMoviePlaybackEvent[] {
-    return AutoMovieEngineEditorial.sequenceEventTimeline(cut.sequence, [
+    return AutoMovieCoreEditorial.sequenceEventTimeline(cut.sequence, [
       ...cut.shots,
     ]).filter(
       (event: IAutoMoviePlaybackEvent): boolean => event.globalTime <= seam,

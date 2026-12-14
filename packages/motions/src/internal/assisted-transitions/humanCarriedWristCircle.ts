@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
@@ -16,20 +16,20 @@ export function humanCarriedWristCircle(
   wrist: IAutoMovieVector3,
   shoulder: IAutoMovieVector3,
 ): ICarriedWristCircle {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
-  const hand: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, point);
-  const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(normal);
+  const hand: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(wrist, point);
+  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shoulder,
     point,
   );
-  const handAxial: number = AutoMovieEngineVector3.dot(hand, axis);
-  const armAxial: number = AutoMovieEngineVector3.dot(arm, axis);
-  const handRadius: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const handAxial: number = AutoMovieCoreVector3.dot(hand, axis);
+  const armAxial: number = AutoMovieCoreVector3.dot(arm, axis);
+  const handRadius: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     hand,
     axis,
     -handAxial,
   );
-  const armRadius: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const armRadius: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     arm,
     axis,
     -armAxial,
@@ -37,12 +37,12 @@ export function humanCarriedWristCircle(
   return {
     distance: Math.hypot(
       armAxial - handAxial,
-      AutoMovieEngineVector3.length(armRadius) - AutoMovieEngineVector3.length(handRadius),
+      AutoMovieCoreVector3.length(armRadius) - AutoMovieCoreVector3.length(handRadius),
     ),
     degrees:
       (Math.atan2(
-        AutoMovieEngineVector3.dot(axis, AutoMovieEngineVector3.cross(handRadius, armRadius)),
-        AutoMovieEngineVector3.dot(handRadius, armRadius),
+        AutoMovieCoreVector3.dot(axis, AutoMovieCoreVector3.cross(handRadius, armRadius)),
+        AutoMovieCoreVector3.dot(handRadius, armRadius),
       ) *
         180) /
       Math.PI,

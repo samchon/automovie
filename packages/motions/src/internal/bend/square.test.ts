@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { square } from "./square";
 
@@ -11,9 +11,9 @@ describe("square", () => {
   });
 
   test("returns a unit direction square to any unit axis", () => {
-    const axis = AutoMovieEngineVector3.normalize({ x: 1, y: -2, z: 0.5 });
+    const axis = AutoMovieCoreVector3.normalize({ x: 1, y: -2, z: 0.5 });
     const squared = square({ x: 0.3, y: 0.7, z: -0.2 }, axis);
-    assert.ok(Math.abs(AutoMovieEngineVector3.length(squared) - 1) < 1e-12);
-    assert.ok(Math.abs(AutoMovieEngineVector3.dot(squared, axis)) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.length(squared) - 1) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.dot(squared, axis)) < 1e-12);
   });
 });

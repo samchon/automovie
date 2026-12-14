@@ -1,9 +1,9 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -53,12 +53,12 @@ export function prepareMeasured(
   const ring: readonly AutoMovieHumanoidBone[] = gripBones("Ring");
   // Every candidate places the same neutral colliders against the same
   // box. Bind their geometry once while leaving both frames live.
-  type Pair = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  type Pair = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
   const pairs: Map<IAutoMoviePhysicalShape, Pair> = new Map();
   if (fixed !== undefined)
     for (const segment of fixed.segments)
       for (const shape of segment.shapes)
-        pairs.set(shape, AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, fixed.shape));
+        pairs.set(shape, AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, fixed.shape));
   return (
     parts: readonly IHumanColliderPlacementPlaced[],
   ): ISelectiveSetDownGripMeasure => {
@@ -68,7 +68,7 @@ export function prepareMeasured(
         frame: IAutoMovieRigidTransform,
         axis: IAutoMovieVector3 = X,
       ): ReturnType<ISelectiveSetDownGripMeasure["selected"]> {
-        const negative: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, -1);
+        const negative: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, -1);
         const first: ReturnType<typeof pair> = pair(thumb, index);
         if (!first.success || first.value) return first;
         const second: ReturnType<typeof pair> = pair(index, thumb);
@@ -95,7 +95,7 @@ export function prepareMeasured(
         const negative: ReturnType<typeof prepareGripFace> = prepareGripFace(
           shape,
           frame,
-          AutoMovieEngineVector3.scale(axis, -1),
+          AutoMovieCoreVector3.scale(axis, -1),
         );
         const warnings: readonly IAutoMovieGeometryError[] = [...(positive.warnings ?? []), ...(negative.warnings ?? [])];
         if (!positive.success || !negative.success)
@@ -145,7 +145,7 @@ export function prepareMeasured(
           const depth: number = pressed?.bones.includes(part.bone) === true ? pressed.by : 0;
           for (const collider of part.shapes) {
             const bound: Pair | undefined = shape === fixed?.shape ? pairs.get(collider) : undefined;
-            const distance: Pair = bound ?? AutoMovieEnginePhysics.preparePhysicalShapePairDistance(collider, shape);
+            const distance: Pair = bound ?? AutoMovieCorePhysics.preparePhysicalShapePairDistance(collider, shape);
             // Zero is already an upper bound for the penetration test.
             if (!(distance(part.pose, frame, 0) + depth >= -ROUNDING)) return false;
           }
@@ -161,7 +161,7 @@ export function prepareMeasured(
             : 0;
           for (const collider of part.shapes) {
             const distance: number =
-              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                 collider,
                 shape,
               )(part.pose, frame);
@@ -189,8 +189,8 @@ function hasFace(
   axis: IAutoMovieVector3,
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   const box: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(frame)(shape.transform);
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreRigidTransform.prepareCompose(frame)(shape.transform);
+  const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     box.rotation,
     axis,
   );
@@ -200,26 +200,26 @@ function hasFace(
     for (const segment of part.shapes) {
       if (segment.kind !== "capsule") continue;
       const capsule: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.prepareCompose(part.pose)(
+        AutoMovieCoreRigidTransform.prepareCompose(part.pose)(
           segment.transform,
         );
-      const span: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const span: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         capsule.rotation,
         { x: 0, y: segment.halfLength, z: 0 },
       );
       const nearest: ReturnType<
-        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>
-      > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape, [
+        ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeNearest>
+      > = AutoMovieCorePhysics.preparePhysicalShapeNearest(shape, [
         segment.radius,
         segment.radius,
       ])(
         frame,
-        AutoMovieEngineVector3.subtract(capsule.position, span),
-        AutoMovieEngineVector3.add(capsule.position, span),
+        AutoMovieCoreVector3.subtract(capsule.position, span),
+        AutoMovieCoreVector3.add(capsule.position, span),
       );
       if (nearest.distance > SELECTIVE_SET_DOWN_CONTACT || nearest.distance < -ROUNDING)
         continue;
-      if (AutoMovieEngineVector3.dot(nearest.normal, outward) > 1 - 1e-6)
+      if (AutoMovieCoreVector3.dot(nearest.normal, outward) > 1 - 1e-6)
         return {
           success: true, value: true,
           ...(face?.warnings === undefined ? {} : { warnings: face.warnings }),
@@ -250,9 +250,9 @@ function prepareGripFace(
   shape: IAutoMoviePhysicalShapeBox,
   frame: IAutoMovieRigidTransform,
   axis: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact> {
+): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact> {
   const forward: IAutoMovieVector3 = Math.abs(axis.x) > 0.5 ? Z : X;
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, forward);
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.cross(axis, forward);
   function extent(direction: IAutoMovieVector3): number {
     return (
       Math.abs(direction.x) * shape.halfExtents.x +
@@ -263,16 +263,16 @@ function prepareGripFace(
   const x: number = extent(across);
   const z: number = extent(forward);
   const box: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(frame)(shape.transform);
+    AutoMovieCoreRigidTransform.prepareCompose(frame)(shape.transform);
   const pose: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(box)({
-      position: AutoMovieEngineVector3.scale(axis, extent(axis)),
+    AutoMovieCoreRigidTransform.prepareCompose(box)({
+      position: AutoMovieCoreVector3.scale(axis, extent(axis)),
       rotation: prepareAlignHumanHandSurface({ normal: Y, forward: Z })({
         normal: axis,
         forward,
       }),
     });
-  return AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(pose, [
+  return AutoMovieCorePhysics.preparePhysicalShapeFaceContact(pose, [
     { x: -x, y: 0, z: -z },
     { x, y: 0, z: -z },
     { x, y: 0, z },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMoviePhysicalShapePairContact,
@@ -151,7 +151,7 @@ export function prepareBodyContacts(
           point: pair.fixedFirst ? contact.pointB : contact.pointA,
           direction: pair.fixedFirst
             ? contact.normal
-            : AutoMovieEngineVector3.scale(contact.normal, -1),
+            : AutoMovieCoreVector3.scale(contact.normal, -1),
           shape,
           index,
           owner: pair.owner,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -83,7 +83,7 @@ export function plan(
   const by = admitted.value;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const origin: IAutoMovieVector3 = seatedPrepareSocket(body)(entry);
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(entry),
     seatedOffset(body),
   );
@@ -107,8 +107,8 @@ export function plan(
   const travelZ: number = goal.z - origin.z;
   const slide: number = slideSeconds(by);
   const duration: number = slide + (context.params.hold ?? 0.5);
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     prepareStandFeet(body)(context.entry, entry.yaw).flat;
   const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
@@ -275,7 +275,7 @@ export function plan(
       y: origin.y + (corrected ? (correction?.(t)[0] ?? 0) : 0),
       z: origin.z + travelZ * u,
     };
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       socket,
       offset,
     );

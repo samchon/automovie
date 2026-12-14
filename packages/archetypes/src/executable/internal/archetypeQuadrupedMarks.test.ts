@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import { describe, test } from "vitest";
 
 import { readQuadrupedJoints } from "../../internal/quadruped-anatomy/readQuadrupedJoints";
@@ -41,8 +41,8 @@ describe("archetypeQuadrupedMarks", (): void => {
       const member = subjects[name]!().members[0]!;
       const joints: ReturnType<typeof readQuadrupedJoints> = readQuadrupedJoints(member.at(2.5).archetype);
       for (const [limb, [attachment, joint]] of Object.entries(joints.limbs)) {
-        const proximal = AutoMovieEngineVector3.subtract(joint!, attachment!);
-        assert.ok(proximal.y <= 0.2 * AutoMovieEngineVector3.length(proximal), limb);
+        const proximal = AutoMovieCoreVector3.subtract(joint!, attachment!);
+        assert.ok(proximal.y <= 0.2 * AutoMovieCoreVector3.length(proximal), limb);
       }
     });
   }

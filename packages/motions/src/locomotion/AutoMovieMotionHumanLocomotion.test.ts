@@ -6,15 +6,15 @@ import {
 } from "@automovie/archetypes";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineNavigationMesh,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineSpace,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreEntity,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreNavigationMesh,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreSpace,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -75,10 +75,10 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 describe("locomotion template plan", () => {
   /** Prepare a real detour and read how its waypoints affect the gait. */
   function navigateAroundObstacle(body: IAutoMovieMotionHumanBody): void {
-    const mesh: ReturnType<typeof AutoMovieEngineNavigationMesh.prepare> =
-      AutoMovieEngineNavigationMesh.prepare({
+    const mesh: ReturnType<typeof AutoMovieCoreNavigationMesh.prepare> =
+      AutoMovieCoreNavigationMesh.prepare({
         area: {
-          outer: AutoMovieEngineSpace.footprintRing([
+          outer: AutoMovieCoreSpace.footprintRing([
             { x: -4, y: 0, z: -2 },
             { x: 4, y: 0, z: -2 },
             { x: 4, y: 0, z: 8 },
@@ -423,7 +423,7 @@ describe("sport aquatic triathlon closeout", () => {
   function bicycleLeg(body: IAutoMovieMotionHumanBody): void {
     const bicycle = requireArchetypeFixture(AutoMovieArchetypeBicycle.create({}, 7));
     const entity = {
-      ...AutoMovieEngineEntity.fromModel(bicycle),
+      ...AutoMovieCoreEntity.fromModel(bicycle),
       id: "raceBike",
     };
     const vehicle = AutoMovieArchetypeBicycle.vehicle(bicycle);
@@ -460,7 +460,7 @@ describe("sport aquatic triathlon closeout", () => {
       assert.ok(result.success, !result.success ? result.errors.map(({ reason }) => reason).join("; ") : undefined);
       assert.ok(result.value);
       const bike = result.value;
-      const reader = AutoMovieEngineEntity.prepareReader(bike);
+      const reader = AutoMovieCoreEntity.prepareReader(bike);
       const prop: IAutoMovieMotionHumanPropReader = {
         prop: {
           subject: reader.entity,
@@ -546,7 +546,7 @@ describe("sport aquatic triathlon closeout", () => {
         y: dock.y,
         z: dock.z + saddleNose.z,
       };
-      const bar = AutoMovieEngineVector3.add(
+      const bar = AutoMovieCoreVector3.add(
         rackOrigin,
         rack.affordance("bar").frame.translation,
       );
@@ -587,7 +587,7 @@ describe("sport aquatic triathlon closeout", () => {
   function movingSeat(body: IAutoMovieMotionHumanBody): void {
     const start: number = 23;
     const yaw: (degrees: number) => IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const root: IAutoMovieRigidTransform = {
       position: { x: -3, y: 0, z: 7 },
       rotation: yaw(0),
@@ -626,10 +626,10 @@ describe("sport aquatic triathlon closeout", () => {
       [1, middle],
     ] as const) {
       const actual: IAutoMovieVector3 = rider.seatAt(start + elapsed);
-      const gap: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(actual, expected),
+      const gap: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(actual, expected),
       );
-      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `the rising and turning saddle carries the rider's seat at ${elapsed} s (gap ${gap} m)`);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `the rising and turning saddle carries the rider's seat at ${elapsed} s (gap ${gap} m)`);
     }
   }
 
@@ -707,22 +707,22 @@ describe("sport aquatic triathlon closeout", () => {
     const last: number = outgoingSecond(run.end);
     const start = readRun(0);
     const finish = readRun(last);
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(vclose(start.root, landed.entry.posture.root, tolerance) &&
         vclose(readRun(wait / 2).root, landed.entry.posture.root, tolerance), "an already landed athlete holds the entered hip origin through the wait");
 
     const feet = body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const shown = feet.map(display(finish));
-    const left = shown[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
-    const right = shown[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    const left = shown[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+    const right = shown[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition;
     assert.ok(nclose((left.x + right.x) / 2, to.x, tolerance) &&
         nclose((left.z + right.z) / 2, to.z, tolerance), "the displayed ankle midpoint reaches the authored route endpoint");
 
     // On this +Z course the closing stance centres the rest ankles on the
     // route point. The rig origin is behind that point by their rest offset.
-    const restLeft = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
-    const restRight = body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    const restLeft = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
+    const restRight = body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
     const expectedX: number = to.x - (restLeft.x + restRight.x) / 2;
     const expectedZ: number = to.z - (restLeft.z + restRight.z) / 2;
     assert.ok(nclose(finish.root.x, expectedX, tolerance) &&
@@ -766,12 +766,12 @@ describe("sport aquatic triathlon closeout", () => {
   ): IRider {
     const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["seat"] =
       body.surfaces.sockets.seat;
-    const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    const index: number = AutoMovieCoreBoneIndex[socket.bone];
     const bones: ReturnType<typeof body.poseResolution.prepareBones> =
       body.poseResolution.prepareBones([socket.bone]);
     const place: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       socket,
     );
     const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
@@ -795,7 +795,7 @@ describe("sport aquatic triathlon closeout", () => {
     };
     const entered: IAutoMovieMotionHumanPosture = {
       ...seated,
-      root: AutoMovieEngineVector3.subtract(seat, seatOf(display(seated))),
+      root: AutoMovieCoreVector3.subtract(seat, seatOf(display(seated))),
     };
     const context: IAutoMovieMotionHumanActionContext = {
       ...motionActionContext(

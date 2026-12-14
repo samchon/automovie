@@ -4,9 +4,9 @@ import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
 import { prepareHumanAimTrack } from "./prepareHumanAimTrack";
 
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanPreparedAim,
@@ -86,9 +86,9 @@ describe("prepared track demand", () => {
     const { posture, pose } = motionActionContext(body, {}).entry;
     const head = body.poseResolution.resolveMap(
       pose,
-    )[AutoMovieEngineBoneIndex.head]!
+    )[AutoMovieCoreBoneIndex.head]!
       .worldPosition;
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const zero = { x: 0, y: 0, z: 0 };
     const target: IAutoMovieMotionFrameSample = {
       transform: {

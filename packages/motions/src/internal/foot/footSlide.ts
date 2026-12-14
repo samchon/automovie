@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -74,7 +74,7 @@ export function footSlide<Instant extends string>(
   const opening: IAutoMovieRigidTransform | undefined = frame.opening;
   const inverse: IAutoMovieQuaternion | undefined = opening === undefined
     ? undefined
-    : AutoMovieEngineQuaternion.inverse(opening.rotation);
+    : AutoMovieCoreQuaternion.inverse(opening.rotation);
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> | undefined =
     context.beneath?.length
       ? prepareHumanBeneathObservation(context)
@@ -93,15 +93,15 @@ export function footSlide<Instant extends string>(
     [`${side}Foot`, `${side}LowerLeg`],
   );
   const bones: IAutoMovieResolvedBones = readBones(first);
-  const displayed = bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+  const displayed = bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
   const bearing: "sole" | "ball" | "heel" = props.part ?? "sole";
   const offset: IAutoMovieVector3 = prepareHumanFootOffset(context.body, side, bearing)();
   if (frame.support.kind === "ground") {
     const elevation: number = frame.support.height ?? 0;
     const height: number =
       displayed.worldPosition.y +
-      AutoMovieEngineQuaternion.rotateVector(displayed.worldRotation, offset).y;
-    if (Math.abs(height - elevation) > AutoMovieEngineFilmTolerance.RIGID)
+      AutoMovieCoreQuaternion.rotateVector(displayed.worldRotation, offset).y;
+    if (Math.abs(height - elevation) > AutoMovieCoreFilmTolerance.RIGID)
       return withContactWarnings(humanValidationFailure(context, [{
         kind: "base",
         axis: "side",
@@ -111,15 +111,15 @@ export function footSlide<Instant extends string>(
       }], start, displayed.worldPosition), bound, entered);
   }
   const bend: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
-  const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    bones[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition;
+  const world: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(posture),
     props.along,
   );
   const along: IAutoMovieVector3 = inverse === undefined
     ? world
-    : AutoMovieEngineQuaternion.rotateVector(inverse, world);
-  if (Math.abs(along.y) > AutoMovieEngineFilmTolerance.RIGID)
+    : AutoMovieCoreQuaternion.rotateVector(inverse, world);
+  if (Math.abs(along.y) > AutoMovieCoreFilmTolerance.RIGID)
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "parameter",
       axis: "along",
@@ -130,9 +130,9 @@ export function footSlide<Instant extends string>(
   const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
     opening === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareLocalPoint(opening);
+      : AutoMovieCoreRigidTransform.prepareLocalPoint(opening);
   const origin: IAutoMovieVector3 = local?.(displayed.worldPosition) ?? displayed.worldPosition;
-  const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(origin, {
+  const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, {
     ...along,
     y: 0,
   });
@@ -141,7 +141,7 @@ export function footSlide<Instant extends string>(
     bend: local?.(bend) ?? bend,
     rotation: inverse === undefined
       ? displayed.worldRotation
-      : AutoMovieEngineQuaternion.multiply(inverse, displayed.worldRotation),
+      : AutoMovieCoreQuaternion.multiply(inverse, displayed.worldRotation),
     reach: "exact",
   };
   const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
@@ -179,7 +179,7 @@ export function footSlide<Instant extends string>(
       },
     ],
     frame.input,
-    AutoMovieEngineVector3.length(along),
+    AutoMovieCoreVector3.length(along),
   );
   if (!fitted.success) return withContactWarnings(fitted, bound, entered, closed, exited);
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;

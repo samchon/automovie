@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -20,19 +20,19 @@ export function handEffectorFrame(
   palm: IAutoMovieVector3,
   fingers: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
-  const z: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const z: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       fingers,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         palm,
-        AutoMovieEngineVector3.dot(fingers, palm),
+        AutoMovieCoreVector3.dot(fingers, palm),
       ),
     ),
   );
   return {
     position: point,
-    rotation: AutoMovieEngineMath.quaternionFromBasis(
-      AutoMovieEngineVector3.cross(palm, z),
+    rotation: AutoMovieCoreMath.quaternionFromBasis(
+      AutoMovieCoreVector3.cross(palm, z),
       palm,
       z,
     ),

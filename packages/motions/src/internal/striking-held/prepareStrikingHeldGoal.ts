@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
@@ -31,7 +31,7 @@ export function prepareStrikingHeldGoal(
     tool.side,
     "grip",
   )().point;
-  const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     grip,
     readStrikingHeldWristOffset(tool, back),
   );
@@ -41,7 +41,7 @@ export function prepareStrikingHeldGoal(
       : {
           limits: [back > 0 ? back : tool.length, 0].map(
             (behind: number): IAutoMovieHumanEffectorPointLimit => ({
-              contact: AutoMovieEngineVector3.add(
+              contact: AutoMovieCoreVector3.add(
                 grip,
                 readStrikingHeldWristOffset(tool, behind),
               ),
@@ -54,9 +54,9 @@ export function prepareStrikingHeldGoal(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     bend: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => ({
-    point: AutoMovieEngineVector3.subtract(
+    point: AutoMovieCoreVector3.subtract(
       frame.point,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, grip),
     ),
     rotation: frame.rotation,
     bend,

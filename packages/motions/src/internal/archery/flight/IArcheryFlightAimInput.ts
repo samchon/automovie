@@ -14,7 +14,7 @@ export interface IArcheryFlightAimInput {
   /** Flatter (`direct`, default) or lobbed (`high`) ballistic arc. */
   readonly arc?: "direct" | "high";
 
-  /** Constant gravity vector, m/s²; `AutoMovieEngineGravity.DOWN` when absent. */
+  /** Constant gravity vector, m/s²; `AutoMovieCoreGravity.DOWN` when absent. */
   readonly gravity?: IAutoMovieVector3;
 
   /**

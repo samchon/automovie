@@ -14,13 +14,13 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -54,10 +54,10 @@ import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-h
 function socketPoint(
   socket: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+  const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
     socket,
   );
-  const index: number = AutoMovieEngineBoneIndex[socket.bone];
+  const index: number = AutoMovieCoreBoneIndex[socket.bone];
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => point(
     bones[index]!,
   );
@@ -98,7 +98,7 @@ describe("prepareWardrobeFootSupport", () => {
           at: {
             x: 0,
             y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-            z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+            z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
           },
           yaw: 0,
           depth: 0.45,
@@ -128,7 +128,7 @@ describe("prepareWardrobeFootSupport", () => {
     const grip: NonNullable<ReturnType<typeof readMotionHumanHeld>["value"]> = requireMotionValue(
       readMotionHumanHeld(context, "left", shoe.subject),
     );
-    const frame = AutoMovieEngineRigidTransform.prepareParent(grip.frame);
+    const frame = AutoMovieCoreRigidTransform.prepareParent(grip.frame);
     const wrist = humanHandPreparePlace(body, "left", "grip");
     const wristOf = (shoe: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist => {
       const { position, rotation } = frame(shoe);
@@ -225,10 +225,10 @@ describe("prepareWardrobeFootSupport", () => {
     const shown: IAutoMovieResolvedBones =
       display(read(t, [], undefined, held)).bones;
     const { seat, heelLeft, ballLeft } = body.surfaces.sockets;
-    const { RIGID, SITE, SLIP } = AutoMovieEngineFilmTolerance;
+    const { RIGID, SITE, SLIP } = AutoMovieCoreFilmTolerance;
     check(
       "support ankle",
-      (bones) => bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+      (bones) => bones[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition,
       RIGID,
     );
     check("seat", socketPoint(seat), SITE);
@@ -251,16 +251,16 @@ describe("prepareWardrobeFootSupport", () => {
     )!;
     const visible = display(
       hovered,
-    ).bones[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+    ).bones[AutoMovieCoreBoneIndex.rightUpperLeg]!;
     const expectedThigh: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         visible.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           visible.worldRotation,
           thigh.offset,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         visible.worldRotation,
         thigh.rotation,
       ),
@@ -286,7 +286,7 @@ describe("prepareWardrobeFootSupport", () => {
       transition: passing(pin),
       clear: worn(pin),
     };
-    const transport = entry[AutoMovieEngineBoneIndex.leftLowerArm]!.worldPosition;
+    const transport = entry[AutoMovieCoreBoneIndex.leftLowerArm]!.worldPosition;
     const bendAt = prepareWardrobeFootBend(
       [
         { time: sliding, bend: expected.slide },
@@ -301,14 +301,14 @@ describe("prepareWardrobeFootSupport", () => {
     assert.ok(vclose(bendAt(placedOpening), expected.opening));
     assert.ok(vclose(bendAt(sliding), expected.slide));
     const quarter: number = placedOpening + (transition - placedOpening) / 4;
-    const delta = AutoMovieEngineVector3.subtract(
+    const delta = AutoMovieCoreVector3.subtract(
       expected.transition,
       expected.opening,
     );
     assert.ok(
       vclose(
         bendAt(quarter),
-        AutoMovieEngineVector3.addScaled(expected.opening, delta, 53 / 512),
+        AutoMovieCoreVector3.addScaled(expected.opening, delta, 53 / 512),
       ),
     );
     assert.ok(vclose(bendAt(0), transport));
@@ -322,7 +322,7 @@ describe("prepareWardrobeFootSupport", () => {
       tolerance: number,
     ): void {
       const anchor: IAutoMovieVector3 = point(entry);
-      const error: number = AutoMovieEngineVector3.distance(point(shown), anchor);
+      const error: number = AutoMovieCoreVector3.distance(point(shown), anchor);
       assert.ok(
         error <= tolerance,
         `${label} drifted ${error} m at ${t} s (limit ${tolerance} m)`,

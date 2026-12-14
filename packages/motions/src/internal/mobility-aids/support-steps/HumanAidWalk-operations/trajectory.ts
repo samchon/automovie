@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanAidWalk,
@@ -36,7 +36,7 @@ export function trajectory(
   let old: IAutoMovieRigidTransform = start;
   const moves: IAdvance[] = [];
   const about: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   for (const [index, station] of props.stations.entries()) {
     const heading: number = station.turn ?? 0;
     const allotted: IAutoMovieResult<number, IAutoMovieMotionError, null> =
@@ -55,18 +55,18 @@ export function trajectory(
     const turn: IAutoMovieQuaternion = about(heading);
     const pivot: IAutoMovieVector3 = props.origin ?? start.position;
     const pose: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(pivot, {
+      position: AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(pivot, {
           x: station.x,
           y: 0,
           z: station.z,
         }),
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn,
-          AutoMovieEngineVector3.subtract(start.position, pivot),
+          AutoMovieCoreVector3.subtract(start.position, pivot),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
+      rotation: AutoMovieCoreQuaternion.multiply(turn, start.rotation),
     };
     const parked: number = t + allotted.value;
     const pause: number = station.pause ?? 0;

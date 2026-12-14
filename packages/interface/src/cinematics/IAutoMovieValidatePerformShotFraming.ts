@@ -8,7 +8,7 @@ export namespace IAutoMovieValidatePerformShotFraming {
    * intent reach `performShot` in-process without the transport's structural
    * gate. Each unknown value is one `type` violation at `<path>.framing` or
    * `<path>.move` listing the accepted values, the members of
-   * {@link AutoMovieEngineCameraFramings} and {@link AutoMovieEngineCameraMoves} in declaration order.
+   * {@link AutoMovieCoreCameraFramings} and {@link AutoMovieCoreCameraMoves} in declaration order.
    *
    * A refused value whose string conversion throws is described as `an
    * uninspectable value`; its original reference remains in the finding and the
@@ -16,13 +16,13 @@ export namespace IAutoMovieValidatePerformShotFraming {
    */
   export interface IResult {
     /**
-     * True exactly when the original framing value belongs to AutoMovieEngineCameraFramings;
+     * True exactly when the original framing value belongs to AutoMovieCoreCameraFramings;
      * false also appends a framing type violation.
      */
     framed: boolean;
 
     /**
-     * True exactly when the original movement value belongs to AutoMovieEngineCameraMoves;
+     * True exactly when the original movement value belongs to AutoMovieCoreCameraMoves;
      * checked even if framing failed.
      */
     moved: boolean;

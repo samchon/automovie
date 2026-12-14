@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -86,7 +86,7 @@ describe("prepareEnteredPose", async () => {
     const input = { name: "saddle", target: { type: "world" as const, transform: opening } };
     const contacts = [{ ...context.entry.supports[0]!, start: 0, end: 1 }];
     const part: IAutoMovieMotionHumanPreparedPart = prepareEnteredPose(context, 1, { opening, input, contacts });
-    const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(opening)(placed);
+    const relative: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(opening)(placed);
     const { x, y, z } = relative.position;
     assert.deepEqual(root(part).position.coefficients, [x, y, z]);
     assert.equal(root(part).input, "saddle");

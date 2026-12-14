@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmTarget,
@@ -72,8 +72,8 @@ export function prepareHumanHandMovingTarget(
   ): IHumanHandTargetPrepareMovingFrameResult => {
     const rotation: IAutoMovieQuaternion = orient(
       posture,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.normalize(normal),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.normalize(normal),
         -1,
       ),
       forward ?? fixed.forward,

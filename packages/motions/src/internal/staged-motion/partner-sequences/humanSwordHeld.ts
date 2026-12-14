@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -25,8 +25,8 @@ export function humanSwordHeld(
     rotation:
       bones[
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand
       ]!.worldRotation,
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import { AutoMovieCoreHingedArmSwivel } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanBody,
@@ -62,7 +62,7 @@ export function prepareWrittenHumanSeeds(
       if (seed !== null)
         out[limb] = {
           ...seed,
-          tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           prescribed: true,
         };
     }

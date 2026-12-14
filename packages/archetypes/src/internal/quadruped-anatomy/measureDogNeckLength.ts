@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { DogCohort } from "./DogCohort";
@@ -16,7 +16,7 @@ export function measureDogNeckLength(
 ): number {
   const rig: AutoMovieArchetypeQuadrupedBody.IRig =
     rigQuadrupedBodyArchetype(buildDogBody(cohort), dimensions);
-  return AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(rig.poll, rig.neck),
+  return AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(rig.poll, rig.neck),
   );
 }

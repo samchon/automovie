@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCatchObject,
@@ -31,7 +31,7 @@ export function prepareCatchCarried(
   if (moving === undefined)
     return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
   if (stance !== undefined) {
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 0,
       y: 1,
       z: 0,
@@ -42,27 +42,27 @@ export function prepareCatchCarried(
       posture?: IAutoMovieMotionHumanPosture,
     ): IAutoMovieVector3 => {
       const to: IAutoMovieMotionHumanPosture = posture ?? moving.posture(t);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         to.root,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           turn(to.yaw - stance.yaw),
-          AutoMovieEngineVector3.subtract(point, stance.root),
+          AutoMovieCoreVector3.subtract(point, stance.root),
         ),
       );
     };
   }
   const bodyAt = prepareCatchBodyAt(context);
   const from: IAutoMovieRigidTransform = bodyAt(contact);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     from.rotation,
   );
   return (point: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
     const to: IAutoMovieRigidTransform = bodyAt(t);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       to.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.multiply(to.rotation, inverse),
-        AutoMovieEngineVector3.subtract(point, from.position),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.multiply(to.rotation, inverse),
+        AutoMovieCoreVector3.subtract(point, from.position),
       ),
     );
   };

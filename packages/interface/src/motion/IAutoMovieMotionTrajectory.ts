@@ -21,7 +21,7 @@ import type { IAutoMovieSpeedProfile } from "./IAutoMovieSpeedProfile";
  * circular turns and clothoids, each optionally climbing at a constant grade or
  * driven in reverse, with speed marks and pauses. A timed trajectory (`ITimed`)
  * passes through points at stated seconds instead. The engine's
- * `AutoMovieEngineMotionTrajectoryPlanner` plans either into the same `IPlan`.
+ * `AutoMovieCoreMotionTrajectoryPlanner` plans either into the same `IPlan`.
  *
  * Headings are degrees about `+Y`: 0 faces `+Z` and a positive heading turns
  * toward `+X`, the left of someone facing `+Z`, so a positive turn is a left

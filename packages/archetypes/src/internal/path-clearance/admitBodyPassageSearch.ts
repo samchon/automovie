@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -50,7 +50,7 @@ export function admitBodyPassageSearch(
   return {
     success: true,
     value: {
-      points: AutoMovieEngineMath.prepareConvexHull2D()(
+      points: AutoMovieCoreMath.prepareConvexHull2D()(
         body.footprint.outline.map(
           (point: IAutoMovieVector3): IAutoMovieVector3 => ({
             x: point.x,

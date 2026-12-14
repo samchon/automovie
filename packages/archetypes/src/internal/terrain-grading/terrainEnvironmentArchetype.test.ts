@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSpace } from "@automovie/engine";
+import { AutoMovieCoreSpace } from "@automovie/core";
 
 import { terrainEnvironmentArchetype } from "./terrainEnvironmentArchetype";
 
@@ -130,7 +130,7 @@ test("plants a wood on noise relief clear of a path's corridor, every tree on th
   for (const tree of trees) assert.ok(open.some((other) => other.id === tree.id && other.translation.x === tree.translation.x && other.translation.z === tree.translation.z), tree.id);
   const ground = (built.surfaces ?? []).find(({ id }) => id.startsWith("terrain/ground"));
   assert.ok(ground?.height !== undefined);
-  const heightAt = AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: ground.height });
+  const heightAt = AutoMovieCoreSpace.prepareSurfaceHeightAt({ height: ground.height });
   for (const tree of trees)
     assert.ok(Math.abs(set.anchor.y + tree.translation.y - heightAt(set.anchor.x + tree.translation.x, set.anchor.z + tree.translation.z)) <= 1e-12, tree.id);
   assert.ok(new Set(trees.map(({ translation }) => translation.y)).size > 1, "the relief lifts trees to more than one height");

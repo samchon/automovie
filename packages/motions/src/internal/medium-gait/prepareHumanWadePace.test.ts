@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -20,7 +20,7 @@ describe("prepareHumanWadePace", async () => {
   );
   // The forward drag a unit forward speed meets at a depth, newtons.
   const drag = (depth: number): number =>
-    AutoMovieEngineVector3.length(
+    AutoMovieCoreVector3.length(
       prepareSum(body, { surface: depth })(bones, { x: 0, y: 0, z: 1 }).drag,
     );
 

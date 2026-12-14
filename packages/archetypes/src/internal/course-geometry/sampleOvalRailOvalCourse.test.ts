@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 import { sampleOvalRailOvalCourse } from "./sampleOvalRailOvalCourse";
@@ -22,7 +22,7 @@ describe("sampleOvalRailOvalCourse", (): void => {
     const [start] = points;
     const last = points[7];
     assert(start !== undefined && last !== undefined, "eight samples");
-    assert(AutoMovieEngineVector3.distance(last, start) > 1, "the last sample is not the start");
+    assert(AutoMovieCoreVector3.distance(last, start) > 1, "the last sample is not the start");
   });
 
   test("keeps every sample on the course's level", (): void => {

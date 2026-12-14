@@ -1,12 +1,12 @@
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEnginePhysicalProjectile,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCoreMotionProfile,
+  AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -227,8 +227,8 @@ export function prepareTrebuchetLaunch<
     }, { filmTime: releaseTime, point: placement.position });
   }
 
-  const preparedPendulum: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> =
-    AutoMovieEngineMotionProfile.prepare(pendulumProfile);
+  const preparedPendulum: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
+    AutoMovieCoreMotionProfile.prepare(pendulumProfile);
   if (!preparedPendulum.success) {
     return refusePropMotion(trebuchet.id, "trebuchet", null, "track", {
       axis: "mechanics",
@@ -241,7 +241,7 @@ export function prepareTrebuchetLaunch<
 
   const launchTime: number = launchInstant.time;
   const angularRate: number = preparedPendulum.value.at(launchTime).rate;
-  const trebuchetReader = AutoMovieEngineEntity.prepareReader(trebuchetPlan);
+  const trebuchetReader = AutoMovieCoreEntity.prepareReader(trebuchetPlan);
   const pouchReader: (t: number) => IAutoMovieRigidTransform =
     trebuchetReader.site(pouchSite);
   const pouchAtLaunch: IAutoMovieRigidTransform = pouchReader(launchTime);
@@ -255,7 +255,7 @@ export function prepareTrebuchetLaunch<
       y: tipSpeed * Math.cos(angleRad),
       z: -tipSpeed * Math.sin(angleRad),
     };
-    launchVelocity = AutoMovieEngineQuaternion.rotateVector(
+    launchVelocity = AutoMovieCoreQuaternion.rotateVector(
       placement.rotation,
       localVelocity,
     );
@@ -286,12 +286,12 @@ export function prepareTrebuchetLaunch<
     launchVelocity = solved;
   }
 
-  const flightResult: ReturnType<typeof AutoMovieEngineMotionBallistic.prepareFlight> =
-    AutoMovieEngineMotionBallistic.prepareFlight({
+  const flightResult: ReturnType<typeof AutoMovieCoreMotionBallistic.prepareFlight> =
+    AutoMovieCoreMotionBallistic.prepareFlight({
       projectile: {
         origin: pouchAtLaunch.position,
         velocity: launchVelocity,
-        gravity: AutoMovieEngineGravity.DOWN,
+        gravity: AutoMovieCoreGravity.DOWN,
         attitude: { kind: "fixed", rotation: pouchAtLaunch.rotation },
       },
       radius: stoneRadius,
@@ -331,7 +331,7 @@ export function prepareTrebuchetLaunch<
           ),
     };
   }
-  const flight: AutoMovieEngineMotionBallistic.IFlightLeg = flightResult.value;
+  const flight: AutoMovieCoreMotionBallistic.IFlightLeg = flightResult.value;
 
   const colliders: IAutoMovieProjectileFirstContact.ICollider[] = [];
   if (impactPlane !== undefined) {
@@ -357,23 +357,23 @@ export function prepareTrebuchetLaunch<
       );
     }
     colliders.push(
-      AutoMovieEnginePhysicalProjectile.planeCollider(
+      AutoMovieCorePhysicalProjectile.planeCollider(
         "wall",
         impactPlane.point,
-        AutoMovieEngineVector3.scale(impactPlane.normal, 1 / normLen),
+        AutoMovieCoreVector3.scale(impactPlane.normal, 1 / normLen),
       ),
     );
   }
   colliders.push(
-    AutoMovieEnginePhysicalProjectile.planeCollider(
+    AutoMovieCorePhysicalProjectile.planeCollider(
       "floor",
       { x: 0, y: floor, z: 0 },
       { x: 0, y: 1, z: 0 },
     ),
   );
 
-  const contactResult: ReturnType<typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact> =
-    AutoMovieEnginePhysicalProjectile.firstPlaneContact(flight, colliders, {
+  const contactResult: ReturnType<typeof AutoMovieCorePhysicalProjectile.firstPlaneContact> =
+    AutoMovieCorePhysicalProjectile.firstPlaneContact(flight, colliders, {
       window: flight.interval,
       includeEnd: true,
     });
@@ -393,7 +393,7 @@ export function prepareTrebuchetLaunch<
   let impact: AutoMovieMotionSiege.IImpactCue | null = null;
   let floorContact: AutoMovieMotionSiege.IImpactCue | null = null;
   let stopTime: number = end;
-  const endState: AutoMovieEngineMotionBallistic.IFlightLegState = flight.at(
+  const endState: AutoMovieCoreMotionBallistic.IFlightLegState = flight.at(
     flight.interval.end,
   );
   let stopFrame: IAutoMovieRigidTransform = {
@@ -402,7 +402,7 @@ export function prepareTrebuchetLaunch<
   };
 
   if (contactResult.value !== null) {
-    const hit: AutoMovieEnginePhysicalProjectile.IPlaneContact = contactResult.value;
+    const hit: AutoMovieCorePhysicalProjectile.IPlaneContact = contactResult.value;
     const hitTime: number = launchTime + hit.time;
     const cue: AutoMovieMotionSiege.IImpactCue = {
       time: hitTime,
@@ -438,7 +438,7 @@ export function prepareTrebuchetLaunch<
         rotation: { ...stopFrame.rotation },
       };
     }
-    const sample: AutoMovieEngineMotionBallistic.IFlightLegState = flight.at(
+    const sample: AutoMovieCoreMotionBallistic.IFlightLegState = flight.at(
       t - launchTime,
     );
     return {

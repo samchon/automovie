@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
@@ -18,7 +18,7 @@ export function jumpAbsorptionMissed(
       Math.max(
         most,
         Math.abs(point.y),
-        AutoMovieEngineVector3.distance(point, targets[i]!),
+        AutoMovieCoreVector3.distance(point, targets[i]!),
       ),
     miss,
   );

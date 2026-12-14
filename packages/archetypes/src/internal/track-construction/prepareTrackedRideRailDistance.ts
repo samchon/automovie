@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieTrackedRide } from "@automovie/interface";
 
 /**
@@ -11,7 +11,7 @@ export function prepareTrackedRideRailDistance(
   keys: readonly IAutoMovieTrackedRide.IMark[],
 ): (t: number) => number {
   const first: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       keys.length,
       (index: number): number => keys[index]!.time,
     );

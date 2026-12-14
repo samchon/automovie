@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -52,8 +52,8 @@ export function prepareStandReading(
     context.body,
     SIDES,
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const carry: ReturnType<typeof humanSupportCarryPrepareOf> | undefined =
     prepareStandCarry(surface.value, context.offset);
   return (duration: number): IAutoMovieResult<IStandReading, IAutoMovieMotionError, null> => {

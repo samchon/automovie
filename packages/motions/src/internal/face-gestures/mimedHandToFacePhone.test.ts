@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -28,7 +28,7 @@ test("brings the free hand to the ear on the native phone clock while seated", a
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -73,14 +73,14 @@ test("brings the free hand to the ear on the native phone clock while seated", a
   const held: IAutoMovieResolvedBones = bones((taskEnd + relax) / 2);
   const returned: IAutoMovieResolvedBones = bones(phone.end);
   const region = body.surfaces.regions.earRight;
-  const earBone = arrived[AutoMovieEngineBoneIndex[region.bone]]!;
-  const earPoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const earBone = arrived[AutoMovieCoreBoneIndex[region.bone]]!;
+  const earPoint: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     earBone.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(earBone.worldRotation, region.point),
+    AutoMovieCoreQuaternion.rotateVector(earBone.worldRotation, region.point),
   );
   const wrist = (sample: IAutoMovieResolvedBones): IAutoMovieVector3 =>
-    sample[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-  const distance = AutoMovieEngineVector3.distance;
+    sample[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+  const distance = AutoMovieCoreVector3.distance;
   assert.ok(distance(wrist(arrived), earPoint) < body.measure.hand);
   assert.ok(distance(wrist(entry), earPoint) > 2 * body.measure.hand);
   assert.ok(distance(wrist(held), wrist(arrived)) < 1e-6);

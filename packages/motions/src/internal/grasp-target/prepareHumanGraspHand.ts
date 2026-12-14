@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -64,9 +64,9 @@ export function prepareHumanGraspHand(
     tilt: number = 0,
   ): IAutoMovieMotionHumanHand.IWrist => {
     // The alignment turned by the tilt about the approach.
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(target.approach)(tilt),
+    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(target.approach)(tilt),
         align({ normal: target.approach, forward: target.axis }),
       ),
     );
@@ -74,12 +74,12 @@ export function prepareHumanGraspHand(
     // half the width back from the grip point along the approach, set back by
     // what clears every straight finger phalanx from the grasped bar.
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
-      point: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(
+      point: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           target.point,
-          AutoMovieEngineVector3.scale(target.approach, target.width / 2),
+          AutoMovieCoreVector3.scale(target.approach, target.width / 2),
         ),
-        AutoMovieEngineQuaternion.rotateVector(rotation, palm),
+        AutoMovieCoreQuaternion.rotateVector(rotation, palm),
       ),
       rotation,
     };
@@ -87,7 +87,7 @@ export function prepareHumanGraspHand(
     return back === 0
       ? wrist
       : {
-          point: AutoMovieEngineVector3.addScaled(
+          point: AutoMovieCoreVector3.addScaled(
             wrist.point,
             target.approach,
             -back,
@@ -175,7 +175,7 @@ function humanGraspHandPhalanges(
       : ["rightIndex", "rightMiddle", "rightRing", "rightLittle"];
   const bones: AutoMovieHumanoidBone[] = fingers.flatMap(
     (digit: AutoMovieHumanDigit): AutoMovieHumanoidBone[] =>
-      AutoMovieEngineKinematics.humanoidDigitBones(digit),
+      AutoMovieCoreKinematics.humanoidDigitBones(digit),
   );
   const wrist: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
@@ -184,7 +184,7 @@ function humanGraspHandPhalanges(
     ...bones,
   ])({ skeleton: body.skeleton.id, root: null, joints: [] });
   const origin: IAutoMovieVector3 =
-    rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
+    rest[AutoMovieCoreBoneIndex[wrist]]!.worldPosition;
   const out: IHumanGraspHandPhalanx[] = [];
   for (const bone of bones) {
     const shape: IAutoMoviePhysicalShape | undefined = body.profile.segments
@@ -193,30 +193,30 @@ function humanGraspHandPhalanges(
         (s: IAutoMoviePhysicalShape): boolean => s.kind === "capsule",
       );
     const placed: IAutoMovieResolvedBone | undefined =
-      rest[AutoMovieEngineBoneIndex[bone]];
+      rest[AutoMovieCoreBoneIndex[bone]];
     if (shape === undefined || shape.kind !== "capsule" || placed === undefined)
       continue;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       placed.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         placed.worldRotation,
         shape.transform.position,
       ),
     );
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
+    const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(
         placed.worldRotation,
         shape.transform.rotation,
       ),
       { x: 0, y: shape.halfLength, z: 0 },
     );
     out.push({
-      a: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(centre, half),
+      a: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.subtract(centre, half),
         origin,
       ),
-      b: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(centre, half),
+      b: AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(centre, half),
         origin,
       ),
       radius: shape.radius,
@@ -246,36 +246,36 @@ function humanGraspHandClearance(
   wrist: IAutoMovieMotionHumanHand.IWrist,
 ): number {
   if (target.width <= 0) return 0;
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(target.axis);
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(target.axis);
   function across(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
+    return AutoMovieCoreVector3.addScaled(
       v,
       axis,
-      -AutoMovieEngineVector3.dot(v, axis),
+      -AutoMovieCoreVector3.dot(v, axis),
     );
   }
   // The bar's point relative to the hand moves along `u` per metre set back.
   const u: IAutoMovieVector3 = across(target.approach);
-  if (AutoMovieEngineVector3.dot(u, u) < HUMAN_GRASP_HAND_PARALLEL) return 0;
+  if (AutoMovieCoreVector3.dot(u, u) < HUMAN_GRASP_HAND_PARALLEL) return 0;
   const bar: number = target.width / 2;
   const inside: IInside = prepareHumanGraspHandInside(u);
   const spans: ISpan[] = [];
   for (const phalanx of phalanges) {
     // The capsule's ends relative to the bar's axis, in the plane across it.
     const a: IAutoMovieVector3 = across(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(wrist.rotation, phalanx.a),
+          AutoMovieCoreQuaternion.rotateVector(wrist.rotation, phalanx.a),
         ),
         target.point,
       ),
     );
     const b: IAutoMovieVector3 = across(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(wrist.rotation, phalanx.b),
+          AutoMovieCoreQuaternion.rotateVector(wrist.rotation, phalanx.b),
         ),
         target.point,
       ),
@@ -317,7 +317,7 @@ type IInside = (
  * `reach` of its line.
  */
 function prepareHumanGraspHandInside(u: IAutoMovieVector3): IInside {
-  const uu: number = AutoMovieEngineVector3.dot(u, u);
+  const uu: number = AutoMovieCoreVector3.dot(u, u);
   return (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
@@ -340,9 +340,9 @@ function crossed(
   c: IAutoMovieVector3,
   square: number,
 ): ISpan | undefined {
-  const half: number = AutoMovieEngineVector3.dot(u, c) / uu;
+  const half: number = AutoMovieCoreVector3.dot(u, c) / uu;
   const rest: number =
-    half * half - (AutoMovieEngineVector3.dot(c, c) - square) / uu;
+    half * half - (AutoMovieCoreVector3.dot(c, c) - square) / uu;
   if (rest <= 0) return undefined;
   const root: number = Math.sqrt(rest);
   return { low: half - root, high: half + root };
@@ -357,22 +357,22 @@ function banded(
   b: IAutoMovieVector3,
   square: number,
 ): ISpan | undefined {
-  const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  const length: number = AutoMovieEngineVector3.length(edge);
+  const edge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+  const length: number = AutoMovieCoreVector3.length(edge);
   if (length <= 0) return undefined;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     edge,
     1 / length,
   );
-  const ua: number = AutoMovieEngineVector3.dot(u, along);
-  const aa: number = AutoMovieEngineVector3.dot(a, along);
+  const ua: number = AutoMovieCoreVector3.dot(u, along);
+  const aa: number = AutoMovieCoreVector3.dot(a, along);
   // Perpendicular offset w t - c from the segment's line, within reach.
-  const w: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(u, along, -ua);
-  const c: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(a, along, -aa);
-  const ww: number = AutoMovieEngineVector3.dot(w, w);
+  const w: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(u, along, -ua);
+  const c: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(a, along, -aa);
+  const ww: number = AutoMovieCoreVector3.dot(w, w);
   const band: ISpan | undefined =
     ww < HUMAN_GRASP_HAND_PARALLEL
-      ? AutoMovieEngineVector3.dot(c, c) < square
+      ? AutoMovieCoreVector3.dot(c, c) < square
         ? { low: -Infinity, high: Infinity }
         : undefined
       : crossed(w, ww, c, square);

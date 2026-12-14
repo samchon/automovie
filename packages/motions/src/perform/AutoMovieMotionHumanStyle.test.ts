@@ -28,8 +28,8 @@ import {
   vclose,
 } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+} from "@automovie/core";
 
 const BRISK: IAutoMovieMotionHumanStyle = {
   seed: "brisk",
@@ -284,7 +284,7 @@ describe("perform style", () => {
       for (let k: number = 0; k <= 60; ++k) {
         const at: number = start + ((finish - start) * k) / 60;
         const wrist: IAutoMovieVector3 =
-          bones(at)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+          bones(at)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
         const local: number = wrist[axis] - pose(at).root!.translation[axis];
         low = Math.min(low, local);
         high = Math.max(high, local);

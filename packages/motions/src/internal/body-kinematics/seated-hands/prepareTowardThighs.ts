@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -53,8 +53,8 @@ export function prepareTowardThighs(
       side,
       hand:
         side === "left"
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand,
+          ? AutoMovieCoreBoneIndex.leftHand
+          : AutoMovieCoreBoneIndex.rightHand,
       clear: prepareClearThigh(body, side),
     }),
   );
@@ -90,12 +90,12 @@ export function prepareTowardThighs(
         side === "left" ? goals.leftArm : goals.rightArm
       )!;
       const wrist: IAutoMovieResolvedBone = bones[hand]!;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
         wrist.worldPosition,
         goal.point,
       )(ratio);
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.prepareSlerp(
           wrist.worldRotation,
           goal.rotation!,
         )(ratio);

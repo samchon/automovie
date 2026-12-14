@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareStrikingHeldHandOffset } from "./prepareStrikingHeldHandOffset";
@@ -21,14 +21,14 @@ const TOOL: IAutoMovieMotionHumanStrikingHeld.ITool = {
 const AT: IAutoMovieVector3 = { x: 0.4, y: 1.1, z: 0.6 };
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) < 1e-12;
+  return AutoMovieCoreVector3.distance(a, b) < 1e-12;
 }
 
 test("turns the tool's axis onto the requested one and its edge onto the requested edge's perpendicular part", () => {
   // An unnormalized +Y axis and an edge leaning into it.
   const { rotation } = prepareStrikingHeldHandOffset(TOOL, 0)({ x: 0, y: 2, z: 0 }, { x: 1, y: 0.5, z: 0 })(AT);
-  assert.ok(near(AutoMovieEngineQuaternion.rotateVector(rotation, TOOL.axis), { x: 0, y: 1, z: 0 }));
-  assert.ok(near(AutoMovieEngineQuaternion.rotateVector(rotation, TOOL.edge), { x: 1, y: 0, z: 0 }));
+  assert.ok(near(AutoMovieCoreQuaternion.rotateVector(rotation, TOOL.axis), { x: 0, y: 1, z: 0 }));
+  assert.ok(near(AutoMovieCoreQuaternion.rotateVector(rotation, TOOL.edge), { x: 1, y: 0, z: 0 }));
 });
 
 test("places the wrist so the kept point behind the working point lands on the requested point", () => {

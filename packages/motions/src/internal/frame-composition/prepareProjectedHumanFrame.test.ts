@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieClampPose,
@@ -196,7 +196,7 @@ test("reuses the held walking base under living idle and isolates returned value
   const prepared = performance.preparePerformer("walker");
   const bones = prepared.prepareBones(SIX);
   const full = prepared.prepareBones();
-  const head: number = AutoMovieEngineBoneIndex.head;
+  const head: number = AutoMovieCoreBoneIndex.head;
   const keys: readonly string[] = [
     "bone", "localRotation", "worldRotation", "worldPosition",
   ];
@@ -206,7 +206,7 @@ test("reuses the held walking base under living idle and isolates returned value
   const movingSideways: number = Math.abs(swayed[head]!.worldPosition.x - atRest[head]!.worldPosition.x);
   assert.ok(0 < movingSideways && movingSideways < 0.01, `the held head sways ${movingSideways} m sideways`);
   for (const foot of ["leftFoot", "rightFoot"] as const)
-    assert.deepEqual(swayed[AutoMovieEngineBoneIndex[foot]], atRest[AutoMovieEngineBoneIndex[foot]]);
+    assert.deepEqual(swayed[AutoMovieCoreBoneIndex[foot]], atRest[AutoMovieCoreBoneIndex[foot]]);
   for (const read of [bones, full]) {
     const endpoint = read(performance.end);
     assert.deepEqual(Object.keys(endpoint[head]!), keys);
@@ -221,7 +221,7 @@ test("reuses the held walking base under living idle and isolates returned value
     assert.deepEqual(repeated, unchanged);
     assert.deepEqual(Object.keys(repeated[head]!), keys);
   }
-  const finger: number = AutoMovieEngineBoneIndex.leftThumbProximal;
+  const finger: number = AutoMovieCoreBoneIndex.leftThumbProximal;
   assert.equal(bones(late)[finger], undefined);
   assert.ok(full(late)[finger]);
 
@@ -232,8 +232,8 @@ test("reuses the held walking base under living idle and isolates returned value
   };
   assert.equal(pose(late).root!.translation.x, expected.root!.translation.x + 1);
   assert.equal(
-    bones(late)[AutoMovieEngineBoneIndex.head]!.worldPosition.x,
-    expectedBones[AutoMovieEngineBoneIndex.head]!.worldPosition.x + 1,
+    bones(late)[AutoMovieCoreBoneIndex.head]!.worldPosition.x,
+    expectedBones[AutoMovieCoreBoneIndex.head]!.worldPosition.x + 1,
   );
 });
 
@@ -319,7 +319,7 @@ function walk(body: IAutoMovieMotionHumanBody): AutoMovieMotionHumanPerformance 
 function select(bones: IAutoMovieResolvedBones, asked: readonly AutoMovieHumanoidBone[]): IAutoMovieResolvedBones {
   const out: (IAutoMovieResolvedBone | undefined)[] = [];
   for (const bone of asked) {
-    const slot: number = AutoMovieEngineBoneIndex[bone];
+    const slot: number = AutoMovieCoreBoneIndex[bone];
     out[slot] = bones[slot];
   }
   return out;

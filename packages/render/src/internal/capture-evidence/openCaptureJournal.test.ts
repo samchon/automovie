@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePicture } from "@automovie/engine";
+import { AutoMovieCorePicture } from "@automovie/core";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
@@ -98,7 +98,7 @@ async function still(folder: IAutoMovieCaptureFolder, cell: IAutoMovieCaptureCel
     success: true,
     file: `${cell.name}.png`,
     hash: "hash",
-    fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
+    fileSha256: AutoMovieCorePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
     backend: "memory",
     camera: null,
     repeat: null,

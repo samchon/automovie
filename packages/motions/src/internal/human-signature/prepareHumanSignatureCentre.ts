@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBones,
@@ -18,7 +18,7 @@ export function prepareHumanSignatureCentre(
     reader,
   );
   const place: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       reader.body.massModel,
     );
   return (t: number): IAutoMovieVector3 => place(bones(t));

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ import { UP } from "../world-axes/UP";
 export function headingEquineStanceSupport(
   motion: AutoMovieArchetypeFrame.IMotion,
 ): IAutoMovieQuaternion {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     motion.rotation,
     {
       x: 0,
@@ -24,7 +24,7 @@ export function headingEquineStanceSupport(
       z: 1,
     },
   );
-  return AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
+  return AutoMovieCoreQuaternion.prepareAxisAngle(UP)(
     (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
   );
 }

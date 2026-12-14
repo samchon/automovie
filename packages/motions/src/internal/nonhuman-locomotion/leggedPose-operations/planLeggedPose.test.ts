@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionTrajectoryPlanner,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionTrajectoryPlanner,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieJointSpherical,
@@ -59,7 +59,7 @@ describe("planLeggedPose", () => {
       },
     });
     assert.ok(!("success" in plan), reason(plan));
-    const reader = AutoMovieEngineEntity.prepare(props.entity);
+    const reader = AutoMovieCoreEntity.prepare(props.entity);
     for (const t of [1.9375, 0, 1, 1.9375]) {
       const { x, y, z } = reader.pose(plan.pose(t)).effectors.foot!.position;
       assert.ok(Math.hypot(x, y, z - 0.25) <= 1e-9);
@@ -71,7 +71,7 @@ describe("planLeggedPose", () => {
     const plan = planLeggedPose(fixture(entity(1, LEG)).props);
     assert.ok(!("success" in plan), "the support fixture must be admitted");
     assert.deepEqual([plan.start, plan.end], [0, 2]);
-    const reader = AutoMovieEngineEntity.prepare(entity(1, LEG));
+    const reader = AutoMovieCoreEntity.prepare(entity(1, LEG));
     // The leg's two links each span sqrt(65)/8 m, of which the cap admits 97%.
     // The hip starts 2 m above ground and the sole plants halfway along the path.
     const softReach: number = (0.97 * Math.sqrt(65)) / 4;
@@ -107,7 +107,7 @@ describe("planLeggedPose", () => {
     const { props } = fixture(entity(1, LEG));
     const plan = planLeggedPose({ ...props, ground: { height: (): number => -0.005 } });
     assert.ok(!("success" in plan), reason(plan));
-    const reader = AutoMovieEngineEntity.prepare(entity(1, LEG));
+    const reader = AutoMovieCoreEntity.prepare(entity(1, LEG));
     for (const time of [0, 1, 2]) {
       const sole = reader.pose(plan.pose(time)).effectors.foot!;
       assert.ok(
@@ -288,7 +288,7 @@ function fixture(rig: IAutoMovieEntity<Link>): {
     spherical: 0,
     reads: (only: string): readonly IAutoMovieVector3[] => reads.get(only) ?? [],
   };
-  const source: IAutoMovieEntity.IPrepared<Link, string> = AutoMovieEngineEntity.prepare(rig);
+  const source: IAutoMovieEntity.IPrepared<Link, string> = AutoMovieCoreEntity.prepare(rig);
   const prepared: IAutoMovieEntity.IPrepared<Link, string> = {
     ...source,
     links: (only: readonly Link[]) => {
@@ -311,7 +311,7 @@ function fixture(rig: IAutoMovieEntity<Link>): {
           };
     },
   };
-  const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+  const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length: 0.5 }],
     cruise: 0.25,
@@ -319,7 +319,7 @@ function fixture(rig: IAutoMovieEntity<Link>): {
     endSpeed: 0.25,
   });
   assert.ok(trajectory.success);
-  const cycle = AutoMovieEngineMotionCycle.prepareFromTime({
+  const cycle = AutoMovieCoreMotionCycle.prepareFromTime({
     name: "stride",
     start: 0,
     frequency: 0.25,

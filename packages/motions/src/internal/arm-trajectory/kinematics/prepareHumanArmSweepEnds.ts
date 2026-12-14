@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
@@ -26,31 +26,31 @@ export function prepareHumanArmSweepEnds(
   const gradient: ReturnType<typeof prepareHumanArmSweepGradient> =
     prepareHumanArmSweepGradient(shape);
   return (sweep: Witness): [IAutoMovieVector3, IAutoMovieVector3] => {
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       sweep.to,
       sweep.start,
     );
-    const squared: number = AutoMovieEngineVector3.dot(span, span);
+    const squared: number = AutoMovieCoreVector3.dot(span, span);
     const u: number =
       squared > 0
         ? Math.min(
             1,
             Math.max(
               0,
-              AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(sweep.near.at, sweep.start), span) /
+              AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(sweep.near.at, sweep.start), span) /
                 squared,
             ),
           )
         : 0;
     const g: IAutoMovieVector3 = gradient(sweep.near, span, u);
     return [
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(sweep.first),
-        AutoMovieEngineVector3.scale(g, 1 - u),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(sweep.first),
+        AutoMovieCoreVector3.scale(g, 1 - u),
       ),
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(sweep.turn),
-        AutoMovieEngineVector3.scale(g, u),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(sweep.turn),
+        AutoMovieCoreVector3.scale(g, u),
       ),
     ];
   };

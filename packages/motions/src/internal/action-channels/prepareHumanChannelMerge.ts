@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreBoneNames,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannelClaim,
@@ -43,7 +43,7 @@ export function prepareHumanChannelMerge(
   const left: IHumanChannelHand = prepareHumanChannelHand(owned, true);
   const right: IHumanChannelHand = prepareHumanChannelHand(owned, false);
   // Each bone's claim, decided once by its place among the rig's bones.
-  const owns: readonly boolean[] = AutoMovieEngineBoneNames.map(
+  const owns: readonly boolean[] = AutoMovieCoreBoneNames.map(
     (bone: AutoMovieHumanoidBone): boolean => humanChannelCovers(owned, bone),
   );
   return (
@@ -55,10 +55,10 @@ export function prepareHumanChannelMerge(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     const kept: IAutoMovieMotionHumanPosture["joints"] = base.joints;
     for (const bone of Object.keys(kept) as AutoMovieHumanoidBone[])
-      if (!owns[AutoMovieEngineBoneIndex[bone]]!) joints[bone] = kept[bone];
+      if (!owns[AutoMovieCoreBoneIndex[bone]]!) joints[bone] = kept[bone];
     const taken: IAutoMovieMotionHumanPosture["joints"] = written.joints;
     for (const bone of Object.keys(taken) as AutoMovieHumanoidBone[])
-      if (owns[AutoMovieEngineBoneIndex[bone]]!) joints[bone] = taken[bone];
+      if (owns[AutoMovieCoreBoneIndex[bone]]!) joints[bone] = taken[bone];
 
     // Each digit's goal goes with its digit; a posture that has none keeps
     // none, so a merge without digit goals is the merge it always was.

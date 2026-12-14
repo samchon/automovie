@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -55,7 +55,7 @@ export function contactWindow(
       );
     if (!placed.success) return placed;
     warnings.push(...(placed.warnings ?? []));
-    local = AutoMovieEngineRigidTransform.prepareRelative(placed.value)(contact.frame);
+    local = AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
   } else if (still && (target.type === "world" || target.type === "surface")) {
     support = { kind: "ground", height: contact.frame.position.y };
     local = { position: { ...contact.frame.position, y: 0 }, rotation: contact.frame.rotation };
@@ -66,13 +66,13 @@ export function contactWindow(
       ...(target.type === "site" ? { point: target.site } : {}),
     };
     if (frames.length === 0)
-      local = { position: ZERO, rotation: AutoMovieEngineQuaternion.identity() };
+      local = { position: ZERO, rotation: AutoMovieCoreQuaternion.identity() };
     else {
       const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
         prepareHumanFrame(context, target)().at(start);
       if (!placed.success) return placed;
       warnings.push(...(placed.warnings ?? []));
-      local = AutoMovieEngineRigidTransform.prepareRelative(placed.value)(contact.frame);
+      local = AutoMovieCoreRigidTransform.prepareRelative(placed.value)(contact.frame);
     }
   } else
     return refuseHumanMotion({
@@ -93,7 +93,7 @@ export function contactWindow(
     material: {
       bone: context.body.surfaces.regions[region].bone,
       point: local.position,
-      normal: AutoMovieEngineQuaternion.rotateVector(local.rotation, UP),
+      normal: AutoMovieCoreQuaternion.rotateVector(local.rotation, UP),
       clearance: 0,
     },
   };

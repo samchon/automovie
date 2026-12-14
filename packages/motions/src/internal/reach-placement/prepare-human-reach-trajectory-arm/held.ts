@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -65,7 +65,7 @@ export function held(
     side === "left" ? "leftHand" : "rightHand";
   const shown: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex[bone]]!;
+  )[AutoMovieCoreBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: shown.worldPosition,
     rotation: shown.worldRotation,
@@ -76,18 +76,18 @@ export function held(
       : { success: true, value: carried };
   if (!located.success) return located;
   const point: IAutoMovieRigidTransform = located.value;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     hand.rotation,
   );
   return {
     ...located,
     value: {
-      position: AutoMovieEngineQuaternion.rotateVector(
+      position: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(point.position, hand.position),
+        AutoMovieCoreVector3.subtract(point.position, hand.position),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(inverse, point.rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(inverse, point.rotation),
       ),
     },
   };

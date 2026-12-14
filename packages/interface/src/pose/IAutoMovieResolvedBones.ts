@@ -3,7 +3,7 @@ import type { IAutoMovieResolvedBone } from "./IAutoMovieResolvedBone";
 /**
  * The resolved bones of one pose at their canonical slots.
  *
- * Index by `AutoMovieEngineBoneIndex[bone]`. The slot is independent of
+ * Index by `AutoMovieCoreBoneIndex[bone]`. The slot is independent of
  * traversal order or demand size. An undeclared or unreachable bone, or a
  * bone omitted from the producer's demand, reads as `undefined`. A demand
  * can compose ancestors for forward kinematics without returning their slots.

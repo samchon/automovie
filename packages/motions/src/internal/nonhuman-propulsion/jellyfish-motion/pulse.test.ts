@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
 import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
@@ -106,7 +106,7 @@ describe("entity aquatic jets", () => {
         `${name} faces and advances along its course`,
         vclose(entry.transform.position, props.origin) &&
           vclose(
-            AutoMovieEngineQuaternion.rotateVector(middle.transform.rotation, {
+            AutoMovieCoreQuaternion.rotateVector(middle.transform.rotation, {
               x: 0,
               y: 0,
               z: 1,

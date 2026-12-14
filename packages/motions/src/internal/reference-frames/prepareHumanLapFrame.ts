@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -62,12 +62,12 @@ export function prepareHumanLapFrame(
   return (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> => {
     const bones: IAutoMovieResolvedBones = bonesAt(film, input);
     const hips: IAutoMovieVector3 = humanLapMidpoint(
-      bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition,
     );
     const knees: IAutoMovieVector3 = humanLapMidpoint(
-      bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
-      bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.leftLowerLeg]!.worldPosition,
+      bones[AutoMovieCoreBoneIndex.rightLowerLeg]!.worldPosition,
     );
     const dx: number = knees.x - hips.x;
     const dz: number = knees.z - hips.z;
@@ -86,11 +86,11 @@ export function prepareHumanLapFrame(
         position: humanLapMidpoint(
           humanLapSitePoint(
             left.point,
-            bones[AutoMovieEngineBoneIndex[left.bone]]!,
+            bones[AutoMovieCoreBoneIndex[left.bone]]!,
           ),
           humanLapSitePoint(
             right.point,
-            bones[AutoMovieEngineBoneIndex[right.bone]]!,
+            bones[AutoMovieCoreBoneIndex[right.bone]]!,
           ),
         ),
         rotation: humanFrameTurn((Math.atan2(dx, dz) * 180) / Math.PI),

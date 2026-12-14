@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -49,7 +49,7 @@ export function prepareHumanGoalLimb(
           type,
           time,
           position,
-        }: IGoal): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+        }: IGoal): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
           type,
           time,
           value: position,
@@ -63,7 +63,7 @@ export function prepareHumanGoalLimb(
           type,
           time,
           rotation,
-        }: IGoal): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+        }: IGoal): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
           type,
           time,
           value: rotation,
@@ -77,7 +77,7 @@ export function prepareHumanGoalLimb(
           type,
           time,
           swivel,
-        }: IGoal): AutoMovieEngineMotionKeyCurve.IKey => ({
+        }: IGoal): AutoMovieCoreMotionKeyCurve.IKey => ({
           type,
           time,
           value: unwrapHumanAngle(first.swivel, swivel),
@@ -87,7 +87,7 @@ export function prepareHumanGoalLimb(
     twist: prepareHumanCurve({
       type: "scalar",
       keys: goals.map(
-        ({ type, time, twist }: IGoal): AutoMovieEngineMotionKeyCurve.IKey => ({
+        ({ type, time, twist }: IGoal): AutoMovieCoreMotionKeyCurve.IKey => ({
           type,
           time,
           value: unwrapHumanAngle(first.twist, twist),

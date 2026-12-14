@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionChain,
@@ -104,9 +104,9 @@ export function prepareKeepHumanClearanceRestore(
               ...placed,
               pose: {
                 ...placed.pose,
-                position: AutoMovieEngineVector3.add(
+                position: AutoMovieCoreVector3.add(
                   placed.pose.position,
-                  AutoMovieEngineVector3.scale(axis, sign * SHIFT),
+                  AutoMovieCoreVector3.scale(axis, sign * SHIFT),
                 ),
               },
             }),
@@ -122,30 +122,30 @@ export function prepareKeepHumanClearanceRestore(
         y: shifted(UP, 1) - shifted(UP, -1),
         z: shifted(FORWARD, 1) - shifted(FORWARD, -1),
       };
-      if (AutoMovieEngineVector3.length(gradient) === 0)
+      if (AutoMovieCoreVector3.length(gradient) === 0)
         return {
           success: false,
           part: worst.chain.part,
           short: worst.short,
           reason: "gradient",
         };
-      const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const away: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
         gradient,
       );
       const placed: IHumanChainPlaced = worst.chain.place(now);
       const centre: IAutoMovieVector3 = worst.segments[0]!.pose.position;
       work?.({
         kind: "solve",
-        operation: "AutoMovieEngineMotionChain.reach",
+        operation: "AutoMovieCoreMotionChain.reach",
         command: "AutoMovieMotionHumanClearance.keep",
       });
       const reached: IAutoMovieMotionChain.IReachResult =
         worst.chain.reach()({
           base: placed.base,
           parent: placed.parent,
-          target: AutoMovieEngineVector3.add(
+          target: AutoMovieCoreVector3.add(
             centre,
-            AutoMovieEngineVector3.scale(away, worst.short + SHIFT),
+            AutoMovieCoreVector3.scale(away, worst.short + SHIFT),
           ),
         });
       now = worst.chain.write(now, placed, reached.rotations);

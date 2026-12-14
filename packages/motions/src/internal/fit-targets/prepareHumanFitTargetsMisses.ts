@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieVector3,
@@ -45,7 +45,7 @@ export function prepareHumanFitTargetsMisses(
     const out: number[] =
       bound === undefined
         ? axes.map((axis: "x" | "y" | "z"): number => delta[axis])
-        : [Math.max(0, AutoMovieEngineVector3.length(delta) - bound)];
+        : [Math.max(0, AutoMovieCoreVector3.length(delta) - bound)];
     if (turn !== undefined) {
       const e: IAutoMovieVector3 = turn(at.turn);
       out.push(e.x, e.y, e.z);
@@ -53,7 +53,7 @@ export function prepareHumanFitTargetsMisses(
     if (normal !== undefined) {
       const e: IAutoMovieVector3 = normal.tilt(at.turn);
       for (const axis of normal.across)
-        out.push(AutoMovieEngineVector3.dot(e, axis));
+        out.push(AutoMovieCoreVector3.dot(e, axis));
     }
     return out;
   };

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -19,10 +19,10 @@ describe("prepareHumanPlacedShoulders", () => {
     const trunk = prepareResolveHumanTrunk(body, ["leftUpperArm", "rightUpperArm"]);
 
     const bones = trunk(standing);
-    const expectedMid = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
-        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+    const expectedMid = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
+        bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
       ),
       0.5,
     );
@@ -32,8 +32,8 @@ describe("prepareHumanPlacedShoulders", () => {
     const shift = { x: 1.5, y: 0.4, z: -2.2 };
     const shifted = readShoulders({
       ...standing,
-      root: AutoMovieEngineVector3.add(standing.root, shift),
+      root: AutoMovieCoreVector3.add(standing.root, shift),
     });
-    assert.ok(vclose(shifted, AutoMovieEngineVector3.add(mid, shift), 1e-12));
+    assert.ok(vclose(shifted, AutoMovieCoreVector3.add(mid, shift), 1e-12));
   });
 });

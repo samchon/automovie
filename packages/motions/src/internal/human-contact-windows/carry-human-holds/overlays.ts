@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -58,7 +58,7 @@ export function overlays(
     // carrier. The exact entry read would also retain outgoing free joints.
     const before: number = Math.max(
       segment.entryTime,
-      AutoMovieEngineMath.adjacentFloat64(time, false),
+      AutoMovieCoreMath.adjacentFloat64(time, false),
     );
     const pose: IAutoMoviePose = posed(segment.composed.read(before).posture);
     let rides: boolean = false;

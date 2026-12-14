@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -48,18 +48,18 @@ export function createFlower(
 
   // The bloom faces up and toward +Z, its top edge at the drawn height; the
   // stem rises straight to its centre.
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.cos(TILT),
     Math.sin(TILT),
   );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     height - (bloom / 2) * Math.sin(TILT),
     0,
   );
   const along = (distance: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       centre.x + face.x * distance,
       centre.y + face.y * distance,
       centre.z + face.z * distance,
@@ -67,7 +67,7 @@ export function createFlower(
   builder.rod(
     "stem",
     STEM_RADIUS,
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
     centre,
     {
       color: GREEN,
@@ -85,12 +85,12 @@ export function createFlower(
   // The basal leaves, spread round the stem's foot, rising a little.
   for (let k: number = 0; k < LEAVES; k++) {
     const turn: number = (2 * Math.PI * k) / LEAVES;
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       Math.sin(turn),
       0,
       Math.cos(turn),
     );
-    const side: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const side: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       Math.cos(turn),
       0,
       -Math.sin(turn),
@@ -99,7 +99,7 @@ export function createFlower(
     const rise: number = Math.sin(LEAF_RISE) * leaf;
     const reach: number = Math.cos(LEAF_RISE) * leaf;
     const point = (distance: number, across: number, lift: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         out.x * distance + side.x * across,
         lift,
         out.z * distance + side.z * across,
@@ -120,7 +120,7 @@ export function createFlower(
   addStemHinge(
     builder,
     "stem",
-    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
     centre,
     ["stem", "rays", "disc"],
   );

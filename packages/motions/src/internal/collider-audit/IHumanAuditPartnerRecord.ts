@@ -1,4 +1,4 @@
-import type { AutoMovieEngineSchedule } from "@automovie/engine";
+import type { AutoMovieCoreSchedule } from "@automovie/core";
 
 /**
  * One directed pair's record over the grid: the sample it is next due, the
@@ -8,5 +8,5 @@ import type { AutoMovieEngineSchedule } from "@automovie/engine";
 export interface IHumanAuditPartnerRecord {
   due: number;
   recorded: number;
-  advance: ReturnType<typeof AutoMovieEngineSchedule.prepareAdvanceGrid>;
+  advance: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid>;
 }

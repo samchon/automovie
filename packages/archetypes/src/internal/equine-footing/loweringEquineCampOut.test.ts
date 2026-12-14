@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -63,9 +63,9 @@ function reach(pitch: number, offset: IAutoMovieVector3): number {
     turnEquineBodyPose(pitch, 0, SHOULDERS, ZERO, LEVEL),
     START.trunk,
   );
-  return AutoMovieEngineVector3.distance(
+  return AutoMovieCoreVector3.distance(
     pointEquineBodyPose(trunk, { x: 0.25, y: 1.25, z: -0.625 }),
-    AutoMovieEngineVector3.add({ x: 0.25, y: 0.25, z: -0.625 }, offset),
+    AutoMovieCoreVector3.add({ x: 0.25, y: 0.25, z: -0.625 }, offset),
   );
 }
 

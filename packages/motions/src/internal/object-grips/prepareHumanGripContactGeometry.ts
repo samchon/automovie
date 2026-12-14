@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IHumanGripContact } from "./IHumanGripContact";
@@ -11,9 +11,9 @@ export function prepareHumanGripContactGeometry(
   offset: IAutoMovieRigidTransform,
 ): IHumanGripContact {
   return {
-    point: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(offset.rotation),
-      AutoMovieEngineVector3.scale(offset.position, -1),
+    point: AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(offset.rotation),
+      AutoMovieCoreVector3.scale(offset.position, -1),
     ),
     rotation: { ...offset.rotation },
   };

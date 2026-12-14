@@ -56,11 +56,11 @@ import { verdictsAirborne } from "../internal/verdicts/verdictsAirborne";
  * - `statics`: while a held body's bearing contacts all declare their load, the
  *   load-weighted contact centre lies under the centre of mass within 2 % of
  *   stature.
- * - `range`: every joint stays within its range of motion, within `AutoMovieEngineFilmTolerance.RANGE` (1
+ * - `range`: every joint stays within its range of motion, within `AutoMovieCoreFilmTolerance.RANGE` (1
  *   degree, the least turn a camera shows on a limb).
  * - `unloaded`: a foot no plant holds dorsiflexes no further than an ankle
- *   bearing no weight does (`AutoMovieEngineAnkleDorsiflexion.unloaded`),
- *   within `AutoMovieEngineFilmTolerance.RANGE`.
+ *   bearing no weight does (`AutoMovieCoreAnkleDorsiflexion.unloaded`),
+ *   within `AutoMovieCoreFilmTolerance.RANGE`.
  * - `turn`: no bone snaps by more than 5 degrees, the turn left once an interval
  *   is halved until a smooth turn is gone.
  * - `partner`: two people do not pass more than 10 mm into each other.

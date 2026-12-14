@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -96,7 +96,7 @@ export function planHumanGait(
     carrier.reader.prop.subject,
     Math.sqrt(
       props.gait.froude *
-        AutoMovieEngineGravity.STANDARD *
+        AutoMovieCoreGravity.STANDARD *
         context.body.measure.hipHeight,
     ),
     carrier.frame.velocity,

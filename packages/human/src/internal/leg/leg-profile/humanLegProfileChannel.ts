@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanLegProfile,
   IAutoMovieHumanLegStations,
@@ -64,14 +64,14 @@ export function humanLegProfileChannel(
   for (let i: number = 1; i < placed.length; i++)
     if (placed[i]!.at <= placed[i - 1]!.at)
       throw new Error("Two landmark rows stand at one height");
-  const spline: IAutoMovieNaturalCubicSpline = AutoMovieEngineNaturalSpline.create(
+  const spline: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
     placed.map((p: IAutoMovieHumanLegProfile.IKnot): number => p.at),
     placed.map((p: IAutoMovieHumanLegProfile.IKnot): number => p.value),
   );
   const low: number = placed[0]!.at;
   const high: number = placed[placed.length - 1]!.at;
   return (s: number): number =>
-    AutoMovieEngineNaturalSpline.evaluate(
+    AutoMovieCoreNaturalSpline.evaluate(
       spline,
       Math.min(high, Math.max(low, s)),
     );

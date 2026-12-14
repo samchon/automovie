@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -86,17 +86,17 @@ async function context(
 test("keeps the displayed toe's horizontal coordinate and uses the planted floor", async (): Promise<void> => {
   const planted = await context();
   const bones = planted.body.poseResolution.resolveMap(planted.entry.pose);
-  const toe = bones[AutoMovieEngineBoneIndex.leftToes];
+  const toe = bones[AutoMovieCoreBoneIndex.leftToes];
   assert(toe);
   const found = readHumanFrameWall(planted, request);
   assert(found.success && found.value !== null);
   close(found.value.position, { x: toe.worldPosition.x - 0.2, y: 0.9, z: 1.85 });
-  close(AutoMovieEngineQuaternion.rotateVector(found.value.rotation, up), {
+  close(AutoMovieCoreQuaternion.rotateVector(found.value.rotation, up), {
     x: 0,
     y: 0,
     z: -1,
   });
-  close(AutoMovieEngineQuaternion.rotateVector(found.value.rotation, forward), up);
+  close(AutoMovieCoreQuaternion.rotateVector(found.value.rotation, forward), up);
 });
 
 test("rejects points outside either rectangle dimension and horizontal surfaces", async (): Promise<void> => {

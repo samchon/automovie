@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
@@ -63,8 +63,8 @@ export function washerDrumShell(
       y >= 0 ? top / y : -centre / y,
     );
     return {
-      interior: AutoMovieEngineVector3.create(inner * x, centre + inner * y, 0),
-      exterior: AutoMovieEngineVector3.create(outer * x, centre + outer * y, 0),
+      interior: AutoMovieCoreVector3.create(inner * x, centre + inner * y, 0),
+      exterior: AutoMovieCoreVector3.create(outer * x, centre + outer * y, 0),
     };
   });
   stations.forEach((current: IWasherDrumStation, index: number): void => {

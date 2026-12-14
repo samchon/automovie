@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieLinkBody,
@@ -25,7 +25,7 @@ function bodiesOf<Affordance extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Affordance, Dimension>,
 ): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
   const rig = rigQuadrupedEntityArchetype(animal);
-  const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieEngineEntity.prepare<
+  const rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>> = AutoMovieCoreEntity.prepare<
     AutoMovieQuadrupedLink,
     string
   >({ id: animal.id, profile: "quadruped", rig, bodies: [], sites: [], slots: [], effectors: [] }).pose({

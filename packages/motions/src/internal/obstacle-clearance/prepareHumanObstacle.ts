@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -62,9 +62,9 @@ export function prepareHumanObstacle(
   if (depth === undefined)
     return refuse(`${subject} declares no depth behind its ${edge.id}`);
   const frame: IAutoMovieRigidTransform = read.frame(context.offset);
-  const near: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const near: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
-    AutoMovieEngineQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       edge.frame.translation,
     ),
@@ -77,31 +77,31 @@ export function prepareHumanObstacle(
   // The near side is whichever of the edge and the top's far side, a depth
   // back across it, faces the performer: stepping out of a tub, the inner
   // side of its apron.
-  const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.multiply(frame.rotation, edge.frame.rotation),
+  const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(frame.rotation, edge.frame.rotation),
     { x: 0, y: 0, z: 1 },
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: outward.x,
     y: 0,
     z: outward.z,
   });
-  const back: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const back: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     near,
-    AutoMovieEngineVector3.scale(across, depth),
+    AutoMovieCoreVector3.scale(across, depth),
   );
   return { ...bound, value: (from?: IAutoMovieVector3): IHumanObstacleObstacle => {
     const side: IAutoMovieVector3 =
       from !== undefined &&
       Math.abs(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(from, back),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(from, back),
           across,
         ),
       ) <
         Math.abs(
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.subtract(from, near),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.subtract(from, near),
             across,
           ),
         )

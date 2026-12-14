@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -168,9 +168,9 @@ export function prepareStretchSelfContactPose(
           effector: { ...hand, side: other },
           on: {
             bone: sternum.bone,
-            point: AutoMovieEngineVector3.add(
+            point: AutoMovieCoreVector3.add(
               sternum.point,
-              AutoMovieEngineVector3.scale(sternum.normal, measure.handBreadth),
+              AutoMovieCoreVector3.scale(sternum.normal, measure.handBreadth),
             ),
           },
           role: "pose",
@@ -201,7 +201,7 @@ function shank(
     value: {
       bone,
       point: site.position,
-      normal: AutoMovieEngineQuaternion.rotateVector(site.rotation, UP),
+      normal: AutoMovieCoreQuaternion.rotateVector(site.rotation, UP),
     },
   };
 }

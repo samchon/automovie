@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
@@ -80,7 +80,7 @@ describe("daily household plan", () => {
   function translated(x: number, y: number, z: number): IAutoMovieRigidTransform {
     return {
       position: { x, y, z },
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
   }
 
@@ -103,12 +103,12 @@ describe("daily household plan", () => {
     const wristOf: ReturnType<typeof body.poseResolution.prepareBones> =
       body.poseResolution.prepareBones(["rightHand"]);
     const wrist: IAutoMovieResolvedBone =
-      wristOf.map(display(posture))[AutoMovieEngineBoneIndex.rightHand]!;
+      wristOf.map(display(posture))[AutoMovieCoreBoneIndex.rightHand]!;
     const carried: IAutoMovieRigidTransform = {
       position: { x: 0.025, y: -0.01, z: 0.015 },
-      rotation: AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+      rotation: AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
     };
-    const origin: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareCompose({
+    const origin: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareCompose({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
     })(carried).position;
@@ -123,7 +123,7 @@ describe("daily household plan", () => {
           extent: null,
           frame: {
             translation: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
             scale: { x: 1, y: 1, z: 1 },
           },
         },
@@ -205,8 +205,8 @@ describe("daily household plan", () => {
           posture,
         );
         const hand: IAutoMovieResolvedBone =
-          wristOf.map(display(shown))[AutoMovieEngineBoneIndex.rightHand]!;
-        return AutoMovieEngineRigidTransform.prepareCompose({
+          wristOf.map(display(shown))[AutoMovieCoreBoneIndex.rightHand]!;
+        return AutoMovieCoreRigidTransform.prepareCompose({
           position: hand.worldPosition,
           rotation: hand.worldRotation,
         })(carried);
@@ -216,8 +216,8 @@ describe("daily household plan", () => {
       "household-a",
     );
     const turn: IAutoMovieRigidTransform = scrubAt(0.8);
-    assert.ok(vclose(turn.position, { ...origin, z: origin.z + 0.03 }, AutoMovieEngineFilmTolerance.SITE) &&
-        vclose(scrubAt(1.2).position, origin, AutoMovieEngineFilmTolerance.SITE), "the sponge returns to contact after reaching 30 mm across the dish");
+    assert.ok(vclose(turn.position, { ...origin, z: origin.z + 0.03 }, AutoMovieCoreFilmTolerance.SITE) &&
+        vclose(scrubAt(1.2).position, origin, AutoMovieCoreFilmTolerance.SITE), "the sponge returns to contact after reaching 30 mm across the dish");
     for (const replay of [scrubAt(0.8), wash("household-b")(0.8)])
       assert.ok(vclose(turn.position, replay.position) && qclose(turn.rotation, replay.rotation), "the scrub's turn replays its position and attitude");
 
@@ -250,7 +250,7 @@ describe("daily household plan", () => {
           atLips: translated(0, 0.02, 0),
           tipped: {
             ...translated(0, 0.02, 0),
-            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
               5,
             ),
           },

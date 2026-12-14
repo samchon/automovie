@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -80,7 +80,7 @@ export function prepareGraspUse(
   const affordances: readonly IAutoMovieAffordance[] =
     held.prop.affordances ?? [];
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
+  const hand: number = AutoMovieCoreBoneIndex[`${props.side}Hand`];
   const limb: `${AutoMovieHumanSide}Arm` = `${props.side}Arm`;
   // A roll's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
   // fit takes the place of least strain among those that turn the hand
@@ -129,16 +129,16 @@ export function prepareGraspUse(
   return (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrasp.IKey => {
-    const laid: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const laid: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       turn,
       wrist.rotation,
     );
-    const inHand: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(wrist.rotation),
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+    const inHand: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(wrist.rotation),
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           world.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             world.rotation,
             tip.frame.translation,
           ),
@@ -156,7 +156,7 @@ export function prepareGraspUse(
     const back: number =
     tool === undefined || site !== undefined
       ? 0
-      : AutoMovieEngineVector3.length(tool.tip);
+      : AutoMovieCoreVector3.length(tool.tip);
 
   // The roll about the asked line, or the turn about the surface's normal,
   // is free in a use that names only that much: the shared chooser takes
@@ -166,21 +166,21 @@ export function prepareGraspUse(
   // presents the tool chooses its roll the same way (`StrikingRoll`), so
   // the grasp is judged at the roll the law will take.
     function keyed(roll: number): IAutoMovieMotionHumanHand.IWrist {
-      const rolled: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(rollAt(roll), laid),
+      const rolled: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(rollAt(roll), laid),
       );
       return {
-        point: AutoMovieEngineVector3.subtract(
+        point: AutoMovieCoreVector3.subtract(
           site ?? ahead,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             rolled,
             tool === undefined
               ? inHand
-              : AutoMovieEngineVector3.add(
+              : AutoMovieCoreVector3.add(
                   socket,
-                  AutoMovieEngineVector3.subtract(
+                  AutoMovieCoreVector3.subtract(
                     tool.tip,
-                    AutoMovieEngineVector3.scale(tool.axis, back),
+                    AutoMovieCoreVector3.scale(tool.axis, back),
                   ),
                 ),
           ),
@@ -198,9 +198,9 @@ export function prepareGraspUse(
         posture,
         tool,
         frame: {
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             keyedWrist.point,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               keyedWrist.rotation,
               socket,
             ),
@@ -216,11 +216,11 @@ export function prepareGraspUse(
         bend: hang,
         judge: (bones: IAutoMovieResolvedBones): number => {
           const fitted: IAutoMovieResolvedBone = bones[hand]!;
-          return AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.add(
+          return AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.add(
                 fitted.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   fitted.worldRotation,
                   inHand,
                 ),

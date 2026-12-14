@@ -1,10 +1,10 @@
 import {
-  AutoMovieEnginePhysicalBalance,
-  AutoMovieEnginePhysicalSimulation,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysicalBalance,
+  AutoMovieCorePhysicalSimulation,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
@@ -66,7 +66,7 @@ export namespace tracePhysicalSupportOnset {
       body.balance!.reactionDelay = reactionSeconds;
 
     const started: number = performance.now();
-    const solved = await AutoMovieEnginePhysicalSimulation.compute(prefix);
+    const solved = await AutoMovieCorePhysicalSimulation.compute(prefix);
     if (!solved.success) {
       console.error(JSON.stringify(solved.errors));
       process.exitCode = 1;
@@ -161,7 +161,7 @@ function observeFrame(
         bones.includes(contact.bone) && contact.touching,
     );
     const endpoint: IAutoMovieVector3 =
-      AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint)(
+      AutoMovieCorePhysics.preparePhysicalSupportPoint(limb.localPoint)(
         poses[limb.bone]!,
       );
     if (samples.length && recovery?.swing?.bone !== limb.bone)
@@ -208,7 +208,7 @@ function observeFrame(
         ),
       )
     : floor;
-  const receiptAssessment = AutoMovieEnginePhysicalBalance.prepareAssess({
+  const receiptAssessment = AutoMovieCorePhysicalBalance.prepareAssess({
     gravity: Math.abs(gravity.y),
     pattern: policy.pattern,
     maximumStep: policy.maximumStep,
@@ -227,18 +227,18 @@ function observeFrame(
       const child: IAutoMovieRigidTransform = poses[joint.child]!;
       anchorError = Math.max(
         anchorError,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
+            AutoMovieCorePhysics.preparePhysicalSupportPoint(
               joint.parentFrame.position,
             )(parent),
-            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+            AutoMovieCorePhysics.preparePhysicalSupportPoint(
               joint.childFrame.position,
             )(child),
           ),
         ),
       );
-      return AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
+      return AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits(joint)(
         parent,
         child,
       ).flatMap(
@@ -321,19 +321,19 @@ function centerOfMass(
   for (const segment of profile.segments) {
     const pose: IAutoMoviePhysicalFrame["bodies"][string][string] =
       poses[segment.bone]!;
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       pose.rotation,
       segment.centerOfMass,
     );
     const fraction: number = segment.mass / profile.mass;
-    center = AutoMovieEngineVector3.add(
+    center = AutoMovieCoreVector3.add(
       center,
-      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(pose.position, offset), fraction),
+      AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(pose.position, offset), fraction),
     );
-    velocity = AutoMovieEngineVector3.add(
+    velocity = AutoMovieCoreVector3.add(
       velocity,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(pose.velocity, AutoMovieEngineVector3.cross(pose.angularVelocity, offset)),
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(pose.velocity, AutoMovieCoreVector3.cross(pose.angularVelocity, offset)),
         fraction,
       ),
     );
@@ -361,7 +361,7 @@ function carrierHeight(
   return Math.min(
     ...segment.shapes.map(
       (shape: (typeof segment.shapes)[number]): number =>
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
     ),
   );
 }

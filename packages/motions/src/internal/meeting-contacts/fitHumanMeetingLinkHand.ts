@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
@@ -39,25 +39,25 @@ export function fitHumanMeetingLinkHand(
   end: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { side }: IHumanMeetingLinkHand["effector"] = hand.effector;
-  const upper: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
-  const lower: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
-  const wrist: number = AutoMovieEngineBoneIndex[hand.bone];
+  const upper: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
+  const lower: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
+  const wrist: number = AutoMovieCoreBoneIndex[hand.bone];
   const first: IHumanMeetingLinkKey = keys[0]!;
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(first.frames[site]!.rotation),
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(first.frames[site]!.rotation),
     first.bones[wrist]!.worldRotation,
   );
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineQuaternion.rotateVector(rotation, hand.local),
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreQuaternion.rotateVector(rotation, hand.local),
     -1,
   );
   const fitted: IHumanLimbKey[] = [];
   for (const [index, { time, pose, frames, bones }] of keys.entries()) {
     const frame: IAutoMovieRigidTransform = frames[site]!;
     const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-        AutoMovieEngineRigidTransform.preparePoint(frame);
+        AutoMovieCoreRigidTransform.preparePoint(frame);
     const target: IAutoMovieVector3 = place(point);
-    const distance: number = AutoMovieEngineVector3.distance(
+    const distance: number = AutoMovieCoreVector3.distance(
       bones[upper]!.worldPosition,
       target,
     );
@@ -78,7 +78,7 @@ export function fitHumanMeetingLinkHand(
       goal: {
         point,
         rotation,
-        bend: AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(
+        bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
           bones[lower]!.worldPosition,
         ),
         reach: "exact",
@@ -123,10 +123,10 @@ export function fitHumanMeetingLinkHand(
       const displayed: IAutoMovieResolvedBones =
         readHand(assemble(lay(time, [input], posture)).pose);
       const handBone = displayed[wrist]!;
-      const surfacePoint: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-        AutoMovieEngineRigidTransform.bone(handBone),
+      const surfacePoint: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
+        AutoMovieCoreRigidTransform.bone(handBone),
       )(hand.local);
-      const gap: number = AutoMovieEngineVector3.distance(
+      const gap: number = AutoMovieCoreVector3.distance(
         surfacePoint,
         frame.position,
       );
@@ -137,17 +137,17 @@ export function fitHumanMeetingLinkHand(
         // or a later walking key, recenter the wrist goal on the ROM-admitted
         // world attitude so the contact surface stays pinned to the partner's
         // region within `touch` (while keeping opening `bear` contacts strict).
-        const admittedRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(frame.rotation),
+        const admittedRotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(frame.rotation),
           handBone.worldRotation,
         );
-        const admittedPoint: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          AutoMovieEngineQuaternion.rotateVector(admittedRotation, hand.local),
+        const admittedPoint: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+          AutoMovieCoreQuaternion.rotateVector(admittedRotation, hand.local),
           -1,
         );
         const target: IAutoMovieVector3 =
-          AutoMovieEngineRigidTransform.preparePoint(frame)(admittedPoint);
-        if (AutoMovieEngineVector3.distance(baseBones[upper]!.worldPosition, target) <= reach) {
+          AutoMovieCoreRigidTransform.preparePoint(frame)(admittedPoint);
+        if (AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <= reach) {
           const priorKey: IHumanLimbKey = fitted[index]!;
           fitted[index] = {
             ...priorKey,

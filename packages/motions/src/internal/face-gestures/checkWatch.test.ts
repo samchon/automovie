@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -63,43 +63,43 @@ describe("checkWatch", () => {
     const opening: IAutoMovieResolvedBones = bones(0);
     const held: IAutoMovieResolvedBones = bones((taskEnd.time + release.time) / 2);
     const wrist: IAutoMovieResolvedBone =
-      held[AutoMovieEngineBoneIndex.leftHand]!;
-    const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        held[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-        held[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+      held[AutoMovieCoreBoneIndex.leftHand]!;
+    const eyes: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
+        held[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+        held[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
       ),
       0.5,
     );
-    const toEyes: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toEyes: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       eyes,
       wrist.worldPosition,
     );
-    const palm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const palm: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       wrist.worldRotation,
       body.surfaces.sockets.palmLeft.normal,
     );
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      held[AutoMovieEngineBoneIndex.head]!.worldRotation,
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      held[AutoMovieCoreBoneIndex.head]!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
     const pitch: number =
       (Math.atan2(-forward.y, Math.hypot(forward.x, forward.z)) * 180) / Math.PI;
-    const viewingDistance: number = AutoMovieEngineVector3.length(toEyes);
+    const viewingDistance: number = AutoMovieCoreVector3.length(toEyes);
     assert.ok(Math.abs(viewingDistance - 0.362) < 1e-6, `expected a 0.362 m reading distance, got ${viewingDistance} m`);
     assert.ok(
-      AutoMovieEngineVector3.dot(palm, AutoMovieEngineVector3.normalize(toEyes)) <
+      AutoMovieCoreVector3.dot(palm, AutoMovieCoreVector3.normalize(toEyes)) <
         -0.999,
     );
     assert.ok(Math.abs(pitch - 35) < 1e-6);
     assert.deepEqual(
-      held[AutoMovieEngineBoneIndex.rightHand],
-      opening[AutoMovieEngineBoneIndex.rightHand],
+      held[AutoMovieCoreBoneIndex.rightHand],
+      opening[AutoMovieCoreBoneIndex.rightHand],
     );
     for (const seconds of [arrival.time, release.time]) {
       assert.ok(
-        AutoMovieEngineVector3.distance(
-          bones(seconds)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        AutoMovieCoreVector3.distance(
+          bones(seconds)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
           wrist.worldPosition,
         ) < 1e-6,
       );

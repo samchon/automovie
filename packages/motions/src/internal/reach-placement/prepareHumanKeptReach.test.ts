@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -22,7 +22,7 @@ test("a kept arm occupies one placement group across shuffled reads", async (): 
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
     context.entry.pose,
-  )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  )[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   let groups: number = 0;
   const handover: IAutoMovieMotionHumanActionContext.IHandover = {
     warm: [],
@@ -70,9 +70,9 @@ test("a kept arm occupies one placement group across shuffled reads", async (): 
       const posture: ReturnType<typeof track.read> = track.read(time);
       if (time === 1 || time === 1.5) {
         const wrist: IAutoMovieVector3 =
-          display(posture).bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+          display(posture).bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
         assert.ok(
-          AutoMovieEngineVector3.distance(wrist, point) <= AutoMovieEngineFilmTolerance.SITE,
+          AutoMovieCoreVector3.distance(wrist, point) <= AutoMovieCoreFilmTolerance.SITE,
           `the wrist keeps the ${distance} m target at ${time} s`,
         );
       }

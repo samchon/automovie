@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -66,8 +66,8 @@ export function planEquineCampOut<Id extends string, D extends string>(
   });
   const shoulders: IAutoMovieVector3 = pointEquineBodyPose(
     start.trunk,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         body.chains.leftFore[0]!,
         body.chains.rightFore[0]!,
       ),
@@ -101,17 +101,17 @@ export function planEquineCampOut<Id extends string, D extends string>(
       trunk: loaded,
       anchors: {
         ...stepped.anchors,
-        [limb]: AutoMovieEngineVector3.add(stepped.anchors[limb], offset),
+        [limb]: AutoMovieCoreVector3.add(stepped.anchors[limb], offset),
       },
     };
     states.push(stepped);
   }
   const half: number =
     (1 - EQUINE_CAMP_OUT_LOWER) / EQUINE_STANCE_HINDS.length;
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const timeOf: (travel: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
   const transfers: readonly ReturnType<
     typeof prepareBlendEquineStanceSupport
   >[] = loads.map(

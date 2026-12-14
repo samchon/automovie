@@ -132,7 +132,7 @@ export namespace AutoMovieRenderHumanPolygon {
      * joint's two segments and the profile's declared pairs. The placed-scene
      * collision check skips those pairs and still compares every other pair,
      * grading one within the human skin's give
-     * (`AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE`, the motion tangle
+     * (`AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE`, the motion tangle
      * audit's limit) as a resting contact and a deeper one as an error.
      * Omitted, every pair of the drawing's parts is compared with no give.
      */

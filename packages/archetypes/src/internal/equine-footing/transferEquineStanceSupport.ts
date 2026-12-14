@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -33,10 +33,10 @@ export function transferEquineStanceSupport<Id extends string, D extends string>
       (limb: AutoMovieArchetypeQuadrupedBody.Limb): IAutoMovieVector3 =>
         state.anchors[limb],
     );
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     corners.reduce(
       (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(sum, p),
+        AutoMovieCoreVector3.add(sum, p),
       ZERO,
     ),
     1 / 3,

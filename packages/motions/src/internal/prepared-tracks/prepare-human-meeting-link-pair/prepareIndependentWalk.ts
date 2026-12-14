@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -31,11 +31,11 @@ export function prepareIndependentWalk(props: {
   followerEnd: number;
 }): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { leader, follower, placed, walk, opening, release, start, end, delay, followerEnd } = props;
-  const headingGap: number = AutoMovieEngineQuaternion.angle(
+  const headingGap: number = AutoMovieCoreQuaternion.angle(
     humanPostureHeading(leader.entry.posture),
     humanPostureHeading(follower.entry.posture),
   );
-  if (headingGap > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD)
+  if (headingGap > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD)
     return unsupported(follower, "the two native walks must advance in the same direction");
   const leading: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(
     leader,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionFrame } from "@automovie/engine";
+import { AutoMovieCoreMotionFrame } from "@automovie/core";
 
 import type { HumanFrameAtResult } from "./HumanFrameAtResult";
 import type { HumanPostureAt } from "./HumanPostureAt";
@@ -10,8 +10,8 @@ export function prepareFrameTargetTransform(
   scope: IEntityBinding["scope"],
   read: IEntityReader,
 ): HumanFrameAtResult {
-  const transform: ReturnType<typeof AutoMovieEngineMotionFrame.prepareTransform<HumanPostureAt>> =
-    AutoMovieEngineMotionFrame.prepareTransform(scope, read.shape);
+  const transform: ReturnType<typeof AutoMovieCoreMotionFrame.prepareTransform<HumanPostureAt>> =
+    AutoMovieCoreMotionFrame.prepareTransform(scope, read.shape);
   if (read.fixed !== undefined) {
     const bound: ReturnType<typeof transform> = transform(read.fixed);
     return (film, input): ReturnType<HumanFrameAtResult> => ({

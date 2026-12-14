@@ -2,10 +2,10 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -38,11 +38,11 @@ describe("prepareAuthoredHumanTrunkBow", async () => {
   const contact: number = phases.time("contact");
 
   const hipsAt = (posture: IAutoMovieMotionHumanPosture) =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading(posture),
-        body.rest[AutoMovieEngineBoneIndex.hips]!,
+        body.rest[AutoMovieCoreBoneIndex.hips]!,
       ),
     );
 
@@ -76,7 +76,7 @@ describe("prepareAuthoredHumanTrunkBow", async () => {
     const beforeFeet = feet.map(display(entry));
     const afterFeet = feet.map(display(bowed));
     for (const foot of ["leftFoot", "rightFoot"] as const) {
-      const idx: number = AutoMovieEngineBoneIndex[foot];
+      const idx: number = AutoMovieCoreBoneIndex[foot];
       assert.ok(
         vclose(afterFeet[idx]!.worldPosition, beforeFeet[idx]!.worldPosition, 1e-4),
       );

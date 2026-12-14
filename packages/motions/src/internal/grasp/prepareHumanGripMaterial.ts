@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -34,7 +34,7 @@ export function prepareHumanGripMaterial(
   joints: IAutoMovieMotionHumanPosture["joints"],
 ) => boolean {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const rigid: number = AutoMovieEngineFilmTolerance.RIGID;
+  const rigid: number = AutoMovieCoreFilmTolerance.RIGID;
   const segments = body.colliders.segments.filter(
     ({ bone }) =>
       bone === hand ||
@@ -49,9 +49,9 @@ export function prepareHumanGripMaterial(
     root: null,
     joints: [],
   };
-  const handAt = AutoMovieEngineRigidTransform.prepareParent(
-    AutoMovieEngineRigidTransform.bone(
-      read(neutral)[AutoMovieEngineBoneIndex[hand]]!,
+  const handAt = AutoMovieCoreRigidTransform.prepareParent(
+    AutoMovieCoreRigidTransform.bone(
+      read(neutral)[AutoMovieCoreBoneIndex[hand]]!,
     ),
   );
   const place = prepareHumanColliderPlacementPlace(
@@ -65,7 +65,7 @@ export function prepareHumanGripMaterial(
         guard: thumb || index ? HUMAN_GRIP_PAD : -rigid,
         pairs: shapes.flatMap((shape) =>
           colliders.map(({ shape: solid, frame }) => ({
-            distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
               shape,
               solid,
             ),

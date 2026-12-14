@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
 
 function bonesAt(places: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>): IAutoMovieResolvedBone[] {
   const bones: IAutoMovieResolvedBone[] = [];
   for (const [bone, worldPosition] of Object.entries(places) as [AutoMovieHumanoidBone, IAutoMovieVector3][])
-    bones[AutoMovieEngineBoneIndex[bone]] = {
+    bones[AutoMovieCoreBoneIndex[bone]] = {
       bone,
       localRotation: { x: 0, y: 0, z: 0, w: 1 },
       worldPosition,

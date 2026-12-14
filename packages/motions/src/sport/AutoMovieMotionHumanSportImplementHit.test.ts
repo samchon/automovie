@@ -3,7 +3,7 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import type { IImplementHitPlan } from "../internal/racket-stroke/IImplementHitPlan";
@@ -23,7 +23,7 @@ test("places club and bat faces on the same clock as their ball contact", async 
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const tool: IAutoMovieMotionHumanProp = {
     subject: "tool",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
     points: {},
   };
   const stage: AutoMovieMotionHumanSport.IImplementImpact = {

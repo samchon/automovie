@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLean,
@@ -28,14 +28,14 @@ export function prepareHumanTrunkPosePivot(
   posture: IAutoMovieMotionHumanPosture,
   more: IAutoMovieMotionHumanLean.IAngles,
 ) => IAutoMovieMotionHumanPosture {
-  const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const hips: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
   return (
     posture: IAutoMovieMotionHumanPosture,
     more: IAutoMovieMotionHumanLean.IAngles,
   ): IAutoMovieMotionHumanPosture => {
-    const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const held: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       posture.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), hips),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), hips),
     );
     const tilted: IAutoMovieMotionHumanPosture = {
       ...posture,
@@ -44,9 +44,9 @@ export function prepareHumanTrunkPosePivot(
     };
     return {
       ...tilted,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         held,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(tilted),
           hips,
         ),

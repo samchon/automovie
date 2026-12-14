@@ -30,7 +30,7 @@ import { LEVELS } from "./LEVELS";
  * - Postural sway RMS, a factor of 1.6 to 1.0 on the `balance` axis (experts sway
  *   less, Perrin et al. 2002; factor provisional).
  *
- * Draws come from counter-based streams (`AutoMovieEngineRandom.createRandom`, Philox,
+ * Draws come from counter-based streams (`AutoMovieCoreRandom.createRandom`, Philox,
  * Salmon et al. 2011) keyed by the chain seed, the performer, the action, its
  * instance and the channel, so adding or removing one action never changes
  * another's draws. Skill never raises a range of motion.

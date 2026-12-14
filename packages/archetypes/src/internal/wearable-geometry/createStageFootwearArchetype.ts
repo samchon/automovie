@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -56,8 +56,8 @@ export function createStageFootwearArchetype(
   const center: number = wall + height / 2;
   builder.box(
     "sole",
-    AutoMovieEngineVector3.create(outerWidth, wall, outerLength),
-    AutoMovieEngineVector3.create(0, wall / 2, 0),
+    AutoMovieCoreVector3.create(outerWidth, wall, outerLength),
+    AutoMovieCoreVector3.create(0, wall / 2, 0),
     color,
   );
   for (const [side, sign] of [
@@ -66,8 +66,8 @@ export function createStageFootwearArchetype(
   ] as const)
     builder.box(
       side + "-upper",
-      AutoMovieEngineVector3.create(wall, height, outerLength),
-      AutoMovieEngineVector3.create((sign * (width + wall)) / 2, center, 0),
+      AutoMovieCoreVector3.create(wall, height, outerLength),
+      AutoMovieCoreVector3.create((sign * (width + wall)) / 2, center, 0),
       color,
     );
   for (const [side, sign] of [
@@ -76,8 +76,8 @@ export function createStageFootwearArchetype(
   ] as const)
     builder.box(
       side,
-      AutoMovieEngineVector3.create(width, height, wall),
-      AutoMovieEngineVector3.create(0, center, sign * (half + wall / 2)),
+      AutoMovieCoreVector3.create(width, height, wall),
+      AutoMovieCoreVector3.create(0, center, sign * (half + wall / 2)),
       color,
     );
   const pullY: number = wall + height + 0.07;
@@ -89,15 +89,15 @@ export function createStageFootwearArchetype(
     builder.rod(
       name + "-pull-stay",
       0.006,
-      AutoMovieEngineVector3.create(sign * 0.03, center, -half - wall / 2),
-      AutoMovieEngineVector3.create(sign * 0.03, pullY, pullZ),
+      AutoMovieCoreVector3.create(sign * 0.03, center, -half - wall / 2),
+      AutoMovieCoreVector3.create(sign * 0.03, pullY, pullZ),
       color,
     );
   builder.rod(
     "pull",
     0.013,
-    AutoMovieEngineVector3.create(-0.03, pullY, pullZ),
-    AutoMovieEngineVector3.create(0.03, pullY, pullZ),
+    AutoMovieCoreVector3.create(-0.03, pullY, pullZ),
+    AutoMovieCoreVector3.create(0.03, pullY, pullZ),
     {
       color: "#eaaf54",
     },
@@ -106,9 +106,9 @@ export function createStageFootwearArchetype(
     id: "hold",
     kind: "handle",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, pullY, pullZ),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, pullY, pullZ),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -127,13 +127,13 @@ export function createStageFootwearArchetype(
       id,
       kind: "handle",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * (width + wall)) / 2,
           wall + height,
           -half + STAGE_FOOTWEAR_HEEL_SEAT,
         ),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
       ),
       extent: null,
       grip: "precision",
@@ -143,9 +143,9 @@ export function createStageFootwearArchetype(
     id: "opening",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, wall + height, half),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, wall + height, half),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     width,
     height: length,
@@ -155,7 +155,7 @@ export function createStageFootwearArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, wall, -half + STAGE_FOOTWEAR_HEEL_SEAT),
+      AutoMovieCoreVector3.create(0, wall, -half + STAGE_FOOTWEAR_HEEL_SEAT),
     ),
     extent: null,
   });

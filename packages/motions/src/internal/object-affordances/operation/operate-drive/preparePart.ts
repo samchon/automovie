@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -92,7 +92,7 @@ export function preparePart(
   while (link !== undefined && !seen.includes(link.id)) {
     if (!seen.includes(link.id)) seen.push(link.id);
     const leader: string | null =
-      AutoMovieEngineAffordanceArticulation.leader(sites, link.id);
+      AutoMovieCoreAffordanceArticulation.leader(sites, link.id);
     if (leader !== null && !dependencies.includes(leader))
       dependencies.push(leader);
     if (operated === undefined && kinds.includes(link.kind)) operated = link;
@@ -102,7 +102,7 @@ export function preparePart(
   const articulation: string = operated.id;
   const before: Readonly<Record<string, number>> =
     held.state?.(context.offset) ?? {};
-  const initial: number | null = AutoMovieEngineAffordanceArticulation.travel(
+  const initial: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     before,
     articulation,
@@ -117,7 +117,7 @@ export function preparePart(
     }, context.offset);
   const base: number = initial;
   const degree: string =
-    AutoMovieEngineAffordanceArticulation.leader(sites, articulation) ??
+    AutoMovieCoreAffordanceArticulation.leader(sites, articulation) ??
     articulation;
   const moving: readonly string[] = dependencies.filter(
     (id: string): boolean => id !== degree,
@@ -127,7 +127,7 @@ export function preparePart(
   // once, retain unrelated opening inputs for legacy full-posing props, and
   // borrow only the current inputs capable of moving this contact.
   function leading(id: string): string {
-    return AutoMovieEngineAffordanceArticulation.leader(sites, id) ?? id;
+    return AutoMovieCoreAffordanceArticulation.leader(sites, id) ?? id;
   }
   const narrow: typeof held.prop.articulateSite =
     AutoMovieMotionHumanObject.articulateSite(held.prop);

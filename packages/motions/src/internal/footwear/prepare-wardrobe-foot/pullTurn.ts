@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -19,11 +19,11 @@ export function pullTurn(
   to: IAutoMovieRigidTransform["rotation"],
   axis: IAutoMovieVector3,
 ): number {
-  const local: IAutoMovieRigidTransform["rotation"] = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(from),
+  const local: IAutoMovieRigidTransform["rotation"] = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(from),
     to,
   );
-  const along: number = AutoMovieEngineVector3.dot(local, axis);
+  const along: number = AutoMovieCoreVector3.dot(local, axis);
   const sign: number = local.w < 0 || (local.w === 0 && along < 0) ? -1 : 1;
   return (360 / Math.PI) * Math.atan2(sign * along, sign * local.w);
 }

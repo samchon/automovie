@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineHumanoidSurfaceRays,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidSurfaceRays,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -98,12 +98,12 @@ function unit(vector: IAutoMovieVector3, label: string): void {
 describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematics", () => {
   test("measures the same body after a horizontal shift and orders its heights from the ankle to the crown", () => {
     const measure: IAutoMovieBodyMeasure =
-      AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+      AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
         RIG.skeleton,
         RIG.profile,
       );
     const again: IAutoMovieBodyMeasure =
-      AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+      AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
         MOVED.skeleton,
         MOVED.profile,
       );
@@ -144,17 +144,17 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
       return { profile: { ...RIG.profile, segments }, reads: () => reads };
     }
     const together = counted();
-    const combined = AutoMovieEngineKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
+    const combined = AutoMovieCoreKinematics.measureAutoMovieHumanoidBodyWithSurfaces(
       RIG.skeleton,
       together.profile,
     );
     const apart = counted();
     const separate = {
-      measure: AutoMovieEngineKinematics.measureAutoMovieHumanoidBody(
+      measure: AutoMovieCoreKinematics.measureAutoMovieHumanoidBody(
         RIG.skeleton,
         apart.profile,
       ),
-      surfaces: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+      surfaces: AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
         RIG.skeleton,
         apart.profile,
       ),
@@ -169,12 +169,12 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
 
   test("places every region and socket in bone-local frames a horizontal shift leaves alone, each region with a unit normal", () => {
     const surfaces: IAutoMovieHumanoidSurfaces.ISurfaces =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+      AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
         RIG.skeleton,
         RIG.profile,
       );
     const again: IAutoMovieHumanoidSurfaces.ISurfaces =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaces(
+      AutoMovieCoreKinematics.resolveAutoMovieHumanoidSurfaces(
         MOVED.skeleton,
         MOVED.profile,
       );
@@ -195,10 +195,10 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
   });
 
   test("carries the ray tools' bones, bounds and collider exits with a horizontal shift and keeps bone-local frames", () => {
-    const rays: AutoMovieEngineHumanoidSurfaceRays.ITools =
-      AutoMovieEngineHumanoidSurfaceRays.prepareTools(RIG.skeleton, RIG.profile);
-    const moved: AutoMovieEngineHumanoidSurfaceRays.ITools =
-      AutoMovieEngineHumanoidSurfaceRays.prepareTools(
+    const rays: AutoMovieCoreHumanoidSurfaceRays.ITools =
+      AutoMovieCoreHumanoidSurfaceRays.prepareTools(RIG.skeleton, RIG.profile);
+    const moved: AutoMovieCoreHumanoidSurfaceRays.ITools =
+      AutoMovieCoreHumanoidSurfaceRays.prepareTools(
         MOVED.skeleton,
         MOVED.profile,
       );
@@ -228,12 +228,12 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
 
   test("offsets a rayed region on its tangent plane in its bone's frame and refuses a region no ray places", () => {
     for (const region of ["forehead", "sternum", "chestLeft", "kneeRight"] as const) {
-      const here = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+      const here = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
         RIG.skeleton,
         RIG.profile,
         region,
       );
-      const there = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+      const there = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
         MOVED.skeleton,
         MOVED.profile,
         region,
@@ -250,7 +250,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
         unit(a.normal, region);
       }
     }
-    const sternum = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+    const sternum = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
       RIG.skeleton,
       RIG.profile,
       "sternum",
@@ -260,7 +260,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
     assert.ok(Math.hypot(raised.x - centre.x, raised.y - centre.y, raised.z - centre.z) > 0.01);
     assert.throws(
       () =>
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
           RIG.skeleton,
           RIG.profile,
           "palmLeft",
@@ -272,7 +272,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
   test("builds display ring modules of rings across nonzero axes that a rigid shift carries, and refuses a body missing a bone", () => {
     const bones: readonly IAutoMovieResolveHumanoidRingModules.IBone[] =
       AutoMovieHumanCanonicalBody.display(BODY).bones;
-    const modules = AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(bones);
+    const modules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(bones);
     assert.ok(modules.length > 0);
     for (const module of modules) {
       const axis: number = Math.hypot(module.axis.x, module.axis.y, module.axis.z);
@@ -297,7 +297,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
       t[1] + LIFTED.y,
       t[2] + LIFTED.z,
     ];
-    const shiftedModules = AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(
+    const shiftedModules = AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
       bones.map(
         (bone: IAutoMovieResolveHumanoidRingModules.IBone): IAutoMovieResolveHumanoidRingModules.IBone => ({
           ...bone,
@@ -325,7 +325,7 @@ describe("AutoMovieHumanCanonicalProfile read by the engine's humanoid kinematic
     }
 
     assert.throws(
-      () => AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules([]),
+      () => AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules([]),
       /Missing ring module skeleton bone/,
     );
   });

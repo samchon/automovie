@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -77,7 +77,7 @@ export function prepareFixedHumanReachLower(
         ({ part, kind }) => part === `${foot}Foot` && kind === "plant",
       );
       if (contact?.support.kind !== "ground") return { success: true, value: undefined };
-      const local = AutoMovieEngineRigidTransform.prepareLocalPoint(
+      const local = AutoMovieCoreRigidTransform.prepareLocalPoint(
         prepareHumanGroundFrame(contact.support),
       );
       const height = (point: IAutoMovieVector3): number => local(point).y;
@@ -140,7 +140,7 @@ export function prepareFixedHumanReachLower(
       joints.rightLowerLeg?.flexion.maximum ?? Infinity,
     );
     const pitchLimit = humanTrunkPoseKneeInclineReach();
-    const step = AutoMovieEngineFilmTolerance.SITE_ATTITUDE;
+    const step = AutoMovieCoreFilmTolerance.SITE_ATTITUDE;
     const pitches = Array.from(
       { length: Math.floor(pitchLimit / step) + 1 },
       (_, index) => index * step,
@@ -255,7 +255,7 @@ export function prepareFixedHumanReachLower(
         }
       }
     }
-    const reachMargin: number = reach + AutoMovieEngineFilmTolerance.REFINEMENT;
+    const reachMargin: number = reach + AutoMovieCoreFilmTolerance.REFINEMENT;
     for (let knee = step; knee < kneeLimit; knee += step) {
       let kneeLegs:
         | ReturnType<typeof prepareHumanTrunkPoseKneeLegs>

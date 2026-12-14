@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanReadyStance,
@@ -30,9 +30,9 @@ export function prepareReadyStandPosture(
   const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
   const legsOf: ReturnType<typeof prepareStandingLegs> =
     prepareStandingLegs(body);
-  const restLeft: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
+  const restLeft: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftFoot]!;
   const restRight: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!;
   const ankleY: number = body.measure.ankleHeight;
   const hipDrop: number =
     (stance === "athletic" ? ATHLETIC_DROP_RATIO : GUARDED_DROP_RATIO) *

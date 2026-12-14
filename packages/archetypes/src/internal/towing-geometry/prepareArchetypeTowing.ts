@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -307,10 +307,10 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       "The axle's ground plane does not settle; author a plane under the whole wheel track",
     ), warnings };
   }
-  const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   );
-  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const tilt: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 1, y: 0, z: 0 },
   );
   return {
@@ -343,7 +343,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
     const yaw: number =
         front === null ? theta + (forward < 0 ? Math.PI : 0) : phi;
     const rotation: IAutoMovieTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(
+        AutoMovieCoreQuaternion.multiply(
           turn(yaw / AutoMovieArchetypeUnits.DEGREE),
           tilt(
             front === null ? solved.pitch / AutoMovieArchetypeUnits.DEGREE : 0,
@@ -358,9 +358,9 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       ...admitted,
       value: {
         placement: {
-          translation: AutoMovieEngineVector3.subtract(
+          translation: AutoMovieCoreVector3.subtract(
             world,
-            AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+            AutoMovieCoreQuaternion.rotateVector(rotation, pivot),
           ),
           rotation,
           scale: { ...AutoMovieArchetypeFrame.UNIT },

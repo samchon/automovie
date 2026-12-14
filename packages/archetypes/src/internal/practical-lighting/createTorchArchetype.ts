@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,15 +57,15 @@ export function createTorchArchetype(
   builder.rod(
     "barrel",
     r,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, barrel, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, barrel, 0),
     { color: "#2c2f33" },
   );
   builder.rod(
     "head",
     TORCH_HEAD_DIAMETER / 2,
-    AutoMovieEngineVector3.create(0, barrel, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, barrel, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     {
       color: "#3a3d42",
     },
@@ -75,9 +75,9 @@ export function createTorchArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, barrel / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, barrel / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -89,9 +89,9 @@ export function createTorchArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, d.length, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -99,9 +99,9 @@ export function createTorchArchetype(
     id: "switch",
     kind: "button",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, barrel - 0.02, r),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, barrel - 0.02, r),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: TORCH_PRESS,

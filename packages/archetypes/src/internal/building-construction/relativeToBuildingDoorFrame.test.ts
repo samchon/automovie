@@ -1,14 +1,14 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { buildingFrame } from "./buildingFrame";
 import { relativeToBuildingDoorFrame } from "./relativeToBuildingDoorFrame";
 
-const HALF = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(180);
+const HALF = AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(0, 1, 0))(180);
 
 test("subtracts a translated frame's origin", (): void => {
   const relative = relativeToBuildingDoorFrame(buildingFrame({ x: 1, y: 2, z: 3 }), buildingFrame({ x: 0.5, y: 0, z: -1 }));
@@ -25,7 +25,7 @@ test("composes back with the frame to the original transform", (): void => {
   const frame: IAutoMovieTransform = buildingFrame({ x: 0.4, y: 0.1, z: -0.2 }, HALF);
   const original: IAutoMovieTransform = buildingFrame(
     { x: 1, y: 2, z: 0.5 },
-    AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(1, 0, 0))(30),
+    AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.create(1, 0, 0))(30),
   );
   const back = AutoMovieArchetypeFrame.compose(frame, relativeToBuildingDoorFrame(original, frame));
   assert.ok(

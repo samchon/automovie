@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -86,8 +86,8 @@ export function prepareHumanFootPedal<Instant extends string>(
   );
   if (!rocked.success) return declined(rocked);
   const rocker: IRocker = rocked.value;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const times: ITimeTravel[] = [];
   const stops: IStop[] = [];
   const peaks: ReadonlyMap<number, readonly number[]> = groupHumanKeyIndices(

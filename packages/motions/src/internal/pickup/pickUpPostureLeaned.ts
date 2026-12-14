@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -72,11 +72,11 @@ export function pickUpPostureLeaned(
     requested,
   )(context.entry.pose);
   const wrist: IAutoMovieResolvedBone =
-    initial[AutoMovieEngineBoneIndex[`${free}Hand`]]!;
+    initial[AutoMovieCoreBoneIndex[`${free}Hand`]]!;
   const elbow: IAutoMovieResolvedBone =
-    initial[AutoMovieEngineBoneIndex[`${free}LowerArm`]]!;
+    initial[AutoMovieCoreBoneIndex[`${free}LowerArm`]]!;
   const shoulder: IAutoMovieVector3 =
-    initial[AutoMovieEngineBoneIndex[`${free}UpperArm`]]!.worldPosition;
+    initial[AutoMovieCoreBoneIndex[`${free}UpperArm`]]!.worldPosition;
   const upperReference: readonly [number, number, number] =
     (free === "left"
       ? entry.joints.leftUpperArm
@@ -170,8 +170,8 @@ export function pickUpPostureLeaned(
       0.5 * context.body.measure.thigh,
       Math.max(
         0,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(freeShoulder(leant), shoulder),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(freeShoulder(leant), shoulder),
           ahead,
         ),
       ),
@@ -180,15 +180,15 @@ export function pickUpPostureLeaned(
     // at the first nonzero lean lets the swivel choose a different elbow.
     const moved: IAutoMovieHumanLimbGoal = {
       ...goal,
-      point: AutoMovieEngineVector3.prepareLerp(
+      point: AutoMovieCoreVector3.prepareLerp(
         wrist.worldPosition,
-        AutoMovieEngineVector3.addScaled(goal.point, ahead, slide),
+        AutoMovieCoreVector3.addScaled(goal.point, ahead, slide),
       )(ratio),
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+      rotation: AutoMovieCoreQuaternion.prepareSlerp(
         wrist.worldRotation,
         goal.rotation ?? wrist.worldRotation,
       )(ratio),
-      bend: AutoMovieEngineVector3.prepareLerp(
+      bend: AutoMovieCoreVector3.prepareLerp(
         elbow.worldPosition,
         goal.bend,
       )(ratio),
@@ -203,8 +203,8 @@ export function pickUpPostureLeaned(
     };
   };
   function far(pitch: number): number {
-    return AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(
         grip,
         sideShoulder(leanBody(entry, pitch)),
       ),
@@ -220,8 +220,8 @@ export function pickUpPostureLeaned(
       context.body.measure.hand) *
     (Math.cos(off) ** 2 * PICK_UP_POSTURE_SEATED_REACH[0] +
       Math.sin(off) ** 2 * PICK_UP_POSTURE_SEATED_REACH[1]);
-  const away: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(grip, from),
+  const away: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(grip, from),
   );
   if (away > extent)
     return refuseHumanMotion({
@@ -246,7 +246,7 @@ export function pickUpPostureLeaned(
   const pitch: number =
     far(0) <= limit
       ? 0
-      : AutoMovieEngineMath.bracketedBisection(
+      : AutoMovieCoreMath.bracketedBisection(
           (lean: number): boolean => far(lean) > limit,
           0,
           PICK_UP_POSTURE_SEATED_LEAN,

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * Data contracts of vehicle kinematics: Ackermann steering, wheel path rates,
  * two-wheeler lean and fork steer, and a towed axle's tractrix.
  *
- * `AutoMovieEngineMotionVehicle` reads them. Every quantity is in the vehicle's
+ * `AutoMovieCoreMotionVehicle` reads them. Every quantity is in the vehicle's
  * frame, `+Z` forward, `+Y` up and `+X` to the left. Curvatures are signed
  * inverse metres, positive turning left; angles are degrees.
  */

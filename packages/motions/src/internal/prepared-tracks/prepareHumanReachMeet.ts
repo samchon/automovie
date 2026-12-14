@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -118,7 +118,7 @@ export function prepareHumanReachMeet<Instant extends string>(
       "rightHand",
     ],
   );
-  const weights: AutoMovieEngineMotionKeyCurve.IKey[] = [
+  const weights: AutoMovieCoreMotionKeyCurve.IKey[] = [
     ...(ready === 0 ? [] : [{ type: "stop" as const, time: 0, value: 0 }]),
     { type: "stop", time: ready, value: 1 },
     ...(release === ready
@@ -151,7 +151,7 @@ export function prepareHumanReachMeet<Instant extends string>(
     const rest: number[] = [];
     const meeting: number[] = [];
     for (const index of indices) {
-      const { time, value }: AutoMovieEngineMotionKeyCurve.IKey = weights[index]!;
+      const { time, value }: AutoMovieCoreMotionKeyCurve.IKey = weights[index]!;
       keys[index] = { ...base, time, resting: value === 0 };
       (value === 0 ? rest : meeting).push(index);
     }
@@ -230,9 +230,9 @@ export function prepareHumanReachMeet<Instant extends string>(
     fingers: ReturnType<typeof HumanHandShape>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
     const limb: `${AutoMovieHumanSide}Arm` = `${side}Arm`;
-    const handSlot: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-    const elbowSlot: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
-    const shoulderSlot: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const handSlot: number = AutoMovieCoreBoneIndex[`${side}Hand`];
+    const elbowSlot: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
+    const shoulderSlot: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
     const surface: IAutoMovieMotionHumanHand.Surface = meetSurface(
       contact,
       side,
@@ -264,8 +264,8 @@ export function prepareHumanReachMeet<Instant extends string>(
     // Roll around the contact normal to keep opposing palms or a palm and
     // dorsum facing each other. At the fingertips, keep the palms down and
     // vary the index approach within their plane.
-    const roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-      AutoMovieEngineQuaternion.prepareAxisAngle(
+    const roll: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle(
         contact === "fingertips" ? { x: 0, y: -1, z: 0 } : local.normal,
       );
     const fit: ReturnType<typeof prepareFitHumanLimbKey> = prepareFitHumanLimbKey(
@@ -308,7 +308,7 @@ export function prepareHumanReachMeet<Instant extends string>(
         site.position,
         turn === 0
           ? preferred
-          : AutoMovieEngineQuaternion.multiply(preferred, roll(turn)),
+          : AutoMovieCoreQuaternion.multiply(preferred, roll(turn)),
       );
       const notices: IAutoMovieMotionError[] = [...fixed];
       for (const indices of meetings) {
@@ -379,7 +379,7 @@ export function prepareHumanReachMeet<Instant extends string>(
           ...laid,
           joints: { ...laid.joints, ...fingers },
         }).pose;
-        const gap: number = AutoMovieEngineVector3.distance(
+        const gap: number = AutoMovieCoreVector3.distance(
           readPoint(material(shown)),
           site.position,
         );
@@ -426,7 +426,7 @@ export function prepareHumanReachMeet<Instant extends string>(
       const { pose, time, bones }: IMeetKey = key;
       const elbow: IAutoMovieVector3 = bones[elbowSlot]!.worldPosition;
       const shoulder: IAutoMovieVector3 = bones[shoulderSlot]!.worldPosition;
-      const distance: number = AutoMovieEngineVector3.distance(
+      const distance: number = AutoMovieCoreVector3.distance(
         shoulder,
         wrist.point,
       );
@@ -440,10 +440,10 @@ export function prepareHumanReachMeet<Instant extends string>(
           reason: `${subject}'s ${side} wrist exceeds its reach margin at ${time} s`,
           fix: "bring the site nearer the chest",
         }, context.offset + time, wrist.point);
-      const pole: IAutoMovieVector3 | null = AutoMovieEngineHingedArmSwivel.natural(
+      const pole: IAutoMovieVector3 | null = AutoMovieCoreHingedArmSwivel.natural(
         shoulder,
         wrist.point,
-        bones[AutoMovieEngineBoneIndex.head]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex.head]!.worldPosition,
       );
       return {
         success: true,
@@ -455,7 +455,7 @@ export function prepareHumanReachMeet<Instant extends string>(
             ...wrist,
             bend: pole === null
               ? elbow
-              : AutoMovieEngineVector3.add(shoulder, pole),
+              : AutoMovieCoreVector3.add(shoulder, pole),
             reach: "exact",
           },
         },

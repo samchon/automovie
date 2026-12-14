@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { qclose, vclose } from "@automovie/config";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -57,7 +57,7 @@ describe("layerEquineSpanishWalkArchetype", (): void => {
         const before = base.archetype.parts.find((part: IAutoMovieModelPart): boolean => part.id === first);
         const shown = layered.archetype.parts.find((part: IAutoMovieModelPart): boolean => part.id === first);
         assert.ok(before !== undefined && shown !== undefined);
-        assert.ok(AutoMovieEngineVector3.distance(startEquineBar(shown), startEquineBar(before)) <= 1e-9, `${limb} at ${t}`);
+        assert.ok(AutoMovieCoreVector3.distance(startEquineBar(shown), startEquineBar(before)) <= 1e-9, `${limb} at ${t}`);
       }
     }
     // A walk swings each fore several times over 8 m.

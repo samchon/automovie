@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
@@ -8,6 +8,6 @@ import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
  * @returns The identity turns.
  */
 export function restEquineHeadTrajectory(): IEquineHeadReachTurn {
-  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   return { neck: identity, head: identity };
 }

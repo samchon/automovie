@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
@@ -39,7 +39,7 @@ export function inspectionKey(
     placed?.shot,
     entry === undefined
       ? undefined
-      : AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
+      : AutoMovieCorePlayback.playbackEntryTime(entry, seconds),
     camera.near,
     camera.far,
     camera.layers.mask,

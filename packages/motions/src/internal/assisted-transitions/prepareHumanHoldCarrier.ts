@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPerformanceState,
@@ -39,7 +39,7 @@ export function prepareHumanHoldCarrier(
       (w.hand ?? handOf)(t, carrierBones);
   }
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
-  const index: number = AutoMovieEngineBoneIndex[bone];
+  const index: number = AutoMovieCoreBoneIndex[bone];
   const shown: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, subject, requested);
   return (t, _own, _path, carrierBones): IAutoMovieRigidTransform => {

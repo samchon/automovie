@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanF1Placing,
@@ -62,7 +62,7 @@ export function scaleHumanSegmentLengthLocal(
       : (k.phalanges[end[1]!]?.[2] ?? 1);
     return ratio === 1
       ? placed.local
-      : AutoMovieEngineSolidVector.scale(placed.local, ratio);
+      : AutoMovieCoreSolidVector.scale(placed.local, ratio);
   }
   return placed.local;
 }

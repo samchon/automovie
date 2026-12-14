@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -46,7 +46,7 @@ export function readHumanFrameBeyond(
     if (departure === undefined) return humanValidationFailure(context, findings);
     const placed: IAutoMovieRigidTransform = departure.frame(context.offset);
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative({
+      AutoMovieCoreRigidTransform.prepareRelative({
         position: { ...root, y: 0 },
         rotation,
       })(placed);
@@ -58,7 +58,7 @@ export function readHumanFrameBeyond(
     let right: number = -Infinity;
     for (const shape of departure.prop.shapes ?? []) {
       const extent: IAutoMoviePhysicalShapeBounds.IResult =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(local);
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(local);
       near = Math.min(near, extent.min.z);
       far = Math.max(far, extent.max.z);
       left = Math.min(left, extent.min.x);

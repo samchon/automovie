@@ -1,12 +1,12 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { prepareGoal } from "./prepareGoal";
 
-const identity = AutoMovieEngineQuaternion.identity();
-const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+const identity = AutoMovieCoreQuaternion.identity();
+const quarter = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
 const origin = { position: { x: 0, y: 0, z: 0 }, rotation: identity } as never;
 
 test("carries the goal's point and bend rigidly and turns its rotation, keeping the rest", () => {

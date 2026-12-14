@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * The weight of the tuck through one carried swing. A fore's rises from its
@@ -18,8 +18,8 @@ export function prepareWeightEquineTuck(): (
   land: number,
   fore?: boolean,
 ) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   function weight(
     t: number,
     lift: number,

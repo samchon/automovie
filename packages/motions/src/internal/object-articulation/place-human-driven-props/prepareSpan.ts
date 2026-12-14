@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
@@ -106,11 +106,11 @@ export function prepareSpan(
     );
     const movedRoot: boolean =
       blended.root !== null &&
-      (AutoMovieEngineVector3.distance(
+      (AutoMovieCoreVector3.distance(
         blended.root.translation,
         rootAt.translation,
       ) > 1e-6 ||
-        AutoMovieEngineQuaternion.angle(
+        AutoMovieCoreQuaternion.angle(
           blended.root.rotation,
           rootAt.rotation,
         ) > 1e-6);
@@ -126,10 +126,10 @@ export function prepareSpan(
     ? live?.at(start - offset)
     : prepareExternalHumanFrame(action.context, fixed).at(0);
   if (placed?.success === false) return placed;
-  const compose: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> | undefined =
+  const compose: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> | undefined =
     fixed === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareCompose(placed!.value);
+      : AutoMovieCoreRigidTransform.prepareCompose(placed!.value);
   const position: (t: number) => IAutoMovieVector3 =
     prepareReadPreparedVector(track.position);
   const rotation: (t: number) => IAutoMovieQuaternion =
@@ -146,7 +146,7 @@ export function prepareSpan(
       // Godot Transform3D::operator*= (8bcb7986) maps a local origin and
       // basis through the parent at the same instant.
       const world: IAutoMovieRigidTransform = live !== undefined
-        ? AutoMovieEngineRigidTransform.prepareCompose(live.pose(local))(at)
+        ? AutoMovieCoreRigidTransform.prepareCompose(live.pose(local))(at)
         : compose === undefined ? at : compose(at);
       return track.upright === true ? uprightHumanPropFrame(world) : world;
     },

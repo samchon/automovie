@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineRandom } from "@automovie/engine";
+import { AutoMovieCoreRandom } from "@automovie/core";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { prepareGlanceDraws } from "./prepareGlanceDraws";
 
-const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("glance-draws"));
+const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed("glance-draws"));
 const turn = { speaker: "a", start: 0, end: 1 };
 
 test("draws an unanchored turn from the shared clock, one draw taken per glance step", () => {

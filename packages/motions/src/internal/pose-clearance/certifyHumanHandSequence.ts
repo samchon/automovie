@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -62,7 +62,7 @@ export function certifyHumanHandSequence(
       const distances: Distance[] = segments[part]!.shapes.flatMap(
         (a: IAutoMoviePhysicalShape): Distance[] =>
           segments[other]!.shapes.map((b: IAutoMoviePhysicalShape): Distance =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(a, b),
           ),
       );
       pairs.push({ part, other, distances });
@@ -128,7 +128,7 @@ export function certifyHumanHandSequence(
       if (travel === null) break;
       const split: number = time + (next - time) / 2;
       if (
-        travel <= AutoMovieEngineFilmTolerance.REFINEMENT ||
+        travel <= AutoMovieCoreFilmTolerance.REFINEMENT ||
         split <= time ||
         split >= next
       )

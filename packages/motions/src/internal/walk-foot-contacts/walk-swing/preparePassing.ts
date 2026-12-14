@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
@@ -52,7 +52,7 @@ export function preparePassing(side: AutoMovieHumanSide, width: number): Passing
     // chord's progress (`walkFoot.prepareSwing`), so it is scaled to reach the
     // shortfall at the passing point, kept off the chord's ends.
     const at: number = Math.min(0.75, Math.max(0.25, u));
-    return AutoMovieEngineVector3.scale(
+    return AutoMovieCoreVector3.scale(
       out,
       short / Math.sin(Math.PI * at) ** 2,
     );

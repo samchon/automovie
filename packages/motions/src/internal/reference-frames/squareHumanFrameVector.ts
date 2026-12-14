@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,9 +8,9 @@ export function squareHumanFrameVector(
   v: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.addScaled(
+  return AutoMovieCoreVector3.addScaled(
     v,
     axis,
-    -AutoMovieEngineVector3.dot(v, axis),
+    -AutoMovieCoreVector3.dot(v, axis),
   );
 }

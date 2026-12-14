@@ -1,5 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -18,14 +18,14 @@ import { humanFaceCentresWedge } from "./humanFaceCentresWedge";
 
 function assertOrthonormalRightHanded(frame: IAutoMovieHumanSegmentFrame): void {
   const [x, y, z]: readonly AutoMovieVector3Tuple[] = frame.axes;
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(x, x), 1, 1e-12));
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(y, y), 1, 1e-12));
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(z, z), 1, 1e-12));
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(x, y), 0, 1e-12));
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(y, z), 0, 1e-12));
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(z, x), 0, 1e-12));
-  const cross: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(x, y);
-  assert.ok(nclose(AutoMovieEngineSolidVector.dot(cross, z), 1, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(x, x), 1, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(y, y), 1, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(z, z), 1, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(x, y), 0, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(y, z), 0, 1e-12));
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(z, x), 0, 1e-12));
+  const cross: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(x, y);
+  assert.ok(nclose(AutoMovieCoreSolidVector.dot(cross, z), 1, 1e-12));
 }
 
 describe("humanFaceCentres", () => {
@@ -43,16 +43,16 @@ describe("humanFaceCentres", () => {
     assert.deepStrictEqual(frame.origin, globe);
     assertOrthonormalRightHanded(frame);
     // Z axis aligns positively with exocanthion - endocanthion.
-    const chord: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+    const chord: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       exo,
       endo,
     );
     assert.ok(
-      AutoMovieEngineSolidVector.dot(frame.axes[2], chord) > 0,
+      AutoMovieCoreSolidVector.dot(frame.axes[2], chord) > 0,
     );
     assert.ok(
       nclose(
-        AutoMovieEngineSolidVector.dot(frame.axes[0], chord),
+        AutoMovieCoreSolidVector.dot(frame.axes[0], chord),
         0,
         1e-12,
       ),

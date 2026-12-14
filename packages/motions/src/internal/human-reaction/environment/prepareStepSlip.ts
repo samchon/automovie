@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionFoothold,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionFoothold,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -63,15 +63,15 @@ export function prepareStepSlip<Instant extends string>(
   if (!coefficient.success) return humanValidationFailure(context, coefficient.errors);
   if (duration <= 0)
     return clockRefusal("the slip needs a positive action window", duration, offset, entry.posture.root);
-  const drift: number = AutoMovieEngineFilmTolerance.REFINEMENT / duration;
+  const drift: number = AutoMovieCoreFilmTolerance.REFINEMENT / duration;
   const spin: number = REFINEMENT_RADIANS / duration;
   if (
     entry.base.kind !== "standing" || context.carrier !== undefined ||
     entry.time !== context.offset || (context.beneath?.length ?? 0) !== 0 ||
-    (!sliding && AutoMovieEngineVector3.length(entry.velocity.linear) > drift) ||
-    AutoMovieEngineVector3.length(entry.velocity.angular) > spin ||
+    (!sliding && AutoMovieCoreVector3.length(entry.velocity.linear) > drift) ||
+    AutoMovieCoreVector3.length(entry.velocity.angular) > spin ||
     entry.velocity.spins.some((rate: typeof entry.velocity.spins[number]): boolean =>
-      rate !== undefined && AutoMovieEngineVector3.length(rate) > spin,
+      rate !== undefined && AutoMovieCoreVector3.length(rate) > spin,
     ) ||
     entry.supports.some(({ part, support }: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
       support.kind !== "ground" || (part !== "leftFoot" && part !== "rightFoot"),
@@ -84,7 +84,7 @@ export function prepareStepSlip<Instant extends string>(
     : undefined;
   if (continued?.success === false) return continued;
   const plane: IAutoMovieRigidTransform = continued?.value ?? props.plane;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     plane.rotation,
     UP,
   );
@@ -100,39 +100,39 @@ export function prepareStepSlip<Instant extends string>(
   for (const side of sides) {
     const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
     if (sliding && (
-      foot.planted || AutoMovieEngineVector3.distance(foot.velocity, entry.velocity.linear) > drift ||
-      AutoMovieEngineVector3.length(foot.spin) > spin
+      foot.planted || AutoMovieCoreVector3.distance(foot.velocity, entry.velocity.linear) > drift ||
+      AutoMovieCoreVector3.length(foot.spin) > spin
     ))
       return entryRefusal(`the displayed ${side} sole must share the body's translation on the plane`, offset, entry.posture.root);
-    if (!sliding && (!foot.planted || AutoMovieEngineVector3.length(foot.velocity) > drift))
+    if (!sliding && (!foot.planted || AutoMovieCoreVector3.length(foot.velocity) > drift))
       return entryRefusal(`the displayed ${side} foot must be planted at rest`, offset, entry.posture.root);
-    const soleNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const soleNormal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       foot.rotation,
       UP,
     );
-    if (AutoMovieEngineVector3.dot(soleNormal, normal) < MINIMUM_NORMAL_COSINE)
+    if (AutoMovieCoreVector3.dot(soleNormal, normal) < MINIMUM_NORMAL_COSINE)
       return entryRefusal(`the displayed ${side} sole must already face the plane`, offset, entry.posture.root);
     for (const socket of HUMAN_FOOT_SOCKETS) {
       const point: IAutoMovieVector3 = solePoint(side, socket);
       const gap: number = point.y - height(point.x, point.z);
-      if (gap < -AutoMovieEngineFilmTolerance.RIGID || gap > AutoMovieEngineFilmTolerance.SITE)
+      if (gap < -AutoMovieCoreFilmTolerance.RIGID || gap > AutoMovieCoreFilmTolerance.SITE)
         return entryRefusal(`the displayed ${side} ${socket} must already touch the plane`, offset, point);
     }
   }
 
   const centre: IAutoMovieVector3 = solePoint("left", "sole");
-  const inverse: ReturnType<typeof AutoMovieEngineQuaternion.inverse> = AutoMovieEngineQuaternion.inverse(
+  const inverse: ReturnType<typeof AutoMovieCoreQuaternion.inverse> = AutoMovieCoreQuaternion.inverse(
     entry.feet.left.rotation,
   );
-  const fit: IAutoMovieResult<AutoMovieEngineMotionFoothold.IFoothold, IAutoMovieMotionError, null> = readSlipKernel(
-    AutoMovieEngineMotionFoothold.find({
+  const fit: IAutoMovieResult<AutoMovieCoreMotionFoothold.IFoothold, IAutoMovieMotionError, null> = readSlipKernel(
+    AutoMovieCoreMotionFoothold.find({
       near: centre,
       heading: humanFootHeading(entry.feet.left.rotation),
       sole: HUMAN_FOOT_SOCKETS.map(
         (socket: typeof HUMAN_FOOT_SOCKETS[number]): IAutoMovieVector3 =>
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(solePoint("left", socket), centre),
+            AutoMovieCoreVector3.subtract(solePoint("left", socket), centre),
           ),
       ),
       ground: { height, normal: (): IAutoMovieVector3 => normal },
@@ -201,10 +201,10 @@ export function prepareStepSlip<Instant extends string>(
   ): IAutoMovieVector3 {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[`${point}${side === "left" ? "Left" : "Right"}`];
-    const bone: NonNullable<typeof bones[number]> = bones[AutoMovieEngineBoneIndex[socket.bone]]!;
-    return AutoMovieEngineVector3.add(
+    const bone: NonNullable<typeof bones[number]> = bones[AutoMovieCoreBoneIndex[socket.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
     );
   }
 }

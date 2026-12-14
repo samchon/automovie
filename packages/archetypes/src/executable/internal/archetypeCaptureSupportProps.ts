@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -116,7 +116,7 @@ function rolling(
   cart: Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, IAutoMovieResult.ISuccess<unknown>>["value"],
   distance: number,
 ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, IAutoMovieResult.ISuccess<unknown>>["value"] {
-  const angle: number = AutoMovieEngineMath.positiveModulo(
+  const angle: number = AutoMovieCoreMath.positiveModulo(
     (360 * distance) / (Math.PI * cart.dimensions.wheelDiameter!),
     360,
   );
@@ -149,7 +149,7 @@ function limberedGun(
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
     ): Extract<ReturnType<typeof AutoMovieArchetypeCannon.create>, IAutoMovieResult.ISuccess<unknown>>["value"] => {
-      const angle: number = AutoMovieEngineMath.positiveModulo(
+      const angle: number = AutoMovieCoreMath.positiveModulo(
         (-360 * state.progress) / (Math.PI * gun.dimensions.wheelDiameter!),
         360,
       );
@@ -213,12 +213,12 @@ function limberedWagon(
     pose: (
       state: AutoMovieArchetypeTrajectory.IState,
     ): Extract<ReturnType<typeof AutoMovieArchetypeCart.create>, IAutoMovieResult.ISuccess<unknown>>["value"] => {
-      const front: number = AutoMovieEngineMath.positiveModulo(
+      const front: number = AutoMovieCoreMath.positiveModulo(
         (360 * state.progress) /
           (Math.PI * wagon.dimensions.frontWheelDiameter!),
         360,
       );
-      const rear: number = AutoMovieEngineMath.positiveModulo(
+      const rear: number = AutoMovieCoreMath.positiveModulo(
         (360 * state.progress) / (Math.PI * wagon.dimensions.wheelDiameter!),
         360,
       );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
@@ -50,9 +50,9 @@ export function markers(
   // the requested bones need.
   const riders: (Limb | undefined)[] = [];
   for (const bone of Object.keys(
-    AutoMovieEngineBoneIndex,
+    AutoMovieCoreBoneIndex,
   ) as AutoMovieHumanoidBone[])
-    riders[AutoMovieEngineBoneIndex[bone]] = LIMBS.find(
+    riders[AutoMovieCoreBoneIndex[bone]] = LIMBS.find(
       (other: Limb): boolean => CHAIN[other].test(bone),
     );
   const wanted: Readonly<Record<Limb, boolean>> = {
@@ -71,7 +71,7 @@ export function markers(
         if (!kept[limb]) continue;
         const on: AutoMovieHumanoidBone | undefined = posture.limbs[limb]?.on;
         const rider: Limb | undefined =
-          on === undefined ? undefined : riders[AutoMovieEngineBoneIndex[on]];
+          on === undefined ? undefined : riders[AutoMovieCoreBoneIndex[on]];
         if (rider !== undefined && !kept[rider]) {
           kept[rider] = true;
           grown = true;

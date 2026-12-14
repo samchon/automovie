@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,11 +30,11 @@ function rod(gun: Gun, id: string): { radius: number; from: IAutoMovieVector3; t
   assert.ok(part !== undefined && part.transform !== null, id);
   const geometry = part.geometry;
   assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder", id);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
+  const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: geometry.shape.height / 2, z: 0 });
   return {
     radius: geometry.shape.radius,
-    from: AutoMovieEngineVector3.subtract(part.transform.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform.translation, half),
+    from: AutoMovieCoreVector3.subtract(part.transform.translation, half),
+    to: AutoMovieCoreVector3.add(part.transform.translation, half),
   };
 }
 
@@ -45,7 +45,7 @@ function ends(gun: Gun, id: string, a: IAutoMovieVector3, b: IAutoMovieVector3):
 }
 
 function out(gun: Gun, id: AutoMovieArchetypeCannon.Affordance): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(gun.affordance(id).frame.rotation, { x: 0, y: 1, z: 0 });
+  return AutoMovieCoreQuaternion.rotateVector(gun.affordance(id).frame.rotation, { x: 0, y: 1, z: 0 });
 }
 
 // A 1 m tube of 40 mm bore, so a 40 mm outer radius, on a 0.15 m pin with 0.12 m arms: the axis 0.27 m up.

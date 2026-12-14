@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { prepareHumanHandTip } from "../collider-placement/prepareHumanHandTip";
@@ -30,8 +30,8 @@ describe("humanDigitForward", () => {
       for (const surface of SURFACES) {
         const frame = prepareHumanHandTip(body, side, "flat", surface)(0);
         const across: number = Math.abs(
-          AutoMovieEngineVector3.dot(
-            AutoMovieEngineVector3.normalize(frame.normal),
+          AutoMovieCoreVector3.dot(
+            AutoMovieCoreVector3.normalize(frame.normal),
             frame.forward,
           ),
         );

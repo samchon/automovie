@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -53,7 +53,7 @@ export function prepareStaggerPendulum(
   const inverseFrequency: number = 1 / w;
   const pushed: IAutoMovieVector3 = projectStaggerVectorToFloor(push);
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    AutoMovieCoreMath.prepareConvexHull2D();
 
   function start(speed: number): IStaggerRecoveryState {
     return {
@@ -61,14 +61,14 @@ export function prepareStaggerPendulum(
       phases: [],
       steps: [],
       s: { x: 0, y: 0, z: 0 },
-      v: AutoMovieEngineVector3.scale(pushed, speed),
+      v: AutoMovieCoreVector3.scale(pushed, speed),
       t: 0,
     };
   }
   function xi(state: IStaggerRecoveryState): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       state.s,
-      AutoMovieEngineVector3.scale(state.v, inverseFrequency),
+      AutoMovieCoreVector3.scale(state.v, inverseFrequency),
     );
   }
 
@@ -82,7 +82,7 @@ export function prepareStaggerPendulum(
         soles[side](state.feet[side]).map(
           (q: IAutoMovieVector3): IAutoMovieVector3 =>
             projectStaggerVectorToFloor(
-              AutoMovieEngineVector3.subtract(q, centre),
+              AutoMovieCoreVector3.subtract(q, centre),
             ),
         ),
       ),
@@ -91,7 +91,7 @@ export function prepareStaggerPendulum(
   function captured(state: IStaggerRecoveryState): boolean {
     const base: IAutoMovieVector3[] = bearing(state, ["left", "right"]);
     return (
-      base.length >= 3 && AutoMovieEngineMath.preparePointInHull(base)(xi(state))
+      base.length >= 3 && AutoMovieCoreMath.preparePointInHull(base)(xi(state))
     );
   }
   function pressure(state: IStaggerRecoveryState): IAutoMovieVector3 {
@@ -103,22 +103,22 @@ export function prepareStaggerPendulum(
       : last.p;
   }
   function prepareHeld({ p, s, v }: IStaggerRecoveryPhaseState): IStaggerRecoveryPhase["read"] {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, p);
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(s, p);
     return (t: number): IStaggerRecoveryPhaseState => {
       const ch: number = Math.cosh(w * t);
       const sh: number = Math.sinh(w * t);
       return {
         p,
-        s: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
+        s: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(
             p,
-            AutoMovieEngineVector3.scale(offset, ch),
+            AutoMovieCoreVector3.scale(offset, ch),
           ),
-          AutoMovieEngineVector3.scale(v, sh / w),
+          AutoMovieCoreVector3.scale(v, sh / w),
         ),
-        v: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(offset, w * sh),
-          AutoMovieEngineVector3.scale(v, ch),
+        v: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(offset, w * sh),
+          AutoMovieCoreVector3.scale(v, ch),
         ),
       };
     };
@@ -183,15 +183,15 @@ export function prepareStaggerPendulum(
           duration,
           w,
         )(duration);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         end.s,
-        AutoMovieEngineVector3.scale(end.v, inverseFrequency),
+        AutoMovieCoreVector3.scale(end.v, inverseFrequency),
       );
     };
     let p1: IAutoMovieVector3 = nearest(xi(state));
     for (let k: number = 0; k < PASSES; k++) {
       const next: IAutoMovieVector3 = nearest(lifted(p1));
-      const moved: number = AutoMovieEngineVector3.distance(next, p1);
+      const moved: number = AutoMovieCoreVector3.distance(next, p1);
       p1 = next;
       if (moved <= FIXED) break;
     }
@@ -241,26 +241,26 @@ export function prepareStaggerPendulum(
           w,
         )(duration);
       return projectStaggerVectorToFloor(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           end.s,
-          AutoMovieEngineVector3.scale(end.v, inverseFrequency),
+          AutoMovieCoreVector3.scale(end.v, inverseFrequency),
         ),
       );
     };
     const a: IAutoMovieVector3 = xiAt({ x: 0, y: 0, z: 0 });
     const c: number = xiAt({ x: 1, y: 0, z: 0 }).x - a.x;
-    return AutoMovieEngineVector3.scale(a, 1 / (1 - c));
+    return AutoMovieCoreVector3.scale(a, 1 / (1 - c));
   }
   function bound(
     direction: IAutoMovieVector3,
     of: Readonly<Record<StaggerDirection, number>>,
   ): number {
-    const length: number = AutoMovieEngineVector3.length(direction);
+    const length: number = AutoMovieCoreVector3.length(direction);
     if (length <= 0) return of.side;
     const ahead: number =
-      AutoMovieEngineVector3.dot(direction, fixed.forward) / length;
+      AutoMovieCoreVector3.dot(direction, fixed.forward) / length;
     const aside: number =
-      AutoMovieEngineVector3.dot(direction, fixed.across) / length;
+      AutoMovieCoreVector3.dot(direction, fixed.across) / length;
     const along: number = ahead >= 0 ? of.forward : of.backward;
     return 1 / Math.sqrt((ahead / along) ** 2 + (aside / of.side) ** 2);
   }

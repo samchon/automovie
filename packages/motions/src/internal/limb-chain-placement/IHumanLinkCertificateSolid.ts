@@ -1,7 +1,7 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 
 type ISolid = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid
+  typeof AutoMovieCorePhysics.preparePhysicalShapeGjkSolid
 >;
 
 export type { ISolid as IHumanLinkCertificateSolid };

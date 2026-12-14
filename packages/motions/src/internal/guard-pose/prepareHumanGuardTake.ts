@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -84,7 +84,7 @@ export function prepareHumanGuardTake<Instant extends string>(
   const line: number = readHumanGuardHeading(
     facing === undefined
       ? read.line
-      : AutoMovieEngineVector3.subtract(
+      : AutoMovieCoreVector3.subtract(
           facing.value.position,
           entry.posture.root,
         ),
@@ -95,8 +95,8 @@ export function prepareHumanGuardTake<Instant extends string>(
     { key: "step.clearance" },
   );
   const lead: AutoMovieHumanSide = props.lead ?? read.lead;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.add(entry.feet.left.ankle, entry.feet.right.ankle),
     0.5,
   );
   // This performer's stance in this take, read once.
@@ -115,10 +115,10 @@ export function prepareHumanGuardTake<Instant extends string>(
       left: placed.left.ankle,
       right: placed.right.ankle,
     }),
-    turn: AutoMovieEngineMath.wrapDegrees(turned - entry.posture.yaw),
+    turn: AutoMovieCoreMath.wrapDegrees(turned - entry.posture.yaw),
     facing: Math.max(
       -60,
-      Math.min(60, 0.5 * AutoMovieEngineMath.wrapDegrees(turned - line)),
+      Math.min(60, 0.5 * AutoMovieCoreMath.wrapDegrees(turned - line)),
     ),
     form,
     bounce: props.bounce ?? true,
@@ -136,14 +136,14 @@ export function prepareHumanGuardTake<Instant extends string>(
   const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
     ...window,
     position: rest.map(
-      (key: IHumanGuardStanceKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+      (key: IHumanGuardStanceKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         type: "stop",
         time: key.time,
         value: key.posture.root,
       }),
     ),
     rotation: rest.map(
-      (key: IHumanGuardStanceKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+      (key: IHumanGuardStanceKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
         type: "stop",
         time: key.time,
         value: humanPostureHeading(key.posture),
@@ -161,7 +161,7 @@ export function prepareHumanGuardTake<Instant extends string>(
         bone,
         blend: "add",
         angles: held.map(
-          (key: IHumanGuardStanceKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          (key: IHumanGuardStanceKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const [g, b, u] = angles(key.posture) ?? [0, 0, 0];
             return {
               type: "stop",
@@ -202,7 +202,7 @@ export function prepareHumanGuardTake<Instant extends string>(
   const planned: readonly IHumanGuardFoot[] = feet.map(
     ({ side, leaves, lands, step }: (typeof feet)[number]): IHumanGuardFoot =>
       !leaves.planted ||
-      AutoMovieEngineVector3.distance(leaves.ankle, lands.ankle) >
+      AutoMovieCoreVector3.distance(leaves.ankle, lands.ankle) >
         HUMAN_STANCE_STAY
         ? { side, leaves, lands, step }
         : { side, leaves, lands: leaves },

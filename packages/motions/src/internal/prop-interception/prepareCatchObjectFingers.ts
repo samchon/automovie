@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -66,29 +66,29 @@ export function prepareCatchObjectFingers(
       outward: IAutoMovieVector3,
       meet: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         up,
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           outward,
-          AutoMovieEngineVector3.dot(up, outward),
+          AutoMovieCoreVector3.dot(up, outward),
         ),
       );
       const first: IAutoMovieVector3 =
-        AutoMovieEngineVector3.length(across) > 1e-6
-          ? AutoMovieEngineVector3.normalize(across)
+        AutoMovieCoreVector3.length(across) > 1e-6
+          ? AutoMovieCoreVector3.normalize(across)
           : forward;
-      const back: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const back: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         meet,
-        AutoMovieEngineVector3.scale(outward, radius),
+        AutoMovieCoreVector3.scale(outward, radius),
       );
       let best: ICatchObjectFingersBest = {
         fingers: first,
         strain: Infinity,
       };
-      const turn = AutoMovieEngineQuaternion.prepareAxisAngle(outward);
+      const turn = AutoMovieCoreQuaternion.prepareAxisAngle(outward);
       for (const roll of degrees) {
         const fingers: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(turn(roll), first);
+          AutoMovieCoreQuaternion.rotateVector(turn(roll), first);
         const frame: ReturnType<typeof hand.frame> = hand.frame(
           standing,
           outward,

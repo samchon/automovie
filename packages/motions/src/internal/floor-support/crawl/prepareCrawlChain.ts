@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -71,25 +71,25 @@ export function prepareCrawlChain(
   );
   const floor: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(frame);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return floor.local(upright[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
+    return floor.local(upright[AutoMovieCoreBoneIndex[bone]]!.worldPosition);
   }
   const leftShoulder: IAutoMovieVector3 = at("leftUpperArm");
   const rightShoulder: IAutoMovieVector3 = at("rightUpperArm");
-  const shoulderMid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const shoulderMid: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     leftShoulder,
     rightShoulder,
   )(0.5);
-  const hipMid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const hipMid: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     at("leftUpperLeg"),
     at("rightUpperLeg"),
   )(0.5);
-  const chest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const chest: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shoulderMid,
     hipMid,
   );
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
-  const t: number = AutoMovieEngineVector3.length(chest);
+  const t: number = AutoMovieCoreVector3.length(chest);
   const l: number = CRAWL_CHAIN_LEG * (thigh + shank);
   const r: number =
     CRAWL_ARM * (body.measure.upperArm + body.measure.forearm);
@@ -202,9 +202,9 @@ export function prepareCrawlChain(
   }
   // The leg's elevation is refined to the angle that moves the hips the
   // film's position refinement along the leg
-  // (`AutoMovieEngineFilmTolerance.REFINEMENT`), where thirty to forty
+  // (`AutoMovieCoreFilmTolerance.REFINEMENT`), where thirty to forty
   // halvings had read it to a billionth of a degree.
-  const elevation: number = (AutoMovieEngineFilmTolerance.REFINEMENT / l) * DEG;
+  const elevation: number = (AutoMovieCoreFilmTolerance.REFINEMENT / l) * DEG;
   // The first elevation, scanning down by a degree, at which a residual
   // stops being positive, refined by bisection to `elevation`; the one
   // nearest to it when none is (the shoulders a hair beyond the straight

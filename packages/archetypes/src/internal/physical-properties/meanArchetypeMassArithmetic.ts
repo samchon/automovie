@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { ARCHETYPE_MASS_ARITHMETIC_NORMAL } from "./ARCHETYPE_MASS_ARITHMETIC_NORMAL";
 import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticDyadic";
@@ -62,13 +62,13 @@ export function meanArchetypeMassArithmetic(
     (coordinate: number, i: number): IArchetypeMassArithmeticDyadic =>
       multiplyArchetypeMassArithmetic(
         [coordinate, weights[i]!],
-        AutoMovieEngineMath.decomposeFiniteBinary64,
+        AutoMovieCoreMath.decomposeFiniteBinary64,
       ),
   );
   return quotientArchetypeMassArithmetic(
     addArchetypeMassArithmetic(products),
     addArchetypeMassArithmetic(
-      weights.map(AutoMovieEngineMath.decomposeFiniteBinary64),
+      weights.map(AutoMovieCoreMath.decomposeFiniteBinary64),
     ),
   );
 }

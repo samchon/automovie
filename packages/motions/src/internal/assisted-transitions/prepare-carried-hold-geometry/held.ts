@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionCoupling,
@@ -80,30 +80,30 @@ export function held(
     ...collided,
     ...extra,
   ])(keyed);
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     humanPostureHeading(keyed),
   );
   const inverse: IAutoMovieQuaternion | undefined =
     frame === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.inverse(frame.rotation);
+      : AutoMovieCoreQuaternion.inverse(frame.rotation);
   // Compose the borne key into this bearer's anchor once. The torso and
   // fitted leg joints keep this transform throughout the hold.
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(coupling.key.rotation, back),
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+    AutoMovieCoreQuaternion.multiply(coupling.key.rotation, back),
   );
   const ownTurn: IAutoMovieQuaternion =
     inverse === undefined
       ? turn
-      : AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(inverse, turn),
+      : AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(inverse, turn),
         );
   const origin: IAutoMovieVector3 =
     frame === undefined || inverse === undefined
       ? coupling.key.position
-      : AutoMovieEngineQuaternion.rotateVector(
+      : AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             coupling.key.position,
             frame.position,
           ),
@@ -115,15 +115,15 @@ export function held(
       ): IAutoMovieMotionHumanColliders.IPlaced => ({
         ...segment,
         pose: {
-          position: AutoMovieEngineVector3.add(
+          position: AutoMovieCoreVector3.add(
             origin,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               ownTurn,
               segment.pose.position,
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(ownTurn, segment.pose.rotation),
+          rotation: AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(ownTurn, segment.pose.rotation),
           ),
         },
       }),
@@ -135,42 +135,42 @@ export function held(
   ): MaybeGrip {
     if (contact === undefined || surface === undefined) return null;
     const bone: IAutoMovieResolvedBone =
-      mine[AutoMovieEngineBoneIndex[surface.bone]]!;
+      mine[AutoMovieCoreBoneIndex[surface.bone]]!;
     const placed: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
         surface,
       )(bone);
     const point: IAutoMovieVector3 =
       contact.at ??
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         coupling.key.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           coupling.key.rotation,
-          AutoMovieEngineQuaternion.rotateVector(back, placed.point),
+          AutoMovieCoreQuaternion.rotateVector(back, placed.point),
         ),
       );
-    const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       coupling.key.rotation,
-      AutoMovieEngineQuaternion.rotateVector(back, placed.normal),
+      AutoMovieCoreQuaternion.rotateVector(back, placed.normal),
     );
     return {
       point:
         frame === undefined || inverse === undefined
           ? point
-          : AutoMovieEngineQuaternion.rotateVector(
+          : AutoMovieCoreQuaternion.rotateVector(
               inverse,
-              AutoMovieEngineVector3.subtract(point, frame.position),
+              AutoMovieCoreVector3.subtract(point, frame.position),
             ),
       normal:
         inverse === undefined
           ? normal
-          : AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+          : AutoMovieCoreQuaternion.rotateVector(inverse, normal),
       ...(fingers === undefined
         ? {}
         : {
-            forward: AutoMovieEngineQuaternion.rotateVector(
+            forward: AutoMovieCoreQuaternion.rotateVector(
               ownTurn,
-              AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.rotateVector(
                 bone.worldRotation,
                 fingers,
               ),

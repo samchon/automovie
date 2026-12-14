@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
@@ -69,7 +69,7 @@ export function planEquineStanceRows<Id extends string, D extends string>(
           start.trunk,
           alongEquineStanceSupport(
             start.trunk,
-            AutoMovieEngineVector3.scale(shift, share),
+            AutoMovieCoreVector3.scale(shift, share),
           ),
         ),
         limbs: placedEquineStanceSupport(start.anchors),
@@ -93,7 +93,7 @@ export function planEquineStanceRows<Id extends string, D extends string>(
     const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
       prepareBlendEquineStanceSupport(start.trunk, loaded);
     const time: number =
-      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(
+      AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(
         EQUINE_STANCE_LOAD,
       );
     return {

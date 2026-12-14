@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -36,15 +36,15 @@ export function bendPreparePlacedElbows(
     ({ side, direction }: AutoMovieMotionHumanBend.IPlacedElbow) => ({
       limb: side === "left" ? "leftArm" as const : "rightArm" as const,
       shoulder: side === "left"
-        ? AutoMovieEngineBoneIndex.leftUpperArm
-        : AutoMovieEngineBoneIndex.rightUpperArm,
+        ? AutoMovieCoreBoneIndex.leftUpperArm
+        : AutoMovieCoreBoneIndex.rightUpperArm,
       place: humanHandPreparePlace(body, side, surface, "relaxed"),
       direction,
     }),
   );
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
     const trunk: IAutoMovieResolvedBones = resolveTrunk(posture);
-    const chest: IAutoMovieQuaternion = trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
+    const chest: IAutoMovieQuaternion = trunk[AutoMovieCoreBoneIndex.chest]!.worldRotation;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const reach of reaches) {
       const goal: IAutoMovieHumanLimbGoal | undefined = limbs[reach.limb];
@@ -54,8 +54,8 @@ export function bendPreparePlacedElbows(
         goal.point,
         goal.rotation,
       ).point;
-      const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineQuaternion.rotateVector(chest, reach.direction),
+      const outward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreQuaternion.rotateVector(chest, reach.direction),
       );
       const elbow: IAutoMovieVector3 | undefined = elbowOn(
         shoulder,

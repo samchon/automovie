@@ -8,7 +8,7 @@ export namespace IAutoMoviePropSpaceContainsBounds {
    *
    * Each of the box's eight corners must lie in some space of the subtree, read
    * through `builtSpaceContainsPoint`, the same per-space rule
-   * `AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint` folds.
+   * `AutoMovieCoreBuiltEnvironment.prepareEnvironmentContainsPoint` folds.
    * The corners may lie in different child spaces, and because only corners are
    * tested, a box whose corners are inside a non-convex space while its middle
    * crosses a notch is accepted.

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -50,7 +50,7 @@ export function prepareSupportedInstrument(
       ? "thighFrontLeft"
       : "thighFrontRight";
   const film: number = context.offset;
-  const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+  const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
   function refuse(
     axis: string,
     value: unknown,
@@ -85,7 +85,7 @@ export function prepareSupportedInstrument(
   const anchor: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
     prepareHumanFrame(context, { type: "link", link: bone })().at(0);
   if (!anchor.success) return anchor;
-  const offset: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(anchor.value)(
+  const offset: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(anchor.value)(
     origin,
   );
   let bearing: IAutoMovieMotionHumanPropReader = instrument;
@@ -122,7 +122,7 @@ export function prepareSupportedInstrument(
             )
           : {
               success: true,
-              value: AutoMovieEngineRigidTransform.preparePoint(frame)(
+              value: AutoMovieCoreRigidTransform.preparePoint(frame)(
                 named.frame.translation,
               ),
             };
@@ -141,7 +141,7 @@ export function prepareSupportedInstrument(
         return withContactWarnings<ReturnType<typeof prepareSupportedInstrument>>({ success: false, value: null, errors: [
           ...(from.success ? [] : from.errors), ...(to.success ? [] : to.errors),
         ] }, anchor, from, to);
-      const gap: number = AutoMovieEngineVector3.distance(from.value, to.value);
+      const gap: number = AutoMovieCoreVector3.distance(from.value, to.value);
       if (gap > tolerance)
         return withContactWarnings(refuse(axis, gap, "the actual strap end does not meet the instrument's anchor", "place the modeled ends within the film's site tolerance"), anchor, from, to);
     }
@@ -174,7 +174,7 @@ export function prepareSupportedInstrument(
     bones,
     shown,
   );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     shown.rotation,
     UP,
   );

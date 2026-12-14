@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
@@ -119,11 +119,11 @@ export function prepareClimbStairsCarry(
       const anchor: IAutoMovieVector3 = moved.point(made.root);
       const body: IAutoMovieMotionHumanSupportCarry.ICarry = {
         point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             anchor,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               turned.turn,
-              AutoMovieEngineVector3.subtract(p, made.root),
+              AutoMovieCoreVector3.subtract(p, made.root),
             ),
           ),
         turn: turned.turn,

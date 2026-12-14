@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanLegAxis,
@@ -31,8 +31,8 @@ export function humanLegAxisFrameRate(
       const b: AutoMovieVector3Tuple = pick(
         humanLegAxisFrameAt(frames, s + HUMAN_LEG_AXIS_FRAME_STEP),
       );
-      return AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.sub(b, a),
+      return AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.sub(b, a),
         1 / (2 * HUMAN_LEG_AXIS_FRAME_STEP),
       );
     }
@@ -47,7 +47,7 @@ export function humanLegAxisFrameRate(
     ) as AutoMovieVector3Tuple;
   }
   return {
-    origin: AutoMovieEngineSolidVector.scale(n, 1 / n[1]),
+    origin: AutoMovieCoreSolidVector.scale(n, 1 / n[1]),
     u: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.u),
     v: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.v),
     n: derive((f: IAutoMovieHumanLegAxis.IFrame): AutoMovieVector3Tuple => f.n),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -25,7 +25,7 @@ describe("layerEquineTieArchetype", (): void => {
     ride.at(ride.duration).placement,
     ride.at(ride.duration).archetype.affordance("lead").frame,
   ).translation;
-  const ring = AutoMovieEngineVector3.add(halterPos, { x: 0, y: 0.1, z: 0.35 });
+  const ring = AutoMovieCoreVector3.add(halterPos, { x: 0, y: 0.1, z: 0.35 });
 
   test("records tie and untie instants and keeps the lead within tether while tied", (): void => {
     const tied = requireArchetypeFixture(layerEquineTieArchetype(ride, "lead", 2.0, {
@@ -59,7 +59,7 @@ describe("layerEquineTieArchetype", (): void => {
       { axis: "tie" },
     );
     const shortTether = requireArchetypeFixture(layerEquineTieArchetype(ride, "lead", 2.0, {
-      ring: AutoMovieEngineVector3.add(halterPos, { x: 0, y: 0, z: 1.2 }),
+      ring: AutoMovieCoreVector3.add(halterPos, { x: 0, y: 0, z: 1.2 }),
       axis: { x: 1, y: 0, z: 0 },
       radius: 0.03,
       tether: 0.4,

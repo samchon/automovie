@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import { F_SMALL } from "../../test/people/F_SMALL";
@@ -13,7 +13,7 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 describe("humanCanonicalBodyPlacer", () => {
   const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(M_AVERAGE.params, { id: "m-average", mass: M_AVERAGE.mass });
   const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
-  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance: number): boolean => AutoMovieEngineVector3.distance(a, b) < tolerance;
+  const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance: number): boolean => AutoMovieCoreVector3.distance(a, b) < tolerance;
 
   test("places every joint at its own rest position under the rest pose, in the body's joint order", () => {
     const placements: IAutoMovieHumanCanonicalBody.IPlacement[] = humanCanonicalBodyPlacer(body)(rest);
@@ -39,7 +39,7 @@ describe("humanCanonicalBodyPlacer", () => {
     after.forEach((placement: IAutoMovieHumanCanonicalBody.IPlacement, k: number): void => {
       const origin: IAutoMovieHumanCanonicalBody.IPlacement | undefined = before[k];
       assert.ok(origin !== undefined);
-      assert.ok(near(placement.position, AutoMovieEngineVector3.add(origin.position, shift), 1e-12), placement.bone);
+      assert.ok(near(placement.position, AutoMovieCoreVector3.add(origin.position, shift), 1e-12), placement.bone);
     });
   });
 
@@ -63,7 +63,7 @@ describe("humanCanonicalBodyPlacer", () => {
     assert.ok(forearm.length > 1, `${forearm.length} joints on the left forearm`);
     assert.ok(forearm.some(([a, p]): boolean => !near(a, p, 1e-6)));
     for (const [a, p] of forearm)
-      for (const [b, q] of forearm) assert.ok(Math.abs(AutoMovieEngineVector3.distance(p, q) - AutoMovieEngineVector3.distance(a, b)) < 1e-12);
+      for (const [b, q] of forearm) assert.ok(Math.abs(AutoMovieCoreVector3.distance(p, q) - AutoMovieCoreVector3.distance(a, b)) < 1e-12);
   });
 
   test("answers each pose as a fresh placer would", () => {

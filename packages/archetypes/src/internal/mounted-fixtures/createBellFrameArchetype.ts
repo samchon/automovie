@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -52,15 +52,15 @@ export function createBellFrameArchetype(
 
   builder.box(
     "plinth",
-    AutoMovieEngineVector3.create(d.width, plinthHeight, d.depth + stepDepth),
-    AutoMovieEngineVector3.create(0, plinthHeight / 2, stepDepth / 2),
+    AutoMovieCoreVector3.create(d.width, plinthHeight, d.depth + stepDepth),
+    AutoMovieCoreVector3.create(0, plinthHeight / 2, stepDepth / 2),
     { color: "#8a8170" },
   );
   builder.affordance({
     id: "step",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, plinthHeight, halfDepth + stepDepth / 2),
+      AutoMovieCoreVector3.create(0, plinthHeight, halfDepth + stepDepth / 2),
     ),
     extent: null,
     width: d.width,
@@ -72,8 +72,8 @@ export function createBellFrameArchetype(
     for (const end of [-1, 1])
       builder.box(
         `post-${side}-${end}`,
-        AutoMovieEngineVector3.create(post, postHeight, post),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(post, postHeight, post),
+        AutoMovieCoreVector3.create(
           side * (halfWidth - post / 2),
           plinthHeight + postHeight / 2,
           end * (halfDepth - post / 2),
@@ -82,8 +82,8 @@ export function createBellFrameArchetype(
       );
     builder.box(
       `side-beam-${side}`,
-      AutoMovieEngineVector3.create(post, post, d.depth - 2 * post),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(post, post, d.depth - 2 * post),
+      AutoMovieCoreVector3.create(
         side * (halfWidth - post / 2),
         eave - post / 2,
         0,
@@ -93,8 +93,8 @@ export function createBellFrameArchetype(
   }
   builder.box(
     "crossbeam",
-    AutoMovieEngineVector3.create(d.width - 2 * post, post, post),
-    AutoMovieEngineVector3.create(0, eave - post / 2, 0),
+    AutoMovieCoreVector3.create(d.width - 2 * post, post, post),
+    AutoMovieCoreVector3.create(0, eave - post / 2, 0),
     { color: wood },
   );
 
@@ -102,9 +102,9 @@ export function createBellFrameArchetype(
   const canopy: IAutoMovieVector3[] = [];
   for (const z of [-halfDepth - post, halfDepth + post])
     canopy.push(
-      AutoMovieEngineVector3.create(-halfWidth - post, eave, z),
-      AutoMovieEngineVector3.create(halfWidth + post, eave, z),
-      AutoMovieEngineVector3.create(0, d.height, z),
+      AutoMovieCoreVector3.create(-halfWidth - post, eave, z),
+      AutoMovieCoreVector3.create(halfWidth + post, eave, z),
+      AutoMovieCoreVector3.create(0, d.height, z),
     );
   builder.convex("canopy", canopy, undefined, { color: "#4a4338" });
 
@@ -119,7 +119,7 @@ export function createBellFrameArchetype(
       { length: 12 },
       (_: unknown, i: number): IAutoMovieVector3 => {
         const angle: number = (2 * Math.PI * i) / 12;
-        return AutoMovieEngineVector3.create(
+        return AutoMovieCoreVector3.create(
           r * Math.cos(angle),
           y,
           r * Math.sin(angle),
@@ -147,14 +147,14 @@ export function createBellFrameArchetype(
   builder.rod(
     "bell-lip",
     radius * 1.03,
-    AutoMovieEngineVector3.create(0, mouth - radius * 0.09, 0),
-    AutoMovieEngineVector3.create(0, mouth, 0),
+    AutoMovieCoreVector3.create(0, mouth - radius * 0.09, 0),
+    AutoMovieCoreVector3.create(0, mouth, 0),
     { color: lip },
   );
   builder.ball(
     "clapper",
     radius * 0.12,
-    AutoMovieEngineVector3.create(0, mouth - radius * 0.13, 0),
+    AutoMovieCoreVector3.create(0, mouth - radius * 0.13, 0),
     {
       color: lip,
     },

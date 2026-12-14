@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILeg as IPrepareShankTiltLeg } from "./prepare-shank-tilt/ILeg";
@@ -36,11 +36,11 @@ export function prepareShankTilt(
     ankle: IAutoMovieVector3,
     facing: IAutoMovieVector3,
   ): number => {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       ankle,
       hip,
     );
-    const forward: number = AutoMovieEngineVector3.dot(offset, facing);
+    const forward: number = AutoMovieCoreVector3.dot(offset, facing);
     const down: number = offset.y;
     const span: number = Math.min(
       reach,
@@ -63,7 +63,7 @@ export function prepareShankTilt(
     // and turns through it without a jump.
     return (
       Math.atan2(kneeForward - forward, Math.abs(kneeDown - down)) /
-      AutoMovieEngineQuaternion.DEG2RAD
+      AutoMovieCoreQuaternion.DEG2RAD
     );
   };
 }

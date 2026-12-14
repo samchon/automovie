@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -23,10 +23,10 @@ export function prepareLieDownHips(
   prepared: ILieDownHipsPrepared,
 ): (from: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const rest: IAutoMovieVector3 =
-    prepared.body.rest[AutoMovieEngineBoneIndex.hips]!;
+    prepared.body.rest[AutoMovieCoreBoneIndex.hips]!;
   return (from: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       from.root,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(from), rest),
+      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(from), rest),
     );
 }

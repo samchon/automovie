@@ -5,7 +5,7 @@ export namespace IAutoMovieOpeningExtent {
    * the drawing grid.
    *
    * Taken from the engine's own bounding hull of the outline rather than a
-   * second arithmetic: `AutoMovieEngineBuiltEnvironment.boundaryWallCut` hands
+   * second arithmetic: `AutoMovieCoreBuiltEnvironment.boundaryWallCut` hands
    * that hull to the mesh kernel as the rectangle it cuts, and validation holds
    * the void inside its face by the same hull, so the schedule prints the size
    * of the hole the building has. The hull is tight for an arc on a chord

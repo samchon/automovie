@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanColliders,
@@ -21,14 +21,14 @@ export function readHead(
   filmTime: number,
 ): IAutoMovieResult<IHeadFootprint, IAutoMovieMotionError, null> {
   const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(aperture);
+    AutoMovieCoreRigidTransform.prepareRelative(aperture);
   const out: IHeadFootprint = { halfWidth: 0, halfHeight: 0, high: -Infinity };
   for (const { bone, shapes, pose } of colliders) {
     if (bone !== "head") continue;
     const at: IAutoMovieRigidTransform = relative(pose);
     for (const shape of shapes) {
       const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(at);
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(at);
       out.halfWidth = Math.max(out.halfWidth, -min.x, max.x);
       out.halfHeight = Math.max(out.halfHeight, -min.y, max.y);
       out.high = Math.max(out.high, max.z);

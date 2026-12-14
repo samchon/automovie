@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_FEATURE_TEMPLATE_GAUSS_W } from "./HUMAN_FEATURE_TEMPLATE_GAUSS_W";
@@ -17,13 +17,13 @@ export function humanFeatureTemplateLine(through: readonly AutoMovieVector3Tuple
   const knots: number[] = [0];
   for (let i: number = 1; i < through.length; ++i) {
     const step: number = Math.hypot(
-      ...AutoMovieEngineSolidVector.sub(through[i]!, through[i - 1]!),
+      ...AutoMovieCoreSolidVector.sub(through[i]!, through[i - 1]!),
     );
     if (step <= 0) throw new Error("feature template: two neighbouring landmarks of a centre line coincide");
     knots.push(knots[i - 1]! + step);
   }
   const splines = [0, 1, 2].map((c: number) =>
-    AutoMovieEngineNaturalSpline.create(
+    AutoMovieCoreNaturalSpline.create(
       knots,
       through.map((p: AutoMovieVector3Tuple): number => p[c]!),
     ),
@@ -31,15 +31,15 @@ export function humanFeatureTemplateLine(through: readonly AutoMovieVector3Tuple
   const end: number = knots.at(-1)!;
   const point = (u: number): AutoMovieVector3Tuple =>
     splines.map((s): number =>
-      AutoMovieEngineNaturalSpline.evaluate(s, u),
+      AutoMovieCoreNaturalSpline.evaluate(s, u),
     ) as AutoMovieVector3Tuple;
   const tangent = (u: number): AutoMovieVector3Tuple =>
     splines.map(
-      (s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[0],
+      (s): number => AutoMovieCoreNaturalSpline.derivative(s, u)[0],
     ) as AutoMovieVector3Tuple;
   const bend = (u: number): AutoMovieVector3Tuple =>
     splines.map(
-      (s): number => AutoMovieEngineNaturalSpline.derivative(s, u)[1],
+      (s): number => AutoMovieCoreNaturalSpline.derivative(s, u)[1],
     ) as AutoMovieVector3Tuple;
   const speed = (u: number): number => Math.hypot(...tangent(u));
   function between(a: number, b: number): number {
@@ -72,18 +72,18 @@ export function humanFeatureTemplateLine(through: readonly AutoMovieVector3Tuple
     for (let i: number = 0; i <= samples; ++i) {
       const v: number = (end * i) / samples;
       const d: number = Math.hypot(
-        ...AutoMovieEngineSolidVector.sub(point(v), p),
+        ...AutoMovieCoreSolidVector.sub(point(v), p),
       );
       if (d < least) [least, u] = [d, v];
     }
     for (let i: number = 0; i < 32; ++i) {
-      const r: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         point(u),
         p,
       );
       const t: AutoMovieVector3Tuple = tangent(u);
-      const f: number = AutoMovieEngineSolidVector.dot(r, t);
-      const df: number = AutoMovieEngineSolidVector.dot(t, t) + AutoMovieEngineSolidVector.dot(r, bend(u));
+      const f: number = AutoMovieCoreSolidVector.dot(r, t);
+      const df: number = AutoMovieCoreSolidVector.dot(t, t) + AutoMovieCoreSolidVector.dot(r, bend(u));
       if (df <= 0) break;
       const next: number = Math.min(end, Math.max(0, u - f / df));
       if (Math.abs(next - u) <= 1e-15 * end) {

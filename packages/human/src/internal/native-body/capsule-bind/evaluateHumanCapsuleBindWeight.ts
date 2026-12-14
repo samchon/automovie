@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanSkinStepPrepareRamp } from "../../anatomical-support/skin-step/humanSkinStepPrepareRamp";
@@ -46,7 +46,7 @@ export function evaluateHumanCapsuleBindWeight(
   if (!(contest.half > 0) || !(along.half > 0))
     throw new Error("capsule bind steps require positive half-widths");
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(chain[1]!, chain[0]!),
+    AutoMovieCoreSolidVector.sub(chain[1]!, chain[0]!),
   );
   let minRival: number = Infinity;
   for (let k: number = 0; k < rivals.length; ++k) {
@@ -57,8 +57,8 @@ export function evaluateHumanCapsuleBindWeight(
   const contestValue: number =
     minRival - humanCapsulePolylineDistance(point, chain) / chainRadius;
   const runValue: number =
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, chain[0]!),
+    AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, chain[0]!),
       axis,
     ) / chainRadius;
   const contestShare: number = ramp(

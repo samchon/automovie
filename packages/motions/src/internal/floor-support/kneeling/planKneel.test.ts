@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -45,14 +45,14 @@ describe("planKneel", () => {
       const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(planKneel(context));
       const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
         AutoMovieMotionHumanPosture.prepareDisplay(body);
-      const hand: number = AutoMovieEngineBoneIndex[knee === "right" ? "leftHand" : "rightHand"];
+      const hand: number = AutoMovieCoreBoneIndex[knee === "right" ? "leftHand" : "rightHand"];
       function height(time: number): number {
         const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(plan.posture(time)));
-        return bones[hand]!.worldPosition.y - bones[AutoMovieEngineBoneIndex.hips]!.worldPosition.y;
+        return bones[hand]!.worldPosition.y - bones[AutoMovieCoreBoneIndex.hips]!.worldPosition.y;
       }
       assert.ok(height(0) > 0);
       assert.ok(height(plan.end) < 0, "the returning hand should hang below the hip");
-      assert.ok(Math.abs(height(plan.end) - height(plan.end - 0.001)) <= AutoMovieEngineFilmTolerance.REFINEMENT);
+      assert.ok(Math.abs(height(plan.end) - height(plan.end - 0.001)) <= AutoMovieCoreFilmTolerance.REFINEMENT);
     });
 
   for (const name of ["m-average", "f-small"] as const)
@@ -91,11 +91,11 @@ describe("planKneel", () => {
         for (const dt of [0.002, 0.001, 1e-8, 5e-9]) {
           const before: IAutoMovieResolvedBones = shown(plan.end - dt);
           for (const bone of ["hips", "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
-            const index: number = AutoMovieEngineBoneIndex[bone];
-            const shift: number = AutoMovieEngineVector3.distance(
+            const index: number = AutoMovieCoreBoneIndex[bone];
+            const shift: number = AutoMovieCoreVector3.distance(
               before[index]!.worldPosition, end[index]!.worldPosition,
             );
-            assert.ok(shift <= AutoMovieEngineFilmTolerance.REFINEMENT,
+            assert.ok(shift <= AutoMovieCoreFilmTolerance.REFINEMENT,
               `${bone} moved ${shift} m in the final ${dt} s`);
           }
         }
@@ -119,7 +119,7 @@ describe("planKneel", () => {
         const bones: IAutoMovieResolvedBones =
           body.poseResolution.resolveMap(display(plan.posture(t)));
         for (const { a, b, depth } of overlap(bones))
-          assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `${a} and ${b} overlap by ${depth} m at ${t} s`);
+          assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `${a} and ${b} overlap by ${depth} m at ${t} s`);
       }
     });
 

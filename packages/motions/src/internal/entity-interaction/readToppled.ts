@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBowling,
@@ -59,7 +59,7 @@ export function readToppled(
       continue;
     }
     measured = true;
-    if (AutoMovieEngineQuaternion.rotateVector(root.rotation, UP).y < Math.cos(tilt.value))
+    if (AutoMovieCoreQuaternion.rotateVector(root.rotation, UP).y < Math.cos(tilt.value))
       value.push(pin.id);
   }
   return errors.length === 0

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -37,7 +37,7 @@ describe("layEquinePack", (): void => {
   }
   // A point in a frame's local space.
   function local(frame: IAutoMovieTransform, point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.inverse(frame.rotation), AutoMovieEngineVector3.subtract(point, frame.translation));
+    return AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.inverse(frame.rotation), AutoMovieCoreVector3.subtract(point, frame.translation));
   }
 
   test("lays each side's pads in arcs at the hitch, mirrored across the spine", (): void => {
@@ -60,7 +60,7 @@ describe("layEquinePack", (): void => {
       [left, 1],
       [right, -1],
     ] satisfies [typeof left, number][]) {
-      const out = AutoMovieEngineQuaternion.rotateVector(load.frame.rotation, { x: 0, y: 1, z: 0 });
+      const out = AutoMovieCoreQuaternion.rotateVector(load.frame.rotation, { x: 0, y: 1, z: 0 });
       assert.ok(sign * out.x > 0 && Math.abs(out.z) <= 1e-9);
       assert.equal(load.width, size.along);
     }
@@ -68,12 +68,12 @@ describe("layEquinePack", (): void => {
 
   test("ties a following lead at the pads' back on the spine, where the croup piece leaves", (): void => {
     const at = { x: 0, y: rig.back + r, z: rig.hitch.z - size.along / 2 };
-    assert.ok(AutoMovieEngineVector3.distance(horse.affordance("tie").frame.translation, at) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(horse.affordance("tie").frame.translation, at) <= 1e-9);
     // The croup strap runs from there to its clearance above the tail's root.
     const clearance: number = horse.dimensions.croupClearance ?? Number.NaN;
     const end = { x: 0, y: rig.dock.y + clearance, z: rig.dock.z };
     const croup = part("croup").transform;
-    assert.ok(croup !== null && AutoMovieEngineVector3.distance(croup.translation, AutoMovieEngineVector3.prepareLerp(at, end)(0.5)) <= 1e-9);
+    assert.ok(croup !== null && AutoMovieCoreVector3.distance(croup.translation, AutoMovieCoreVector3.prepareLerp(at, end)(0.5)) <= 1e-9);
   });
 
   test("girths the barrel, collars the chest and breeches the quarters", (): void => {
@@ -96,13 +96,13 @@ describe("layEquinePack", (): void => {
       "hip-right",
     ]);
     for (const id of rear)
-      assert.ok(AutoMovieEngineVector3.distance(local(now, placed(posed, id).translation), local(rest, placed(horse, id).translation)) <= 1e-9, id);
+      assert.ok(AutoMovieCoreVector3.distance(local(now, placed(posed, id).translation), local(rest, placed(horse, id).translation)) <= 1e-9, id);
     // The croup piece leaves the pads where it did and meets the turned croup.
     const before: NonNullable<ReturnType<typeof horse.span>["value"]> = requireArchetypeFixture(horse.span("croup"));
     const after: typeof before = requireArchetypeFixture(posed.span("croup"));
-    assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(after.to, before.to) > 1e-3);
-    assert.ok(AutoMovieEngineVector3.distance(placed(posed, "croup").translation, AutoMovieEngineVector3.prepareLerp(after.from, after.to)(0.5)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(after.from, before.from) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(local(now, after.to), local(rest, before.to)) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(after.to, before.to) > 1e-3);
+    assert.ok(AutoMovieCoreVector3.distance(placed(posed, "croup").translation, AutoMovieCoreVector3.prepareLerp(after.from, after.to)(0.5)) <= 1e-9);
   });
 });

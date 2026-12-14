@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -30,12 +30,12 @@ async function scene(degrees: number): Promise<{
   const body = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const bones = body.poseResolution.prepareBones(["leftEye", "rightEye"]).map(context.entry.pose);
-  const eyes: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-    bones[AutoMovieEngineBoneIndex.leftEye]!.worldPosition,
-    bones[AutoMovieEngineBoneIndex.rightEye]!.worldPosition,
+  const eyes: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
+    bones[AutoMovieCoreBoneIndex.leftEye]!.worldPosition,
+    bones[AutoMovieCoreBoneIndex.rightEye]!.worldPosition,
   )(0.5);
   const angle: number = (degrees * Math.PI) / 180;
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(eyes, { x: 3 * Math.sin(angle), y: 0, z: 3 * Math.cos(angle) });
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(eyes, { x: 3 * Math.sin(angle), y: 0, z: 3 * Math.cos(angle) });
   return { context, target: { type: "world", transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } } } };
 }
 

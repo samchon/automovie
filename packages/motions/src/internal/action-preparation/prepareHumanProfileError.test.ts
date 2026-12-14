@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineMotionProfile } from "@automovie/engine";
+import { AutoMovieCoreMotionProfile } from "@automovie/core";
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
 
 import { prepareHumanProfileError } from "./prepareHumanProfileError";
@@ -22,7 +22,7 @@ const SINE: IAutoMovieMotionProfile.IPlan = {
 
 test("reads no error where the keyed quintic reproduces the plan", () => {
   // A minimum-jerk move is itself a quintic, so any knots reproduce it.
-  const planned: ReturnType<typeof AutoMovieEngineMotionProfile.prepare> = AutoMovieEngineMotionProfile.prepare({
+  const planned: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> = AutoMovieCoreMotionProfile.prepare({
     type: "minimum-jerk",
     from: 0,
     to: 2,

@@ -17,7 +17,7 @@ const TAKE: IAutoMovieMotionTake = {
   anchor: { sequence: "film", entry: 1, shot: "B", outputSeconds: 3, sourceSeconds: 1, side: "after" },
   provenance: {
     files: [{ path: "src/take.ts", sha256: "0".repeat(64) }],
-    providers: [{ id: "npm:@automovie/engine", version: "1.0.0" }],
+    providers: [{ id: "npm:@automovie/core", version: "1.0.0" }],
     seeds: [],
   },
 };

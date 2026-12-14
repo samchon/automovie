@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -73,31 +73,31 @@ export function admitGuide<Instant extends string>(
     seat.follows !== undefined
   )
     return fastenAffordance("mouth", props.mouth, "the retainer needs a stationary circular entrance and a stationary socket at its bottom", "name the fixed retainer guide and seat", filmTime);
-  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
+  const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     wardrobeAffordanceFrame(mouth),
   );
   const relative: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.preparePoint(frame);
+    AutoMovieCoreRigidTransform.preparePoint(frame);
   const bottom: IAutoMovieVector3 = relative(seat.frame.translation);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     mouth.frame.rotation,
     UP,
   );
   const alignment: number = Math.cos(
-    (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
+    (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
   );
   if (
     dock.kind !== "socket" ||
     dock.rides !== draw.site.id ||
     dock.follows !== undefined ||
-    AutoMovieEngineVector3.length(relative(dock.frame.translation)) > AutoMovieEngineFilmTolerance.SITE ||
-    AutoMovieEngineVector3.dot(draw.axis, normal) < alignment
+    AutoMovieCoreVector3.length(relative(dock.frame.translation)) > AutoMovieCoreFilmTolerance.SITE ||
+    AutoMovieCoreVector3.dot(draw.axis, normal) < alignment
   )
     return fastenAffordance("dock", props.dock, "the pull must dock on the guide and move outward along the teeth", "put its moving dock at the guide entrance at zero travel", filmTime);
   if (
-    bottom.y >= -AutoMovieEngineFilmTolerance.RIGID ||
-    Math.hypot(bottom.x, bottom.z) > AutoMovieEngineFilmTolerance.RIGID ||
-    AutoMovieEngineVector3.dot(insert.axis, normal) > -alignment
+    bottom.y >= -AutoMovieCoreFilmTolerance.RIGID ||
+    Math.hypot(bottom.x, bottom.z) > AutoMovieCoreFilmTolerance.RIGID ||
+    AutoMovieCoreVector3.dot(insert.axis, normal) > -alignment
   )
     return fastenAffordance("seat", props.seat, "the pin must travel inward toward a seat below the mouth", "align the pin slider with the fixed guide and its bottom", filmTime);
   const shapes: readonly IAutoMoviePhysicalShape[] =
@@ -107,18 +107,18 @@ export function admitGuide<Instant extends string>(
     : undefined;
   if (shape?.kind !== "box")
     return fastenAffordance("pin", insert.site.id, "the guide needs one rigid box collider on the pin", "bind the pin collider to its slider", filmTime);
-  const bound: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =
-    AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
+  const bound: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds> =
+    AutoMovieCorePhysics.preparePhysicalShapeBounds(shape);
   const withdrawn: IAutoMoviePhysicalShapeBounds.IResult = bound(frame);
   const inserted: IAutoMoviePhysicalShapeBounds.IResult = bound({
     ...frame,
-    position: relative(AutoMovieEngineVector3.scale(insert.axis, insert.travel)),
+    position: relative(AutoMovieCoreVector3.scale(insert.axis, insert.travel)),
   });
   if (
-    withdrawn.min.y < -AutoMovieEngineFilmTolerance.RIGID ||
-    Math.abs(inserted.min.y - bottom.y) > AutoMovieEngineFilmTolerance.RIGID ||
+    withdrawn.min.y < -AutoMovieCoreFilmTolerance.RIGID ||
+    Math.abs(inserted.min.y - bottom.y) > AutoMovieCoreFilmTolerance.RIGID ||
     Math.max(radialBound(withdrawn), radialBound(inserted)) >
-      mouth.radius + AutoMovieEngineFilmTolerance.RIGID
+      mouth.radius + AutoMovieCoreFilmTolerance.RIGID
   )
     return fastenAffordance("pin", { withdrawn: withdrawn.min.y, seated: inserted.min.y }, "the pin must clear the mouth and reach the guide's bottom within its radius", "adjust the pin dimensions, start or stroke", filmTime);
   return { success: true, value: null };

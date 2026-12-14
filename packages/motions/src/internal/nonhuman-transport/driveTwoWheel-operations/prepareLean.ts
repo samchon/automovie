@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionVehicle } from "@automovie/engine";
+import { AutoMovieCoreMotionVehicle } from "@automovie/core";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieVehicleTwoWheel,
@@ -10,8 +10,8 @@ import type {
 export function prepareLean<Link extends string>(
   vehicle: IAutoMovieVehicleTwoWheel<Link>,
 ): (state: IAutoMovieMotionTrajectory.IState) => number {
-  const lean: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean> =
-    AutoMovieEngineMotionVehicle.prepareLean(vehicle.tyre);
+  const lean: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareLean> =
+    AutoMovieCoreMotionVehicle.prepareLean(vehicle.tyre);
   return (state: IAutoMovieMotionTrajectory.IState): number =>
     lean({
       speed: state.speed,

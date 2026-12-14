@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -39,8 +39,8 @@ export function humanSwordTimingSetting(
     left ? "leftLowerArm" : "rightLowerArm",
   ];
   const elbow: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerArm
-    : AutoMovieEngineBoneIndex.rightLowerArm;
+    ? AutoMovieCoreBoneIndex.leftLowerArm
+    : AutoMovieCoreBoneIndex.rightLowerArm;
   const readElbow = preparePoseBones(context.body, elbows);
   const goalAt: ReturnType<typeof prepareStrikingHeldGoal> =
     prepareStrikingHeldGoal(context, tool, 0);
@@ -67,14 +67,14 @@ export function humanSwordTimingSetting(
   const startElbow: IAutoMovieVector3 = elbowOf(
     context.entry.posture,
     start,
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       landedElbow,
-      AutoMovieEngineVector3.subtract(start.point, landed.point),
+      AutoMovieCoreVector3.subtract(start.point, landed.point),
     ),
   );
   return Math.max(
     humanSwordTimingTravel(tool, entered, start),
-    AutoMovieEngineVector3.distance(
+    AutoMovieCoreVector3.distance(
       readElbow(context.entry.pose)[elbow]!.worldPosition,
       startElbow,
     ),

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHumanoidSurfaceRays,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreHumanoidSurfaceRays,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -27,29 +27,29 @@ import { HUMAN_MOUNT_RIDER_CENTRE } from "../mount-transfers/HUMAN_MOUNT_RIDER_C
 export function measureRidePalmDepth(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools,
+  surfaces: AutoMovieCoreHumanoidSurfaceRays.ITools,
 ): number {
   const palm: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
   const bone: IAutoMovieResolvedBone = surfaces.at(palm.bone);
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bone.worldRotation,
     palm.normal,
   );
-  const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const fingers: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bone.worldRotation,
     palm.forward!,
   );
-  const station: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const station: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     bone.worldPosition,
-    AutoMovieEngineVector3.scale(
+    AutoMovieCoreVector3.scale(
       fingers,
       HUMAN_MOUNT_RIDER_CENTRE * body.measure.hand,
     ),
   );
   const skin: IAutoMovieVector3 = surfaces.exit(palm.bone, station, normal);
-  return AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(skin, station),
+  return AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(skin, station),
     normal,
   );
 }

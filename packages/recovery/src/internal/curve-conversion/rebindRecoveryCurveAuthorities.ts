@@ -1,4 +1,4 @@
-import { AutoMovieEngineCurveMath64 } from "@automovie/engine";
+import { AutoMovieCoreCurveMath64 } from "@automovie/core";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
@@ -223,11 +223,11 @@ function bernstein(
           span: IAutoMovieRecoveryHermiteSpan,
           index: number,
         ): AutoMovieCubicBezierControls3 =>
-          AutoMovieEngineCurveMath64.hermite(
-            AutoMovieEngineCurveMath64.clone(span.start),
-            AutoMovieEngineCurveMath64.clone(span.end),
-            AutoMovieEngineCurveMath64.clone(span.startDerivative),
-            AutoMovieEngineCurveMath64.clone(span.endDerivative),
+          AutoMovieCoreCurveMath64.hermite(
+            AutoMovieCoreCurveMath64.clone(span.start),
+            AutoMovieCoreCurveMath64.clone(span.end),
+            AutoMovieCoreCurveMath64.clone(span.startDerivative),
+            AutoMovieCoreCurveMath64.clone(span.endDerivative),
             curve.phaseIntervals[index]!,
           ),
       );

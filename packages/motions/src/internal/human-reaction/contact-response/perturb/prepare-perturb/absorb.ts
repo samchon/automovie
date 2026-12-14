@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -58,12 +58,12 @@ export function absorb(
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const w0: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+    AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassFrequency(
+      AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
       ),
     );
-  const speed: number = AutoMovieEngineVector3.dot(outcome.velocity, push);
+  const speed: number = AutoMovieCoreVector3.dot(outcome.velocity, push);
 
   // Settled to within e^-4 (under 2 %) of the peak: x(t) / x(1 / ω0) =
   // τ e^(1 - τ) at τ = ω0 t, which falls to e^-4 where τ - ln τ = 5.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -11,10 +11,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 export function bankedTrajectoryArchetype(state: AutoMovieArchetypeTrajectory.IState, degrees: number): IAutoMovieTransform {
   return {
     translation: { ...state.placement.translation },
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
         state.placement.rotation,
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
           -degrees,
         ),
       ),

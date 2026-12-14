@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -41,7 +41,7 @@ export function preparePosedHumanFrame({
     }
     return {
       skeleton: id,
-      root: AutoMovieEngineTransform.of({ ...posture.root }, rotation),
+      root: AutoMovieCoreTransform.of({ ...posture.root }, rotation),
       joints,
     };
   };

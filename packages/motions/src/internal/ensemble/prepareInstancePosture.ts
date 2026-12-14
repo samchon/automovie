@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePopulationFormation,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePopulationFormation,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -55,7 +55,7 @@ export function prepareInstancePosture<Body extends object>(
   for (let k: number = 1; k <= Math.ceil(end * rate); ++k) {
     const yaw: number = shown(Math.min(end, k / rate)).yaw;
     const turned: number = Math.abs(
-      AutoMovieEngineMath.wrapDegrees(yaw - first.yaw),
+      AutoMovieCoreMath.wrapDegrees(yaw - first.yaw),
     );
     if (turned > turnLimit)
       return refuseHumanMotion({
@@ -75,7 +75,7 @@ export function prepareInstancePosture<Body extends object>(
 
   const turn: number = entered.yaw - first.yaw;
   const offset: IAutoMovieVector3 =
-    AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+    AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
       -first.yaw,
     )({
       x: entered.root.x - first.root.x,
@@ -83,27 +83,27 @@ export function prepareInstancePosture<Body extends object>(
       z: entered.root.z - first.root.z,
     });
   const turned: ReturnType<
-    typeof AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset
-  > = AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+    typeof AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset
+  > = AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
     turn,
   );
-  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+  const spin: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(turn);
   function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
     const source: IAutoMovieMotionHumanPosture = shown(
       Math.min(end, Math.max(0, t)),
     );
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       source.root,
-      AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+      AutoMovieCorePopulationFormation.prepareRotateFormationLocalOffset(
         source.yaw,
       )(offset),
     );
     function move(point: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         root,
-        turned(AutoMovieEngineVector3.subtract(point, source.root)),
+        turned(AutoMovieCoreVector3.subtract(point, source.root)),
       );
     }
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
@@ -128,7 +128,7 @@ export function prepareInstancePosture<Body extends object>(
               ...(goal.rotation === undefined
                 ? {}
                 : {
-                    rotation: AutoMovieEngineQuaternion.multiply(
+                    rotation: AutoMovieCoreQuaternion.multiply(
                       spin,
                       goal.rotation,
                     ),

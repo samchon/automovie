@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -90,7 +90,7 @@ test("staggered ankles choose distinct stock pads carried by the rolled board", 
     equalPosition(result.value.right.position, expected(4 + time, front));
     assert(Math.abs(result.value.left.position.z - result.value.right.position.z - 0.53) < 1e-12);
     equalPosition(
-      AutoMovieEngineQuaternion.rotateVector(result.value.left.rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieCoreQuaternion.rotateVector(result.value.left.rotation, { x: 0, y: 1, z: 0 }),
       { x: -0.5, y: Math.sqrt(3) / 2, z: 0 },
     );
   }

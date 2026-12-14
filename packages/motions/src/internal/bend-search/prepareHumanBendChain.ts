@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineMotionPlanting,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreMotionPlanting,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,18 +31,18 @@ export function prepareHumanBendChain(
     body.poseResolution.jointAxes;
   const left: boolean = side === "left";
   const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
-  const index: number = AutoMovieEngineBoneIndex[hand];
+  const index: number = AutoMovieCoreBoneIndex[hand];
   const chain: IAutoMoviePlantChain = left
     ? { upper: "leftUpperArm", lower: "leftLowerArm", effector: "leftHand" }
     : { upper: "rightUpperArm", lower: "rightLowerArm", effector: "rightHand" };
   const plant: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
-    AutoMovieEngineMotionPlanting.prepareChainPlant(
+    AutoMovieCoreMotionPlanting.prepareChainPlant(
       {
         skeleton: body.skeleton,
         chain,
         topology: body.topology,
         jointAxes: axes,
-        restFrames: AutoMovieEngineHumanoidRestFrame,
+        restFrames: AutoMovieCoreHumanoidRestFrame,
       },
       body.poseResolution,
     );
@@ -53,8 +53,8 @@ export function prepareHumanBendChain(
       prepared,
       shoulder: prepared.upper.worldPosition,
       span:
-        AutoMovieEngineVector3.length(prepared.lowerOffset) +
-        AutoMovieEngineVector3.length(prepared.effectorOffset),
+        AutoMovieCoreVector3.length(prepared.lowerOffset) +
+        AutoMovieCoreVector3.length(prepared.effectorOffset),
       axes,
       hand: trunk.joints[index] ?? {
         bone: hand,

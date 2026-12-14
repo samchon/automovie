@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
+import { AutoMovieCorePlanarRegion } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieModel,
@@ -18,7 +18,7 @@ export function buildingRegionModel(
   depth: number,
   color: string,
 ): IAutoMovieResult<IAutoMovieModel, IAutoMovieGeometryError, null> {
-  const mesh = AutoMovieEnginePlanarRegion.extrudeTriangulation(region, depth);
+  const mesh = AutoMovieCorePlanarRegion.extrudeTriangulation(region, depth);
   if (!mesh.success) return mesh;
   return {
     success: true,

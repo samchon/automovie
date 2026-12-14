@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanChestTrap,
@@ -70,7 +70,7 @@ export function prepareChestTrap(
               type: "world",
               transform: {
                 position: p.point,
-                rotation: AutoMovieEngineQuaternion.identity(),
+                rotation: AutoMovieCoreQuaternion.identity(),
               },
             },
           },

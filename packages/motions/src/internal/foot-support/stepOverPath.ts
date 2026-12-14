@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -87,8 +87,8 @@ export function stepOverPath(
   // Footprints: each foot from its start to beside the other beyond the
   // obstacle, on the floor it left or on the named landing surface.
   const rest: Record<AutoMovieHumanSide, number> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x,
-    right: body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x,
+    left: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.x,
+    right: body.rest[AutoMovieCoreBoneIndex.rightFoot]!.x,
   };
   const landed: ReturnType<typeof stepOverLanding> =
     stepOverLanding(

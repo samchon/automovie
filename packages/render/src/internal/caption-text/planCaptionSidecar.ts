@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineEditorial,
-  AutoMovieEnginePlayback,
-} from "@automovie/engine";
+  AutoMovieCoreEditorial,
+  AutoMovieCorePlayback,
+} from "@automovie/core";
 import type {
   IAutoMovieBeatCaption,
   IAutoMovieCaptionEntry,
@@ -32,7 +32,7 @@ export function planCaptionSidecar(
   if (fps <= 0) throw new Error(`fps must be > 0, but was ${fps}`);
 
   const timeline: IAutoMoviePlaybackTimeline =
-    AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
+    AutoMovieCoreEditorial.sequenceTimeline(sequence, shots);
   const times: number[] = buildEncodedFrameTimes(fps, timeline.runtime);
   if (times.length === 0)
     throw new Error(
@@ -44,8 +44,8 @@ export function planCaptionSidecar(
   const entries: IAutoMovieCaptionEntry[] = [];
   times.forEach((time: number, frame: number): void => {
     const beat: string = shotBeat(
-      AutoMovieEnginePlayback.playbackShownLayer(
-        AutoMovieEnginePlayback.playbackLayersAt(sequence, timeline, time),
+      AutoMovieCorePlayback.playbackShownLayer(
+        AutoMovieCorePlayback.playbackLayersAt(sequence, timeline, time),
       ).shot,
     );
     const last: IAutoMovieCaptionEntry | undefined =

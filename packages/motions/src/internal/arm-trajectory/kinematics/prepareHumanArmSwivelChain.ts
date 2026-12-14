@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreHingedArmSwivel,
+  AutoMovieCoreHumanoidRestFrame,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
@@ -26,10 +26,10 @@ export function prepareHumanArmSwivelChain(
     "contact swivel",
   ).flexion;
   const flexion: IAutoMovieAxisFrame | undefined =
-    AutoMovieEngineHumanoidRestFrame[setup.bones.lower]?.flexion;
+    AutoMovieCoreHumanoidRestFrame[setup.bones.lower]?.flexion;
   const rigAngle: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareToRigAngle
-  > = AutoMovieEngineKinematics.prepareToRigAngle(flexion);
+    typeof AutoMovieCoreKinematics.prepareToRigAngle
+  > = AutoMovieCoreKinematics.prepareToRigAngle(flexion);
   const bound: IAutoMovieAngleRange | null | undefined =
     setup.constraint.lower?.flexion;
   const low: number | null = rigAngle(bound?.min ?? null);
@@ -45,7 +45,7 @@ export function prepareHumanArmSwivelChain(
         ? undefined
         : { min: Math.min(low, high) * rad, max: Math.max(low, high) * rad },
     chain: (endOffset: IAutoMovieVector3) =>
-      AutoMovieEngineHingedArmSwivel.prepare({
+      AutoMovieCoreHingedArmSwivel.prepare({
         midOffset: setup.rest.lower.translation,
         midRest: setup.rest.lower.rotation,
         hinge,

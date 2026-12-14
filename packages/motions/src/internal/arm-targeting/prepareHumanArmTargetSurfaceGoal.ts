@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -33,7 +33,7 @@ export function prepareHumanArmTargetSurfaceGoal(
   };
   const place: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(contact);
-  const hasContact: boolean = AutoMovieEngineVector3.length(contact) >= 1e-9;
+  const hasContact: boolean = AutoMovieCoreVector3.length(contact) >= 1e-9;
   return (
     target: Pick<
       IAutoMovieMotionHumanArmTarget.ITarget,

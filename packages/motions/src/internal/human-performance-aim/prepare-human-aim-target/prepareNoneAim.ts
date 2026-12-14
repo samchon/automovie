@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
@@ -34,11 +34,11 @@ export function prepareNoneAim(
     return {
       success: true,
       value: {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           { x: posture.root.x, y, z: posture.root.z },
-          AutoMovieEngineVector3.scale(forward, distance),
+          AutoMovieCoreVector3.scale(forward, distance),
         ),
-        normal: AutoMovieEngineVector3.scale(forward, -1),
+        normal: AutoMovieCoreVector3.scale(forward, -1),
       },
     };
   };

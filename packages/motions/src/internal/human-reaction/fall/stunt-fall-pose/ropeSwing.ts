@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreAir,
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -102,7 +102,7 @@ export function ropeSwing(
       (measure.shoulderHeight - measure.hipHeight) +
       0.5 * (measure.upperArm + measure.forearm),
   };
-  const hold: number = AutoMovieEngineVector3.distance(anchor, grip);
+  const hold: number = AutoMovieCoreVector3.distance(anchor, grip);
   if (hold > line.length)
     return withContactWarnings(ropeLineRefusal(
       "line",
@@ -117,9 +117,9 @@ export function ropeSwing(
     y: 0,
     z: landing.z - anchor.z,
   };
-  const u: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(level);
+  const u: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(level);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const trajectory: IRopeSwingTrajectoryTrajectory = ropeSwingTrajectory(
     anchor,
     u,
@@ -190,12 +190,12 @@ export function ropeSwing(
   };
   function lean(toward: IAutoMovieVector3): number {
     return (
-      (Math.atan2(AutoMovieEngineVector3.dot(toward, u), toward.y) * 180) /
+      (Math.atan2(AutoMovieCoreVector3.dot(toward, u), toward.y) * 180) /
       Math.PI
     );
   }
-  const released: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(anchor, release.from),
+  const released: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(anchor, release.from),
   );
   function shape(
     hips: IAutoMovieVector3,
@@ -203,9 +203,9 @@ export function ropeSwing(
     joints: IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture {
     return {
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         hips,
-        AutoMovieEngineVector3.scale(toward, measure.hipHeight),
+        AutoMovieCoreVector3.scale(toward, measure.hipHeight),
       ),
       yaw,
       pitch: lean(toward),
@@ -215,8 +215,8 @@ export function ropeSwing(
     };
   }
   const landed: IAutoMovieMotionHumanPosture = { ...standing, limbs: {} };
-  const flown: ReturnType<typeof AutoMovieEngineAir.prepareProjectile> =
-    AutoMovieEngineAir.prepareProjectile(flight);
+  const flown: ReturnType<typeof AutoMovieCoreAir.prepareProjectile> =
+    AutoMovieCoreAir.prepareProjectile(flight);
   const arrival: IAutoMovieMotionHumanPosture = shape(
     flown(release.flight).position,
     up,
@@ -232,18 +232,18 @@ export function ropeSwing(
   // Solve the carried hanging arms at the first displayed hang during plan
   // preparation. Reading the film out of order cannot choose another fit.
   const firstHips: IAutoMovieVector3 = trajectory.at(0);
-  const firstToward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(anchor, firstHips),
+  const firstToward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(anchor, firstHips),
   );
-  const hand: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const hand: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     anchor,
-    AutoMovieEngineVector3.scale(firstToward, hold),
+    AutoMovieCoreVector3.scale(firstToward, hold),
   );
-  const elbows: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const elbows: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hand,
-    AutoMovieEngineVector3.scale(u, -measure.upperArm),
+    AutoMovieCoreVector3.scale(u, -measure.upperArm),
   );
-  const handSide: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const handSide: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     perpendicular(u),
     measure.shoulderHalfWidth / 2,
   );
@@ -251,11 +251,11 @@ export function ropeSwing(
     ...shape(firstHips, firstToward, hangJoints),
     limbs: {
       leftArm: {
-        point: AutoMovieEngineVector3.add(hand, handSide),
+        point: AutoMovieCoreVector3.add(hand, handSide),
         bend: elbows,
       },
       rightArm: {
-        point: AutoMovieEngineVector3.subtract(hand, handSide),
+        point: AutoMovieCoreVector3.subtract(hand, handSide),
         bend: elbows,
       },
     },
@@ -271,8 +271,8 @@ export function ropeSwing(
     prepareHumanShapeBlend(hungJoints, standing.joints);
   const absorbed: (t: number) => number = phases.ratio("touchdown", "end");
   const flying: (t: number) => number = phases.ratio("release", "touchdown");
-  const righting: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
-    AutoMovieEngineVector3.prepareLerp(released, up);
+  const righting: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
+    AutoMovieCoreVector3.prepareLerp(released, up);
   const stepped: ReturnType<typeof prepareScalarProgress> =
     prepareScalarProgress({ from: 0, to: STEP_OFF });
   const stepOff: ReturnType<
@@ -295,12 +295,12 @@ export function ropeSwing(
       const hips: IAutoMovieVector3 = flown(t - releasedAt).position;
       const k: number = flying(t);
       const joints: IAutoMovieMotionHumanPosture["joints"] = flightJoints(k);
-      return shape(hips, AutoMovieEngineVector3.normalize(righting(k)), joints);
+      return shape(hips, AutoMovieCoreVector3.normalize(righting(k)), joints);
     }
     // Hanging, the hands on the rope where it reached them at the take-off.
     const hips: IAutoMovieVector3 = trajectory.at(t);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(anchor, hips),
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(anchor, hips),
     );
     const hanging: IAutoMovieMotionHumanPosture = shape(hips, toward, {
       ...hungJoints,

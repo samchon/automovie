@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -28,35 +28,35 @@ export function weld(
   const own: readonly number[] = s.shapes.map((): number => -1);
   if (riders.length === 0) return { segment: s, riders: own };
   const frame: IAutoMovieRigidTransform = s.neutral;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );
   const placed: readonly IRider[] = riders.map(
     (segment: IAutoMoviePhysicalSegment): IRider => {
       // The rider's frame in its carrier's frame at the neutral pose.
       const at: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineQuaternion.rotateVector(
+        position: AutoMovieCoreQuaternion.rotateVector(
           inverse,
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             segment.neutral.position,
             frame.position,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           inverse,
           segment.neutral.rotation,
         ),
       };
       return {
         segment,
-        index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+        index: AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone],
         rotation: at.rotation,
         place: preparePlace(at),
       };
     },
   );
   const whole: IAutoMovieCombinePhysicalMassProperties.IPart =
-    AutoMovieEnginePhysics.combineMassProperties([
+    AutoMovieCorePhysics.combineMassProperties([
       {
         mass: s.mass,
         centerOfMass: s.centerOfMass,
@@ -72,7 +72,7 @@ export function weld(
           mass: segment.mass,
           centerOfMass: place(segment.centerOfMass),
           inertia: segment.inertia,
-          inertiaRotation: AutoMovieEngineQuaternion.multiply(
+          inertiaRotation: AutoMovieCoreQuaternion.multiply(
             rotation,
             segment.inertiaRotation,
           ),
@@ -96,7 +96,7 @@ export function weld(
                 id: `${segment.bone}.${shape.id}`,
                 transform: {
                   position: place(shape.transform.position),
-                  rotation: AutoMovieEngineQuaternion.multiply(
+                  rotation: AutoMovieCoreQuaternion.multiply(
                     rotation,
                     shape.transform.rotation,
                   ),

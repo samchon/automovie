@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
@@ -17,7 +17,7 @@ test("leans the ladder so its foot stands a quarter of its working length out (O
   const rail = ladder.affordance("leftRail");
   assert.equal(rail.length, 9 * 0.3);
   // The rail's axis is its frame's local +X; its run from the floor tops out against the wall at -Z.
-  const along = AutoMovieEngineQuaternion.rotateVector(rail.frame.rotation, { x: 1, y: 0, z: 0 });
+  const along = AutoMovieCoreQuaternion.rotateVector(rail.frame.rotation, { x: 1, y: 0, z: 0 });
   assert.ok(Math.abs(-along.z - 0.25) <= 1e-12, `${along.z}`);
   assert.ok(Math.abs(Math.hypot(along.y, along.z) - 1) <= 1e-12);
 });
@@ -32,7 +32,7 @@ test("spaces the rungs one spacing apart up the rails, the first one spacing off
   }
   // Each rung's contact faces out of the ladder's plane.
   const rung = ladder.affordance("rung3");
-  const out = AutoMovieEngineQuaternion.rotateVector(rung.frame.rotation, { x: 0, y: 1, z: 0 });
+  const out = AutoMovieCoreQuaternion.rotateVector(rung.frame.rotation, { x: 0, y: 1, z: 0 });
   assert.ok(Math.abs(dot(out, at(3))) <= 1e-12);
   assert.equal(rung.length, 0.35);
   assert.equal(ladder.properties.mass, 8);

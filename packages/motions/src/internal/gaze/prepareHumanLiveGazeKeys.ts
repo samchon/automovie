@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -38,7 +38,7 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
     };
     return { ...only, value };
   }
-  const bound: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+  const bound: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
   return placeHumanFittedKeys({
     type: "checked",
     times,
@@ -49,7 +49,7 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
         (bone: AutoMovieHumanoidBone): (t: number) => IAutoMovieVector3 =>
           prepareReadPreparedVector(prepareHumanCurve({
             type: "vector",
-            keys: keys.map((key: Key): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+            keys: keys.map((key: Key): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
               type: stop?.(key) ? "stop" : "pass",
               time: key.time,
               value: value(bone, key),
@@ -63,7 +63,7 @@ export function prepareHumanLiveGazeKeys<Key extends Pick<IHumanGazeFittedTrack,
         const wanted: Key = sampled.value;
         let error: number = 0;
         for (const [i, bone] of bones.entries())
-          error = Math.max(error, AutoMovieEngineVector3.distance(
+          error = Math.max(error, AutoMovieCoreVector3.distance(
             reads[i]!(t),
             value(bone, wanted),
           ));

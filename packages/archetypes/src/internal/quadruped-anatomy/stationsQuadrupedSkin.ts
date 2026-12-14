@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedSkinBar } from "./IQuadrupedSkinBar";
@@ -37,12 +37,12 @@ export function stationsQuadrupedSkin(
     );
   const lengths: readonly number[] = bars.map(
     (_bar: IQuadrupedSkinBar, k: number): number =>
-      AutoMovieEngineVector3.distance(nodes[k]!, nodes[k + 1]!),
+      AutoMovieCoreVector3.distance(nodes[k]!, nodes[k + 1]!),
   );
   const directions: readonly IAutoMovieVector3[] = bars.map(
     (_bar: IQuadrupedSkinBar, k: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(nodes[k + 1]!, nodes[k]!),
+      AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(nodes[k + 1]!, nodes[k]!),
       ),
   );
   const result: IQuadrupedSkinStation[] = [];
@@ -94,7 +94,7 @@ export function stationsQuadrupedSkin(
         centre:
           share === 0
             ? { ...node }
-            : AutoMovieEngineVector3.addScaled(
+            : AutoMovieCoreVector3.addScaled(
                 node,
                 directions[share < 0 ? k - 1 : k]!,
                 share * reach,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBindingPlane,
@@ -23,9 +23,9 @@ export function humanCrotchBindingStart(
   reach: number,
 ): IAutoMovieHumanBindingPlane {
   return {
-    at: AutoMovieEngineSolidVector.add(
+    at: AutoMovieCoreSolidVector.add(
       hip,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         along,
         HUMAN_CROTCH_BINDING_CROTCH * reach,
       ),

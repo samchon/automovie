@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 
@@ -11,4 +11,4 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
  * ring finger 6.6 mm into the trunk).
  */
 export const HUMAN_ARM_TRAJECTORY_DEPTH: number =
-  AutoMovieEngineFilmTolerance.SELF - HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
+  AutoMovieCoreFilmTolerance.SELF - HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;

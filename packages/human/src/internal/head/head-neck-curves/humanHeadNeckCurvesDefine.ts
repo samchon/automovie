@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineIllinois,
-  AutoMovieEngineViewSection,
-  AutoMovieEngineViewSectionConic,
-} from "@automovie/engine";
+  AutoMovieCoreIllinois,
+  AutoMovieCoreViewSection,
+  AutoMovieCoreViewSectionConic,
+} from "@automovie/core";
 import type {
   IAutoMovieCurveLengthMeasurement64,
   IAutoMovieGeometryError,
@@ -50,7 +50,7 @@ export function humanHeadNeckCurvesDefine(
     const source = section(extents, work);
     if (!source.success) return source;
     const started: number = performance.now();
-    const measured = AutoMovieEngineViewSection.measure(source.value, metric);
+    const measured = AutoMovieCoreViewSection.measure(source.value, metric);
     if (work !== undefined) {
       work.normalMetric += performance.now() - started;
       work.normalTrials++;
@@ -84,7 +84,7 @@ export function humanHeadNeckCurvesDefine(
       "a native circumference bracketed by the admitted anterior supports",
     );
   const refusals: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>[] = [];
-  const solved = AutoMovieEngineIllinois.search(
+  const solved = AutoMovieCoreIllinois.search(
     (candidate: number): number | null => {
       const trial = normal(candidate);
       if (trial.success) return trial.value.measured.lengthMm - normalTarget;
@@ -169,20 +169,20 @@ function section(
 ): IAutoMovieResult<IAutoMovieViewSection.ISection, IAutoMovieGeometryError, null> {
   const started: number = performance.now();
   const value: IAutoMovieViewSection.ISection =
-    AutoMovieEngineViewSection.bare(
+    AutoMovieCoreViewSection.bare(
       {
         extents: [supports.front, supports.left, supports.back, supports.right],
       },
       [
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
-        AutoMovieEngineViewSection.ELLIPSE,
+        AutoMovieCoreViewSection.ELLIPSE,
+        AutoMovieCoreViewSection.ELLIPSE,
+        AutoMovieCoreViewSection.ELLIPSE,
+        AutoMovieCoreViewSection.ELLIPSE,
       ],
     );
   const prepared: number = performance.now();
   const fault: string | null =
-    AutoMovieEngineViewSectionConic.geometryFault(value);
+    AutoMovieCoreViewSectionConic.geometryFault(value);
   if (work !== undefined) {
     work.normalSection += prepared - started;
     work.normalAdmission += performance.now() - prepared;

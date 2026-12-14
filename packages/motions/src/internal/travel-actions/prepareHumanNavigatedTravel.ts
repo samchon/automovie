@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -52,8 +52,8 @@ export function prepareHumanNavigatedTravel(
   const filmTime: number = context.offset + opening;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
   const restMiddle: IAutoMovieVector3 = ankleMiddle(
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
-    body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
+    body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
   );
   // The authored floor mark places the stance's rest feet. Recover it from
   // the entered ankles before comparing it with the mesh route's origin.
@@ -62,7 +62,7 @@ export function prepareHumanNavigatedTravel(
     yaw: entry.posture.yaw,
   })(restMiddle);
   const floor: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.subtract(
+    ...AutoMovieCoreVector3.subtract(
       ankleMiddle(entry.feet.left.ankle, entry.feet.right.ankle),
       stanceOffset,
     ),
@@ -93,7 +93,7 @@ export function prepareHumanNavigatedTravel(
     ? []
     : read.errors.map(report);
   if (path === undefined) return failed(holdEntry());
-  if (AutoMovieEngineVector3.distance(floor, path.origin) > AutoMovieEngineFilmTolerance.SITE) {
+  if (AutoMovieCoreVector3.distance(floor, path.origin) > AutoMovieCoreFilmTolerance.SITE) {
     errors.push(toHumanMotionError({
       kind: "reach",
       axis: "from",

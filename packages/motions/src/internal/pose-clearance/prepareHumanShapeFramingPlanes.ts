@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShapeHull,
@@ -11,7 +11,7 @@ import type {
  */
 export function prepareHumanShapeFramingPlanes(shape: IAutoMoviePhysicalShapeHull): Float64Array {
   const faces: IAutoMoviePhysicalHullFaces.IHull["faces"] =
-    AutoMovieEnginePhysics.physicalShapeHull(shape).faces;
+    AutoMovieCorePhysics.physicalShapeHull(shape).faces;
   const packed: Float64Array = new Float64Array(4 * faces.length);
   faces.forEach(
     (face: IAutoMoviePhysicalHullFaces.IFace, index: number): void => {

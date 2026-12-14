@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -24,10 +24,10 @@ export function prepareCarrier(
     profile,
   );
   return (bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone => {
-    let index: number = AutoMovieEngineBoneIndex[bone];
+    let index: number = AutoMovieCoreBoneIndex[bone];
     let at: IAutoMovieBone = body.bones[index]!;
     while (segments[index] === undefined && at.parent !== null) {
-      index = AutoMovieEngineBoneIndex[at.parent];
+      index = AutoMovieCoreBoneIndex[at.parent];
       at = body.bones[index]!;
     }
     return at.bone;

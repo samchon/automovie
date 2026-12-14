@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieQuaternion,
@@ -19,12 +19,12 @@ export function prepareHumanMeetingClaspRotation(
   side: IAutoMovieMotionHumanMeeting.IShareRole["side"],
   turn: number,
 ): IAutoMovieQuaternion {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle(normal)(turn),
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle(normal)(turn),
     humanMeetingClaspForward(normal, side),
   );
-  return AutoMovieEngineMath.quaternionFromBasis(
-    AutoMovieEngineVector3.cross(normal, forward),
+  return AutoMovieCoreMath.quaternionFromBasis(
+    AutoMovieCoreVector3.cross(normal, forward),
     normal,
     forward,
   );

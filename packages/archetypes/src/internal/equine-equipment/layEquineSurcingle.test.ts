@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -30,7 +30,7 @@ describe("layEquineSurcingle", (): void => {
       ["rightHandle", -1],
     ] satisfies ["leftHandle" | "rightHandle", number][]) {
       const handle = horse.affordance(id);
-      assert.ok(AutoMovieEngineVector3.distance(handle.frame.translation, { x: (sign * EQUINE_SURCINGLE_SPREAD) / 2, y: top + EQUINE_SURCINGLE_HANDLE.rise, z }) <= 1e-9, id);
+      assert.ok(AutoMovieCoreVector3.distance(handle.frame.translation, { x: (sign * EQUINE_SURCINGLE_SPREAD) / 2, y: top + EQUINE_SURCINGLE_HANDLE.rise, z }) <= 1e-9, id);
       assert.equal(handle.kind, "handle");
       assert.equal(handle.length, EQUINE_SURCINGLE_HANDLE.length);
     }
@@ -39,11 +39,11 @@ describe("layEquineSurcingle", (): void => {
   test("lays the pad behind the surcingle and the seat astride at its front", (): void => {
     const middle: number = z - 0.05 - EQUINE_SURCINGLE_PAD.length / 2;
     const pad = horse.affordance("pad");
-    assert.ok(AutoMovieEngineVector3.distance(pad.frame.translation, { x: 0, y: top, z: middle }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(pad.frame.translation, { x: 0, y: top, z: middle }) <= 1e-9);
     assert.equal(pad.width, EQUINE_SURCINGLE_PAD.width);
     assert.equal(pad.depth, EQUINE_SURCINGLE_PAD.length);
     const seat = horse.affordance("seat");
-    assert.ok(AutoMovieEngineVector3.distance(seat.frame.translation, { x: 0, y: top, z: z - 0.08 }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: top, z: z - 0.08 }) <= 1e-9);
     assert.equal(seat.depth, EQUINE_SURCINGLE_SEAT);
     assert.equal(seat.astride, true);
     // The seat lies no further forward than the pad's front edge.

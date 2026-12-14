@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -170,7 +170,7 @@ export function admitFormation(
         (at: (t: number) => IAutoMovieMotionHumanFormation.ISlot): IAutoMovieVector3 =>
           at(t).at,
       );
-      return AutoMovieEngineMath.assignMinimumCost(
+      return AutoMovieCoreMath.assignMinimumCost(
         members.map((m: IAutoMovieVector3): number[] =>
           points.map((p: IAutoMovieVector3): number =>
             Math.hypot(p.x - m.x, p.z - m.z),

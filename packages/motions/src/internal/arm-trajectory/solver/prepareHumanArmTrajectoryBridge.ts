@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import type { prepareHumanArmTrajectoryEffector } from "../kinematics/prepareHumanArmTrajectoryEffector";
@@ -26,8 +26,8 @@ export function prepareHumanArmTrajectoryBridge(
   const start: number = times[0]!;
   const end: number = times[last]!;
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const ratios: readonly number[] = times.map((t: number): number =>
     share((t - start) / (end - start)),
   );

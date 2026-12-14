@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * A stepping sole rises on linear time, and travels at rest at both ends of
@@ -8,8 +8,8 @@ export function prepareHumanFootSwingTiming(
   clearance: number,
   bearing: number,
 ): (ratio: number) => { travel: number; lift: number } {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const clearAt: number =
     bearing < clearance ? Math.asin(bearing / clearance) / Math.PI : 0;
   const width: number = 1 - 2 * clearAt;

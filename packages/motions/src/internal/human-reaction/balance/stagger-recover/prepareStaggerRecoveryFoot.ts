@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IStaggerRecoveryFoot } from "./IStaggerRecoveryFoot";
@@ -25,9 +25,9 @@ export function prepareStaggerRecoveryFoot(
   const start = (index: number): number => steps[places[index]!]!.start;
   const land = (index: number): number => steps[places[index]!]!.land;
   const afterStart: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, start);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(places.length, start);
   const afterLand: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, land);
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(places.length, land);
   function landed(t: number): number | undefined {
     return places[afterLand(t) - 1];
   }

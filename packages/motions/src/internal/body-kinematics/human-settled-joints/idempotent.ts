@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -10,7 +10,7 @@ import { holdsZero } from "./holdsZero";
  * Whether the clamp of a bone's joint gives back a record it issued.
  */
 export function idempotent(bone: IAutoMovieBone): boolean {
-  const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
+  const constraint: IAutoMovieJointConstraint | null = AutoMovieCoreKinematics.getConstraint(
     bone.bone,
     bone.constraint ?? null,
   );

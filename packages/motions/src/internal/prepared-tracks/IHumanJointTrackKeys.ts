@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
@@ -11,7 +11,7 @@ export interface IHumanJointTrackKeys extends IHumanTrackKeys {
   bone: AutoMovieHumanoidBone;
 
   /** Flexion, abduction and twist keys, degrees, as `x`, `y` and `z`. */
-  angles: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[];
+  angles: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[];
 
   /** Whether they replace the angles beneath or add to them. */
   blend: "replace" | "add";

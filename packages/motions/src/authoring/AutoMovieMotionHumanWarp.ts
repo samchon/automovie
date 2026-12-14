@@ -9,7 +9,7 @@ import { prepareHumanWarpRoot } from "../internal/pose-warp/prepareHumanWarpRoot
 /**
  * Aligns an authored motion to a target that may move, over a window, without
  * re-deriving the motion: motion warping (Witkin and Popović 1995; Unreal's
- * Motion Warping; `AutoMovieEngineMotionWarp`).
+ * Motion Warping; `AutoMovieCoreMotionWarp`).
  *
  * A `displace` warp adds the displacement between the motion's landing and the
  * target by the minimum-jerk share of the window's time, so no velocity or

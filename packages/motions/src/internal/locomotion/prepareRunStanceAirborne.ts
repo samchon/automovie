@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /**
  * What a foot in flight claims of the pelvis: it bears nothing, so it asks no
@@ -15,8 +15,8 @@ export function prepareRunStanceAirborne(
 ): (u: number) => number {
   const left: number = ends[0];
   const gap: number = ends[1] - ends[0];
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (u: number): number =>
     left + gap * share(Math.min(1, Math.max(0, u)));
 }

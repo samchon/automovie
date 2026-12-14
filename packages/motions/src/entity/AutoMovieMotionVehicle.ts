@@ -1,4 +1,4 @@
-import type { AutoMovieEngineGroundImprint } from "@automovie/engine";
+import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionInterval,
@@ -22,13 +22,13 @@ import {
  *
  * Each law composes the engine's closed forms from the vehicle sheet
  * (`IAutoMovieVehicle`) and a planned trajectory
- * (`AutoMovieEngineMotionTrajectoryPlanner.plan`); nothing is stepped. The
+ * (`AutoMovieCoreMotionTrajectoryPlanner.plan`); nothing is stepped. The
  * root follows the trajectory and is leaned
- * (`AutoMovieEngineMotionVehicle.lean`), sprung
- * (`AutoMovieEngineMotionSuspension`) or fitted on its surface
- * (`AutoMovieEngineMotionGroundFit`) as the sheet says. The steering column
+ * (`AutoMovieCoreMotionVehicle.lean`), sprung
+ * (`AutoMovieCoreMotionSuspension`) or fitted on its surface
+ * (`AutoMovieCoreMotionGroundFit`) as the sheet says. The steering column
  * turns by the bicycle model's Ackermann angle times the steering ratio
- * (`AutoMovieEngineMotionVehicle.ackermann`). Each road wheel spins by its
+ * (`AutoMovieCoreMotionVehicle.ackermann`). Each road wheel spins by its
  * own path length over its radius, a fork by its caster-corrected kinematic
  * steer, a crank by the driven wheel's roll over the gear's development, and
  * oars sweep World Rowing's stroke cycle. The plan publishes wheel
@@ -183,7 +183,7 @@ export namespace AutoMovieMotionVehicle {
    */
   export interface IImprint<
     Link extends string,
-  > extends Pick<AutoMovieEngineGroundImprint.IProps, "ground" | "material"> {
+  > extends Pick<AutoMovieCoreGroundImprint.IProps, "ground" | "material"> {
     /** The successful plan from `drive`. */
     plan: IAutoMovieMotionEntityPlan<Link>;
 
@@ -207,14 +207,14 @@ export namespace AutoMovieMotionVehicle {
    * @param props The placed drive, its vehicle sheet and the authored road contacts.
    * @returns Prepared ground history or null with the contact findings,
    *   followed by the ground model's findings at the original contact indices.
-   * @see AutoMovieEngineGroundImprint.prepare
+   * @see AutoMovieCoreGroundImprint.prepare
    * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
    * @evidence contracts/development/implementation.md#principled-implementation Uses the lowest point of the posed circular tread, and delegates ground deformation to the Engine.
    * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected wheels once and shares one placed link read per loaded start second.
    */
   export function imprint<Link extends string>(
     props: IImprint<Link>,
-  ): ReturnType<typeof AutoMovieEngineGroundImprint.prepare> {
+  ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
     return imprintImplementation<Link>(props);
   }
 
@@ -225,7 +225,7 @@ export namespace AutoMovieMotionVehicle {
    * The coupling stays on the leader's `site` and every axle rolls without
    * sideways slip, so the drawbar swings toward the site's path as a tractrix
    * (the engine's closed form on a straight or an arc,
-   * `AutoMovieEngineMotionVehicle.tow`), integrated behind a leader on any
+   * `AutoMovieCoreMotionVehicle.tow`), integrated behind a leader on any
    * path. A two-wheeled cart pitches about its axle to keep the coupling on a
    * site that rises or falls; a four-wheeled wagon's front axle turns on its
    * pivot with the drawbar, and a drawbar hinge, when the sheet names one,
@@ -236,9 +236,9 @@ export namespace AutoMovieMotionVehicle {
    *
    * @example
    *   const result = AutoMovieMotionVehicle.tow({
-   *     entity: AutoMovieEngineEntity.fromModel(cart),
+   *     entity: AutoMovieCoreEntity.fromModel(cart),
    *     vehicle: AutoMovieArchetypeCart.towed(cart),
-   *     leader: AutoMovieEngineEntity.reader(horsePlan),
+   *     leader: AutoMovieCoreEntity.reader(horsePlan),
    *     site: "hitch",
    *     from: 0,
    *     to: 12,

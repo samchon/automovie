@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
@@ -21,23 +21,23 @@ export function passesEquineHarness(
 ): Readonly<IEquineHarnessPassesResult> {
   const r: number = EQUINE_HARNESS_ESTIMATES.strap;
   const foot: IAutoMovieVector3 = chestEquineHarness(rig, Math.PI / 3);
-  const crest: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const crest: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     rig.crest,
-    AutoMovieEngineVector3.create(0, r, 0),
+    AutoMovieCoreVector3.create(0, r, 0),
   );
   return {
-    bit: AutoMovieEngineVector3.create(
+    bit: AutoMovieCoreVector3.create(
       rig.headRadius + r,
       rig.mouth.y,
       rig.mouth.z,
     ),
     foot,
     crest,
-    ring: AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(foot, crest),
+    ring: AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(foot, crest),
       0.5,
     ),
-    terret: AutoMovieEngineVector3.create(
+    terret: AutoMovieCoreVector3.create(
       EQUINE_HARNESS_ESTIMATES.terret.x,
       rig.back + EQUINE_HARNESS_ESTIMATES.terret.rise,
       rig.hitch.z,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineSwivelArcs } from "@automovie/engine";
+import { AutoMovieCoreSwivelArcs } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieSwivelArcs,
@@ -134,14 +134,14 @@ function prepareSeed(
   );
   const earlier: IAutoMovieSwivelArcs.IArc | undefined = seed.feasible;
   const later: IAutoMovieSwivelArcs.IArc | undefined = next.feasible;
-  const holdsEarlier: ReturnType<typeof AutoMovieEngineSwivelArcs.prepareHolding> | undefined =
+  const holdsEarlier: ReturnType<typeof AutoMovieCoreSwivelArcs.prepareHolding> | undefined =
     earlier === undefined
       ? undefined
-      : AutoMovieEngineSwivelArcs.prepareHolding([earlier]);
-  const holdsLater: ReturnType<typeof AutoMovieEngineSwivelArcs.prepareHolding> | undefined =
+      : AutoMovieCoreSwivelArcs.prepareHolding([earlier]);
+  const holdsLater: ReturnType<typeof AutoMovieCoreSwivelArcs.prepareHolding> | undefined =
     later === undefined
       ? undefined
-      : AutoMovieEngineSwivelArcs.prepareHolding([later]);
+      : AutoMovieCoreSwivelArcs.prepareHolding([later]);
   return (u: number): IAutoMovieSwivelSeed => {
     const at: number[] = path(u);
     // When both proximal intervals contain the interpolated swivel, carry

@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -29,7 +29,7 @@ describe("createGloveArchetype", (): void => {
       const hand: IAutoMovieAffordance = model.affordance("hand");
       assert.ok(vclose(hand.frame.translation, { x: 0, y: thick / 2, z: -length / 2 }));
       assert.ok(
-        vclose(AutoMovieEngineQuaternion.rotateVector(hand.frame.rotation, UP), {
+        vclose(AutoMovieCoreQuaternion.rotateVector(hand.frame.rotation, UP), {
           x: 0,
           y: 0,
           z: -1,

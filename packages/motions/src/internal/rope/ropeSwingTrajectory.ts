@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ITrajectory } from "./rope-swing-trajectory/ITrajectory";
@@ -18,16 +18,16 @@ export function ropeSwingTrajectory(
   direction: IAutoMovieVector3,
   start: IAutoMovieVector3,
 ): ITrajectory {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     start,
     anchor,
   );
-  const radius: number = AutoMovieEngineVector3.length(offset);
+  const radius: number = AutoMovieCoreVector3.length(offset);
   const theta0: number = Math.atan2(
-    AutoMovieEngineVector3.dot(offset, direction),
+    AutoMovieCoreVector3.dot(offset, direction),
     -offset.y,
   );
-  const omega: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / radius);
+  const omega: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / radius);
   function point(horizontal: number, vertical: number): IAutoMovieVector3 {
     return {
       x: direction.x * horizontal,
@@ -39,7 +39,7 @@ export function ropeSwingTrajectory(
     half: Math.PI / omega,
     at: (t: number): IAutoMovieVector3 => {
       const theta: number = theta0 * Math.cos(omega * t);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         anchor,
         point(radius * Math.sin(theta), -radius * Math.cos(theta)),
       );

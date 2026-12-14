@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -81,9 +81,9 @@ test("keeps a seeded leg's ball on its contact when the ankle cannot hold the as
     0,
   );
   const level: IAutoMovieHumanLimbGoal = standing.limbs.leftLeg!;
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    level.rotation ?? AutoMovieEngineQuaternion.identity(),
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-70),
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    level.rotation ?? AutoMovieCoreQuaternion.identity(),
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-70),
   );
   const contact: IAutoMovieVector3 = prepareHumanFootOffset(
     body,
@@ -96,9 +96,9 @@ test("keeps a seeded leg's ball on its contact when the ankle cannot hold the as
     contact,
     planted: true,
   };
-  const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const anchor: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     goal.point,
-    AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+    AutoMovieCoreQuaternion.rotateVector(rotation, contact),
   );
   const bones = preparePoseBones(body);
   const sockets = prepareHumanFootSockets(body, "left");
@@ -117,7 +117,7 @@ test("keeps a seeded leg's ball on its contact when the ankle cannot hold the as
   const seed: IAutoMovieSwivelSeed | null | undefined = searched.seeds.leftLeg;
   if (seed === undefined || seed === null)
     throw new Error("the searched fit gives the left leg no seed");
-  assert.ok(AutoMovieEngineVector3.distance(ball(searched.pose), anchor) < 5e-4, "the searched fit keeps the ball on its contact");
+  assert.ok(AutoMovieCoreVector3.distance(ball(searched.pose), anchor) < 5e-4, "the searched fit keeps the ball on its contact");
 
   const base: IAutoMoviePose = resolve({
     ...standing,
@@ -126,9 +126,9 @@ test("keeps a seeded leg's ball on its contact when the ankle cannot hold the as
   const refitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     prepareRefitHumanPosture(body)(base, { leftLeg: { ...goal, seed } }, {});
   const reached: IAutoMovieQuaternion = bones(refitted.pose)[
-    AutoMovieEngineBoneIndex.leftFoot
+    AutoMovieCoreBoneIndex.leftFoot
   ]!.worldRotation;
-  assert.ok(AutoMovieEngineQuaternion.angle(reached, rotation) >
-      20 * AutoMovieEngineQuaternion.DEG2RAD, "the asked turn lies outside the ankle's range");
-  assert.ok(AutoMovieEngineVector3.distance(ball(refitted.pose), anchor) < 5e-4, "the seeded refit keeps the ball on its contact");
+  assert.ok(AutoMovieCoreQuaternion.angle(reached, rotation) >
+      20 * AutoMovieCoreQuaternion.DEG2RAD, "the asked turn lies outside the ankle's range");
+  assert.ok(AutoMovieCoreVector3.distance(ball(refitted.pose), anchor) < 5e-4, "the seeded refit keeps the ball on its contact");
 });

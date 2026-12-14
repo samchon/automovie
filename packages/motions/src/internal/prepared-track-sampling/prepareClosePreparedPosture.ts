@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
@@ -54,7 +54,7 @@ export function prepareClosePreparedPosture(
       channel !== "head" &&
       track.channels.includes(channel)
     )
-      writers[AutoMovieEngineBoneIndex[bone]] = prepareMixPreparedJoint(
+      writers[AutoMovieCoreBoneIndex[bone]] = prepareMixPreparedJoint(
         body,
         bone,
         mixes,
@@ -104,7 +104,7 @@ export function prepareClosePreparedPosture(
     };
     solved.pose.joints.forEach((joint: IAutoMovieJointPose): void => {
       const write: Mix | undefined =
-        writers[AutoMovieEngineBoneIndex[joint.bone]];
+        writers[AutoMovieCoreBoneIndex[joint.bone]];
       const was: readonly [number, number, number] | undefined =
         posture.joints[joint.bone];
       if (

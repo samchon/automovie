@@ -49,7 +49,7 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * whose cuts were detected before planning.
  *
  * With `stages`, every cell above is planned once per stage of the subject's
- * build-up, stage first, as `AutoMovieEngineBuildup.resolve` answers it: the
+ * build-up, stage first, as `AutoMovieCoreBuildup.resolve` answers it: the
  * cell carries its stage, its name ends in `stage-` and the stage id, its
  * caption ends in `stage` and the stage label, and its request adds every
  * part absent at the stage to `hide`, so absent parts are neither drawn nor
@@ -73,7 +73,7 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * also reports a subject without a build-up or without stages,
  * build-up parts whose patterns match no drawable path, listing them, for
  * `color` with more stages than the palette has stage colours, and for the
- * build-up refusals of `AutoMovieEngineBuildup.resolve`.
+ * build-up refusals of `AutoMovieCoreBuildup.resolve`.
  */
 export function planRenderCapture(
   props: IAutoMovieCapturePlanProps,

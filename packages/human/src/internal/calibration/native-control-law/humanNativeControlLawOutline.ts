@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
@@ -46,9 +46,9 @@ export function humanNativeControlLawOutline(
       "protected source interval/junction must be ordered",
     );
   const oldResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(original, originalEnds);
+    AutoMovieCoreViewOutline.create(original, originalEnds);
   const nextResult: IAutoMovieViewOutline.IResult =
-    AutoMovieEngineViewOutline.create(changed, changedEnds);
+    AutoMovieCoreViewOutline.create(changed, changedEnds);
   if (!oldResult.success) throw new Error(humanResultReason(oldResult));
   if (!nextResult.success) throw new Error(humanResultReason(nextResult));
   const old: IAutoMovieViewOutline.IOutline = oldResult.value;
@@ -77,11 +77,11 @@ export function humanNativeControlLawOutline(
     throw new Error("protected interval leaves an original source domain");
   if (original === changed && sameParameter) return original;
   const span: number =
-    AutoMovieEngineViewParameter.at(
+    AutoMovieCoreViewParameter.at(
       next.parameter,
       Math.max(next.domain[1], held[1]),
     ) -
-    AutoMovieEngineViewParameter.at(
+    AutoMovieCoreViewParameter.at(
       next.parameter,
       Math.min(next.domain[0], held[0]),
     );
@@ -93,10 +93,10 @@ export function humanNativeControlLawOutline(
   // a singular parameter endpoint, where no station jet exists, the original's parameter jet is transferred into the changed parameter.
   if (request.type === "junction") {
     const station: number = request.station;
-    const boundResult = AutoMovieEngineViewOutlineRead.at(old, station);
-    const freeResult = AutoMovieEngineViewOutlineRead.at(next, station);
+    const boundResult = AutoMovieCoreViewOutlineRead.at(old, station);
+    const freeResult = AutoMovieCoreViewOutlineRead.at(next, station);
     const transfer: [number, number] | null =
-      AutoMovieEngineViewParameter.transferJet(
+      AutoMovieCoreViewParameter.transferJet(
         old.parameter,
         next.parameter,
         station,
@@ -160,9 +160,9 @@ export function humanNativeControlLawOutline(
     (station: number): IAutoMovieViewPart.IKnot => {
       const keep: boolean = station >= held[0] && station <= held[1];
       const owner: IAutoMovieViewOutline.IOutline = keep ? old : next;
-      const result = AutoMovieEngineViewOutlineRead.at(owner, station);
+      const result = AutoMovieCoreViewOutlineRead.at(owner, station);
       const transfer: [number, number] | null =
-        AutoMovieEngineViewParameter.transferJet(
+        AutoMovieCoreViewParameter.transferJet(
           owner.parameter,
           next.parameter,
           station,

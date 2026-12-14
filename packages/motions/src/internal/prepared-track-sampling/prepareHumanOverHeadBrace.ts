@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -48,7 +48,7 @@ export function prepareHumanOverHeadBrace(
     forward: { x: 0, y: 0, z: 1 },
   })(rest);
   const wrist: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareCompose(apex)({
+    AutoMovieCoreRigidTransform.prepareCompose(apex)({
       position: prepareReadPreparedVector(held.position)(lifted),
       rotation: prepareReadPreparedRotation(held.rotation)(lifted),
     });
@@ -68,7 +68,7 @@ export function prepareHumanOverHeadBrace(
               type: "world",
               transform: {
                 position: wrist.position,
-                rotation: AutoMovieEngineQuaternion.multiply(
+                rotation: AutoMovieCoreQuaternion.multiply(
                   wrist.rotation,
                   socket,
                 ),

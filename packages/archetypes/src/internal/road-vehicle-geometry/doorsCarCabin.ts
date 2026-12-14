@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -40,8 +40,8 @@ export function doorsCarCabin(
   const x: number = kerb * l.half;
   builder.box(
     "door-sliding",
-    AutoMovieEngineVector3.create(0.04, height, width),
-    AutoMovieEngineVector3.create(x, l.floor + height / 2, middle),
+    AutoMovieCoreVector3.create(0.04, height, width),
+    AutoMovieCoreVector3.create(x, l.floor + height / 2, middle),
     {
       color: CAR_DOOR_PAINT,
     },
@@ -50,9 +50,9 @@ export function doorsCarCabin(
     id: "slidingDoor",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(x, l.floor + height / 2, middle),
-      AutoMovieEngineVector3.create(kerb, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(x, l.floor + height / 2, middle),
+      AutoMovieCoreVector3.create(kerb, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "hook",
@@ -63,9 +63,9 @@ export function doorsCarCabin(
     id: "slidingAperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(x, l.floor, middle),
+      AutoMovieCoreVector3.create(x, l.floor, middle),
       UP,
-      AutoMovieEngineVector3.create(0, 0, -kerb),
+      AutoMovieCoreVector3.create(0, 0, -kerb),
     ),
     extent: null,
     width,

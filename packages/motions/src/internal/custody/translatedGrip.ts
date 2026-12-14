@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,9 +12,9 @@ export function translatedGrip(
 ): IAutoMovieRigidTransform {
   return {
     rotation: frame.rotation,
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineVector3.subtract(to, from),
+      AutoMovieCoreVector3.subtract(to, from),
     ),
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ITree } from "./ITree";
@@ -21,12 +21,12 @@ export function face(
 ): IAutoMovieVector3 {
   const angle: number = aside / tree.bole.radius;
   const right: IAutoMovieVector3 = { x: -toward.z, y: 0, z: toward.x };
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(toward, Math.cos(angle)),
-    AutoMovieEngineVector3.scale(right, Math.sin(angle)),
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(toward, Math.cos(angle)),
+    AutoMovieCoreVector3.scale(right, Math.sin(angle)),
   );
-  return AutoMovieEngineVector3.add(
+  return AutoMovieCoreVector3.add(
     { ...tree.bole.foot, y: tree.bole.foot.y + height },
-    AutoMovieEngineVector3.scale(out, tree.bole.radius),
+    AutoMovieCoreVector3.scale(out, tree.bole.radius),
   );
 }

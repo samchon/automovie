@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
@@ -25,7 +25,7 @@ export function widenedEquineBreathing(
         : null;
   if (along === null) return part;
   const frame: IAutoMovieTransform =
-    part.transform ?? AutoMovieEngineTransform.identity();
+    part.transform ?? AutoMovieCoreTransform.identity();
   return {
     ...part,
     transform: {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineCollision } from "@automovie/engine";
+import { AutoMovieCoreCollision } from "@automovie/core";
 import type {
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
@@ -93,7 +93,7 @@ export function witnessAt(
     }
   }
   const result: IAutoMovieSceneCollision.IResult =
-    AutoMovieEngineCollision.measureSceneCollision({
+    AutoMovieCoreCollision.measureSceneCollision({
       parts: [first, second],
       geometry: state.geometry,
       seconds: state.localSeconds,

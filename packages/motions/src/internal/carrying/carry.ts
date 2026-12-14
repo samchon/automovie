@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannelClaim,
@@ -208,7 +208,7 @@ export function carry(
               -rolling.value *
               load *
               context.body.profile.mass *
-              AutoMovieEngineGravity.STANDARD,
+              AutoMovieCoreGravity.STANDARD,
           },
           at: carryBetween(holds),
         }

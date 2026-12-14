@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  type AutoMovieEngineMotionFlight,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  type AutoMovieCoreMotionFlight,
+} from "@automovie/core";
 
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
 import { THROTTLE_SECONDS } from "./THROTTLE_SECONDS";
@@ -25,8 +25,8 @@ import { legPower } from "./legPower";
  * @returns The degrees turned since the flight's start at a film second.
  */
 export function preparePropellerTurn(
-  course: AutoMovieEngineMotionFlight.IProps,
-  plan: AutoMovieEngineMotionFlight.IPlan,
+  course: AutoMovieCoreMotionFlight.IProps,
+  plan: AutoMovieCoreMotionFlight.IPlan,
 ): (t: number) => number {
   if (plan.legs.length === 0) return (): number => 0;
   const turn = (from: number, to: number, seconds: number): number => {
@@ -59,7 +59,7 @@ export function preparePropellerTurn(
     speed += (to - speed) * u * u * (3 - 2 * u);
   }
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       starts.length,
       (index: number): number => starts[index]!,
     );

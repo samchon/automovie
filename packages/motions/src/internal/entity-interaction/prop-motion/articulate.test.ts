@@ -1,7 +1,7 @@
 import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreKinematics, AutoMovieCoreQuaternion, AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieArticulatedRigReader, IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionProfile, IAutoMovieMotionProfileBraked, IAutoMovieMotionProfilePendulum, IAutoMovieMotionProp, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieMotionEntityReader, IAutoMovieMotionHumanAquaticCrew, IAutoMovieMotionHumanBody, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieRigidTransform, IAutoMovieSite, IAutoMovieVehicle } from "@automovie/interface";
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { articulate as propArticulate } from "./articulate";
@@ -128,7 +128,7 @@ describe("entity prop articulate", () => {
 
     // 2. The collider moves with the leaf.
     const reader: IAutoMovieArticulatedRigReader<"frame" | "leaf"> =
-      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+      AutoMovieCoreKinematics.prepareArticulatedRig(entity.rig);
     const leafSlot: number = reader.bones.indexOf("leaf");
     const leafDemand: IAutoMovieArticulatedRigReader.IDemand = reader.demand([
       "leaf",
@@ -146,7 +146,7 @@ describe("entity prop articulate", () => {
       );
       assert.ok(positioned.success);
       const leaf: IAutoMovieTransform = positioned.value[leafSlot]!;
-      const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         leaf.rotation,
         panel.transform.position,
       );
@@ -342,7 +342,7 @@ describe("sport aquatic crew closeout", () => {
   function scullStations(): void {
     const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
     const { hull, crew } = scull(body);
-    const read = AutoMovieEngineEntity.prepareReader(hull);
+    const read = AutoMovieCoreEntity.prepareReader(hull);
     const props: IAutoMovieMotionHumanAquaticCrew.IProps = {
       hull,
       crew,
@@ -380,7 +380,7 @@ describe("sport aquatic crew closeout", () => {
             z: 10 + Math.min(distance, 6) + 4 * Math.sin(turn),
           }) &&
             vclose(
-              AutoMovieEngineQuaternion.rotateVector(root.rotation, {
+              AutoMovieCoreQuaternion.rotateVector(root.rotation, {
                 x: 0,
                 y: 0,
                 z: 1,
@@ -464,11 +464,11 @@ describe("sport aquatic crew closeout", () => {
       startSpeed: 1,
       endSpeed: 1,
     });
-    const canoePlan = drive(AutoMovieEngineEntity.fromModel(canoe), course, {
+    const canoePlan = drive(AutoMovieCoreEntity.fromModel(canoe), course, {
       type: "hull",
       samples: WATERLINE,
     });
-    const kayakPlan = drive(AutoMovieEngineEntity.fromModel(kayak), course, {
+    const kayakPlan = drive(AutoMovieCoreEntity.fromModel(kayak), course, {
       type: "hull",
       samples: WATERLINE,
     });
@@ -477,8 +477,8 @@ describe("sport aquatic crew closeout", () => {
       [canoePlan.entity.id, kayakPlan.entity.id],
       ["canoe", "kayak"],
     );
-    const c = AutoMovieEngineEntity.prepareReader(canoePlan);
-    const k = AutoMovieEngineEntity.prepareReader(kayakPlan);
+    const c = AutoMovieCoreEntity.prepareReader(canoePlan);
+    const k = AutoMovieCoreEntity.prepareReader(kayakPlan);
     const end: number = 9 + 2 * Math.PI;
     const floor = c.site("floor");
     const thwart = c.site("thwart0");
@@ -527,7 +527,7 @@ describe("sport aquatic crew closeout", () => {
    */
   function dinghyControls(): void {
     const dinghy = requireArchetypeFixture(AutoMovieArchetypeDinghy.create({ id: "dinghy" }, 7));
-    const entity = AutoMovieEngineEntity.fromModel(dinghy);
+    const entity = AutoMovieCoreEntity.fromModel(dinghy);
     const placement: IAutoMovieRigidTransform = {
       position: { x: 2, y: 0.1, z: 4 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -565,7 +565,7 @@ describe("sport aquatic crew closeout", () => {
         ]),
       });
       if (!result.success) throw new Error(result.errors[0]!.reason);
-      return AutoMovieEngineEntity.prepareReader(result.value);
+      return AutoMovieCoreEntity.prepareReader(result.value);
     }
     const crossed: IAutoMovieMotionEntityReader = plan(false);
     const returned: IAutoMovieMotionEntityReader = plan(true);

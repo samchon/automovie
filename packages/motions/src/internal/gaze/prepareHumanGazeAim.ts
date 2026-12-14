@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreDefaultHumanoidRom,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
@@ -59,15 +59,15 @@ export function prepareHumanGazeAim(
   const eyesOf: ReturnType<typeof prepareHumanGazeBones> =
     prepareHumanGazeBones(body, "eyes");
   const chainOf: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareGazeChainJoints
-  > = AutoMovieEngineKinematics.prepareGazeChainJoints(body.skeleton);
+    typeof AutoMovieCoreKinematics.prepareGazeChainJoints
+  > = AutoMovieCoreKinematics.prepareGazeChainJoints(body.skeleton);
   const leftEyeAt: ReturnType<typeof prepareEye> = prepareEye(
-    AutoMovieEngineBoneIndex.leftEye,
-    AutoMovieEngineDefaultHumanoidRom.leftEye!,
+    AutoMovieCoreBoneIndex.leftEye,
+    AutoMovieCoreDefaultHumanoidRom.leftEye!,
   );
   const rightEyeAt: ReturnType<typeof prepareEye> = prepareEye(
-    AutoMovieEngineBoneIndex.rightEye,
-    AutoMovieEngineDefaultHumanoidRom.rightEye!,
+    AutoMovieCoreBoneIndex.rightEye,
+    AutoMovieCoreDefaultHumanoidRom.rightEye!,
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -109,18 +109,18 @@ export function prepareHumanGazeAim(
     });
 
     // Read the cervical share in the frame the head has at zero angles.
-    const headFrame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(
-          zeroed[AutoMovieEngineBoneIndex.hips]!.worldRotation,
+    const headFrame: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(
+          zeroed[AutoMovieCoreBoneIndex.hips]!.worldRotation,
         ),
-        zeroed[AutoMovieEngineBoneIndex.head]!.worldRotation,
+        zeroed[AutoMovieCoreBoneIndex.head]!.worldRotation,
       ),
     );
     const headPitch: number = (parts.head.pitch * Math.PI) / 180;
     const headYaw: number = (parts.head.yaw * Math.PI) / 180;
     const cosine: number = Math.cos(headPitch);
-    const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       headFrame,
       {
         x: cosine * Math.sin(headYaw),
@@ -156,11 +156,11 @@ export function prepareHumanGazeAim(
     };
 
     // Eyes: each solved exactly in its head's frame, clamped to its range in
-    // the range table (`AutoMovieEngineDefaultHumanoidRom`: its twist is the yaw, its
+    // the range table (`AutoMovieCoreDefaultHumanoidRom`: its twist is the yaw, its
     // flexion the pitch).
     const bones: IAutoMovieResolvedBones = eyesOf(posture, turned);
-    const headRotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      bones[AutoMovieEngineBoneIndex.head]!.worldRotation,
+    const headRotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+      bones[AutoMovieCoreBoneIndex.head]!.worldRotation,
     );
     const left: IEyeAim = leftEyeAt(
       bones,

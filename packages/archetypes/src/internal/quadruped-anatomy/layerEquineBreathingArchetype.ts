@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMatrix4,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMatrix4,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -78,12 +78,12 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   const firstLocked: boolean =
     options.gait === "canter" || options.gait === "gallop";
   const changed: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       changes.length,
       (index: number): number => changes[index]!.time,
     );
   const landed: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       landings.length,
       (index: number): number => landings[index]!,
     );
@@ -192,19 +192,19 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
         z: frame.scale.z * stretch.z,
       },
     };
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       frame.rotation,
     );
-    const local: number[] = AutoMovieEngineMatrix4.compose(
-      AutoMovieEngineQuaternion.rotateVector(
+    const local: number[] = AutoMovieCoreMatrix4.compose(
+      AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.scale(frame.translation, -1),
+        AutoMovieCoreVector3.scale(frame.translation, -1),
       ),
       inverse,
       AutoMovieArchetypeFrame.UNIT,
     );
-    const carry: number[] = AutoMovieEngineMatrix4.multiply(
-      AutoMovieEngineMatrix4.compose(frame.translation, frame.rotation, stretch),
+    const carry: number[] = AutoMovieCoreMatrix4.multiply(
+      AutoMovieCoreMatrix4.compose(frame.translation, frame.rotation, stretch),
       local,
     );
 
@@ -212,7 +212,7 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
     function outward(origin: IAutoMovieTransform): IAutoMovieTransform {
       return {
         ...origin,
-        translation: AutoMovieEngineMatrix4.transformPoint(
+        translation: AutoMovieCoreMatrix4.transformPoint(
           carry,
           origin.translation,
         ),

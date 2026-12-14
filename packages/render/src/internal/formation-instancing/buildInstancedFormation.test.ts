@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieFormationMotion,
@@ -196,7 +196,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       );
       const originalTier: IAutoMovieCompiledFormationLod = input.formation.lod[0]!;
       input.formation =
-        AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+        AutoMovieCorePopulationRuntime.materializeCompiledFormation({
           formation: {
             id: `crowd-${total}`,
             model: "box",
@@ -358,7 +358,7 @@ function prepareFixture(): IFormationFixture {
   );
   const originalTier: IAutoMovieCompiledFormationLod = input.formation.lod[0]!;
   input.formation =
-    AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+    AutoMovieCorePopulationRuntime.materializeCompiledFormation({
       formation: {
         id: "sparse-matrices",
         model: "box",
@@ -523,7 +523,7 @@ describe("hero frustum", (): void => {
   test("culls placed heroes against each frame's resolved camera and cropped lens", (): void => {
     const input = createFormationShadowInputs(2, false);
     input.formation =
-      AutoMovieEnginePopulationRuntime.materializeCompiledFormation({
+      AutoMovieCorePopulationRuntime.materializeCompiledFormation({
         formation: {
           id: "two-heroes",
           model: "box",

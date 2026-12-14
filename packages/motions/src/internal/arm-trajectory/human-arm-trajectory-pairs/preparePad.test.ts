@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { preparePad } from "./preparePad";
@@ -8,7 +8,7 @@ import { preparePad } from "./preparePad";
 describe("preparePad", () => {
   test("places a hand-local contact point by the hand's rotation from the wrist", () => {
     // A quarter turn about +y carries hand-local +x to world -z.
-    const hand = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const hand = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const pad: IAutoMovieVector3 = preparePad({ x: 0.05, y: -0.08, z: 0 })({
       wrist: { x: 0.3, y: 1.1, z: 0.2 },
       hand,
@@ -26,7 +26,7 @@ describe("preparePad", () => {
     const wrist: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.1 };
     const pad = preparePad(contact)({
       wrist,
-      hand: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: -2, z: 0.5 })(133),
+      hand: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: -2, z: 0.5 })(133),
     });
     assert.ok(
       Math.abs(

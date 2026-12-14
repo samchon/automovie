@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -43,7 +43,7 @@ const NEAR: number = 0.01;
 function world(point: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
   return {
     type: "world",
-    transform: { position: point, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: { position: point, rotation: AutoMovieCoreQuaternion.identity() },
   };
 }
 
@@ -58,7 +58,7 @@ describe("reachArm", async () => {
   const demand = body.poseResolution.prepareBones(["rightUpperArm", "rightHand"]);
   const bones = demand.map(context.entry.pose);
   const shoulder: IAutoMovieVector3 =
-    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
   // 0.3 m below and 0.45 m ahead of the right shoulder.
   const point: IAutoMovieVector3 = {
     x: shoulder.x,
@@ -138,11 +138,11 @@ describe("reachArm", async () => {
     // The palm is read off the displayed pose, never off the part's own goal.
     const surface = prepareFrame(body, "right", "palm", "relaxed");
     const palm: IAutoMovieVector3 = surface(demand.map(display(read(phases.time("contact"))))).point;
-    assert.ok(AutoMovieEngineVector3.distance(palm, point) < NEAR);
+    assert.ok(AutoMovieCoreVector3.distance(palm, point) < NEAR);
     const wrist: IAutoMovieVector3 =
-      demand.map(display(read(last)))[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    const hung: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-    assert.ok(AutoMovieEngineVector3.distance(wrist, hung) < NEAR);
+      demand.map(display(read(last)))[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    const hung: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+    assert.ok(AutoMovieCoreVector3.distance(wrist, hung) < NEAR);
   });
 
   test("leans over a stage beyond reach and refuses it without the recourse", () => {
@@ -155,7 +155,7 @@ describe("reachArm", async () => {
       })),
     );
     const advanced = (time: number): number =>
-      demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
+      demand.map(display(leaned(time)))[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z;
     // The lean brings the shoulder toward the goal over the hold and back by the end.
     assert.ok(advanced(phases.time("contact")) > shoulder.z);
     assert.ok(advanced(phases.time("release")) > shoulder.z);
@@ -179,7 +179,7 @@ describe("reachArm", async () => {
       axes: "world",
       transform: {
         position: { x: 0, y: -0.3, z: 0.6 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const frozen: IAutoMovieMotionHumanEffectorGoal = {
@@ -205,13 +205,13 @@ describe("reachArm", async () => {
       stages: [stage],
       recourse: ["lean"],
     })));
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, target.transform.position);
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(shoulder, target.transform.position);
     const palm: ReturnType<typeof prepareFrame> = prepareFrame(body, "right", "palm", "relaxed");
     for (const time of [phases.time("release"), phases.time("contact"), phases.time("release")]) {
       const shown: ReturnType<typeof demand.map> = demand.map(display(read(time)));
-      assert.ok(shown[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z > shoulder.z);
-      const gap: number = AutoMovieEngineVector3.distance(palm(shown).point, expected);
-      assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `palm missed the fixed frame by ${gap} m`);
+      assert.ok(shown[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z > shoulder.z);
+      const gap: number = AutoMovieCoreVector3.distance(palm(shown).point, expected);
+      assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `palm missed the fixed frame by ${gap} m`);
     }
   });
 
@@ -233,7 +233,7 @@ describe("reachArm", async () => {
       })),
     );
     const advanced = (time: number): number =>
-      demand.map(display(leaned(time)))[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
+      demand.map(display(leaned(time)))[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.z;
     assert.ok(advanced(phases.time("contact")) > shoulder.z);
     assert.ok(advanced(phases.time("release")) > shoulder.z);
     assert.ok(Math.abs(advanced(last) - shoulder.z) < NEAR);
@@ -301,7 +301,7 @@ describe("reachArm", async () => {
       const palm = surface.read(
         palmDemand.map(display(sampled(touching)(phases.time("contact")))),
       );
-      assert.ok(AutoMovieEngineVector3.distance(palm.point, point) < 0.001);
+      assert.ok(AutoMovieCoreVector3.distance(palm.point, point) < 0.001);
     });
 
     test("reaches a fixed last-key contact from the outgoing translated trunk", () => {
@@ -321,7 +321,7 @@ describe("reachArm", async () => {
           },
         ],
       });
-      const terminal: IAutoMovieVector3 = AutoMovieEngineVector3.add(contact.point, {
+      const terminal: IAutoMovieVector3 = AutoMovieCoreVector3.add(contact.point, {
         x: 1,
         y: 0,
         z: 0,
@@ -337,8 +337,8 @@ describe("reachArm", async () => {
             type: "world",
             transform: {
               position: terminal,
-              rotation: AutoMovieEngineMath.quaternionFromBasis(
-                AutoMovieEngineVector3.cross(contact.normal, contact.forward),
+              rotation: AutoMovieCoreMath.quaternionFromBasis(
+                AutoMovieCoreVector3.cross(contact.normal, contact.forward),
                 contact.normal,
                 contact.forward,
               ),
@@ -360,7 +360,7 @@ describe("reachArm", async () => {
         palmDemand.map(
           display(
             read(
-              AutoMovieEngineMath.adjacentFloat64(phases.end, false),
+              AutoMovieCoreMath.adjacentFloat64(phases.end, false),
               [],
               undefined,
               context.entry.posture,
@@ -368,10 +368,10 @@ describe("reachArm", async () => {
           ),
         ),
       );
-      const limit: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-      assert.ok(AutoMovieEngineVector3.distance(palm.point, terminal) <= limit);
-      assert.ok(AutoMovieEngineVector3.distance(palm.normal, contact.normal) <= limit);
-      assert.ok(AutoMovieEngineVector3.distance(palm.forward, contact.forward) <= limit);
+      const limit: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+      assert.ok(AutoMovieCoreVector3.distance(palm.point, terminal) <= limit);
+      assert.ok(AutoMovieCoreVector3.distance(palm.normal, contact.normal) <= limit);
+      assert.ok(AutoMovieCoreVector3.distance(palm.forward, contact.forward) <= limit);
 
       // A fixed contact cannot replace the continuous entry pose at its own start.
       const coincident: ReturnType<typeof readMotionFinding> = readMotionFinding(

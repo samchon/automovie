@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -27,9 +27,9 @@ export function planHumanShuffle<Instant extends string>(
   const { feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const yaw: number = context.entry.posture.yaw;
   const lead: AutoMovieHumanSide =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(feet.right.ankle, feet.left.ankle),
-      AutoMovieEngineVector3.fromHeading(yaw),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(feet.right.ankle, feet.left.ankle),
+      AutoMovieCoreVector3.fromHeading(yaw),
     ) > 0
       ? "right"
       : "left";
@@ -59,7 +59,7 @@ export function planHumanShuffle<Instant extends string>(
     entry: feet,
     yaw,
     count: props.count ?? 1,
-    travel: AutoMovieEngineVector3.horizontal(props.travel),
+    travel: AutoMovieCoreVector3.horizontal(props.travel),
     turn: props.turn ?? 0,
     swap: props.lead !== undefined && props.lead !== lead,
     ...(props.pivot === undefined ? {} : { pivot: props.pivot }),

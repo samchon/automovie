@@ -1,4 +1,4 @@
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Prepare the drag-free range equation for a prescribed launch elevation. */
@@ -23,7 +23,7 @@ export function prepareBallisticElevation(
     const lift: number = d * tangent - (target.y - release.y);
     if (d <= 1e-6 || lift <= 0) return undefined;
     const speed: number = Math.sqrt(
-      (AutoMovieEngineGravity.STANDARD * d * d) / (square * lift),
+      (AutoMovieCoreGravity.STANDARD * d * d) / (square * lift),
     );
     return {
       x: (dx / d) * speed * cosine,

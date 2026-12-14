@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
@@ -33,7 +33,7 @@ test("heaves the deck by the surface height and aligns its up axis to the surfac
     const floated: IAutoMovieTransform = floatedSeaArchetype(PLANE, deck, 3);
     // 7 + (2 / 2 - 4 / 4 + 3).
     assert.deepEqual(floated.translation, { x: 2, y: 10, z: 4 });
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(floated.rotation, { x: 0, y: 1, z: 0 });
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(floated.rotation, { x: 0, y: 1, z: 0 });
     const length: number = Math.sqrt(21);
     near(up.x, -2 / length);
     near(up.y, 4 / length);

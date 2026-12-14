@@ -2,7 +2,7 @@ import type { IAutoMovieSolidMesh } from "../construction/IAutoMovieSolidMesh";
 
 /**
  * One solid join as published data: its blend chain
- * (`AutoMovieEngineSolidBlendChain`) and the two rails as trim loops of their faces,
+ * (`AutoMovieCoreSolidBlendChain`) and the two rails as trim loops of their faces,
  * column `k` of each loop at the blend's phase `2 pi k / n`.
  */
 export interface IAutoMovieHumanSurfaceMerge {
@@ -17,7 +17,7 @@ export interface IAutoMovieHumanSurfaceMerge {
 
   /**
    * The host chain of each column of `hostLoop`, for a rail that crosses the
-   * faces of a merged body (`AutoMovieEngineSolidBody`): column `k`'s chart point
+   * faces of a merged body (`AutoMovieCoreSolidBody`): column `k`'s chart point
    * lies on chain `hostChains[k]`. Absent, every column is on `host`.
    */
   hostChains?: string[];
@@ -36,13 +36,13 @@ export interface IAutoMovieHumanSurfaceMerge {
 
   /**
    * The host's chart direction at each column toward and past its rail, of unit
-   * world speed (`AutoMovieEngineSolidBlendChain.IBlend.across`).
+   * world speed (`AutoMovieCoreSolidBlendChain.IBlend.across`).
    */
   across: [number, number][];
 
   /**
    * The part's chart direction at each column toward and past its rail, of unit
-   * world speed (`AutoMovieEngineSolidBlendChain.IBlend.partAcross`): along its
+   * world speed (`AutoMovieCoreSolidBlendChain.IBlend.partAcross`): along its
    * station under the phase parameter, square to the curve under the angle.
    * Absent, the station direction `sigma`.
    */
@@ -50,26 +50,26 @@ export interface IAutoMovieHumanSurfaceMerge {
 
   /**
    * The intersection curve's point at each column, mm
-   * (`AutoMovieEngineSolidBlendChain.IBlend.curve`). Absent on an entry built before
+   * (`AutoMovieCoreSolidBlendChain.IBlend.curve`). Absent on an entry built before
    * it was published.
    */
   curve?: [number, number, number][];
 
   /**
    * The declared chords at each column, mm
-   * (`AutoMovieEngineSolidBlendChain.IBlend.widths`).
+   * (`AutoMovieCoreSolidBlendChain.IBlend.widths`).
    */
   widths?: IAutoMovieHumanSurfaceMerge.IWidths;
 
   /**
    * The kind of the curve's parameter: `phase`, `angle` or `arc`
-   * (`AutoMovieEngineSolidBlendChain.IBlend.parameter`).
+   * (`AutoMovieCoreSolidBlendChain.IBlend.parameter`).
    */
   parameter?: "phase" | "angle" | "arc";
 
   /**
    * The part's kept side in its station
-   * (`AutoMovieEngineSolidBlendChain.IBlend.sigma`).
+   * (`AutoMovieCoreSolidBlendChain.IBlend.sigma`).
    */
   sigma: 1 | -1;
 

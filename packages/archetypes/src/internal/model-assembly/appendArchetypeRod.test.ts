@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { appendArchetypeRod } from "./appendArchetypeRod";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
@@ -13,7 +13,7 @@ test("lays a cylinder between its two ends: centred midway, as long as their dis
   assert.ok(part?.transform);
   assert.deepEqual(part.geometry, { type: "primitive", shape: { type: "cylinder", radius: 0.02, height: 5 } });
   assert.deepEqual(part.transform.translation, { x: 1, y: 1.5, z: 4 });
-  const axis = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
+  const axis = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 1, z: 0 });
   assert.ok(Math.hypot(axis.x, axis.y - 0.6, axis.z - 0.8) <= 1e-12);
 });
 

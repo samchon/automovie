@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -61,7 +61,7 @@ function spin(
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
-    AutoMovieEngineVector3.distance(actual, expected) < 1e-12,
+    AutoMovieCoreVector3.distance(actual, expected) < 1e-12,
     `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`,
   );
 }
@@ -79,7 +79,7 @@ describe("spinEquineStanceMoves", (): void => {
     near(plan.end.anchors.leftHind, { x: 0, y: 0, z: -0.875 });
     near(plan.end.anchors.rightHind, { x: 0, y: 0, z: -0.375 });
     near(
-      AutoMovieEngineQuaternion.rotateVector(plan.end.trunk.rotation, {
+      AutoMovieCoreQuaternion.rotateVector(plan.end.trunk.rotation, {
         x: 0,
         y: 0,
         z: 1,

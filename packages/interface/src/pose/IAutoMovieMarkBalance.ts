@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** World-space balance geometry read by AutoMovieEngineKinematics.prepareMarkAutoMovieBalance. */
+/** World-space balance geometry read by AutoMovieCoreKinematics.prepareMarkAutoMovieBalance. */
 export namespace IAutoMovieMarkBalance {
   /**
    * Turn a body's balance at one instant into inspection marks: the centre of
@@ -10,7 +10,7 @@ export namespace IAutoMovieMarkBalance {
    *
    * The base of support is the convex hull of the support points in the
    * horizontal XZ plane, as
-   * `AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin`
+   * `AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin`
    * measures balance on it, drawn as a closed polyline through the hull's
    * points at their own heights; one support point is drawn as a point and two
    * as a segment. The centre is flagged when its margin of stability on that

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionPath } from "@automovie/engine";
+import { AutoMovieCoreMotionPath } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 
@@ -37,8 +37,8 @@ function car(id: string): IAutoMovieEntity<"body"> {
 }
 
 /** A track through the points, failing the test when the path refuses. */
-function track(points: IAutoMovieVector3[], closed?: boolean): AutoMovieEngineMotionPath.IPrepared {
-  const path = AutoMovieEngineMotionPath.prepare({ points, join: "straight", ...(closed ? { closed } : {}) });
+function track(points: IAutoMovieVector3[], closed?: boolean): AutoMovieCoreMotionPath.IPrepared {
+  const path = AutoMovieCoreMotionPath.prepare({ points, join: "straight", ...(closed ? { closed } : {}) });
   assert.ok(path.success);
   return path.value;
 }

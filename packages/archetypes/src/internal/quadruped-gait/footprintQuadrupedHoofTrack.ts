@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -34,7 +34,7 @@ export function footprintQuadrupedHoofTrack(
       z: z + support.travel / 2,
     });
   const neutral: IAutoMovieVector3 = { x, y: 0, z };
-  const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const point: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     AutoMovieArchetypeFrame.point(support.landed.placement, neutral),
     AutoMovieArchetypeFrame.point(support.lifted, neutral),
   )(0.5);

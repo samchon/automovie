@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
@@ -33,14 +33,14 @@ export function humanFaceCentresMuzzle(
     humanFaceCentresAlong(
       lateral,
       X,
-      -AutoMovieEngineSolidVector.dot(lateral, X),
+      -AutoMovieCoreSolidVector.dot(lateral, X),
     ),
     X,
   );
   return {
     frame,
-    half: AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(cheilion, stomion),
+    half: AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(cheilion, stomion),
       frame.axes[2],
     ),
   };

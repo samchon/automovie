@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -45,11 +45,11 @@ export function prepareEdgeRescueScene(
   if (edge === undefined)
     return refusal(context, "edge", p.edge, `${p.ledge} has no ledge ${p.edge}`);
   const world: IAutoMovieRigidTransform = reader.frame(context.offset);
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     world.rotation,
     edge.frame.rotation,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     {
       x: 1,
@@ -57,20 +57,20 @@ export function prepareEdgeRescueScene(
       z: 0,
     },
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(turn, {
+  const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
     x: 0,
     y: 0,
     z: 1,
   });
-  const lip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  const lip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         world.rotation,
         edge.frame.translation,
       ),
     ),
-    AutoMovieEngineVector3.scale(along, p.along ?? 0),
+    AutoMovieCoreVector3.scale(along, p.along ?? 0),
   );
   const hold: number = p.hold ?? HOLD;
   if (hold < DROP)
@@ -82,7 +82,7 @@ export function prepareEdgeRescueScene(
     );
 
   // The pull the rescuer's supports must hold, and the margin behind the lip.
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const pull: number =
     (faller.massModel.mass * g) / Math.exp((LIP_FRICTION * Math.PI) / 2);
   const holdable: number = GROUND_FRICTION * rescuer.massModel.mass * g;
@@ -114,8 +114,8 @@ export function prepareEdgeRescueScene(
     rescuer.measure.forearm +
     rescuer.measure.hand / 2;
   const shoulder: number = proneShoulder(rescuer);
-  const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(lip, AutoMovieEngineVector3.scale(out, reach)),
+  const grip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(lip, AutoMovieCoreVector3.scale(out, reach)),
     { x: 0, y: shoulder - HANG * arm, z: 0 },
   );
   return {
@@ -138,8 +138,8 @@ function proneShoulder(body: IAutoMovieMotionHumanBody): number {
     prepareResolveHumanPosture(body)(prone).pose,
   );
   return (
-    (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
-      bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
+    (bones[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition.y +
+      bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition.y) /
       2 -
     prepareStuntFallLowest(body)(prone)
   );

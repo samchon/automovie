@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type {
   IAutoMovieHumanArmPrior,
   IAutoMovieHumanHandStarField,
@@ -15,7 +15,7 @@ export function humanHandStar(
     splines: Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMovieNaturalCubicSpline =>
-        AutoMovieEngineNaturalSpline.create(
+        AutoMovieCoreNaturalSpline.create(
           field.stations,
           field.series.map((row: readonly number[]): number => row[k]!),
         ),

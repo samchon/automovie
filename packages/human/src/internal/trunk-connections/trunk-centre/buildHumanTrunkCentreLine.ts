@@ -1,4 +1,4 @@
-import { AutoMovieEngineViewChain } from "@automovie/engine";
+import { AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicRecentre,
@@ -50,7 +50,7 @@ export function buildHumanTrunkCentreLine(
     );
     centres.push(
       computeHumanSectionCentroid(
-        AutoMovieEngineViewChain.of(chain.input),
+        AutoMovieCoreViewChain.of(chain.input),
         params.quadraturePhases,
       ),
     );

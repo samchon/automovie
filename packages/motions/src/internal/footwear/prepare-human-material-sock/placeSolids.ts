@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { ISockObservedSolid } from "../ISockObservedSolid";
@@ -10,7 +10,7 @@ import type { ISockProbe } from "./ISockProbe";
  * Each slot the solids read is carried into the frame once, and no other.
  */
 export function placeSolids(
-  relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative>,
+  relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative>,
   frames: readonly IAutoMovieRigidTransform[],
   probes: readonly ISockProbe[],
   slots: readonly number[],
@@ -19,7 +19,7 @@ export function placeSolids(
   for (const slot of slots) placed[slot] = relative(frames[slot]!);
   return probes.map((probe): ISockObservedSolid => {
     const pose: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(placed[probe.slot]!)(probe.local);
+      AutoMovieCoreRigidTransform.prepareCompose(placed[probe.slot]!)(probe.local);
     return { pose, bounds: probe.geometry.bounds(pose) };
   });
 }

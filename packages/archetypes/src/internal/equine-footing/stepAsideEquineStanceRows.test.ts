@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -125,8 +125,8 @@ describe("stepAsideEquineStanceRows", (): void => {
   });
 
   test("lifts the near pair first, each hoof once, over its own quarter", (): void => {
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     assert.deepEqual(
       plan.events.map((event: IEquineStanceRowsEvent): string => event.label),
       ORDER.flatMap((limb: AutoMovieArchetypeQuadrupedBody.Limb): string[] => [

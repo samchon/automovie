@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -57,8 +57,8 @@ test("opposing palms meet without driving the hand solids through each other", a
       });
       const gap = (u: number): number => hands[0]!(u) - hands[1]!(u);
       const meeting: number = gap(0.5);
-      assert.ok(meeting <= 2 * AutoMovieEngineFilmTolerance.SITE, name + " " + kind);
-      assert.ok(reach - meeting <= AutoMovieEngineFilmTolerance.SELF, name + " " + kind);
+      assert.ok(meeting <= 2 * AutoMovieCoreFilmTolerance.SITE, name + " " + kind);
+      assert.ok(reach - meeting <= AutoMovieCoreFilmTolerance.SELF, name + " " + kind);
       if (kind === "clap") assert.ok(gap(0) > reach);
       // A slide moves along the fingers and leaves the separation unchanged
       // to roundoff in the two world-space projections, in metres.

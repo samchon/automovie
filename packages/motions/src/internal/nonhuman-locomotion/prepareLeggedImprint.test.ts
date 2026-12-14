@@ -6,10 +6,10 @@ import {
   AutoMovieArchetypeQuadrupedEntity,
 } from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMotionTrajectoryPlanner,
-  type AutoMovieEngineGroundImprint,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreMotionTrajectoryPlanner,
+  type AutoMovieCoreGroundImprint,
+} from "@automovie/core";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
@@ -19,9 +19,9 @@ import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
 const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
-const reader = AutoMovieEngineEntity.prepare(entity);
+const reader = AutoMovieCoreEntity.prepare(entity);
 const ground: IAutoMovieMotionGround = { height: (): number => 0 };
-const trajectory = AutoMovieEngineMotionTrajectoryPlanner.plan({
+const trajectory = AutoMovieCoreMotionTrajectoryPlanner.plan({
   start: { x: 0, z: 0, heading: 0 },
   legs: [{ kind: "straight", length: 3 }],
   cruise: 1.5,
@@ -46,7 +46,7 @@ const interior: number[] = footfalls.stances.flatMap(({ start, end }, index: num
   plan.start < start && end < plan.end ? [index] : [],
 );
 const SPACING: number = 1 / 32;
-const MATERIAL: AutoMovieEngineGroundImprint.IMaterial = {
+const MATERIAL: AutoMovieCoreGroundImprint.IMaterial = {
   spacing: SPACING,
   compliance: 1 / 1_024_000,
   depth: 0.01,

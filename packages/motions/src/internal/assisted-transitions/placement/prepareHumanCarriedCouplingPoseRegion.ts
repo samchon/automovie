@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -26,9 +26,9 @@ export function prepareHumanCarriedCouplingPoseRegion(
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     body.surfaces.regions[name];
-  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const place =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       frame,
     );
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {

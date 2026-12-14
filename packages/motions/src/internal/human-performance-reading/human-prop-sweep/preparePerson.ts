@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPropFlight,
@@ -68,11 +68,11 @@ export function preparePerson(
     bone: AutoMovieHumanoidBone,
   ): (t: number) => IAutoMovieRigidTransform {
     const only: readonly AutoMovieHumanoidBone[] = [bone];
-    const index: number = AutoMovieEngineBoneIndex[bone];
+    const index: number = AutoMovieCoreBoneIndex[bone];
     const read: ReturnType<typeof prepareHumanPerformanceBones> =
       prepareHumanPerformanceBones(self, subject, only);
     return (t: number): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.bone(read(t)[index]!);
+      AutoMovieCoreRigidTransform.bone(read(t)[index]!);
   }
   return ({ zero, horizon, clear }: IHumanPropSweepSpan): readonly IHumanPropSweepMet[] => {
     const fixed: IAutoMovieVector3 | undefined =

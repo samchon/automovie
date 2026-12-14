@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieResolvedBone,
@@ -26,7 +26,7 @@ export function prepareHumanFitTargetsFrame(
           target.frame.position,
           target.frame.rotation,
         );
-  const index: number = AutoMovieEngineBoneIndex[target.on];
+  const index: number = AutoMovieCoreBoneIndex[target.on];
   const absent: string = `Target anchor ${target.on} is absent`;
   const expressed = prepareHumanFitTargetsExpressed(k, target.on);
   return (r: IHumanFitTargetsReading): IHumanFitTargetsFrame => {

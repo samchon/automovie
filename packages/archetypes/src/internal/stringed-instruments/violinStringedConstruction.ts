@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
@@ -37,8 +37,8 @@ export function violinStringedConstruction(builder: StringedConstructionBuilder,
   for (const [id, from, to, width] of parts)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(to - from, rib, width),
-      AutoMovieEngineVector3.create((from + to) / 2, rib / 2, 0),
+      AutoMovieCoreVector3.create(to - from, rib, width),
+      AutoMovieCoreVector3.create((from + to) / 2, rib / 2, 0),
       {
         color: STRINGED_CONSTRUCTION_WOOD,
       },
@@ -48,18 +48,18 @@ export function violinStringedConstruction(builder: StringedConstructionBuilder,
   const board: number = d.fingerboard!;
   builder.box(
     "neck",
-    AutoMovieEngineVector3.create(nutX, thick, board),
-    AutoMovieEngineVector3.create(nutX / 2, rib + thick / 2, 0),
+    AutoMovieCoreVector3.create(nutX, thick, board),
+    AutoMovieCoreVector3.create(nutX / 2, rib + thick / 2, 0),
     { color: STRINGED_CONSTRUCTION_EBONY },
   );
   builder.box(
     "scroll",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       STRINGED_CONSTRUCTION_ESTIMATES.scroll,
       thick,
       board,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       nutX + STRINGED_CONSTRUCTION_ESTIMATES.scroll / 2,
       rib + thick / 2,
       0,
@@ -69,8 +69,8 @@ export function violinStringedConstruction(builder: StringedConstructionBuilder,
   stringsStringedConstruction(
     builder,
     4,
-    AutoMovieEngineVector3.create(nutX, rib + thick, 0),
-    AutoMovieEngineVector3.create(nutX - d.scale!, rib + d.bridgeHeight!, 0),
+    AutoMovieCoreVector3.create(nutX, rib + thick, 0),
+    AutoMovieCoreVector3.create(nutX - d.scale!, rib + d.bridgeHeight!, 0),
     d.nutSpacing!,
     d.bridgeSpacing!,
   );
@@ -79,9 +79,9 @@ export function violinStringedConstruction(builder: StringedConstructionBuilder,
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(nutX / 2, rib + thick / 2, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(nutX / 2, rib + thick / 2, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",

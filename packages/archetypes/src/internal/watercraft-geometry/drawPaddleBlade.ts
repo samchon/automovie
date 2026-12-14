@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -35,10 +35,10 @@ export function drawPaddleBlade<Id extends string, Dimension extends string>(
           [from, to].flatMap(({ u, radius, rise }): IAutoMovieVector3[] => {
             const x: number = start + direction * length * u;
             return [
-              AutoMovieEngineVector3.create(x, rise, 0),
-              AutoMovieEngineVector3.create(x, 0, side * radius),
-              AutoMovieEngineVector3.create(x, rise - thickness, 0),
-              AutoMovieEngineVector3.create(x, -thickness, side * radius),
+              AutoMovieCoreVector3.create(x, rise, 0),
+              AutoMovieCoreVector3.create(x, 0, side * radius),
+              AutoMovieCoreVector3.create(x, rise - thickness, 0),
+              AutoMovieCoreVector3.create(x, -thickness, side * radius),
             ];
           }),
           undefined,

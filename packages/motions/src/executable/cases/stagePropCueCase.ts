@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPosture,
@@ -45,7 +45,7 @@ export function stagePropCueCase(
     );
     const held: IAutoMovieRigidTransform = entry.prop(MARKER.subject)(0);
     const resting: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(root)(held);
+      AutoMovieCoreRigidTransform.prepareRelative(root)(held);
     const pose: IAutoMovieRigidTransform = {
       ...resting,
       position: { ...resting.position, y: resting.position.y + 0.05 },
@@ -95,14 +95,14 @@ export function stagePropCueCase(
     "a",
   );
   const local = (time: number): IAutoMovieVector3 =>
-    AutoMovieEngineRigidTransform.prepareRelative(
+    AutoMovieCoreRigidTransform.prepareRelative(
       readHumanPostureRootFrame(posture(time)),
     )(marker(time)).position;
-  const heldGap: number = AutoMovieEngineVector3.distance(
+  const heldGap: number = AutoMovieCoreVector3.distance(
     raised,
     local((accent + restore) / 2),
   );
-  const returnGap: number = AutoMovieEngineVector3.distance(
+  const returnGap: number = AutoMovieCoreVector3.distance(
     resting,
     local(end),
   );
@@ -124,13 +124,13 @@ export function stagePropCueCase(
       everydayVerdicts.within(
         "marker rests at the display pose",
         heldGap,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
         "mm",
       ),
       everydayVerdicts.within(
         "marker returns to the entered pose",
         returnGap,
-        AutoMovieEngineFilmTolerance.SITE,
+        AutoMovieCoreFilmTolerance.SITE,
         "mm",
       ),
       {
@@ -152,7 +152,7 @@ const MARKER: IAutoMovieMotionHumanProp = {
     {
       id: "grip",
       kind: "handle",
-      frame: AutoMovieEngineTransform.identity(),
+      frame: AutoMovieCoreTransform.identity(),
       extent: null,
       grip: "power",
       aperture: 0.045,

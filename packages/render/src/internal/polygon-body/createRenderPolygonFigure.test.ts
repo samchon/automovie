@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
+import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
 import type { IAutoMovieRigidTransform, IAutoMovieSceneCollision } from "@automovie/interface";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -72,8 +72,8 @@ describe("createRenderPolygonFigure", (): void => {
    * @evidence contracts/development/testing.md#independent-expectations Checks that every drawn mark enters collection with a surface before accepting zero open-surface rows and no penetration against its fitted head.
    */
   test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
-    const geometry: Awaited<ReturnType<typeof AutoMovieEnginePhysicalGeometry.prepare>> =
-      await AutoMovieEnginePhysicalGeometry.prepare();
+    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
+      await AutoMovieCorePhysicalGeometry.prepare();
     const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({
       evaluate: (): ReturnType<typeof createHumanPolygonFixture> => fixture,
     });

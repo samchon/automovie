@@ -83,7 +83,7 @@ export interface IAutoMovieProceduralSurface {
 
   /**
    * Present only on the material of one occurrence of a surface pattern laid by
-   * `AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern`: how that
+   * `AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern`: how that
    * piece cuts the sheet. Absent, the surface samples object space.
    */
   piece?: IAutoMovieProceduralSurface.IPiece;

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionFlight,
-  AutoMovieEngineMotionWing,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionFlight,
+  AutoMovieCoreMotionWing,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieEntity,
@@ -70,7 +70,7 @@ export namespace AutoMovieMotionBird {
   /** The wing law and its binding to the bird's rig. */
   export interface IWings<
     Link extends string,
-  > extends Omit<AutoMovieEngineMotionWing.IProps, "mode"> {
+  > extends Omit<AutoMovieCoreMotionWing.IProps, "mode"> {
     /** The wing pose to show along the course. */
     mode: WingMode;
 
@@ -92,12 +92,12 @@ export namespace AutoMovieMotionBird {
 
   /** A course with airborne manoeuvres. */
   export interface ICourse extends Omit<
-    AutoMovieEngineMotionFlight.IProps,
+    AutoMovieCoreMotionFlight.IProps,
     "legs"
   > {
     /** Legs in the air, in order. */
     legs: readonly Extract<
-      AutoMovieEngineMotionFlight.ILeg,
+      AutoMovieCoreMotionFlight.ILeg,
       { type: "climb" | "turn" | "loop" | "roll" }
     >[];
   }
@@ -122,7 +122,7 @@ export namespace AutoMovieMotionBird {
 
   /** A named hinge, wing stroke or wingbeat clock finding. */
   export type IBindingError =
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionWing.RefusalKind | "end">
+    | IAutoMovieCoreKernelError<AutoMovieCoreMotionWing.RefusalKind | "end">
     | IJointError;
 
   /** An admitted wing plan or an attempted course with the wings at rest. */
@@ -135,7 +135,7 @@ export namespace AutoMovieMotionBird {
   /** A finding from the course, the wing stroke, or its binding. */
   export type IFlightError =
     | IBindingError
-    | IAutoMovieEngineKernelError<AutoMovieEngineMotionFlight.RefusalKind>;
+    | IAutoMovieCoreKernelError<AutoMovieCoreMotionFlight.RefusalKind>;
 
   /** The attempted bird flight and its course or wing findings. */
   export type IFlightResult<Link extends string> = IAutoMovieResult<
@@ -187,7 +187,7 @@ export namespace AutoMovieMotionBird {
    */
   export function bindWings<Link extends string>(
     props: IBindWings<Link>,
-    course: AutoMovieEngineMotionFlight.IPlan,
+    course: AutoMovieCoreMotionFlight.IPlan,
   ): IBindingResult<Link> {
     return bindWingsImplementation<Link>(props, course);
   }

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -19,40 +19,40 @@ export function prepareHumanRootChange(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const moves: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[] = keys.map(
-    (key: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+  const moves: readonly AutoMovieCoreMotionKeyCurve.IVectorKey[] = keys.map(
+    (key: IHumanChangeKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
       type: key.type,
       time: key.time,
-      value: AutoMovieEngineVector3.subtract(
+      value: AutoMovieCoreVector3.subtract(
         key.changed.root,
         key.beneath.root,
       ),
     }),
   );
-  const turns: readonly AutoMovieEngineMotionKeyCurve.IRotationKey[] = keys.map(
-    (key: IHumanChangeKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+  const turns: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] = keys.map(
+    (key: IHumanChangeKey): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
       type: key.type,
       time: key.time,
-      value: AutoMovieEngineQuaternion.multiply(
+      value: AutoMovieCoreQuaternion.multiply(
         humanPostureHeading(key.changed),
-        AutoMovieEngineQuaternion.inverse(humanPostureHeading(key.beneath)),
+        AutoMovieCoreQuaternion.inverse(humanPostureHeading(key.beneath)),
       ),
     }),
   );
   return moves.some(
-    (key: AutoMovieEngineMotionKeyCurve.IVectorKey): boolean =>
-      AutoMovieEngineVector3.length(key.value) >
-      AutoMovieEngineFilmTolerance.REFINEMENT,
+    (key: AutoMovieCoreMotionKeyCurve.IVectorKey): boolean =>
+      AutoMovieCoreVector3.length(key.value) >
+      AutoMovieCoreFilmTolerance.REFINEMENT,
   ) ||
     turns.some(
-      (key: AutoMovieEngineMotionKeyCurve.IRotationKey): boolean =>
-        (AutoMovieEngineQuaternion.angle(
-          AutoMovieEngineQuaternion.identity(),
+      (key: AutoMovieCoreMotionKeyCurve.IRotationKey): boolean =>
+        (AutoMovieCoreQuaternion.angle(
+          AutoMovieCoreQuaternion.identity(),
           key.value,
         ) *
           180) /
           Math.PI >
-        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE,
     )
     ? [
         prepareHumanRootTrack({

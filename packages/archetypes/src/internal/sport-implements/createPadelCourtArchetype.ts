@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -37,16 +37,16 @@ export function createPadelCourtArchetype(
   const end: number = PADEL_COURT_LENGTH / 2;
   builder.box(
     "net",
-    AutoMovieEngineVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_NET, 0.004),
-    AutoMovieEngineVector3.create(0, PADEL_COURT_NET / 2, 0),
+    AutoMovieCoreVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_NET, 0.004),
+    AutoMovieCoreVector3.create(0, PADEL_COURT_NET / 2, 0),
     { color: "#202020" },
   );
   for (const z of [-1, 1]) {
     const name: string = z < 0 ? "near" : "far";
     builder.box(
       `${name}BackWall`,
-      AutoMovieEngineVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_WALL, sheet),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(PADEL_COURT_WIDTH, PADEL_COURT_WALL, sheet),
+      AutoMovieCoreVector3.create(
         0,
         PADEL_COURT_WALL / 2,
         z * (end + sheet / 2),
@@ -60,8 +60,8 @@ export function createPadelCourtArchetype(
       ] as const)
         builder.box(
           `${name}${x < 0 ? "Left" : "Right"}${part === "high" ? "High" : "Low"}`,
-          AutoMovieEngineVector3.create(sheet, height, 2),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(sheet, height, 2),
+          AutoMovieCoreVector3.create(
             x * (PADEL_COURT_WIDTH / 2 + sheet / 2),
             height / 2,
             z * (end - from - 1),
@@ -73,7 +73,7 @@ export function createPadelCourtArchetype(
     id: "net",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, PADEL_COURT_NET, 0),
+      AutoMovieCoreVector3.create(0, PADEL_COURT_NET, 0),
     ),
     extent: null,
   });
@@ -85,7 +85,7 @@ export function createPadelCourtArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, z),
+        AutoMovieCoreVector3.create(0, 0, z),
       ),
       extent: null,
     });

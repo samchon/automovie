@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -70,14 +70,14 @@ export function bend(
     elbow: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const frame: IArmFrame = armFrame(root, wrist);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       elbow,
       frame.shoulder,
     );
     return {
-      x: AutoMovieEngineVector3.dot(offset, frame.along),
-      y: AutoMovieEngineVector3.dot(offset, frame.down),
-      z: AutoMovieEngineVector3.dot(offset, frame.across),
+      x: AutoMovieCoreVector3.dot(offset, frame.along),
+      y: AutoMovieCoreVector3.dot(offset, frame.down),
+      z: AutoMovieCoreVector3.dot(offset, frame.across),
     };
   }
   function world(
@@ -86,13 +86,13 @@ export function bend(
     place: IAutoMovieVector3,
   ): IAutoMovieVector3 {
     const frame: IArmFrame = armFrame(root, wrist);
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       frame.shoulder,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(frame.along, place.x),
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(frame.down, place.y),
-          AutoMovieEngineVector3.scale(frame.across, place.z),
+      AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.scale(frame.along, place.x),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(frame.down, place.y),
+          AutoMovieCoreVector3.scale(frame.across, place.z),
         ),
       ),
     );
@@ -132,9 +132,9 @@ export function bend(
     const carried: IAutoMovieVector3 = world(
       shoulder,
       middle.wrist,
-      AutoMovieEngineVector3.prepareLerp(a.place, b.place)(0.5),
+      AutoMovieCoreVector3.prepareLerp(a.place, b.place)(0.5),
     );
-    if (AutoMovieEngineVector3.distance(carried, middle.elbow) <= tolerance)
+    if (AutoMovieCoreVector3.distance(carried, middle.elbow) <= tolerance)
       return [];
     return [...refine(a, middle), middle, ...refine(middle, b)];
   }
@@ -148,13 +148,13 @@ export function bend(
       return {
         start: a.ratio,
         end: b.ratio,
-        place: AutoMovieEngineVector3.prepareLerp(a.place, b.place),
+        place: AutoMovieCoreVector3.prepareLerp(a.place, b.place),
       };
     },
   );
   const after: ReturnType<
-    typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
-  > = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    typeof AutoMovieCoreKeyframeSearch.prepareFirstAfter
+  > = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     segments.length,
     (index: number): number => segments[index]!.start,
   );

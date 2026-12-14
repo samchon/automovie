@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
@@ -33,21 +33,21 @@ export function prepareHumanHandTipPad(
   bones: IAutoMovieResolvedBones,
   placed: Pick<IAutoMovieHumanoidSurfaces.IPlaceResult, "point" | "normal">,
 ) => IAutoMovieVector3 {
-  const rides: number = AutoMovieEngineBoneIndex[bone];
+  const rides: number = AutoMovieCoreBoneIndex[bone];
   const place: (
     bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[] = prepareHumanColliderPlacement(body);
   // The support readers of the shapes of the bone's segments, in their order.
   const anchors: readonly ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
+    typeof AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor
   >[] = body.colliders.segments.flatMap(
     (segment): ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
+      typeof AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor
     >[] =>
       segment.bone !== bone
         ? []
         : segment.shapes.map((shape) =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
+            AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(shape),
           ),
   );
   return (
@@ -61,8 +61,8 @@ export function prepareHumanHandTipPad(
     let next: number = 0;
     for (const collider of place(only)) {
       if (collider.bone !== bone) continue;
-      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(collider.pose.rotation),
+      const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(collider.pose.rotation),
         placed.normal,
       );
       for (let i: number = 0; i < collider.shapes.length; ++i) {
@@ -70,7 +70,7 @@ export function prepareHumanHandTipPad(
           collider.pose,
           outward,
         ).point;
-        const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
+        const along: number = AutoMovieCoreVector3.dot(anchor, placed.normal);
         if (along > reach) {
           reach = along;
           best = anchor;

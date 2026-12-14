@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -40,10 +40,10 @@ export function prepareStrikingWristReach(
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     posture: IAutoMovieMotionHumanPosture,
   ): IStrikingWristReach => ({
-    distance: AutoMovieEngineVector3.distance(
-      AutoMovieEngineVector3.subtract(
+    distance: AutoMovieCoreVector3.distance(
+      AutoMovieCoreVector3.subtract(
         frame.point,
-        AutoMovieEngineQuaternion.rotateVector(frame.rotation, grip),
+        AutoMovieCoreQuaternion.rotateVector(frame.rotation, grip),
       ),
       shoulder(posture),
     ),

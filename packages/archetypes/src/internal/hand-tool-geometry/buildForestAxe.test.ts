@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -67,7 +67,7 @@ test("cuts with the bit facing +Z and holds the handle two-handed over its lengt
   const model = axe();
   const face: IAutoMovieAffordance = model.affordance("face");
   near(face.frame.translation, { x: 0, y: D.edge / 2, z: D.headLength - RADIUS });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.width, D.edge);
   const shaft: IAutoMovieAffordance = model.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (D.edge + D.length) / 2, z: 0 });

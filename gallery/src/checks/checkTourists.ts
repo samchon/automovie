@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
@@ -81,16 +81,16 @@ function read(played: checkSceneTakes.IPlayed): void {
   const shell: IAutoMoviePhysicalShape[] = camera.shapes();
   const body: IAutoMovieMotionHumanBody = photo.context.body;
   const nose = body.surfaces.regions.noseBridge;
-  const nosePoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
+  const nosePoint = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
   const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
   for (const segment of body.colliders.segments) {
     if (!LEFT_HAND.test(segment.bone)) continue;
     for (const shape of segment.shapes)
       if (!probes.has(shape))
         probes.set(shape, shell.map((part) =>
-          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, part),
+          AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, part),
         ));
   }
   const tangle = AutoMovieMotionHumanVerdicts.prepareTangle(body);
@@ -108,8 +108,8 @@ function read(played: checkSceneTakes.IPlayed): void {
     const bones: IAutoMovieResolvedBones =
       bonesAt(at);
     assert(
-      AutoMovieEngineVector3.distance(
-        nosePoint(bones[AutoMovieEngineBoneIndex[nose.bone]]!),
+      AutoMovieCoreVector3.distance(
+        nosePoint(bones[AutoMovieCoreBoneIndex[nose.bone]]!),
         screen,
       ) <= TOUCH,
       take.label + " screen at the eye",

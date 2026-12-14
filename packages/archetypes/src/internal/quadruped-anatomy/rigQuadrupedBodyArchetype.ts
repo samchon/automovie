@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -43,19 +43,19 @@ export function rigQuadrupedBodyArchetype(
     // Shared neutral construction later places the real terminal cylinder's sole on ground.
     let y: number = 0;
     let z: number = 0;
-    const up: IAutoMovieVector3[] = [AutoMovieEngineVector3.create(x, 0, 0)];
+    const up: IAutoMovieVector3[] = [AutoMovieCoreVector3.create(x, 0, 0)];
     for (let k: number = 3; k >= 0; k--) {
       const angle: number = angles[k]! * AutoMovieArchetypeUnits.DEGREE;
       y += lengths[k]! * h * Math.cos(angle);
       z -= lengths[k]! * h * Math.sin(angle);
-      up.push(AutoMovieEngineVector3.create(x, y, z));
+      up.push(AutoMovieCoreVector3.create(x, y, z));
     }
     const top: number = (fore ? 1 : -1) * (trunk / 2) - z;
     return up
       .reverse()
       .map(
         (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.create(p.x, p.y, p.z + top),
+          AutoMovieCoreVector3.create(p.x, p.y, p.z + top),
       );
   }
   const joints: Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3[]> = {
@@ -66,17 +66,17 @@ export function rigQuadrupedBodyArchetype(
   };
   const shoulder: IAutoMovieVector3 = joints.leftFore[0]!;
   const hip: IAutoMovieVector3 = joints.leftHind[0]!;
-  const buttock: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const buttock: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     hip.y,
     shoulder.z - body.buttock * h,
   );
-  const poll: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const poll: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     back + body.head.poll.rise * h,
     trunk / 2 + body.head.poll.ahead * h,
   );
-  const nose: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const nose: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     poll.y - body.head.nose.drop * h,
     poll.z + body.head.nose.ahead * h,
@@ -92,13 +92,13 @@ export function rigQuadrupedBodyArchetype(
   if (!(buttock.z < rear.z)) throw new RangeError("The point of buttock must lie behind the trunk join");
   const shortCroup: boolean = rear.z - buttock.z < barrel.halfDepth;
   const quarters: IAutoMovieVector3 = shortCroup
-    ? AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(rear, buttock),
+    ? AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(rear, buttock),
         0.5,
       )
     : { x: 0, y: buttock.y, z: buttock.z + barrel.halfDepth };
   const quartersCapDepth: number | undefined = shortCroup
-    ? AutoMovieEngineVector3.distance(quarters, buttock)
+    ? AutoMovieCoreVector3.distance(quarters, buttock)
     : undefined;
   const limbs: ReturnType<typeof conformQuadrupedAttachments> = conformQuadrupedAttachments(
     joints,
@@ -112,7 +112,7 @@ export function rigQuadrupedBodyArchetype(
     body.bones.pastern * h,
   );
   const dock: IAutoMovieVector3 = tailDock();
-  const neck: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const neck: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     back - body.neck.root * h,
     trunk / 2,
@@ -125,11 +125,11 @@ export function rigQuadrupedBodyArchetype(
     buttock,
     neck,
     neckRadius,
-    crest: AutoMovieEngineVector3.create(0, neck.y + neckRadius, neck.z),
+    crest: AutoMovieCoreVector3.create(0, neck.y + neckRadius, neck.z),
     poll,
     headRadius: body.head.radius * h,
     nose,
-    mouth: AutoMovieEngineVector3.create(
+    mouth: AutoMovieCoreVector3.create(
       0,
       nose.y + body.head.mouth * h,
       nose.z - body.head.mouth * h,
@@ -145,7 +145,7 @@ export function rigQuadrupedBodyArchetype(
     const drop: number = body.tail.dock * barrel.halfDepth;
     if (quartersCapDepth === undefined)
       return { x: 0, y: quarters.y + drop, z: quarters.z - drop };
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       buttock,
       quarters,
     );
@@ -165,8 +165,8 @@ export function rigQuadrupedBodyArchetype(
       if (dy * uy + dz * uz >= 0) return { x: 0, y, z: quarters.z + dz };
     }
     const upward: IAutoMovieVector3 = { x: 0, y: -uz, z: uy };
-    return AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(quarters, axis, body.tail.dock),
+    return AutoMovieCoreVector3.addScaled(
+      AutoMovieCoreVector3.addScaled(quarters, axis, body.tail.dock),
       upward,
       drop,
     );

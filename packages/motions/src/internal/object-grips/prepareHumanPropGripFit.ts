@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -65,7 +65,7 @@ function fitHumanGripLine(
   handA: IAutoMovieRigidTransform,
   handB: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+  const blended: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
     composeHumanGripRotation(handA.rotation, offsetA),
     composeHumanGripRotation(handB.rotation, offsetB),
   )(0.5);
@@ -78,16 +78,16 @@ function fitHumanGripLine(
       ? blended
       : align(blended, line.direction, between);
   return {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       midpoint(handA.position, handB.position),
-      AutoMovieEngineQuaternion.rotateVector(rotation, line.middle),
+      AutoMovieCoreQuaternion.rotateVector(rotation, line.middle),
     ),
     rotation,
   };
 }
 
 function midpoint(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(a, b), 0.5);
+  return AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(a, b), 0.5);
 }
 
 /** Admit a direction using the fit's original minimum span in metres. */
@@ -95,10 +95,10 @@ function direction(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): IAutoMovieVector3 | undefined {
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  return AutoMovieEngineVector3.length(span) < 1e-9
+  const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+  return AutoMovieCoreVector3.length(span) < 1e-9
     ? undefined
-    : AutoMovieEngineVector3.normalize(span);
+    : AutoMovieCoreVector3.normalize(span);
 }
 
 /** Turn the blended grip direction towards the displayed sockets. */
@@ -111,19 +111,19 @@ function align(
   // src/LinearMath/btQuaternion.h, shortestArcQuatNormalize2 uses unit vectors.
   // Godot 7c97c297793ce4711679491d34693a5719a79ebe:
   // core/math/vector3.h, Vector3::angle_to uses atan2(|cross|, dot).
-  const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     blended,
     local,
   );
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(along, between);
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  const cosine: number = AutoMovieEngineVector3.dot(along, between);
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(along, between);
+  const sine: number = AutoMovieCoreVector3.length(axis);
+  const cosine: number = AutoMovieCoreVector3.dot(along, between);
   if (sine < PERPENDICULAR && cosine > 0) return blended;
   const swing: IAutoMovieQuaternion =
     sine < PERPENDICULAR
-      ? AutoMovieEngineQuaternion.prepareAxisAngle(across(blended, along))(180)
-      : AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.scale(axis, 1 / sine),
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(across(blended, along))(180)
+      : AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.scale(axis, 1 / sine),
         )((Math.atan2(sine, cosine) * 180) / Math.PI);
   return composeHumanGripRotation(swing, blended);
 }
@@ -134,18 +134,18 @@ function across(
   along: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   function off(local: IAutoMovieVector3): IAutoMovieVector3 {
-    const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const v: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       blended,
       local,
     );
-    return AutoMovieEngineVector3.subtract(
+    return AutoMovieCoreVector3.subtract(
       v,
-      AutoMovieEngineVector3.scale(along, AutoMovieEngineVector3.dot(v, along)),
+      AutoMovieCoreVector3.scale(along, AutoMovieCoreVector3.dot(v, along)),
     );
   }
   const up: IAutoMovieVector3 = off({ x: 0, y: 1, z: 0 });
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.length(up) < PERPENDICULAR
+  return AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.length(up) < PERPENDICULAR
       ? off({ x: 1, y: 0, z: 0 })
       : up,
   );

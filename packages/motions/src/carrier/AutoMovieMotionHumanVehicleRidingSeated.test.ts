@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidSocket,
   IAutoMovieMotionHumanBody,
@@ -59,15 +59,15 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
     const point =
       (posture: IAutoMovieMotionHumanPosture) =>
       (socket: AutoMovieHumanoidSocket): IAutoMovieVector3 =>
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           sockets[socket],
         )(
           body.poseResolution.resolveMap(display(posture))[
-            AutoMovieEngineBoneIndex[sockets[socket].bone]
+            AutoMovieCoreBoneIndex[sockets[socket].bone]
           ]!,
         );
     const entry = point(fixture.posture);
-    const grip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const grip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       entry("palmLeft"),
       { x: 0, y: 0, z: 0.05 },
     );
@@ -123,7 +123,7 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
     const seat0: IAutoMovieVector3 = point(read(0))("seat");
     const seat1: IAutoMovieVector3 = point(read(1.5))("seat");
     assert.ok(
-      vclose(seat1, AutoMovieEngineVector3.add(seat0, travel(1.5)), 1e-3),
+      vclose(seat1, AutoMovieCoreVector3.add(seat0, travel(1.5)), 1e-3),
       `seat ${JSON.stringify(seat1)} against ${JSON.stringify(seat0)} carried 0.12 m`,
     );
     // The wrist above the held point: half the hand's thickness along the
@@ -137,19 +137,19 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
       z: -behind * Math.cos(yaw),
     };
     const held = (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         body.poseResolution.resolveMap(display(read(t)))[
-          AutoMovieEngineBoneIndex.leftHand
+          AutoMovieCoreBoneIndex.leftHand
         ]!.worldPosition,
-        AutoMovieEngineVector3.add(grip, travel(t)),
+        AutoMovieCoreVector3.add(grip, travel(t)),
       );
     for (const t of [0.8, 1.5])
       assert.ok(
-        vclose(held(t), wristOnGrip, AutoMovieEngineFilmTolerance.SITE),
+        vclose(held(t), wristOnGrip, AutoMovieCoreFilmTolerance.SITE),
         `the left wrist at ${t} s lies ${JSON.stringify(held(t))} off its grip against ${JSON.stringify(wristOnGrip)}`,
       );
     assert.ok(
-      vclose(held(1.5), held(0.8), AutoMovieEngineFilmTolerance.SITE),
+      vclose(held(1.5), held(0.8), AutoMovieCoreFilmTolerance.SITE),
       `the left palm slides on its grip from ${JSON.stringify(held(0.8))} to ${JSON.stringify(held(1.5))}`,
     );
     assert.deepEqual(

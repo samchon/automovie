@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
@@ -55,12 +55,12 @@ export function handoverCases(): IMotionCaptureCase[] {
       two.body.profile,
     );
     const shoulder: IAutoMovieVector3 =
-      a.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
+      a.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
     const bottle: IAutoMovieMotionHumanProp = {
       subject: "bottle",
       frame: {
         position: { x: shoulder.x, y: a.measure.hipHeight, z: 0.3 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       shapes: [
@@ -69,7 +69,7 @@ export function handoverCases(): IMotionCaptureCase[] {
           material: "glass",
           transform: {
             position: { x: 0, y: 0.095, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
+            rotation: AutoMovieCoreQuaternion.identity(),
           },
           kind: "capsule",
           radius: 0.035,
@@ -169,9 +169,9 @@ export function handoverCases(): IMotionCaptureCase[] {
       performance.prop("bottle");
     function centre(t: number): IAutoMovieVector3 {
       const f = bottleAt(t);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         f.position,
-        AutoMovieEngineQuaternion.rotateVector(f.rotation, {
+        AutoMovieCoreQuaternion.rotateVector(f.rotation, {
           x: 0,
           y: 0.095,
           z: 0,
@@ -183,16 +183,16 @@ export function handoverCases(): IMotionCaptureCase[] {
     ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
       const frame = body.surfaces.regions.sternum;
       const place: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
       > =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
         );
-      const index: number = AutoMovieEngineBoneIndex[frame.bone];
+      const index: number = AutoMovieCoreBoneIndex[frame.bone];
       return (bones) => place(bones[index]!).point;
     }
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(
         prepareSternum(a)(bonesA(closed)),
         prepareSternum(b)(bonesB(closed)),
       ),
@@ -212,11 +212,11 @@ export function handoverCases(): IMotionCaptureCase[] {
     const h: number = 1 / 240;
     for (let t: number = h; t <= performance.end; t += h / 2) {
       const now: IAutoMovieVector3 = bottleAt(t).position;
-      const whole: number = AutoMovieEngineVector3.distance(
+      const whole: number = AutoMovieCoreVector3.distance(
         now,
         bottleAt(t - h).position,
       );
-      const half: number = AutoMovieEngineVector3.distance(
+      const half: number = AutoMovieCoreVector3.distance(
         now,
         bottleAt(t - h / 2).position,
       );
@@ -227,10 +227,10 @@ export function handoverCases(): IMotionCaptureCase[] {
     }
     function offset(t: number): IAutoMovieVector3 {
       const hand: IAutoMovieResolvedBone =
-        bonesB(t)[AutoMovieEngineBoneIndex.rightHand]!;
-      return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-        AutoMovieEngineVector3.subtract(
+        bonesB(t)[AutoMovieCoreBoneIndex.rightHand]!;
+      return AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(hand.worldRotation),
+        AutoMovieCoreVector3.subtract(
           bottleAt(t).position,
           hand.worldPosition,
         ),
@@ -240,17 +240,17 @@ export function handoverCases(): IMotionCaptureCase[] {
     for (let t: number = release; t <= performance.end; t += 1 / 24)
       held = Math.max(
         held,
-        AutoMovieEngineVector3.distance(offset(t), offset(release)),
+        AutoMovieCoreVector3.distance(offset(t), offset(release)),
       );
     // The giver's emptied arm hangs by its end: the wrist below the hip
     // joint and under the shoulder across the floor.
     const ended: IAutoMovieResolvedBones = bonesA(giving.end);
     const wrist: IAutoMovieVector3 =
-      ended[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      ended[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     const endedShoulder: IAutoMovieVector3 =
-      ended[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      ended[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const hangs: boolean =
-      wrist.y < ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y &&
+      wrist.y < ended[AutoMovieCoreBoneIndex.hips]!.worldPosition.y &&
       Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) <= 0.12;
     let deepest: number = Infinity;
     const deepestBetween: ReturnType<typeof HandOverlap.prepareDeepest> =
@@ -266,7 +266,7 @@ export function handoverCases(): IMotionCaptureCase[] {
       [bonesB, poseB],
     ] as const) {
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const index: number = AutoMovieEngineBoneIndex[foot];
+        const index: number = AutoMovieCoreBoneIndex[foot];
         const from: IAutoMovieVector3 = bonesOf(giving.entryTime)[index]!
           .worldPosition;
         for (
@@ -276,7 +276,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         )
           slip = Math.max(
             slip,
-            AutoMovieEngineVector3.distance(
+            AutoMovieCoreVector3.distance(
               bonesOf(t)[index]!.worldPosition,
               from,
             ),
@@ -346,7 +346,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         {
           name: "the giver's emptied arm hangs by its end (wrist below the hip joint, within 0.12 m of the shoulder across the floor)",
           passed: hangs,
-          detail: `wrist ${((wrist.y - ended[AutoMovieEngineBoneIndex.hips]!.worldPosition.y) * 1000).toFixed(0)} mm above the hip joint, ${(Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) * 1000).toFixed(0)} mm from the shoulder`,
+          detail: `wrist ${((wrist.y - ended[AutoMovieCoreBoneIndex.hips]!.worldPosition.y) * 1000).toFixed(0)} mm above the hip joint, ${(Math.hypot(wrist.x - endedShoulder.x, wrist.z - endedShoulder.z) * 1000).toFixed(0)} mm from the shoulder`,
         },
         {
           name: "ankles move at most 5 mm",
@@ -368,15 +368,15 @@ export function handoverCases(): IMotionCaptureCase[] {
  * The turn about the vertical a handle faces by, degrees to its quaternion.
  */
 const FACING: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
 /*
  * The handle's own lay: quarter turn about z over quarter turn about x, fixed.
  */
-const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-  AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+const LAID: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+  AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
   ),
 );
 
@@ -391,10 +391,10 @@ function grip(id: string, y: number, toward: number): IAutoMovieAffordance {
   return {
     id,
     kind: "handle",
-    frame: AutoMovieEngineTransform.of(
+    frame: AutoMovieCoreTransform.of(
       { x: 0, y, z: 0 },
-      AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(FACING(toward > 0 ? 180 : 0), LAID),
+      AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(FACING(toward > 0 ? 180 : 0), LAID),
       ),
     ),
     extent: null,

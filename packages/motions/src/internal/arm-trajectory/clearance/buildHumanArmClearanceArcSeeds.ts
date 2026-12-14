@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -45,8 +45,8 @@ export function buildHumanArmClearanceArcSeeds(
   if (!local.open) pins.push(local.n - 1);
   if (pins.length < 2) return [];
 
-  const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const OFFSET_COUNT: number = 14;
   const candidates: number[][][][] = Array.from({ length: OFFSET_COUNT }, (): number[][][] =>
     seed.map((arm: readonly (readonly number[])[]): number[][] =>
@@ -86,13 +86,13 @@ export function buildHumanArmClearanceArcSeeds(
               peakDepth = depth;
               peakK = k;
               const shape = local.frames[a]![k]!.shapes[sweep.shape]!;
-              const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              const away: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
                 sweep.start,
                 shape.centre,
               );
               peakNormal =
-                AutoMovieEngineVector3.length(away) > 1e-6
-                  ? AutoMovieEngineVector3.normalize(away)
+                AutoMovieCoreVector3.length(away) > 1e-6
+                  ? AutoMovieCoreVector3.normalize(away)
                   : undefined;
             }
           }
@@ -107,13 +107,13 @@ export function buildHumanArmClearanceArcSeeds(
               peakK = k;
               const shape = local.frames[a]![k]!.shapes[pair.shape]!;
               const probePos = evaluation.placed[a]![k]!.probes[pair.probe]![0];
-              const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              const away: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
                 probePos,
                 shape.centre,
               );
               peakNormal =
-                AutoMovieEngineVector3.length(away) > 1e-6
-                  ? AutoMovieEngineVector3.normalize(away)
+                AutoMovieCoreVector3.length(away) > 1e-6
+                  ? AutoMovieCoreVector3.normalize(away)
                   : undefined;
             }
           }
@@ -136,61 +136,61 @@ export function buildHumanArmClearanceArcSeeds(
       // Express endpoints and homotopy arcs in the arm parent's local frame so
       // clearance arcs ride cleanly with translating and turning torsos (mounts,
       // crouches, turns) while remaining identical to world arcs on static bases.
-      const invRot0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const invRot0: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         frame0.parent.rotation,
       );
-      const invRot1: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const invRot1: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         frame1.parent.rotation,
       );
-      const invRotApex: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const invRotApex: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         frameApex.parent.rotation,
       );
-      const startLocalWrist: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const startLocalWrist: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         invRot0,
-        AutoMovieEngineVector3.subtract(startPose.wrist, frame0.parent.position),
+        AutoMovieCoreVector3.subtract(startPose.wrist, frame0.parent.position),
       );
-      const endLocalWrist: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const endLocalWrist: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         invRot1,
-        AutoMovieEngineVector3.subtract(endPose.wrist, frame1.parent.position),
+        AutoMovieCoreVector3.subtract(endPose.wrist, frame1.parent.position),
       );
-      const startLocalHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const startLocalHand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         invRot0,
         startPose.hand,
       );
-      const endLocalHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const endLocalHand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         invRot1,
         endPose.hand,
       );
       const peakLocalNormal: IAutoMovieVector3 | undefined =
         peakNormal === undefined
           ? undefined
-          : AutoMovieEngineQuaternion.rotateVector(invRotApex, peakNormal);
-      const localUpRaw: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          : AutoMovieCoreQuaternion.rotateVector(invRotApex, peakNormal);
+      const localUpRaw: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         invRotApex,
         UP,
       );
       const localUp: IAutoMovieVector3 =
-        AutoMovieEngineVector3.length(localUpRaw) > 1e-6
-          ? AutoMovieEngineVector3.normalize(localUpRaw)
+        AutoMovieCoreVector3.length(localUpRaw) > 1e-6
+          ? AutoMovieCoreVector3.normalize(localUpRaw)
           : UP;
 
-      const chordRaw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const chordRaw: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         endLocalWrist,
         startLocalWrist,
       );
-      const chordLen: number = AutoMovieEngineVector3.length(chordRaw);
+      const chordLen: number = AutoMovieCoreVector3.length(chordRaw);
       const chord: IAutoMovieVector3 =
         chordLen > 1e-6
-          ? AutoMovieEngineVector3.scale(chordRaw, 1 / chordLen)
+          ? AutoMovieCoreVector3.scale(chordRaw, 1 / chordLen)
           : { x: 0, y: 0, z: 1 };
 
       const projectPerp = (v: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
-        const proj: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const proj: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           v,
-          AutoMovieEngineVector3.scale(chord, AutoMovieEngineVector3.dot(v, chord)),
+          AutoMovieCoreVector3.scale(chord, AutoMovieCoreVector3.dot(v, chord)),
         );
-        return AutoMovieEngineVector3.length(proj) > 1e-6
-          ? AutoMovieEngineVector3.normalize(proj)
+        return AutoMovieCoreVector3.length(proj) > 1e-6
+          ? AutoMovieCoreVector3.normalize(proj)
           : undefined;
       };
 
@@ -200,107 +200,107 @@ export function buildHumanArmClearanceArcSeeds(
       const outward: IAutoMovieVector3 = projectPerp(bodyOutRaw) ?? bodyOutRaw;
       if (lat === undefined) lat = outward;
 
-      let upDir: IAutoMovieVector3 = AutoMovieEngineVector3.cross(chord, lat);
+      let upDir: IAutoMovieVector3 = AutoMovieCoreVector3.cross(chord, lat);
       upDir =
-        AutoMovieEngineVector3.length(upDir) > 1e-6
-          ? AutoMovieEngineVector3.normalize(upDir)
+        AutoMovieCoreVector3.length(upDir) > 1e-6
+          ? AutoMovieCoreVector3.normalize(upDir)
           : localUp;
-      if (AutoMovieEngineVector3.dot(upDir, localUp) < 0)
-        upDir = AutoMovieEngineVector3.scale(upDir, -1);
+      if (AutoMovieCoreVector3.dot(upDir, localUp) < 0)
+        upDir = AutoMovieCoreVector3.scale(upDir, -1);
 
       const lift: number = Math.min(0.32, peakDepth + 0.14);
       const wideLift: number = Math.min(0.45, peakDepth + 0.28);
-      const diag: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(lat, upDir),
+      const diag: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(lat, upDir),
       );
-      const outUp: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(outward, AutoMovieEngineVector3.scale(upDir, 0.35)),
+      const outUp: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(outward, AutoMovieCoreVector3.scale(upDir, 0.35)),
       );
       const bodyFwd: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
       const bodyBack: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
-      const outForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const outForward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           outward,
-          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
+          AutoMovieCoreVector3.scale(bodyFwd, 0.65),
         ),
       );
-      const downForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(upDir, -1),
-          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
+      const downForward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(upDir, -1),
+          AutoMovieCoreVector3.scale(bodyFwd, 0.65),
         ),
       );
-      const upForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const upForward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           upDir,
-          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
+          AutoMovieCoreVector3.scale(bodyFwd, 0.65),
         ),
       );
-      const outDown: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const outDown: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           outward,
-          AutoMovieEngineVector3.scale(upDir, -0.65),
+          AutoMovieCoreVector3.scale(upDir, -0.65),
         ),
       );
-      const outBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const outBack: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           outward,
-          AutoMovieEngineVector3.scale(bodyBack, 0.65),
+          AutoMovieCoreVector3.scale(bodyBack, 0.65),
         ),
       );
-      const downBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const downBack: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           bodyBack,
-          AutoMovieEngineVector3.scale(upDir, -0.85),
+          AutoMovieCoreVector3.scale(upDir, -0.85),
         ),
       );
-      const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(outward, -1);
-      const inUp: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(outward, -1);
+      const inUp: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           inward,
-          AutoMovieEngineVector3.scale(upDir, 0.65),
+          AutoMovieCoreVector3.scale(upDir, 0.65),
         ),
       );
-      const inDown: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const inDown: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           inward,
-          AutoMovieEngineVector3.scale(upDir, -0.65),
+          AutoMovieCoreVector3.scale(upDir, -0.65),
         ),
       );
-      const inBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.add(
+      const inBack: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.add(
           inward,
-          AutoMovieEngineVector3.scale(bodyBack, 0.55),
+          AutoMovieCoreVector3.scale(bodyBack, 0.55),
         ),
       );
       // For a quadratic Bezier W(u) = (1-u)^2 W0 + 2(1-u)u Wctrl + u^2 W1,
       // the midpoint displacement is W(0.5) - midBase = 0.5 * (Wctrl - midBase),
       // so scale each target midpoint displacement by 2 to place the arc apex.
       const offsets: readonly IAutoMovieVector3[] = [
-        AutoMovieEngineVector3.scale(lat, 2 * lift),
-        AutoMovieEngineVector3.scale(diag, 2 * lift),
-        AutoMovieEngineVector3.scale(outUp, 2 * wideLift),
-        AutoMovieEngineVector3.scale(outForward, 2 * lift),
-        AutoMovieEngineVector3.scale(downForward, 2 * wideLift),
-        AutoMovieEngineVector3.scale(inward, 2 * wideLift),
-        AutoMovieEngineVector3.scale(inUp, 2 * wideLift),
-        AutoMovieEngineVector3.scale(inDown, 2 * wideLift),
-        AutoMovieEngineVector3.scale(inBack, 2 * lift),
-        AutoMovieEngineVector3.scale(upForward, 2 * wideLift),
-        AutoMovieEngineVector3.scale(outDown, 2 * wideLift),
-        AutoMovieEngineVector3.scale(outBack, 2 * lift),
-        AutoMovieEngineVector3.scale(downBack, 2 * lift),
-        AutoMovieEngineVector3.scale(outward, 2 * wideLift),
+        AutoMovieCoreVector3.scale(lat, 2 * lift),
+        AutoMovieCoreVector3.scale(diag, 2 * lift),
+        AutoMovieCoreVector3.scale(outUp, 2 * wideLift),
+        AutoMovieCoreVector3.scale(outForward, 2 * lift),
+        AutoMovieCoreVector3.scale(downForward, 2 * wideLift),
+        AutoMovieCoreVector3.scale(inward, 2 * wideLift),
+        AutoMovieCoreVector3.scale(inUp, 2 * wideLift),
+        AutoMovieCoreVector3.scale(inDown, 2 * wideLift),
+        AutoMovieCoreVector3.scale(inBack, 2 * lift),
+        AutoMovieCoreVector3.scale(upForward, 2 * wideLift),
+        AutoMovieCoreVector3.scale(outDown, 2 * wideLift),
+        AutoMovieCoreVector3.scale(outBack, 2 * lift),
+        AutoMovieCoreVector3.scale(downBack, 2 * lift),
+        AutoMovieCoreVector3.scale(outward, 2 * wideLift),
       ];
 
       const t0: number = local.times[p0]!;
       const t1: number = local.times[p1]!;
       const spanDt: number = Math.max(1e-9, t1 - t0);
-      const midBase: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const midBase: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
         startLocalWrist,
         endLocalWrist,
       )(0.5);
-      const handSlerp = AutoMovieEngineQuaternion.prepareSlerp(
+      const handSlerp = AutoMovieCoreQuaternion.prepareSlerp(
         startLocalHand,
         endLocalHand,
       );
@@ -364,15 +364,15 @@ export function buildHumanArmClearanceArcSeeds(
             2 * oma * st.u * wCtrl.z +
             st.u * st.u * endLocalWrist.z,
         };
-        const fromShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const fromShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           target,
           localShoulder,
         );
-        const dist: number = AutoMovieEngineVector3.length(fromShoulder);
+        const dist: number = AutoMovieCoreVector3.length(fromShoulder);
         if (dist > maxReach && dist > 1e-6) {
-          return AutoMovieEngineVector3.add(
+          return AutoMovieCoreVector3.add(
             localShoulder,
-            AutoMovieEngineVector3.scale(fromShoulder, maxReach / dist),
+            AutoMovieCoreVector3.scale(fromShoulder, maxReach / dist),
           );
         }
         return target;
@@ -384,7 +384,7 @@ export function buildHumanArmClearanceArcSeeds(
       // sin(pi*u) swivel modulation (MoveIt2 Cartesian interpolator + TrajOpt
       // InitInfo::GIVEN_TRAJ) so endpoints stay smooth and never spike pace.
       for (let cIdx: number = 0; cIdx < offsets.length; ++cIdx) {
-        const wCtrl: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const wCtrl: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           midBase,
           offsets[cIdx]!,
         );

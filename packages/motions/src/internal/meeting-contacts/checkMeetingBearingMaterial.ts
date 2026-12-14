@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -25,7 +25,7 @@ export function checkMeetingBearingMaterial(
   normalB: IAutoMovieVector3,
   film: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
-  const site: number = AutoMovieEngineFilmTolerance.SITE;
+  const site: number = AutoMovieCoreFilmTolerance.SITE;
   let contact: boolean = false;
   for (const left of actor)
     for (const right of partner) {
@@ -39,16 +39,16 @@ export function checkMeetingBearingMaterial(
       );
       const matching: boolean = left.bone === segment && right.bone === target;
       if (gap > (matching ? site : 0)) continue;
-      const queryA: IHumanMeetingBearingShapeQuery = left.query ??= AutoMovieEnginePhysics.prepareShapeContact(left.shape);
-      const queryB: IHumanMeetingBearingShapeQuery = right.query ??= AutoMovieEnginePhysics.prepareShapeContact(right.shape);
-      const { distance } = AutoMovieEnginePhysics.readShapePairContact(
+      const queryA: IHumanMeetingBearingShapeQuery = left.query ??= AutoMovieCorePhysics.prepareShapeContact(left.shape);
+      const queryB: IHumanMeetingBearingShapeQuery = right.query ??= AutoMovieCorePhysics.prepareShapeContact(right.shape);
+      const { distance } = AutoMovieCorePhysics.readShapePairContact(
         queryA,
         queryB,
         left.pose,
         right.pose,
         [left.bounds, right.bounds],
       );
-      if (distance < -AutoMovieEngineFilmTolerance.SELF)
+      if (distance < -AutoMovieCoreFilmTolerance.SELF)
         return meetingBearingRefusal(
           "affordance", "holds[0]", { a: left.bone, b: right.bone, distance },
           `the displayed ${left.bone} and ${right.bone} have a ${(distance * 1000).toFixed(3)} mm signed gap outside the film bound`,

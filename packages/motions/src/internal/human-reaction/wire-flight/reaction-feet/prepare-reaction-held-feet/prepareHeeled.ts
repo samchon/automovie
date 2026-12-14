@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
@@ -30,48 +30,48 @@ export function prepareHeeled(
   ball: IAutoMovieVector3,
   length: number,
 ): (hip: IAutoMovieVector3) => IHeeled {
-  const k: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
+  const k: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(foot.rotation, {
       x: 1,
       y: 0,
       z: 0,
     }),
   );
-  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
-    AutoMovieEngineQuaternion.prepareAxisAngle(k);
-  const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+    AutoMovieCoreQuaternion.prepareAxisAngle(k);
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     foot.ankle,
     ball,
   );
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     k,
-    AutoMovieEngineVector3.dot(r, k),
+    AutoMovieCoreVector3.dot(r, k),
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(r, along);
-  const turned: IAutoMovieVector3 = AutoMovieEngineVector3.cross(k, across);
-  const reach: number = AutoMovieEngineVector3.dot(r, r);
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(r, along);
+  const turned: IAutoMovieVector3 = AutoMovieCoreVector3.cross(k, across);
+  const reach: number = AutoMovieCoreVector3.dot(r, r);
   const squared: number = length * length;
   function ankle(theta: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       ball,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         along,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(across, Math.cos(theta)),
-          AutoMovieEngineVector3.scale(turned, Math.sin(theta)),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(across, Math.cos(theta)),
+          AutoMovieCoreVector3.scale(turned, Math.sin(theta)),
         ),
       ),
     );
   }
   return (hip: IAutoMovieVector3): IHeeled => {
-    if (AutoMovieEngineVector3.distance(hip, foot.ankle) <= length)
+    if (AutoMovieCoreVector3.distance(hip, foot.ankle) <= length)
       return { ankle: foot.ankle, rotation: foot.rotation, toes: 0 };
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(hip, ball);
-    const A: number = AutoMovieEngineVector3.dot(d, across);
-    const B: number = AutoMovieEngineVector3.dot(d, turned);
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(hip, ball);
+    const A: number = AutoMovieCoreVector3.dot(d, across);
+    const B: number = AutoMovieCoreVector3.dot(d, turned);
     const c: number =
-      (AutoMovieEngineVector3.dot(d, d) + reach - squared) / 2 -
-      AutoMovieEngineVector3.dot(d, along);
+      (AutoMovieCoreVector3.dot(d, d) + reach - squared) / 2 -
+      AutoMovieCoreVector3.dot(d, along);
     const rho: number = Math.hypot(A, B);
     const phi: number = Math.atan2(B, A);
     const spread: number = Math.acos(Math.max(-1, Math.min(1, c / rho)));
@@ -89,7 +89,7 @@ export function prepareHeeled(
           );
     return {
       ankle: ankle(theta),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         about((theta * 180) / Math.PI),
         foot.rotation,
       ),

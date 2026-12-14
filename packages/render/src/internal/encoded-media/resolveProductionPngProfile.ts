@@ -1,4 +1,4 @@
-import { AutoMovieEngineProductionSoundEvidenceRasters } from "@automovie/engine";
+import { AutoMovieCoreProductionSoundEvidenceRasters } from "@automovie/core";
 import type {
   IAutoMovieProductionPngProfile,
   IAutoMovieResolveProductionPngProfileProps,
@@ -22,7 +22,7 @@ export function resolveProductionPngProfile(
 ): IAutoMovieProductionPngProfile {
   const raster: IPngProfileRaster =
     props.role === "waveform" || props.role === "spectrogram"
-      ? AutoMovieEngineProductionSoundEvidenceRasters[props.role]
+      ? AutoMovieCoreProductionSoundEvidenceRasters[props.role]
       : { width: props.width, height: props.height };
   const width: number | undefined = raster.width;
   const height: number | undefined = raster.height;

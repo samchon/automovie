@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ test("a cut shares one joint codec between shown and continued entry reads", asy
       },
     },
   };
-  AutoMovieEngineKinematics.preparePoseJointCodec(humanRig(body));
+  AutoMovieCoreKinematics.preparePoseJointCodec(humanRig(body));
   const oneCodec: number = reads;
   assert.ok(oneCodec > 0);
   reads = 0;

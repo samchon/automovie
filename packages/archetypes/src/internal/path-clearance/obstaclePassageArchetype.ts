@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieVector3,
@@ -36,7 +36,7 @@ export function obstaclePassageArchetype(
     success: true,
     value: {
       footprint: mitrePassageSearch(
-        AutoMovieEngineMath.prepareConvexHull2D()(
+        AutoMovieCoreMath.prepareConvexHull2D()(
           participant.footprint.outline.map(
             (p: IAutoMovieVector3): IAutoMovieVector3 => ({
               x: p.x,
@@ -50,7 +50,7 @@ export function obstaclePassageArchetype(
       motion: (seconds: number): IObstaclePlacement => {
         const state: AutoMovieArchetypeTrajectory.IState =
           participant.plan.at(seconds);
-        const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           state.placement.rotation,
           { x: 0, y: 0, z: 1 },
         );

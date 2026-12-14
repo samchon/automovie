@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -56,9 +56,9 @@ export function preparePlaced(
       grip: grip.frame.translation,
       radius,
       read: (frame: IAutoMovieRigidTransform): IBall => ({
-        centre: AutoMovieEngineVector3.add(
+        centre: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             grip.frame.translation,
           ),

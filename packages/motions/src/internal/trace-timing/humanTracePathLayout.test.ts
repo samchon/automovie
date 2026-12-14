@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -52,7 +52,7 @@ describe("humanTracePathLayout", async () => {
       type: "world",
       transform: {
         position: { x: root.x, y: 1, z: root.z - 0.4 },
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
       },
     };
     const [first]: IAutoMovieVector3[] = requireMotionValue(humanTracePathLayout(context, CIRCLE, turned));

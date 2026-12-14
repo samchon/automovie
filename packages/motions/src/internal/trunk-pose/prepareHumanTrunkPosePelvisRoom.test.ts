@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -19,8 +19,8 @@ describe("prepareHumanTrunkPosePelvisRoom", async () => {
     limbs: {},
   };
   const room = prepareHumanTrunkPosePelvisRoom(body);
-  const leftHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const rightHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+  const leftHip: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
+  const rightHip: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
   /** Both ankles `ahead` metres in front of their hip joints and `drop` below them. */
   const feet = (ahead: number, drop: number): IAutoMovieMotionHumanPosture => ({
     ...free,

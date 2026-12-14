@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -46,10 +46,10 @@ test("sets the grip across the heel, square to the line to the tooth line's midd
     const heel: number = length - blade;
     const grip: IAutoMovieAffordance = saw.affordance("grip");
     near(grip.frame.translation, { x: 0, y: heel / 2, z: 0 });
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 });
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 1, y: 0, z: 0 });
     const toTeeth: IAutoMovieVector3 = { x: 0, y: heel / 2 + blade / 2, z: HAND_TOOL_DRAW_BLADE_DEPTH / 2 };
-    close(AutoMovieEngineVector3.dot(along, toTeeth), 0, `square ${seed}`);
-    near(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
+    close(AutoMovieCoreVector3.dot(along, toTeeth), 0, `square ${seed}`);
+    near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
     assert.equal(grip.length, HAND_TOOL_DRAW_GRIP);
     close(grip.aperture ?? NaN, figure(saw.dimensions, "gripDiameter"), `aperture ${seed}`);
   }
@@ -71,6 +71,6 @@ test("cuts with the tooth line along +Z over the blade's length", (): void => {
   const blade: number = figure(saw.dimensions, "blade");
   const face: IAutoMovieAffordance = saw.affordance("face");
   near(face.frame.translation, { x: 0, y: length - blade / 2, z: HAND_TOOL_DRAW_BLADE_DEPTH / 2 });
-  near(AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
+  near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.length, blade);
 });

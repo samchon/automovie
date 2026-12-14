@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -13,7 +13,7 @@ describe("prepareHumanDrinkingSwivelRanged", async () => {
   const stance = prepareStandStance(body);
   const ranged = prepareHumanDrinkingSwivelRanged(body, "right");
   const turn = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90), point);
+    AutoMovieCoreQuaternion.rotateVector(AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90), point);
   const ahead = ranged(stance({ x: 0, y: 0, z: 0 }, 0, {}));
   const turned = ranged(stance({ x: 0, y: 0, z: 0 }, 90, {}));
   const wrists: IAutoMovieVector3[] = [

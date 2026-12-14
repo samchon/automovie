@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -48,7 +48,7 @@ export function poseArchetypeSpanGrips(
       const contact: IAutoMovieAffordance = contacts.get(end.affordance)!;
       const previous: IAutoMovieVector3 | undefined = axes.get(end.affordance);
       if (previous !== undefined) {
-        const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
           previous,
           axis,
         );
@@ -62,12 +62,12 @@ export function poseArchetypeSpanGrips(
       if (contact.kind === "rein") {
         const point: IAutoMovieVector3 = contact.frame.translation;
         const held: number | undefined = contact.length;
-        const before: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(point, current.from),
+        const before: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(point, current.from),
           axis,
         );
-        const after: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(current.to, point),
+        const after: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(current.to, point),
           axis,
         );
         const roundoff: number =
@@ -124,16 +124,16 @@ export function poseArchetypeSpanGrips(
       "x",
     );
     const next: IAutoMovieVector3 =
-        AutoMovieEngineVector3.dot(old, line) < 0
-          ? AutoMovieEngineVector3.scale(line, -1)
+        AutoMovieCoreVector3.dot(old, line) < 0
+          ? AutoMovieCoreVector3.scale(line, -1)
           : line;
     value.push({
       ...contact,
       frame: {
         translation: { ...contact.frame.translation },
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineMath.rotationBetween(old, next),
+        rotation: AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
+            AutoMovieCoreMath.rotationBetween(old, next),
             q,
           ),
         ),

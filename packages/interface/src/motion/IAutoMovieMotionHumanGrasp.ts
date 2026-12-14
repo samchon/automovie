@@ -28,7 +28,7 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  * The grasped width is the affordance's `aperture`, or else the extent along
  * the approach axis of the prop's collider nearest the grip point (the span the
  * closing hand must clear), read from the engine's
- * `AutoMovieEnginePhysics.preparePhysicalShapeSpan`. `HumanPreshape` opens the
+ * `AutoMovieCorePhysics.preparePhysicalShapeSpan`. `HumanPreshape` opens the
  * hand for it on the way.
  */
 export namespace IAutoMovieMotionHumanGrasp {

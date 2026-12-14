@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -65,18 +65,18 @@ export function createRailCarriageArchetype(
 
   builder.box(
     "cabin-floor",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       2 * (half - RAIL_CARRIAGE_ESTIMATES.threshold),
       0.18,
       2 * end,
     ),
-    AutoMovieEngineVector3.create(0, floor - 0.09, 0),
+    AutoMovieCoreVector3.create(0, floor - 0.09, 0),
     RAIL_CARRIAGE_DARK,
   );
   builder.box(
     "roof",
-    AutoMovieEngineVector3.create(2 * half, roof - ceiling, 2 * end),
-    AutoMovieEngineVector3.create(0, (ceiling + roof) / 2, 0),
+    AutoMovieCoreVector3.create(2 * half, roof - ceiling, 2 * end),
+    AutoMovieCoreVector3.create(0, (ceiling + roof) / 2, 0),
     RAIL_CARRIAGE_STEEL,
   );
   for (const side of [-1, 1] as const) {
@@ -87,12 +87,12 @@ export function createRailCarriageArchetype(
     const skin: number = side * (half - RAIL_CARRIAGE_ESTIMATES.wall / 2);
     builder.box(
       "floor-edge-" + sideName,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         RAIL_CARRIAGE_ESTIMATES.threshold,
         0.18,
         2 * end,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         side * (half - RAIL_CARRIAGE_ESTIMATES.threshold / 2),
         floor - 0.09,
         0,
@@ -101,12 +101,12 @@ export function createRailCarriageArchetype(
     );
     builder.box(
       "header-" + sideName,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         RAIL_CARRIAGE_ESTIMATES.wall,
         ceiling - floor - RAIL_CARRIAGE_ESTIMATES.doorHeight,
         2 * end,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         skin,
         (ceiling + floor + RAIL_CARRIAGE_ESTIMATES.doorHeight) / 2,
         0,
@@ -127,8 +127,8 @@ export function createRailCarriageArchetype(
       const glazing: number = RAIL_CARRIAGE_ESTIMATES.doorHeight - 1.08;
       builder.box(
         "sill-" + bay,
-        AutoMovieEngineVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, 0.96, run),
-        AutoMovieEngineVector3.create(skin, floor + 0.48, mid),
+        AutoMovieCoreVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, 0.96, run),
+        AutoMovieCoreVector3.create(skin, floor + 0.48, mid),
         RAIL_CARRIAGE_STEEL,
       );
       const bays: number = Math.ceil(run / 1.5);
@@ -138,22 +138,22 @@ export function createRailCarriageArchetype(
         const windowZ: number = start + j * pane;
         builder.box(
           "window-post-" + bay + "-" + j,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             RAIL_CARRIAGE_ESTIMATES.wall,
             glazing,
             0.1,
           ),
-          AutoMovieEngineVector3.create(skin, windowY, windowZ + 0.05),
+          AutoMovieCoreVector3.create(skin, windowY, windowZ + 0.05),
           RAIL_CARRIAGE_STEEL,
         );
         builder.box(
           "window-" + bay + "-" + j,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             RAIL_CARRIAGE_ESTIMATES.wall,
             glazing,
             pane - 0.1,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             skin,
             windowY,
             windowZ + (pane + 0.1) / 2,
@@ -163,8 +163,8 @@ export function createRailCarriageArchetype(
       }
       builder.box(
         "lintel-" + bay,
-        AutoMovieEngineVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, 0.12, run),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(RAIL_CARRIAGE_ESTIMATES.wall, 0.12, run),
+        AutoMovieCoreVector3.create(
           skin,
           floor + RAIL_CARRIAGE_ESTIMATES.doorHeight - 0.06,
           mid,
@@ -182,18 +182,18 @@ export function createRailCarriageArchetype(
         const cap: string = slider + "-cap";
         builder.box(
           lower,
-          AutoMovieEngineVector3.create(0.03, 1.04, leaf),
-          AutoMovieEngineVector3.create(doorX, floor + 0.52, centre),
+          AutoMovieCoreVector3.create(0.03, 1.04, leaf),
+          AutoMovieCoreVector3.create(doorX, floor + 0.52, centre),
           RAIL_CARRIAGE_STEEL,
         );
         builder.box(
           glass,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             0.03,
             RAIL_CARRIAGE_ESTIMATES.doorHeight - 1.19,
             leaf,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             doorX,
             floor + (RAIL_CARRIAGE_ESTIMATES.doorHeight + 0.89) / 2,
             centre,
@@ -202,8 +202,8 @@ export function createRailCarriageArchetype(
         );
         builder.box(
           cap,
-          AutoMovieEngineVector3.create(0.03, 0.15, leaf),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(0.03, 0.15, leaf),
+          AutoMovieCoreVector3.create(
             doorX,
             floor + RAIL_CARRIAGE_ESTIMATES.doorHeight - 0.075,
             centre,
@@ -212,8 +212,8 @@ export function createRailCarriageArchetype(
         );
         builder.box(
           slider + "-liner",
-          AutoMovieEngineVector3.create(0.025, 1.04, leaf),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(0.025, 1.04, leaf),
+          AutoMovieCoreVector3.create(
             liner,
             floor + 0.52,
             station + direction * 1.5 * leaf,
@@ -224,9 +224,9 @@ export function createRailCarriageArchetype(
           id: slider,
           kind: "slider",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(doorX, floor, centre),
+            AutoMovieCoreVector3.create(doorX, floor, centre),
             UP,
-            AutoMovieEngineVector3.create(0, 0, direction),
+            AutoMovieCoreVector3.create(0, 0, direction),
           ),
           extent: null,
           travel: leaf,
@@ -246,8 +246,8 @@ export function createRailCarriageArchetype(
     for (const side of [-1, 1] as const)
       builder.box(
         "end-wall-" + sign + "-" + side,
-        AutoMovieEngineVector3.create(span, ceiling - floor, 0.06),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(span, ceiling - floor, 0.06),
+        AutoMovieCoreVector3.create(
           side * (half - span / 2),
           (floor + ceiling) / 2,
           sign * (end - 0.03),
@@ -257,8 +257,8 @@ export function createRailCarriageArchetype(
     const coupler: number = RAIL_CARRIAGE_ESTIMATES.coupler;
     builder.box(
       "coupler-" + sign,
-      AutoMovieEngineVector3.create(0.36, 0.18, coupler),
-      AutoMovieEngineVector3.create(0, 0.73, sign * (end + coupler / 2)),
+      AutoMovieCoreVector3.create(0.36, 0.18, coupler),
+      AutoMovieCoreVector3.create(0, 0.73, sign * (end + coupler / 2)),
       RAIL_CARRIAGE_DARK,
     );
 
@@ -268,16 +268,16 @@ export function createRailCarriageArchetype(
     const gauge: number = 56.5 * AutoMovieArchetypeUnits.INCH;
     builder.box(
       "truck-" + sign,
-      AutoMovieEngineVector3.create(gauge, 0.23, 2.6),
-      AutoMovieEngineVector3.create(0, 0.58, bogie),
+      AutoMovieCoreVector3.create(gauge, 0.23, 2.6),
+      AutoMovieCoreVector3.create(0, 0.58, bogie),
       RAIL_CARRIAGE_DARK,
     );
     const frameTop: number = 0.58 + 0.23 / 2;
     const floorBottom: number = floor - 0.18;
     builder.box(
       "bolster-" + sign,
-      AutoMovieEngineVector3.create(gauge, floorBottom - frameTop, 0.44),
-      AutoMovieEngineVector3.create(0, (floorBottom + frameTop) / 2, bogie),
+      AutoMovieCoreVector3.create(gauge, floorBottom - frameTop, 0.44),
+      AutoMovieCoreVector3.create(0, (floorBottom + frameTop) / 2, bogie),
       RAIL_CARRIAGE_DARK,
     );
     for (const axle of [-1, 1] as const) {
@@ -285,8 +285,8 @@ export function createRailCarriageArchetype(
       builder.rod(
         "axle-" + sign + "-" + axle,
         0.07,
-        AutoMovieEngineVector3.create(-gauge / 2, radius, z),
-        AutoMovieEngineVector3.create(gauge / 2, radius, z),
+        AutoMovieCoreVector3.create(-gauge / 2, radius, z),
+        AutoMovieCoreVector3.create(gauge / 2, radius, z),
         RAIL_CARRIAGE_DARK,
       );
       for (const side of [-1, 1] as const) {
@@ -294,8 +294,8 @@ export function createRailCarriageArchetype(
         builder.rod(
           "wheel-" + sign + "-" + axle + "-" + side,
           radius,
-          AutoMovieEngineVector3.create(x - 0.065, radius, z),
-          AutoMovieEngineVector3.create(x + 0.065, radius, z),
+          AutoMovieCoreVector3.create(x - 0.065, radius, z),
+          AutoMovieCoreVector3.create(x + 0.065, radius, z),
           RAIL_CARRIAGE_DARK,
         );
       }
@@ -317,12 +317,12 @@ export function createRailCarriageArchetype(
         const base: number = dimensions.seatHeight - 0.07;
         builder.box(
           "seat-base-" + key,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             2 * seatWidth,
             base,
             RAIL_CARRIAGE_ESTIMATES.seatDepth,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             x,
             floor + base / 2,
             (front + back) / 2,
@@ -331,12 +331,12 @@ export function createRailCarriageArchetype(
         );
         builder.box(
           "seat-back-" + key,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             2 * seatWidth,
             RAIL_CARRIAGE_ESTIMATES.seatBack,
             0.08,
           ),
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             x,
             seatY + RAIL_CARRIAGE_ESTIMATES.seatBack / 2,
             back - 0.04,
@@ -345,12 +345,12 @@ export function createRailCarriageArchetype(
         );
         builder.box(
           "seat-pad-" + key,
-          AutoMovieEngineVector3.create(
+          AutoMovieCoreVector3.create(
             2 * seatWidth,
             0.07,
             RAIL_CARRIAGE_ESTIMATES.seatDepth,
           ),
-          AutoMovieEngineVector3.create(x, seatY - 0.035, (front + back) / 2),
+          AutoMovieCoreVector3.create(x, seatY - 0.035, (front + back) / 2),
           RAIL_CARRIAGE_SEAT,
         );
       }
@@ -359,7 +359,7 @@ export function createRailCarriageArchetype(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(-seatX + seatWidth / 2, seatY, seatFront),
+      AutoMovieCoreVector3.create(-seatX + seatWidth / 2, seatY, seatFront),
     ),
     extent: null,
     width: seatWidth,
@@ -377,8 +377,8 @@ export function createRailCarriageArchetype(
       builder.rod(
         "grab-rail-" + (station / pitch + 1) + "-" + side,
         bar / 2,
-        AutoMovieEngineVector3.create(side * railX, floor, station + railZ),
-        AutoMovieEngineVector3.create(side * railX, ceiling, station + railZ),
+        AutoMovieCoreVector3.create(side * railX, floor, station + railZ),
+        AutoMovieCoreVector3.create(side * railX, ceiling, station + railZ),
         RAIL_CARRIAGE_STEEL,
       );
   builder.affordance({
@@ -386,8 +386,8 @@ export function createRailCarriageArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(railX, (floor + ceiling) / 2, railZ),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(railX, (floor + ceiling) / 2, railZ),
+      AutoMovieCoreVector3.create(-1, 0, 0),
       UP,
     ),
     extent: null,
@@ -399,7 +399,7 @@ export function createRailCarriageArchetype(
     id: "threshold",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         half - RAIL_CARRIAGE_ESTIMATES.threshold / 2,
         floor,
         0,
@@ -413,9 +413,9 @@ export function createRailCarriageArchetype(
     id: "doorway",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(half, floor, 0),
+      AutoMovieCoreVector3.create(half, floor, 0),
       UP,
-      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 0, -1),
     ),
     extent: null,
     width: 2 * leaf,
@@ -425,7 +425,7 @@ export function createRailCarriageArchetype(
     id: "aisle",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, 0),
+      AutoMovieCoreVector3.create(0, floor, 0),
     ),
     extent: null,
     width: aisle,

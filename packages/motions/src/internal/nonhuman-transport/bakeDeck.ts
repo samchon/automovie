@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalSimulation,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCorePhysicalSimulation,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPrecisionDeck,
   IAutoMoviePhysicalCoupledTargetError,
@@ -60,11 +60,11 @@ export async function bakeDeck(
     ),
   ];
   const computed =
-    await AutoMovieEnginePhysicalSimulation.compute({
+    await AutoMovieCorePhysicalSimulation.compute({
       duration: input.duration,
       rate: RATE,
       substeps: 4,
-      gravity: AutoMovieEngineGravity.DOWN,
+      gravity: AutoMovieCoreGravity.DOWN,
       floor: input.floor,
       floorBounds: input.floorBounds,
       bodies,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
@@ -38,7 +38,7 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
   const excess: ReturnType<typeof prepareArm> = prepareArm(body, "left", {
     segments: bones,
     obstacles: bones,
-    allowance: AutoMovieEngineFilmTolerance.SELF,
+    allowance: AutoMovieCoreFilmTolerance.SELF,
   });
   const times: number[] = [end, clear, opening];
   for (let frame: number = 0; frame / 30 < end; ++frame) times.push(frame / 30);

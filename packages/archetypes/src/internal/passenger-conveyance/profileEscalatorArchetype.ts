@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -12,7 +12,7 @@ export function profileEscalatorArchetype(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeEscalator.IProfile> {
   const d: Readonly<Partial<Record<AutoMovieArchetypeEscalator.Dimension, number>>> =
     escalator.dimensions;
-  const angle: number = d.incline! * AutoMovieEngineQuaternion.DEG2RAD;
+  const angle: number = d.incline! * AutoMovieCoreQuaternion.DEG2RAD;
   const curves: number =
     (d.lowerRadius! + d.upperRadius!) * (1 - Math.cos(angle));
   const straight: number = (d.rise! - curves) / Math.sin(angle);

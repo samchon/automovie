@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * Contracts of a free, isotropic damped harmonic oscillator `x'' + 2ζω x' + ω²
  * x = 0` with `ω = 2π f`, read in closed form
- * (`AutoMovieEngineMotionOscillator`): a hand giving with a caught ball, a
+ * (`AutoMovieCoreMotionOscillator`): a hand giving with a caught ball, a
  * sprung part settling after a knock, any displacement that springs back to
  * rest with damping.
  */

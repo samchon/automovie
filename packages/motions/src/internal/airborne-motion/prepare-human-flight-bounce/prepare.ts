@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreMath,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanFlight,
@@ -56,7 +56,7 @@ export function prepare(
   });
   if (!attainable.success) return attainable;
 
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const weight: number = mass * g;
   const linearDepth: number = weight / stiffness.linear;
   const takeoffs: number[] = [];
@@ -123,7 +123,7 @@ export function prepare(
       const frequency: number = angle / duration;
       // Cubic Hermite remainder: |f''''| h^4 / 384 bounds each span.
       const divisions: number = Math.max(1, Math.ceil(angle * (
-        depth / (384 * AutoMovieEngineFilmTolerance.REFINEMENT)
+        depth / (384 * AutoMovieCoreFilmTolerance.REFINEMENT)
       ) ** 0.25));
       record({
         start: cursor,
@@ -143,14 +143,14 @@ export function prepare(
     const upper: number =
       linearDepth + Math.sqrt(linearDepth * (linearDepth + 2 * height));
     if (stiffness.cubic === 0) return upper;
-    return AutoMovieEngineMath.bracketedRoot(
+    return AutoMovieCoreMath.bracketedRoot(
       (x: number): number =>
         (stiffness.linear * x ** 2) / 2 +
         (stiffness.cubic * x ** 4) / 4 -
         weight * (height + x),
       0,
       upper,
-      Math.min(AutoMovieEngineFilmTolerance.REFINEMENT, upper) * 1e-3,
+      Math.min(AutoMovieCoreFilmTolerance.REFINEMENT, upper) * 1e-3,
     );
   }
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -129,7 +129,7 @@ export function prepareWalkStepFootSchedule(
     }),
   );
   const next: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       own.length,
       (index: number): number => own[index]!.heelStrike,
     );
@@ -142,9 +142,9 @@ export function prepareWalkStepFootSchedule(
     if (place === 0 && airborne !== undefined && t < step.toeOff)
       return {
         placement: {
-          ankle: AutoMovieEngineVector3.add(
+          ankle: AutoMovieCoreVector3.add(
             airborne.foot.placement.ankle,
-            AutoMovieEngineVector3.scale(airborne.velocity, t - step.toeOff),
+            AutoMovieCoreVector3.scale(airborne.velocity, t - step.toeOff),
           ),
           rotation: { ...airborne.foot.placement.rotation },
         },

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject, AutoMovieMotionHumanTextile } from "@automovie/motions";
 
@@ -66,13 +66,13 @@ const STAFF = object("staff", "createCloth", "flag", -0.22, 0.26, 0, STAFF_TOP,
   { width: 0.6, length: 0.95, staffLength: 1.6, staffDiameter: 0.026 });
 const FLAG = textile("flag", "createCloth", "flag", STAFF.x, STAFF_TOP, STAFF.z, STAFF.yaw,
   STAFF.params!, { ...grid(7, 9, 0, 1 / 120, 1), staff: STAFF.subject });
-const roll = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+const roll = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 const GRIP: number = SceneArchetype.model(STAFF).affordance("grip").frame.translation.y;
 
 /** Pose the staff around the gripped contact rather than the bottom of the shaft. */
 function staffPose(x: number, y: number, z: number, degrees: number): IAutoMovieRigidTransform {
   const rotation = roll(degrees);
-  const offset = AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: GRIP, z: 0 });
+  const offset = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: GRIP, z: 0 });
   return { position: { x: x - offset.x, y: y - offset.y, z }, rotation };
 }
 

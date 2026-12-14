@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -29,11 +29,11 @@ export function prepareObstacleShape(
   shape: Shape,
 ): {
   frame: ReturnType<typeof prepareHumanShapeFraming>;
-  distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
+  distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>;
 } {
   return {
     frame: prepareHumanShapeFraming(shape),
-    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+    distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
   };
 }
 

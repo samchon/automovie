@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -29,21 +29,21 @@ export function prepareJumpPushPassing(
     origin: { x: 0, y: 0, z: 0 },
     yaw: heading,
   })({ x: 0, y: 0, z: 1 });
-  const aside: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, forward),
+  const aside: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.cross({ x: 0, y: 1, z: 0 }, forward),
     ),
     reaching === "left" ? 1 : -1,
   );
   const clearance: number = 2 * body.measure.shankRadius;
   const ankle: IAutoMovieVector3 = support.ankle;
-  const g0: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.subtract(from, ankle),
+  const g0: number = AutoMovieCoreVector3.dot(
+    AutoMovieCoreVector3.subtract(from, ankle),
     forward,
   );
   return (into: IAutoMovieVector3, ratio: number): IAutoMovieVector3 => {
-    const g1: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(into, ankle),
+    const g1: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(into, ankle),
       forward,
     );
     // A pass is a sign change of two real gaps (`JUMP_PASS_GAP`), strictly
@@ -51,9 +51,9 @@ export function prepareJumpPushPassing(
     if (g0 * g1 >= 0 || Math.min(Math.abs(g0), Math.abs(g1)) <= JUMP_PASS_GAP)
       return { x: 0, y: 0, z: 0 };
     const passed: number = g0 / (g0 - g1);
-    const gap: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.prepareLerp(from, into)(passed),
+    const gap: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.prepareLerp(from, into)(passed),
         ankle,
       ),
       aside,
@@ -61,7 +61,7 @@ export function prepareJumpPushPassing(
     const bump: number = Math.max(0, clearance - gap);
     // Held at the full bump from the pass to its mirror ratio, so a pass
     // near either end does not swell the bump past it in between.
-    return AutoMovieEngineVector3.scale(
+    return AutoMovieCoreVector3.scale(
       aside,
       bump * Math.min(1, (ratio * (1 - ratio)) / (passed * (1 - passed))),
     );

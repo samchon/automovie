@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -24,12 +24,12 @@ export function humanBearingPlane(
     if (segment.bone !== frame.bone) continue;
     for (const shape of segment.shapes) {
       const support: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape)(
+        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
           { position: segment.offset, rotation: segment.rotation },
           frame.normal,
         );
-      depth = Math.max(depth, AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(support, frame.point),
+      depth = Math.max(depth, AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(support, frame.point),
         frame.normal,
       ));
     }
@@ -38,7 +38,7 @@ export function humanBearingPlane(
     ? frame
     : {
         ...frame,
-        point: AutoMovieEngineVector3.addScaled(
+        point: AutoMovieCoreVector3.addScaled(
           frame.point,
           frame.normal,
           depth,

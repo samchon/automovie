@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineViewSection,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreViewSection,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieHumanHeadFeatures,
@@ -251,7 +251,7 @@ function part(
     extents: e,
     height: h,
     profile: 2,
-    shoulder: AutoMovieEngineViewSection.ELLIPSE,
+    shoulder: AutoMovieCoreViewSection.ELLIPSE,
   };
 
   // A missing material parent is its own failed premise, recorded like
@@ -304,7 +304,7 @@ function part(
  */
 function unit(a: [number, number, number]): [number, number, number] {
   // A zero vector stays zero.
-  return AutoMovieEngineSolidVector.unit(a) ?? [0, 0, 0];
+  return AutoMovieCoreSolidVector.unit(a) ?? [0, 0, 0];
 }
 
 /**

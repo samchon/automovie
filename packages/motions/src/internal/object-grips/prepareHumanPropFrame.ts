@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformanceHold,
@@ -140,7 +140,7 @@ export function prepareHumanPropFrame(
     )
     .sort((a: number, b: number): number => a - b);
   const ending: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       ends.length,
       (i: number): number => ends[i]!,
     );

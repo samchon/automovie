@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 import { KEYBOARD_CONSTRUCTION_BLACK } from "./KEYBOARD_CONSTRUCTION_BLACK";
 

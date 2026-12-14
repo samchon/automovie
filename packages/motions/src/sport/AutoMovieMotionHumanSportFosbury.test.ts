@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
@@ -40,7 +40,7 @@ test("composes a one-foot Fosbury takeoff and a checked back landing", async ():
     travel: 0.3,
     absorb: 0.25,
   };
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   type Context = IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSport.IFosburyFlop>;
   const context: Context = oneFootSportContext(body, params, "right", [
     {

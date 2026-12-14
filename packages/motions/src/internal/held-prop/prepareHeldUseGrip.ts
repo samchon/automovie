@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -58,18 +58,18 @@ export function prepareHeldUseGrip(
     context.entry.pose,
   );
   const hand: IAutoMovieResolvedBone | undefined =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]];
+    bones[AutoMovieCoreBoneIndex[`${side}Hand`]];
 
   // The closed hand as the entry holds it, in the hand's frame: each
   // phalanx's joint centre and each digit's tip, with the digit's radius;
   // and the body it must stay out of, all of it but that arm and hand.
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    hand?.worldRotation ?? AutoMovieCoreQuaternion.identity(),
   );
   function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
+    return AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(point, hand?.worldPosition ?? point),
+      AutoMovieCoreVector3.subtract(point, hand?.worldPosition ?? point),
     );
   }
   const digits: IKeyDigitsItem[] = [];
@@ -84,7 +84,7 @@ export function prepareHeldUseGrip(
     let distal: IAutoMovieResolvedBone | undefined;
     for (let index: number = 0; index < chain.bones.length; ++index) {
       const phalanx: IAutoMovieResolvedBone | undefined =
-        bones[AutoMovieEngineBoneIndex[chain.bones[index]!]];
+        bones[AutoMovieCoreBoneIndex[chain.bones[index]!]];
       if (phalanx === undefined) continue;
       digits.push({
         point: local(phalanx.worldPosition),
@@ -95,9 +95,9 @@ export function prepareHeldUseGrip(
     if (distal !== undefined)
       digits.push({
         point: local(
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             distal.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               distal.worldRotation,
               chain.tip,
             ),
@@ -117,7 +117,7 @@ export function prepareHeldUseGrip(
         bonesOf(digit),
     ),
   ] as const)
-    holding[AutoMovieEngineBoneIndex[bone]] = true;
+    holding[AutoMovieCoreBoneIndex[bone]] = true;
   const apart: IAutoMovieResolvedBones = bones.map(
     (
       frame: IAutoMovieResolvedBone | undefined,
@@ -130,9 +130,9 @@ export function prepareHeldUseGrip(
   function clear(wrist: IAutoMovieMotionHumanHand.IWrist): number {
     let least: number = Infinity;
     for (const digit of digits) {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         wrist.point,
-        AutoMovieEngineQuaternion.rotateVector(wrist.rotation, digit.point),
+        AutoMovieCoreQuaternion.rotateVector(wrist.rotation, digit.point),
       );
       least = Math.min(
         least,
@@ -156,7 +156,7 @@ export function prepareHeldUseGrip(
   const value: IAutoMovieMotionHumanGrasp.IKey = prepareGraspUse(use, material.value)(
     {
       point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
-      rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
+      rotation: hand?.worldRotation ?? AutoMovieCoreQuaternion.identity(),
     },
   );
   return { ...material, value };

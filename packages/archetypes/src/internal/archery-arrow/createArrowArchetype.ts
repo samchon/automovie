@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArrow } from "../../archery/AutoMovieArchetypeArrow";
@@ -70,8 +70,8 @@ export function createArrowArchetype(
   builder.rod(
     "shaft",
     radius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, length, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, length, 0),
     {
       color: "#b98d5b",
       surface: "wood",
@@ -83,9 +83,9 @@ export function createArrowArchetype(
     kind: "socket",
     frame: canonicalizeArrowFrame(
       AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, -1, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
     ),
     extent: null,
@@ -97,9 +97,9 @@ export function createArrowArchetype(
     symmetry: "round",
     frame: canonicalizeArrowFrame(
       AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, STAGE_SHAFT_TOKEN_PINCH, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, STAGE_SHAFT_TOKEN_PINCH, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
     ),
     extent: null,
@@ -114,9 +114,9 @@ export function createArrowArchetype(
     symmetry: "round",
     frame: canonicalizeArrowFrame(
       AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, length / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, length / 2, 0),
+        AutoMovieCoreVector3.create(0, 0, -1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
     ),
     extent: null,
@@ -131,7 +131,7 @@ export function createArrowArchetype(
     direction: "along",
     frame: canonicalizeArrowFrame(
       AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
       ),
     ),
     extent: null,
@@ -143,7 +143,7 @@ export function createArrowArchetype(
     direction: "along",
     frame: canonicalizeArrowFrame(
       AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
       ),
     ),
     extent: null,

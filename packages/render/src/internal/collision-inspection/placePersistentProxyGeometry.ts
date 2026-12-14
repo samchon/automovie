@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSceneCollision,
@@ -106,7 +106,7 @@ export function placePersistentProxyGeometry(
         : prepareRigidCollisionSurface(UNBOUNDED_SURFACE_BUDGET, topology, world);
     try {
       const shapeBounds: IAutoMovieSubjectBox =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(box.shape)(box.pose);
+        AutoMovieCorePhysics.preparePhysicalShapeBounds(box.shape)(box.pose);
       proxy.shapeCollider = box;
       applyBounds(proxy, shapeBounds);
     } catch (_error) {

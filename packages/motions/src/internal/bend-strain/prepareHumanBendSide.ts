@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
@@ -20,24 +20,24 @@ export function prepareHumanBendSide(
   wrist: IAutoMovieVector3,
   bend: IAutoMovieVector3,
 ): IHumanBendSideRank {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(wrist, shoulder),
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(wrist, shoulder),
   );
   const across: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanBendSideAcross(shoulder, axis);
   const hint: IAutoMovieVector3 = across(bend);
   const unit: IAutoMovieVector3 | undefined =
-    AutoMovieEngineVector3.length(hint) < 1e-9
+    AutoMovieCoreVector3.length(hint) < 1e-9
       ? undefined
-      : AutoMovieEngineVector3.normalize(hint);
+      : AutoMovieCoreVector3.normalize(hint);
   return (
     candidate: IHumanBendSearchCandidate,
   ): IHumanBendSearchScore => {
     const a: IAutoMovieVector3 = across(candidate.elbow);
-    if (unit === undefined || AutoMovieEngineVector3.length(a) < 1e-9)
+    if (unit === undefined || AutoMovieCoreVector3.length(a) < 1e-9)
       return humanBendSideRanked(0, candidate);
     return humanBendSideRanked(
-      1 - AutoMovieEngineVector3.dot(AutoMovieEngineVector3.normalize(a), unit),
+      1 - AutoMovieCoreVector3.dot(AutoMovieCoreVector3.normalize(a), unit),
       candidate,
     );
   };

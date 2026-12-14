@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -29,7 +29,7 @@ export function prepareHumanKeyedSupportPivot(
   const side: AutoMovieHumanSide = contact.window.part === "leftFoot"
     ? "left"
     : "right";
-  const index: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+  const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
   const socket = contact.frame.point;
   const fixed: IAutoMovieVector3 = contact.fixed!.position;
   const goal = prepareHumanLegGoalAt(context.body, side);
@@ -49,9 +49,9 @@ export function prepareHumanKeyedSupportPivot(
       keys: keys.map((key): IHumanLimbKey => {
         const posed = pose(key);
         const rotation = bones(posed)[index]!.worldRotation;
-        const ankle = AutoMovieEngineVector3.subtract(
+        const ankle = AutoMovieCoreVector3.subtract(
           fixed,
-          AutoMovieEngineQuaternion.rotateVector(rotation, socket),
+          AutoMovieCoreQuaternion.rotateVector(rotation, socket),
         );
         return {
           time: key.time,

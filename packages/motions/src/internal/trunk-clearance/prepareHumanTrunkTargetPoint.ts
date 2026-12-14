@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -24,7 +24,7 @@ export function prepareHumanTrunkTargetPoint(
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const region: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions[name];
   const requested: readonly AutoMovieHumanoidBone[] = [region.bone];
-  const index: number = AutoMovieEngineBoneIndex[region.bone];
+  const index: number = AutoMovieCoreBoneIndex[region.bone];
   const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
     prepareAuthoredHumanTrunkPose(body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -35,9 +35,9 @@ export function prepareHumanTrunkTargetPoint(
     const bone: IAutoMovieResolvedBone = posed(
       authored(posture, posture.joints),
     )[index]!;
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, region.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, region.point),
     );
   };
 }

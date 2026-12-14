@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function nearest(
   distances: readonly IShapeReading[],
 ): number {
   let result: number = Infinity;
-  const place = AutoMovieEngineRigidTransform.preparePoint(frame);
+  const place = AutoMovieCoreRigidTransform.preparePoint(frame);
   for (const point of points) {
     const at: IAutoMovieVector3 = place(point);
     for (const { min, max, distance } of distances) {

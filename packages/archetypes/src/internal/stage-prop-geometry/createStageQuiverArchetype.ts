@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -25,15 +25,15 @@ export function createStageQuiverArchetype(
       builder.rod(
         "tube",
         r,
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, length, 0),
+        AutoMovieCoreVector3.create(0, 0, 0),
+        AutoMovieCoreVector3.create(0, length, 0),
         { color: "#6b4a2b" },
       );
       builder.affordance({
         id: "socket",
         kind: "socket",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, length, 0),
+          AutoMovieCoreVector3.create(0, length, 0),
         ),
         extent: null,
       });
@@ -46,7 +46,7 @@ export function createStageQuiverArchetype(
           id: `slot${k + 1}`,
           kind: "socket",
           frame: AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               radius * Math.cos(golden * k),
               length,
               radius * Math.sin(golden * k),
@@ -59,7 +59,7 @@ export function createStageQuiverArchetype(
         id: "belt",
         kind: "hook",
         frame: facingWearerStageCarrierConstruction(
-          AutoMovieEngineVector3.create(-r, length, 0),
+          AutoMovieCoreVector3.create(-r, length, 0),
         ),
         extent: null,
       });
@@ -67,7 +67,7 @@ export function createStageQuiverArchetype(
         id: "strap",
         kind: "hook",
         frame: facingWearerStageCarrierConstruction(
-          AutoMovieEngineVector3.create(-r, length / 2, 0),
+          AutoMovieCoreVector3.create(-r, length / 2, 0),
         ),
         extent: null,
       });

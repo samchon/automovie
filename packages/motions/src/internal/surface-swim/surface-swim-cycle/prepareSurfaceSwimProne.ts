@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -38,13 +38,13 @@ export function prepareSurfaceSwimProne(
     ...entry,
     pitch: 90,
   });
-  const hipOffset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const hipOffset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     heading,
-    body.rest[AutoMovieEngineBoneIndex.hips]!,
+    body.rest[AutoMovieCoreBoneIndex.hips]!,
   );
   const turn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineQuaternion.rotateVector(heading, { x: 0, y: 1, z: 0 }),
+    AutoMovieCoreQuaternion.prepareAxisAngle(
+      AutoMovieCoreQuaternion.rotateVector(heading, { x: 0, y: 1, z: 0 }),
     );
   const roll: (t: number) => number = prepareSurfaceSwimRoll(period);
   const speed: number = stroke / period;
@@ -60,14 +60,14 @@ export function prepareSurfaceSwimProne(
     const hips: IAutoMovieVector3 =
       forward === undefined
         ? start
-        : AutoMovieEngineVector3.add(
+        : AutoMovieCoreVector3.add(
             start,
-            AutoMovieEngineVector3.scale(forward, speed * t),
+            AutoMovieCoreVector3.scale(forward, speed * t),
           );
     return {
       ...posture,
       pitch: 90,
-      root: AutoMovieEngineVector3.subtract(hips, hipOffset),
+      root: AutoMovieCoreVector3.subtract(hips, hipOffset),
       rotation: { about: hips, turn: turn(roll(t)) },
     };
   };

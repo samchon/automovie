@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
@@ -57,12 +57,12 @@ export function hullKayak(
     const bottom: number = s.bottom + (inner ? KAYAK_WALL : 0);
     const chine: number = (s.bottom + rim) * 0.46 + (inner ? KAYAK_WALL : 0);
     return [
-      AutoMovieEngineVector3.create(-w * 0.94, rim, s.z),
-      AutoMovieEngineVector3.create(-w, chine, s.z),
-      AutoMovieEngineVector3.create(-w * 0.56, bottom, s.z),
-      AutoMovieEngineVector3.create(w * 0.56, bottom, s.z),
-      AutoMovieEngineVector3.create(w, chine, s.z),
-      AutoMovieEngineVector3.create(w * 0.94, rim, s.z),
+      AutoMovieCoreVector3.create(-w * 0.94, rim, s.z),
+      AutoMovieCoreVector3.create(-w, chine, s.z),
+      AutoMovieCoreVector3.create(-w * 0.56, bottom, s.z),
+      AutoMovieCoreVector3.create(w * 0.56, bottom, s.z),
+      AutoMovieCoreVector3.create(w, chine, s.z),
+      AutoMovieCoreVector3.create(w * 0.94, rim, s.z),
     ];
   }
   const sections = stations.map((s: IKayakHullStation) => ({
@@ -88,7 +88,7 @@ export function hullKayak(
     ] as const) {
       const corners: IAutoMovieVector3[] = [first, next].flatMap((s): IAutoMovieVector3[] => [
         ...s.outer.slice(index, index + 1),
-        AutoMovieEngineVector3.create(sign * s.opening, rim, s.z),
+        AutoMovieCoreVector3.create(sign * s.opening, rim, s.z),
       ]);
       builder.convex(
         `deck-${i}-${index}`,
@@ -103,8 +103,8 @@ export function hullKayak(
         builder.rod(
           `coaming-${i}-${index}`,
           0.012,
-          AutoMovieEngineVector3.create(sign * first.opening, rim, first.z),
-          AutoMovieEngineVector3.create(sign * next.opening, rim, next.z),
+          AutoMovieCoreVector3.create(sign * first.opening, rim, first.z),
+          AutoMovieCoreVector3.create(sign * next.opening, rim, next.z),
           { color: KAYAK_POLYMER },
         );
     }

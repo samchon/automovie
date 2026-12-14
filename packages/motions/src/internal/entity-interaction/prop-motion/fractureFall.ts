@@ -1,6 +1,6 @@
 import {
-  AutoMovieEngineMotionBallistic,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBallistic,
+} from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -23,8 +23,8 @@ import { refusePropMotion } from "./refusePropMotion";
  *
  * @param props The prepared fracture, the film-second end and the floor height.
  * @returns The fall reader or a typed source, span, floor or Engine refusal.
- * @see AutoMovieEngineMotionBallistic.prepareFlight
- * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
+ * @see AutoMovieCoreMotionBallistic.prepareFlight
+ * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
  * @evidence contracts/development/common.md#meaningful-documentation Names the film clock, from-rest release, fixed orientation, floor and endpoint behavior.
  * @evidence contracts/development/implementation.md#principled-implementation Common vertical translation preserves geometry and its lowest rotated offset. The Engine's half-open plane query certifies the interval.
  * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads one capture, reduces its vertices once and prepares one leg; sampling only reads that leg and returns shared meshes.
@@ -84,7 +84,7 @@ export function fractureFall(
         position,
         rotation,
         velocity,
-      }: AutoMovieEngineMotionBallistic.IFlightLegState = leg.at(
+      }: AutoMovieCoreMotionBallistic.IFlightLegState = leg.at(
         t >= stop ? elapsedLimit : t - start,
       );
       return { frame: { position, rotation: rotation! }, shards, velocity: t > stop ? ZERO : velocity };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 /**
  * The last index i at most `last` whose value is at or below x, over ascending
@@ -12,7 +12,7 @@ export function prepareHumanLastAtOrBelow(
   values: readonly number[],
   last: number,
 ): (x: number) => number {
-  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
     last + 1,
     (index: number): number => values[index]!,
   );

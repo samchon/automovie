@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -62,13 +62,13 @@ export function prepareHumanCarriedPitch(
         prepareHumanCarriedCouplingPoseRegion(borne, region),
     );
   const massCentre: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
     borne.massModel,
   );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
     const chest: IAutoMovieResolvedBone | undefined =
-    read.theirs[AutoMovieEngineBoneIndex.chest];
+    read.theirs[AutoMovieCoreBoneIndex.chest];
     if (chest === undefined) return read;
 
   // The bearer's forward and left across the floor.
@@ -92,35 +92,35 @@ export function prepareHumanCarriedPitch(
     const centre: IAutoMovieVector3 = read.fit.place(massCentre(read.mine));
     const rearmost: IAutoMovieVector3 = supports.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.dot(b, forward) <
-      AutoMovieEngineVector3.dot(a, forward)
+      AutoMovieCoreVector3.dot(b, forward) <
+      AutoMovieCoreVector3.dot(a, forward)
         ? b
         : a,
   );
-    const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       centre,
       rearmost,
     );
-    const out: number = AutoMovieEngineVector3.dot(lever, forward);
+    const out: number = AutoMovieCoreVector3.dot(lever, forward);
     if (out >= 0 || lever.y <= 0) return read;
 
   // Pitch forward about the rearmost support, about the bearer's left: the
   // turn that carries up toward forward until the centre's reach is nil.
     const degrees: number = (Math.atan2(-out, lever.y) * 180) / Math.PI;
     const turn: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(left)(degrees);
+    AutoMovieCoreQuaternion.prepareAxisAngle(left)(degrees);
     const { place }: IHumanCarriedCouplingFitRead["fit"] = read.fit;
     return {
       ...read,
       fit: {
         ...read.fit,
-        turn: AutoMovieEngineQuaternion.multiply(turn, read.fit.turn),
+        turn: AutoMovieCoreQuaternion.multiply(turn, read.fit.turn),
         place: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          AutoMovieCoreVector3.add(
             rearmost,
-            AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.rotateVector(
               turn,
-              AutoMovieEngineVector3.subtract(place(point), rearmost),
+              AutoMovieCoreVector3.subtract(place(point), rearmost),
             ),
           ),
       },

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieEnvironmentModule, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
@@ -16,7 +16,7 @@ const WALL: string = "ground/wall/0,0:6,0";
 const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
   id: "house",
   seed: undefined,
-  frame: AutoMovieEngineTransform.identity(),
+  frame: AutoMovieCoreTransform.identity(),
   anchor: (name: string) => {
     throw new Error(`no anchor ${name}`);
   },

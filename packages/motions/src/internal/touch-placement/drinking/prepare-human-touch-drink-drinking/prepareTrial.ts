@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -55,7 +55,7 @@ export function prepareTrial(
   )(effector).value.forward;
 
   // The vessel's axis read on the hand's anatomical axes, for the refusal.
-  const anatomy: string = `(fingers ${AutoMovieEngineVector3.dot(axis, axisOf("fingers")).toFixed(2)}, palm ${AutoMovieEngineVector3.dot(axis, axisOf("palm")).toFixed(2)}, thumb ${AutoMovieEngineVector3.dot(axis, axisOf("thumb")).toFixed(2)})`;
+  const anatomy: string = `(fingers ${AutoMovieCoreVector3.dot(axis, axisOf("fingers")).toFixed(2)}, palm ${AutoMovieCoreVector3.dot(axis, axisOf("palm")).toFixed(2)}, thumb ${AutoMovieCoreVector3.dot(axis, axisOf("thumb")).toFixed(2)})`;
   const laid: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
   const facings: readonly IAutoMovieVector3[] =
@@ -120,7 +120,7 @@ export function prepareTrial(
       // A tilt is an angle, never below 0, and a later facing replaces the
       // best only below it by the tolerance, so none can replace a tilt
       // within it of 0.
-      if (tilt <= AutoMovieEngineRomTolerance) break;
+      if (tilt <= AutoMovieCoreRomTolerance) break;
     }
     if (best === undefined || selected === undefined)
       return { found: undefined, miss, kept };

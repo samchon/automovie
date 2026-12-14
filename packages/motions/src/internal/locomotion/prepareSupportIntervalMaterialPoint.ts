@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -23,19 +23,19 @@ export function prepareSupportIntervalMaterialPoint(
     frame: IAutoMovieRigidTransform,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(frame.rotation),
+      AutoMovieCoreVector3.subtract(point, frame.position),
     );
   }
   const between: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
+    AutoMovieCoreVector3.prepareLerp(
       local(endpoints[0], points[0]),
       local(endpoints[1], points[1]),
     );
   return (frame, ratio) =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, between(ratio)),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, between(ratio)),
     );
 }

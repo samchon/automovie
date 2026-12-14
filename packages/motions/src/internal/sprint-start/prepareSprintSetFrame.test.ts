@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -9,8 +9,8 @@ import { prepareSprintSetFrame } from "./prepareSprintSetFrame";
 describe("prepareSprintSetFrame", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const restMidZ: number =
-    (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
-      body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+    (body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z +
+      body.rest[AutoMovieCoreBoneIndex.rightFoot]!.z) /
     2;
 
   test("aligns the frame origin on the floor to the ankles midpoint less the rotated rest midpoint", () => {

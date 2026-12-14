@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -27,12 +27,12 @@ export function hullDinghy(builder: DinghyBuilder, length: number, beam: number)
     const width: number = s.half * (inner ? 0.94 : 1);
     const keel: number = s.keel + (inner ? 0.017 : 0);
     return [
-      AutoMovieEngineVector3.create(-width, rim, s.z),
-      AutoMovieEngineVector3.create(-width * 0.76, keel + 0.06, s.z),
-      AutoMovieEngineVector3.create(-width * 0.44, keel, s.z),
-      AutoMovieEngineVector3.create(width * 0.44, keel, s.z),
-      AutoMovieEngineVector3.create(width * 0.76, keel + 0.06, s.z),
-      AutoMovieEngineVector3.create(width, rim, s.z),
+      AutoMovieCoreVector3.create(-width, rim, s.z),
+      AutoMovieCoreVector3.create(-width * 0.76, keel + 0.06, s.z),
+      AutoMovieCoreVector3.create(-width * 0.44, keel, s.z),
+      AutoMovieCoreVector3.create(width * 0.44, keel, s.z),
+      AutoMovieCoreVector3.create(width * 0.76, keel + 0.06, s.z),
+      AutoMovieCoreVector3.create(width, rim, s.z),
     ];
   }
   const frames: readonly IDinghyRing[] = panels.map(
@@ -73,8 +73,8 @@ export function hullDinghy(builder: DinghyBuilder, length: number, beam: number)
   const depth: number = length * 0.62;
   builder.box(
     "cockpit",
-    AutoMovieEngineVector3.create(width, 0.055, depth),
-    AutoMovieEngineVector3.create(0, DINGHY_FLOOR - 0.0275, -length * 0.11),
+    AutoMovieCoreVector3.create(width, 0.055, depth),
+    AutoMovieCoreVector3.create(0, DINGHY_FLOOR - 0.0275, -length * 0.11),
     {
       color: DINGHY_DECK,
     },
@@ -87,7 +87,7 @@ export function hullDinghy(builder: DinghyBuilder, length: number, beam: number)
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, DINGHY_FLOOR, z),
+        AutoMovieCoreVector3.create(0, DINGHY_FLOOR, z),
       ),
       extent: null,
       width,
@@ -95,8 +95,8 @@ export function hullDinghy(builder: DinghyBuilder, length: number, beam: number)
     });
   builder.box(
     "daggerboard",
-    AutoMovieEngineVector3.create(0.046, 0.56, 0.29),
-    AutoMovieEngineVector3.create(0, -0.37, 0.51),
+    AutoMovieCoreVector3.create(0.046, 0.56, 0.29),
+    AutoMovieCoreVector3.create(0, -0.37, 0.51),
     {
       color: DINGHY_SPARS,
     },

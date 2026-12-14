@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
@@ -19,7 +19,7 @@ describe("poseQuadrupedSkeletonArchetype", (): void => {
       const after: IAutoMovieModelPart | undefined = posed.parts[place];
       assert.ok(after !== undefined && (part.transform === null) === (after.transform === null));
       if (part.transform !== null && after.transform !== null)
-        assert.ok(AutoMovieEngineVector3.distance(after.transform.translation, part.transform.translation) <= 1e-9, part.id);
+        assert.ok(AutoMovieCoreVector3.distance(after.transform.translation, part.transform.translation) <= 1e-9, part.id);
     }
   });
 

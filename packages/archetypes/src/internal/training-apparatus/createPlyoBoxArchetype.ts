@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -47,15 +47,15 @@ export function createPlyoBoxArchetype(
   });
   builder.box(
     "box",
-    AutoMovieEngineVector3.create(d.width, d.height, d.depth),
-    AutoMovieEngineVector3.create(0, d.height / 2, 0),
+    AutoMovieCoreVector3.create(d.width, d.height, d.depth),
+    AutoMovieCoreVector3.create(0, d.height / 2, 0),
     { color: "#c9a36b" },
   );
   builder.affordance({
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, d.height, 0),
+      AutoMovieCoreVector3.create(0, d.height, 0),
     ),
     extent: null,
     width: d.width,

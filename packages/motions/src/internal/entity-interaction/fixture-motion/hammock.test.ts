@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
@@ -70,7 +70,7 @@ type Link = "frame" | "hanger";
 
 const LENGTH: number = 0.8;
 /** Half a small-angle period of a 0.8 m pendulum. */
-const HALF: number = Math.PI * Math.sqrt(LENGTH / AutoMovieEngineGravity.STANDARD);
+const HALF: number = Math.PI * Math.sqrt(LENGTH / AutoMovieCoreGravity.STANDARD);
 
 /** A 0.8 m cradle released at 15 degrees at 7 s for two half swings. */
 function props(): AutoMovieMotionFixture.IHammock<Link> {

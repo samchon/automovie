@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanLimb,
@@ -49,7 +49,7 @@ export function prepareHumanGoalTracks(
     ),
     ...(Object.keys(first.digits ?? {}) as AutoMovieHumanDigit[]).flatMap(
       (digit: AutoMovieHumanDigit): IAutoMovieMotionHumanPreparedTrack[] =>
-        AutoMovieEngineKinematics.humanoidDigitBones(digit).map(
+        AutoMovieCoreKinematics.humanoidDigitBones(digit).map(
           (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
             prepareHumanGoalJoint(bone, shown, start, end),
         ),

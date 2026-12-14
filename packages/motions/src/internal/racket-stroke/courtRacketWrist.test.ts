@@ -1,7 +1,7 @@
 import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -27,7 +27,7 @@ describe("courtRacketWrist", () => {
     assert.ok(
       vclose(
         wrist.faceOffset,
-        AutoMovieEngineVector3.scale(expectedFit.point, -1),
+        AutoMovieCoreVector3.scale(expectedFit.point, -1),
         1e-12,
       ),
     );
@@ -37,9 +37,9 @@ describe("courtRacketWrist", () => {
     const grip = humanHandPrepareOffset(body, "right", "grip")().point;
     const expectedImpactGoal = prepareStrikingHeldGoal(context, tool, 0)(
       {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           targetWrist,
-          AutoMovieEngineQuaternion.rotateVector(impact.rotation, grip),
+          AutoMovieCoreQuaternion.rotateVector(impact.rotation, grip),
         ),
         rotation: impact.rotation,
       },
@@ -51,11 +51,11 @@ describe("courtRacketWrist", () => {
     const recovered = wrist.goal(context.entry.posture, targetWrist, 0, 1);
     const turnedPosture = { ...context.entry.posture, yaw: 90 };
     const recoveredTurned = wrist.goal(turnedPosture, targetWrist, 0, 1);
-    const yawQuarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const yawQuarter = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     assert.ok(
       qclose(
         recoveredTurned.rotation!,
-        AutoMovieEngineQuaternion.multiply(yawQuarter, recovered.rotation!),
+        AutoMovieCoreQuaternion.multiply(yawQuarter, recovered.rotation!),
         1e-6,
       ),
     );

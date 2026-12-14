@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -22,14 +22,14 @@ test("reserves the inward arm chord at each actual lean", async () => {
   const body = await humanFixtureBody("m-average");
   const context = motionActionContext(body, {});
   const posture = context.entry.posture;
-  const left = body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
-  const right = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
-  const outward = AutoMovieEngineVector3.normalize({ x: left.x - right.x, y: 0, z: 0 });
+  const left = body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!;
+  const right = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+  const outward = AutoMovieCoreVector3.normalize({ x: left.x - right.x, y: 0, z: 0 });
   const shoulderAt = preparePickUpPostureShoulder(context, "left");
   const shoulder = shoulderAt(posture);
   const required = prepareWardrobeFootOutboard(body, "left", shoulder, outward);
-  const far: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(shoulder, outward, 0.1);
-  const inside: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(shoulder, outward, -0.04);
+  const far: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(shoulder, outward, 0.1);
+  const inside: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(shoulder, outward, -0.04);
   const clearance = required(posture, inside);
   assert.ok(clearance > required(posture, far));
   const lean = prepareHumanTrunkPoseBend(body, {
@@ -38,8 +38,8 @@ test("reserves the inward arm chord at each actual lean", async () => {
     cervical: 0,
   });
   for (const pitch of [18, 38]) {
-    const offset = (bend: number): number => AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(shoulderAt(lean(posture, pitch, bend)), shoulder),
+    const offset = (bend: number): number => AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(shoulderAt(lean(posture, pitch, bend)), shoulder),
       outward,
     );
     const room = 25;

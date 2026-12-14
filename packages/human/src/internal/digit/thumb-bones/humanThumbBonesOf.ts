@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -38,12 +38,12 @@ export function humanThumbBonesOf(
   const root: AutoMovieVector3Tuple = map(d.centre);
   const mcp: AutoMovieVector3Tuple = joints.mcps[0]!;
   const frame: IAutoMovieHumanHandFrame = joints.frame!;
-  const lead: number = AutoMovieEngineSolidVector.norm(
-    AutoMovieEngineSolidVector.sub(mcp, root),
+  const lead: number = AutoMovieCoreSolidVector.norm(
+    AutoMovieCoreSolidVector.sub(mcp, root),
   );
   const metacarpal: AutoMovieVector3Tuple =
-    AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(mcp, joints.cmc),
+    AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(mcp, joints.cmc),
     );
 
   // Each phalanx follows the bone before it, turned toward the palm by its

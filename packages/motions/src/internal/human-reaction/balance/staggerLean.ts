@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
@@ -71,10 +71,10 @@ export function staggerLean(
   const onset: number = STAGGER_REACTION.seconds;
   const rise: number = STAGGER_TRANSFER.seconds;
   const rolling: number =
-    AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
+    AutoMovieCoreVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): IStaggerLeanReading => {
     const travel: IAutoMovieVector3 = walk.trajectory(t);
     const xi: IAutoMovieVector3 = walk.extrapolated(t);
@@ -85,7 +85,7 @@ export function staggerLean(
       y: 0,
       z: xi.z - (walk.centre.z + travel.z),
     };
-    const size: number = AutoMovieEngineVector3.length(lead);
+    const size: number = AutoMovieCoreVector3.length(lead);
     const ease: number = share(Math.min(1, Math.max(0, (t - onset) / rise)));
     const angle: number =
       size > 0
@@ -96,7 +96,7 @@ export function staggerLean(
           )
         : 0;
     function against(axis: IAutoMovieVector3): number {
-      return size > 0 ? -AutoMovieEngineVector3.dot(lead, axis) / size : 0;
+      return size > 0 ? -AutoMovieCoreVector3.dot(lead, axis) / size : 0;
     }
     const trunk: IStaggerLeanTrunk = {
       pitch: angle * against(forward),

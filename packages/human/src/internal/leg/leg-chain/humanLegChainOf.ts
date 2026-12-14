@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineCurveMath64,
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftContract,
-  AutoMovieEngineSeamStation,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreCurveMath64,
+  AutoMovieCoreLoftChain,
+  AutoMovieCoreLoftContract,
+  AutoMovieCoreSeamStation,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -97,21 +97,21 @@ export function humanLegChainOf(
   );
   const ankleDepth: number = Math.min(
     ...law.ankleWorld.map((p: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.sub(p, bones.ankle),
+      AutoMovieCoreSolidVector.norm(
+        AutoMovieCoreSolidVector.sub(p, bones.ankle),
       ),
     ),
   );
   const hipDepth: number = Math.min(
     ...root.arc.map((p: AutoMovieVector3Tuple): number =>
-      AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.sub(p, bones.hip),
+      AutoMovieCoreSolidVector.norm(
+        AutoMovieCoreSolidVector.sub(p, bones.hip),
       ),
     ),
     ...[0, 0.25, 0.5, 0.75, 1].map((f: number): number =>
-      AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.sub(
-          AutoMovieEngineCurveMath64.mix(
+      AutoMovieCoreSolidVector.norm(
+        AutoMovieCoreSolidVector.sub(
+          AutoMovieCoreCurveMath64.mix(
             root.arc[root.arc.length - 1]!,
             root.arc[0]!,
             f,
@@ -274,7 +274,7 @@ export function humanLegChainOf(
     if (found === undefined)
       footRows.set(
         run,
-        (found = humanCalibratedValue(AutoMovieEngineLoftChain.ring(
+        (found = humanCalibratedValue(AutoMovieCoreLoftChain.ring(
           foot,
           footTop + run,
           HUMAN_LEG_SAMPLING_PHASES,
@@ -371,25 +371,25 @@ export function humanLegChainOf(
       // layer is recorded and takes its nearest valid neighbour's row.
       const where: string = `leg.${side} layer ${k} at ${s.toFixed(2)} mm`;
       try {
-        AutoMovieEngineLoftContract.jet(
+        AutoMovieCoreLoftContract.jet(
           `${where} coefficients`,
           values.coefficients,
-          AutoMovieEngineLoftContract.FINITE,
+          AutoMovieCoreLoftContract.FINITE,
         );
-        AutoMovieEngineLoftContract.jet(
+        AutoMovieCoreLoftContract.jet(
           `${where} lift`,
           values.lift,
-          AutoMovieEngineLoftContract.FINITE,
+          AutoMovieCoreLoftContract.FINITE,
         );
-        AutoMovieEngineLoftContract.jet(
+        AutoMovieCoreLoftContract.jet(
           `${where} slopes`,
           slopes.coefficients,
-          AutoMovieEngineLoftContract.FINITE,
+          AutoMovieCoreLoftContract.FINITE,
         );
-        AutoMovieEngineLoftContract.jet(
+        AutoMovieCoreLoftContract.jet(
           `${where} lift slopes`,
           slopes.lift,
-          AutoMovieEngineLoftContract.FINITE,
+          AutoMovieCoreLoftContract.FINITE,
         );
       } catch (error) {
         diagnostics.push({
@@ -474,7 +474,7 @@ export function humanLegChainOf(
   // A chain the station spline cannot carry stays joined by its slopes,
   // and the broken contract is recorded.
   try {
-    return AutoMovieEngineSeamStation.continuous(loose, [0, last]);
+    return AutoMovieCoreSeamStation.continuous(loose, [0, last]);
   } catch (error) {
     diagnostics.push({
       producer: `leg.${side}`,

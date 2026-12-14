@@ -3,7 +3,7 @@ import type { IAutoMovieGaitRootBob } from "./IAutoMovieGaitRootBob";
 
 /**
  * A reusable locomotion cycle expressed as timed joint oscillations.
- * `AutoMovieEngineMotionClip.prepareGaitMotion` samples each limb's phase,
+ * `AutoMovieCoreMotionClip.prepareGaitMotion` samples each limb's phase,
  * duty, amplitude and easing into one looping motion; optional rootBob supplies
  * sampled vertical body displacement. Profiles collect named gaits, and binding
  * assigns the target skeleton id without deriving rig-specific joint angles.

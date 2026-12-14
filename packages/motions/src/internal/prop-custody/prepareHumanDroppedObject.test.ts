@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -56,8 +56,8 @@ describe("prepareHumanDroppedObject", () => {
     const [launch] = plan.launches;
     assert.equal(launch!.prop, fixture.prop.subject);
     assert.ok(Math.abs(launch!.time - 0.3) <= ROUNDING);
-    assert.ok(AutoMovieEngineVector3.distance(launch!.point, fixture.origin) <= ROUNDING);
-    assert.ok(AutoMovieEngineVector3.length(launch!.velocity) <= ROUNDING);
+    assert.ok(AutoMovieCoreVector3.distance(launch!.point, fixture.origin) <= ROUNDING);
+    assert.ok(AutoMovieCoreVector3.length(launch!.velocity) <= ROUNDING);
     assert.ok(Math.abs(plan.end - 0.75) <= ROUNDING);
     assert.deepEqual(plan.interrupts.any?.[0]?.window, { start: 1, end: 1 });
   });
@@ -101,16 +101,16 @@ async function heldProp(): Promise<IHeldProp> {
   };
   const hand = body.poseResolution
     .prepareBones(["rightHand"])
-    .map(AutoMovieMotionHumanPosture.prepareDisplay(body)(posture))[AutoMovieEngineBoneIndex.rightHand]!;
+    .map(AutoMovieMotionHumanPosture.prepareDisplay(body)(posture))[AutoMovieCoreBoneIndex.rightHand]!;
   const carried: IAutoMovieRigidTransform = {
     position: { x: 0.025, y: -0.01, z: 0.015 },
-    rotation: AutoMovieEngineQuaternion.inverse(hand.worldRotation),
+    rotation: AutoMovieCoreQuaternion.inverse(hand.worldRotation),
   };
-  const origin: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareCompose({
+  const origin: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareCompose({
     position: hand.worldPosition,
     rotation: hand.worldRotation,
   })(carried).position;
-  const identity = AutoMovieEngineQuaternion.identity();
+  const identity = AutoMovieCoreQuaternion.identity();
   const prop: IAutoMovieMotionHumanProp = {
     subject: "heldProp",
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },

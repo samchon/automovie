@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -143,8 +143,8 @@ export function prepareHumanFlightOneFootSupport(
   ]);
   const admitted: IAutoMoviePose = assemble(posture).pose;
   const shown: IAutoMovieResolvedBones = bonesAt(admitted);
-  const ankle: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex[foot]]!;
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ankle: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[foot]]!;
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     ankle.worldRotation,
     UP,
   );
@@ -158,7 +158,7 @@ export function prepareHumanFlightOneFootSupport(
   ];
   const arrivedLevel: boolean =
     up.y >= ONE_FOOT_UP_LIMIT &&
-    plateClearances.every((c: number): boolean => Math.abs(c) <= AutoMovieEngineFilmTolerance.SITE);
+    plateClearances.every((c: number): boolean => Math.abs(c) <= AutoMovieCoreFilmTolerance.SITE);
   // A running one-foot takeoff cut at heel-strike (or forefoot-strike) arrives
   // pitched with the striking contact on the declared plane and the rest of the
   // sole above it. Roll the foot smoothly onto the flat sole over the loading
@@ -179,8 +179,8 @@ export function prepareHumanFlightOneFootSupport(
     if (
       takeoff &&
       up.y > 0.7 &&
-      bestGap <= AutoMovieEngineFilmTolerance.SITE &&
-      lowestClearance >= -AutoMovieEngineFilmTolerance.SITE
+      bestGap <= AutoMovieCoreFilmTolerance.SITE &&
+      lowestClearance >= -AutoMovieCoreFilmTolerance.SITE
     ) {
       strikeSocket = heelGap <= ballGap ? heelSocket : ballSocket;
       fixedStrike = strikeSocket === heelSocket ? heelPoint : ballPoint;
@@ -192,8 +192,8 @@ export function prepareHumanFlightOneFootSupport(
         tiltAngle = Math.acos(Math.max(-1, Math.min(1, up.y)));
         const half: number = 0.5 * tiltAngle;
         const s: number = Math.sin(half);
-        flatRotation = AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        flatRotation = AutoMovieCoreQuaternion.normalize(
+          AutoMovieCoreQuaternion.multiply(
             { x: tiltAxisX * s, y: 0, z: tiltAxisZ * s, w: Math.cos(half) },
             ankle.worldRotation,
           ),
@@ -206,7 +206,7 @@ export function prepareHumanFlightOneFootSupport(
         return withContactWarnings(oneFootReachRefusal("support", up.y, "the bearing foot must arrive level", context.offset + start, ankle.worldPosition), arrivedAt);
       for (let i: number = 0; i < plate.length; ++i) {
         const clearance: number = plateClearances[i]!;
-        if (Math.abs(clearance) > AutoMovieEngineFilmTolerance.SITE)
+        if (Math.abs(clearance) > AutoMovieCoreFilmTolerance.SITE)
           return withContactWarnings(oneFootReachRefusal(plate[i]!, clearance, "the displayed foot must arrive on its declared plane", context.offset + start, point(shown, plate[i]!)), arrivedAt);
       }
     }
@@ -230,9 +230,9 @@ export function prepareHumanFlightOneFootSupport(
     ? props.target
     : undefined;
   if (target !== undefined && (
-    AutoMovieEngineVector3.distance(target.position, arrived) > AutoMovieEngineFilmTolerance.SITE ||
-    AutoMovieEngineQuaternion.angle(target.rotation, ankle.worldRotation) * 180 / Math.PI > AutoMovieEngineFilmTolerance.SITE_ATTITUDE ||
-    AutoMovieEngineQuaternion.rotateVector(target.rotation, UP).y < ONE_FOOT_UP_LIMIT
+    AutoMovieCoreVector3.distance(target.position, arrived) > AutoMovieCoreFilmTolerance.SITE ||
+    AutoMovieCoreQuaternion.angle(target.rotation, ankle.worldRotation) * 180 / Math.PI > AutoMovieCoreFilmTolerance.SITE_ATTITUDE ||
+    AutoMovieCoreQuaternion.rotateVector(target.rotation, UP).y < ONE_FOOT_UP_LIMIT
   ))
     return withContactWarnings(oneFootReachRefusal("target", target.position, "the displayed sole must meet its fixed, level landing target", context.offset + start, arrived), arrivedAt);
   const rotation: IAutoMovieRigidTransform["rotation"] =
@@ -242,33 +242,33 @@ export function prepareHumanFlightOneFootSupport(
     : { x: fixedStrike.x, y: Math.max(fixedStrike.y, height), z: fixedStrike.z };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = flatRotation !== undefined
     ? {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           flatStrike!,
-          AutoMovieEngineQuaternion.rotateVector(flatRotation, strikeLocal!),
+          AutoMovieCoreQuaternion.rotateVector(flatRotation, strikeLocal!),
         ),
         rotation: flatRotation,
       }
     : !landing
       ? { ankle: ankle.worldPosition, rotation: ankle.worldRotation }
       : {
-          ankle: AutoMovieEngineVector3.subtract(
+          ankle: AutoMovieCoreVector3.subtract(
             target?.position ?? { ...arrived, y: height },
-            AutoMovieEngineQuaternion.rotateVector(rotation, sole),
+            AutoMovieCoreQuaternion.rotateVector(rotation, sole),
           ),
           rotation,
         };
   const fixedSole: IAutoMovieVector3 = flatRotation !== undefined
-    ? AutoMovieEngineVector3.add(
+    ? AutoMovieCoreVector3.add(
         flat.ankle,
-        AutoMovieEngineQuaternion.rotateVector(flat.rotation, sole),
+        AutoMovieCoreQuaternion.rotateVector(flat.rotation, sole),
       )
     : target?.position ?? (landing ? { ...arrived, y: height } : arrived);
   const fixedBall: IAutoMovieVector3 | undefined = landing
     ? undefined
     : flatRotation !== undefined
-      ? AutoMovieEngineVector3.add(
+      ? AutoMovieCoreVector3.add(
           flat.ankle,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             flat.rotation,
             body.surfaces.sockets[ballSocket].point,
           ),
@@ -282,12 +282,12 @@ export function prepareHumanFlightOneFootSupport(
         prepareHumanMaterialContactFloorBones(body, [toes])(shown, fixedBall!.y)?.clearance ?? Infinity,
       );
     const mtpOffset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "mtp")();
-    const flatToesPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const flatToesPos: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       flat.ankle,
-      AutoMovieEngineQuaternion.rotateVector(flat.rotation, mtpOffset),
+      AutoMovieCoreQuaternion.rotateVector(flat.rotation, mtpOffset),
     );
     const flatBones: (IAutoMovieResolvedBone | undefined)[] = [...shown];
-    const toeIdx: number = AutoMovieEngineBoneIndex[toes];
+    const toeIdx: number = AutoMovieCoreBoneIndex[toes];
     flatBones[toeIdx] = {
       ...shown[toeIdx]!,
       worldPosition: flatToesPos,
@@ -328,7 +328,7 @@ export function prepareHumanFlightOneFootSupport(
     });
     if (!compression.success) return withContactWarnings(compression, arrivedAt);
   }
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const lifted: IAutoMovieVector3 | undefined = rocker?.(1).placement.ankle;
   let rise: number = lifted === undefined ? 0 : lifted.y - flat.ankle.y;
   let advance: IAutoMovieVector3 | undefined;
@@ -338,7 +338,7 @@ export function prepareHumanFlightOneFootSupport(
     // the planted leg enough span to pivot on the ball at the chosen rate.
     const seconds: number = (end - props.pivot) / JUMP_PUSH_SPEED_LIMIT;
     advance = { x: props.velocity.x * seconds, y: 0, z: props.velocity.z * seconds };
-    const span: number = AutoMovieEngineVector3.distance(hip!, flat.ankle);
+    const span: number = AutoMovieCoreVector3.distance(hip!, flat.ankle);
     const x: number = hip!.x + advance.x - lifted!.x;
     const z: number = hip!.z + advance.z - lifted!.z;
     const vertical: number = span * span - x * x - z * z;
@@ -357,7 +357,7 @@ export function prepareHumanFlightOneFootSupport(
     const endDx: number = 0.5 * (v0.x + midX) * bearingSpan + 0.5 * (midX + props.velocity.x) * pushSpan;
     const endDz: number = 0.5 * (v0.z + midZ) * bearingSpan + 0.5 * (midZ + props.velocity.z) * pushSpan;
     const maxReach: number =
-      body.measure.thigh + body.measure.shank - AutoMovieEngineFilmTolerance.REFINEMENT;
+      body.measure.thigh + body.measure.shank - AutoMovieCoreFilmTolerance.REFINEMENT;
     const x: number = hip!.x + endDx - lifted!.x;
     const z: number = hip!.z + endDz - lifted!.z;
     const vertical: number = maxReach * maxReach - x * x - z * z;
@@ -381,8 +381,8 @@ export function prepareHumanFlightOneFootSupport(
     posture.joints,
     props.type === "takeoff" && props.arms,
   );
-  const kneeOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    shown[AutoMovieEngineBoneIndex[knee]]!.worldPosition,
+  const kneeOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    shown[AutoMovieCoreBoneIndex[knee]]!.worldPosition,
     posture.root,
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(
@@ -392,9 +392,9 @@ export function prepareHumanFlightOneFootSupport(
   // (e.g. gait pelvic oscillation or curved approach) smoothly to zero by
   // takeoff via `prepareCarriedRate`, matching `prepareJumpPush`.
   const omega: IAutoMovieVector3 = entry.velocity.angular;
-  const omegaSpeed: number = takeoff ? AutoMovieEngineVector3.length(omega) : 0;
+  const omegaSpeed: number = takeoff ? AutoMovieCoreVector3.length(omega) : 0;
   const turnCarry: ((t: number) => number) | undefined = omegaSpeed > 0
-    ? AutoMovieEngineMotionSampling.prepareCarriedRate(end - start)
+    ? AutoMovieCoreMotionSampling.prepareCarriedRate(end - start)
     : undefined;
   const baseHeading = omegaSpeed > 0 ? humanPostureHeading(posture) : undefined;
   const omegaAxis: IAutoMovieVector3 | undefined = omegaSpeed > 0
@@ -435,7 +435,7 @@ export function prepareHumanFlightOneFootSupport(
       }
       return low;
     };
-    if (minFreeAt(0) <= AutoMovieEngineFilmTolerance.RIGID && minFreeAt(1) > AutoMovieEngineFilmTolerance.RIGID) {
+    if (minFreeAt(0) <= AutoMovieCoreFilmTolerance.RIGID && minFreeAt(1) > AutoMovieCoreFilmTolerance.RIGID) {
       let lo: number = 0;
       let hi: number = 1;
       const targetClear: number = 0.02;
@@ -478,12 +478,12 @@ export function prepareHumanFlightOneFootSupport(
         ? fixedStrike!
         : fixedSole;
     const bearing = point(displayed, socket);
-    const error: number = AutoMovieEngineVector3.distance(bearing, fixed);
-    if (error > AutoMovieEngineFilmTolerance.SITE)
+    const error: number = AutoMovieCoreVector3.distance(bearing, fixed);
+    if (error > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(oneFootReachRefusal(socket, error, "the fitted support must keep its displayed contact", context.offset + time, bearing), { warnings });
     const toePoint = point(displayed, toeSocket);
     const toeClearance: number = toePoint.y - height;
-    if (toeClearance < -AutoMovieEngineFilmTolerance.RIGID)
+    if (toeClearance < -AutoMovieCoreFilmTolerance.RIGID)
       return withContactWarnings(oneFootReachRefusal(toeSocket, toeClearance, "the toe must articulate above the floor as the heel rises", context.offset + time, toePoint), { warnings });
   }
   // The swing leg keeps its displayed angles, so its lowest world clearance
@@ -491,7 +491,7 @@ export function prepareHumanFlightOneFootSupport(
   for (const socket of freeSole) {
     const shownPoint = point(compressed!, socket);
     const clearance: number = shownPoint.y - height;
-    if (clearance <= AutoMovieEngineFilmTolerance.RIGID)
+    if (clearance <= AutoMovieCoreFilmTolerance.RIGID)
       return withContactWarnings(oneFootReachRefusal(socket, clearance, "the other leg must clear the support throughout compression", context.offset + course.bottom, shownPoint), { warnings });
   }
   const tracks: IAutoMovieMotionHumanPreparedPart["tracks"][number][] = [
@@ -549,10 +549,10 @@ export function prepareHumanFlightOneFootSupport(
   function point(bones: IAutoMovieResolvedBones, socket: AutoMovieHumanoidSocket): IAutoMovieVector3 {
     const site: IAutoMovieMotionHumanBody["surfaces"]["sockets"][AutoMovieHumanoidSocket] =
       body.surfaces.sockets[socket];
-    const from: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[site.bone]]!;
-    return AutoMovieEngineVector3.add(
+    const from: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[site.bone]]!;
+    return AutoMovieCoreVector3.add(
       from.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(from.worldRotation, site.point),
+      AutoMovieCoreQuaternion.rotateVector(from.worldRotation, site.point),
     );
   }
 
@@ -578,21 +578,21 @@ export function prepareHumanFlightOneFootSupport(
       const s: number = Math.sin(half);
       const rot: IAutoMovieRigidTransform["rotation"] =
         tiltAngle > 0
-          ? AutoMovieEngineQuaternion.normalize(
-              AutoMovieEngineQuaternion.multiply(
+          ? AutoMovieCoreQuaternion.normalize(
+              AutoMovieCoreQuaternion.multiply(
                 { x: tiltAxisX * s, y: 0, z: tiltAxisZ * s, w: Math.cos(half) },
                 ankle.worldRotation,
               ),
             )
           : ankle.worldRotation;
       placement = {
-        ankle: AutoMovieEngineVector3.subtract(
+        ankle: AutoMovieCoreVector3.subtract(
           {
             x: fixedStrike!.x,
             y: fixedStrike!.y + (flatStrike!.y - fixedStrike!.y) * u,
             z: fixedStrike!.z,
           },
-          AutoMovieEngineQuaternion.rotateVector(rot, strikeLocal!),
+          AutoMovieCoreQuaternion.rotateVector(rot, strikeLocal!),
         ),
         rotation: rot,
       };
@@ -609,7 +609,7 @@ export function prepareHumanFlightOneFootSupport(
     const goal: IAutoMovieHumanLimbGoal = {
       point: placement.ankle,
       rotation: placement.rotation,
-      bend: AutoMovieEngineVector3.add(root, kneeOffset),
+      bend: AutoMovieCoreVector3.add(root, kneeOffset),
       contact: contactOffset,
       planted: true,
       reach: "exact",
@@ -623,7 +623,7 @@ export function prepareHumanFlightOneFootSupport(
         const half: number = 0.5 * omegaSpeed * k;
         const s: number = Math.sin(half);
         const turned = humanPostureHeadingAngles(
-          AutoMovieEngineQuaternion.multiply(
+          AutoMovieCoreQuaternion.multiply(
             { x: omegaAxis.x * s, y: omegaAxis.y * s, z: omegaAxis.z * s, w: Math.cos(half) },
             baseHeading,
           ),

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
@@ -28,7 +28,7 @@ export function stageTokenSphere(
 ): ReturnType<StageTokenConstructionBuild> {
   const r: number = d.diameter! / 2;
   const stone: boolean = kind === "stone";
-  builder.ball(kind, r, AutoMovieEngineVector3.create(0, r, 0), {
+  builder.ball(kind, r, AutoMovieCoreVector3.create(0, r, 0), {
     color: stone ? "#8a8580" : "#6f6f72",
     ...(kind === "ball"
       ? {}
@@ -39,9 +39,9 @@ export function stageTokenSphere(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, r, 0),
-      AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, r, 0),
+      AutoMovieCoreVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip:

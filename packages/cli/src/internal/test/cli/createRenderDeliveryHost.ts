@@ -1,4 +1,4 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
+import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
@@ -43,7 +43,7 @@ export function createRenderDeliveryHost(root: string) {
     host: {
       render: {
         AutoMovieRenderVideo,
-        createAutoMovieLoudnessMeter: AutoMovieEngineSound.createLoudnessMeter,
+        createAutoMovieLoudnessMeter: AutoMovieCoreSound.createLoudnessMeter,
         AutoMovieRenderMp4SrgbColour,
         AutoMovieRenderDelivery,
       },

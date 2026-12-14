@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -59,44 +59,44 @@ export function prepareHumanTrunkPoseHingeRanges(
         if (w === undefined) continue;
         const arm: number = w.reach ?? length;
         const side: AutoMovieHumanSide = arms[i] ?? w.side;
-        const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const s: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           w.from ?? (shoulders[side] ??= shouldersOf[side](posture)),
           hip.point,
         );
-        const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
           hip.axis,
-          AutoMovieEngineVector3.dot(s, hip.axis),
+          AutoMovieCoreVector3.dot(s, hip.axis),
         );
-        const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           s,
           along,
         );
-        const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           w.point,
           hip.point,
         );
-        const a: number = AutoMovieEngineVector3.dot(d, across);
-        const b: number = AutoMovieEngineVector3.dot(
+        const a: number = AutoMovieCoreVector3.dot(d, across);
+        const b: number = AutoMovieCoreVector3.dot(
           d,
-          AutoMovieEngineVector3.cross(hip.axis, across),
+          AutoMovieCoreVector3.cross(hip.axis, across),
         );
         const k: number =
-          (AutoMovieEngineVector3.dot(s, s) +
-            AutoMovieEngineVector3.dot(d, d) -
+          (AutoMovieCoreVector3.dot(s, s) +
+            AutoMovieCoreVector3.dot(d, d) -
             arm * arm) /
             2 -
-          AutoMovieEngineVector3.dot(d, along);
+          AutoMovieCoreVector3.dot(d, along);
         const r: number = Math.hypot(a, b);
-        const acrossLen: number = AutoMovieEngineVector3.length(across);
-        const dAlong: number = AutoMovieEngineVector3.dot(d, hip.axis);
-        const sAlong: number = AutoMovieEngineVector3.dot(s, hip.axis);
+        const acrossLen: number = AutoMovieCoreVector3.length(across);
+        const dAlong: number = AutoMovieCoreVector3.dot(d, hip.axis);
+        const sAlong: number = AutoMovieCoreVector3.dot(s, hip.axis);
         const dAcrossLen: number =
           acrossLen > 0
             ? r / acrossLen
-            : AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
+            : AutoMovieCoreVector3.length(
+                AutoMovieCoreVector3.subtract(
                   d,
-                  AutoMovieEngineVector3.scale(hip.axis, dAlong),
+                  AutoMovieCoreVector3.scale(hip.axis, dAlong),
                 ),
               );
         const minGap: number = Math.hypot(
@@ -132,10 +132,10 @@ export function prepareHumanTrunkPoseHingeRanges(
           const gap: number = Math.sqrt(
             Math.max(
               0,
-              AutoMovieEngineVector3.dot(s, s) +
-                AutoMovieEngineVector3.dot(d, d) -
+              AutoMovieCoreVector3.dot(s, s) +
+                AutoMovieCoreVector3.dot(d, d) -
                 2 * closest -
-                2 * AutoMovieEngineVector3.dot(d, along),
+                2 * AutoMovieCoreVector3.dot(d, along),
             ),
           );
           // The goal moved along its approach by the largest offset any

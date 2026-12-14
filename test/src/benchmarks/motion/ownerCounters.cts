@@ -167,7 +167,7 @@ function prepareOwnerCounters(workload: string): ownerCounters {
           /(const withPalm: IAutoMovieRigidTransform \| undefined = )(touchPalm|findSelectiveSetDownPalmContact)\(/,
           '$1__bench.call("palmBrackets", $2, ',
         );
-      if (filename === "AutoMovieEnginePhysics.ts")
+      if (filename === "AutoMovieCorePhysics.ts")
         observed = observed.replace(
           /return (physicalShapePairDistanceImplementation\.preparePhysicalShapePairDistance\(\s*shapeA,\s*shapeB,\s*\));/,
           "return __bench.shapePair($1);",

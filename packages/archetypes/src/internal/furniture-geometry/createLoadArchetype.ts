@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -78,8 +78,8 @@ export function createLoadArchetype(
   });
   builder.box(
     kind,
-    AutoMovieEngineVector3.create(length, height, depth),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(length, height, depth),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     { color: kind === "crate" ? "#8a8f96" : "#c9bfa5" },
   );
 
@@ -94,9 +94,9 @@ export function createLoadArchetype(
       kind: "handle",
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * length) / 2, hold, 0),
-        AutoMovieEngineVector3.create(sign, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create((sign * length) / 2, hold, 0),
+        AutoMovieCoreVector3.create(sign, 0, 0),
+        AutoMovieCoreVector3.create(0, 0, 1),
       ),
       extent: null,
       grip: "two-hand",
@@ -106,13 +106,13 @@ export function createLoadArchetype(
     id: "top",
     kind: "stack-top",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: [
-      AutoMovieEngineVector3.create(-length / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(length / 2, 0, -depth / 2),
-      AutoMovieEngineVector3.create(length / 2, 0, depth / 2),
-      AutoMovieEngineVector3.create(-length / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-length / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(length / 2, 0, -depth / 2),
+      AutoMovieCoreVector3.create(length / 2, 0, depth / 2),
+      AutoMovieCoreVector3.create(-length / 2, 0, depth / 2),
     ],
   });
   return { success: true, value: builder.build(d.mass + load) };

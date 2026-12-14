@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEntityPlan,
@@ -229,11 +229,11 @@ describe("sport aquatic surface plan", () => {
         read(time, [], undefined, options.posture),
       );
       const head: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.head]!.worldPosition;
       const left: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition;
       const right: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
+        bones[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
       assert.ok(left.y > 0.2 &&
           left.y < 0.8 &&
           right.y > 0.2 &&

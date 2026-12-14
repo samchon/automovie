@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanThrowObjectParams,
@@ -37,7 +37,7 @@ export function resolveThrowAttitude(
   if (attitude.kind === "velocity" || attitude.kind === "fixed")
     return { success: true, value: attitude };
   if (attitude.kind === "spin") {
-    const axisLength: number = AutoMovieEngineVector3.length(attitude.axis);
+    const axisLength: number = AutoMovieCoreVector3.length(attitude.axis);
     if (
       !Number.isFinite(axisLength) ||
       axisLength <= 1e-6 ||
@@ -59,7 +59,7 @@ export function resolveThrowAttitude(
       success: true,
       value: {
         kind: "spin",
-        axis: AutoMovieEngineVector3.scale(attitude.axis, 1 / axisLength),
+        axis: AutoMovieCoreVector3.scale(attitude.axis, 1 / axisLength),
         rate: attitude.rate,
         ...(attitude.rotation === undefined
           ? {}
@@ -75,7 +75,7 @@ export function resolveThrowAttitude(
     target.z - origin.z,
   );
   const horizontalSpeed: number = Math.hypot(velocity.x, velocity.z);
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   let flightTime: number;
   if (horizontalSpeed > 1e-6 && horizontalDistance > 1e-6) {
     flightTime = horizontalDistance / horizontalSpeed;
@@ -84,35 +84,35 @@ export function resolveThrowAttitude(
     const disc: number = Math.max(0, velocity.y * velocity.y + 2 * g * drop);
     flightTime = Math.max(0.1, (velocity.y + Math.sqrt(disc)) / g);
   }
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     origin,
     shoulder,
   );
-  const leverSq: number = AutoMovieEngineVector3.dot(lever, lever);
+  const leverSq: number = AutoMovieCoreVector3.dot(lever, lever);
   const leverOmega: IAutoMovieVector3 =
     leverSq > 1e-8
-      ? AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.cross(lever, velocity),
+      ? AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.cross(lever, velocity),
           1 / leverSq,
         )
-      : AutoMovieEngineVector3.cross(velocity, UP);
-  const omegaSpeed: number = AutoMovieEngineVector3.length(leverOmega);
+      : AutoMovieCoreVector3.cross(velocity, UP);
+  const omegaSpeed: number = AutoMovieCoreVector3.length(leverOmega);
   const worldAxisRaw: IAutoMovieVector3 =
     omegaSpeed > 1e-6
-      ? AutoMovieEngineVector3.scale(leverOmega, 1 / omegaSpeed)
-      : AutoMovieEngineVector3.cross(velocity, UP);
-  const worldAxisLength: number = AutoMovieEngineVector3.length(worldAxisRaw);
+      ? AutoMovieCoreVector3.scale(leverOmega, 1 / omegaSpeed)
+      : AutoMovieCoreVector3.cross(velocity, UP);
+  const worldAxisLength: number = AutoMovieCoreVector3.length(worldAxisRaw);
   const worldAxis: IAutoMovieVector3 =
     worldAxisLength > 1e-6
-      ? AutoMovieEngineVector3.scale(worldAxisRaw, 1 / worldAxisLength)
+      ? AutoMovieCoreVector3.scale(worldAxisRaw, 1 / worldAxisLength)
       : { x: 1, y: 0, z: 0 };
   const halfTurns: number = Math.max(
     1,
     Math.round((omegaSpeed * flightTime) / Math.PI),
   );
   const rate: number = (halfTurns * 180) / flightTime;
-  const localAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(releaseRotation),
+  const localAxis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.inverse(releaseRotation),
     worldAxis,
   );
   return {

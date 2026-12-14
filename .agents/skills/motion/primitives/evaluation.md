@@ -4,7 +4,7 @@ A primitive meets the [pose-by-time contract](../laws/law-design.md#pose-by-time
 
 ## Tolerances
 
-Distinguish visual and physical quality gates from internal solver stopping tolerances. Take every solver stop, admission and search bound from `AutoMovieEngineFilmTolerance`, the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution, and record any tolerance change with visual justification in the commit body. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
+Distinguish visual and physical quality gates from internal solver stopping tolerances. Take every solver stop, admission and search bound from `AutoMovieCoreFilmTolerance`, the bounds the motion audit reads. Refine a position or an angle no finer than its refinement resolution, and record any tolerance change with visual justification in the commit body. Admit a pose against the colliders and body pairs the audit reads, and against no other geometry.
 
 ## Solving at keys
 
@@ -24,7 +24,7 @@ Between keys, sample a closed form, a prepared curve or a prepared table by inde
 
 A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. An impact or release that changes a rate declares its key's in and out velocities, as glTF `CUBICSPLINE` keys hold separate in and out tangents. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does.
 
-Keep each segment between monotone keys monotone (Fritsch and Carlson 1980). Limit a modified Akima tangent there to the Fritsch-Carlson region. Set a tangent whose sign opposes the segment's slope to zero, then scale (α, β) so that α² + β² ≤ 9. Here α and β are the end tangents over the segment's slope. Refuse a declared velocity that leaves the segment non-monotone, and report its admissible range. With a stop at the other end, that range is 0 ≤ V ≤ 3Δ/T for a segment moving Δ in T seconds. A wind-up is a key of its own. `AutoMovieEngineMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
+Keep each segment between monotone keys monotone (Fritsch and Carlson 1980). Limit a modified Akima tangent there to the Fritsch-Carlson region. Set a tangent whose sign opposes the segment's slope to zero, then scale (α, β) so that α² + β² ≤ 9. Here α and β are the end tangents over the segment's slope. Refuse a declared velocity that leaves the segment non-monotone, and report its admissible range. With a stop at the other end, that range is 0 ≤ V ≤ 3Δ/T for a segment moving Δ in T seconds. A wind-up is a key of its own. `AutoMovieCoreMotionKeyCurve` prepares these curves. Use no spline that matches acceleration across keys, since it overshoots between unevenly spaced keys.
 
 Bound a joint channel between keys without sampling it. Write each segment in Bernstein form: when every coefficient lies within the joint's range, so does the whole segment. The test is sufficient but not necessary, so subdivide a failing segment once before refusing it. Drake's `AddPositionBounds` uses this convex hull property of its B-spline control points (`kinematic_trajectory_optimization.cc:647-690`).
 

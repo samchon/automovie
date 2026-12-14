@@ -94,7 +94,7 @@ export namespace AutoMovieMotionHumanClearance {
    * shapes at its frame there; the scene's obstacles as prisms of their
    * footprints between their bottom and top, placed where a moving one is. Each
    * distance is the least exact convex distance over every pair of the part's
-   * and the subject's shapes (`AutoMovieEnginePhysics.preparePhysicalShapePairDistance`),
+   * and the subject's shapes (`AutoMovieCorePhysics.preparePhysicalShapePairDistance`),
    * so a part inside a subject reads how deep it lies. The distances are listed
    * part by part, each part's subjects in the order given.
    *
@@ -127,14 +127,14 @@ export namespace AutoMovieMotionHumanClearance {
    * keys, on the posture the act was entered in: AutoKnots (Vitenti et al.
    * 2024) places them, from the window's ends, wherever the joints' path
    * between keys would miss the solved one by more than the angle refinement
-   * (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`). At each key the parts
+   * (`AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE`). At each key the parts
    * are measured as `prepareQuery` measures them. While a
    * part lies nearer a subject than its margin, the most broken pair is
    * restored: the part's collider centre is carried along the distance's
    * gradient (the direction that opens the gap fastest, read by central
    * differences of a rigid shift) by the margin's shortfall, and the chain
    * reaches that point from the posture so far under every joint's range
-   * (`AutoMovieEngineMotionChain.prepareReach`, FABRIK, Aristidou and Lasenby 2011),
+   * (`AutoMovieCoreMotionChain.prepareReach`, FABRIK, Aristidou and Lasenby 2011),
    * so the joints turn as little as the reach needs. Each restoration is
    * measured again, up to `ROUNDS` times. A posture already clear is left as
    * it is. A joint whose angles stay at their entry values across the keys

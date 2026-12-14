@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -21,7 +21,7 @@ describe("basketTrayConstruction", (): void => {
       const back = archetypeExtent(basket, "z", ["wallBack"]);
       const handle = basket.affordance("handle");
       near(handle.frame.translation, { x: 0, y: rim + CLEARANCE, z: 0 });
-      near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 });
+      near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 });
       assert.equal(handle.aperture, BAR);
       const frontPost = archetypeExtent(basket, "z", ["frontPost"]);
       const backPost = archetypeExtent(basket, "z", ["backPost"]);

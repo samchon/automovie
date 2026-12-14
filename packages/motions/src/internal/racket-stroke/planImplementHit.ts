@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -29,7 +29,7 @@ export function planImplementHit(
     ["ready", ready, "s"],
     ["swing", swing, "s"],
     ["recovery", recovery, "s"],
-    ["velocity", AutoMovieEngineVector3.length(p.velocity), "m/s"],
+    ["velocity", AutoMovieCoreVector3.length(p.velocity), "m/s"],
   ] as const) {
     const admit: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       axis,

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
@@ -111,16 +111,16 @@ describe("layEquineStirrup", (): void => {
       model.affordance("leftStirrup").frame.translation;
     const leather: IAutoMovieAffordance =
       model.affordance("leftStirrupLeather");
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       leather.frame.rotation,
       { x: 1, y: 0, z: 0 },
     );
     // The slider's +X points from where the leather leaves the barrel down to
     // the iron.
     assert.ok(
-      AutoMovieEngineVector3.dot(
+      AutoMovieCoreVector3.dot(
         along,
-        AutoMovieEngineVector3.subtract(rest, leather.frame.translation),
+        AutoMovieCoreVector3.subtract(rest, leather.frame.translation),
       ) > 0,
     );
     for (const travel of [0.25, -0.125]) {
@@ -128,11 +128,11 @@ describe("layEquineStirrup", (): void => {
         AutoMovieArchetypeEquine.Affordance,
         AutoMovieArchetypeEquine.Dimension
       > = requireArchetypeFixture(model.articulate({ leftStirrupLeather: travel }));
-      const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         moved.affordance("leftStirrup").frame.translation,
-        AutoMovieEngineVector3.addScaled(rest, along, travel),
+        AutoMovieCoreVector3.addScaled(rest, along, travel),
       );
-      assert.ok(AutoMovieEngineVector3.length(shift) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.length(shift) < 1e-12);
       assert.deepEqual(
         moved.affordance("rightStirrup").frame,
         model.affordance("rightStirrup").frame,
@@ -160,10 +160,10 @@ describe("layEquineStirrup", (): void => {
     for (const id of ids) {
       const before: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(model.span(id));
       const after: AutoMovieArchetypeSpan.IState = requireArchetypeFixture(moved.span(id));
-      assert.ok(AutoMovieEngineVector3.distance(after.from, before.from) < 1e-12);
+      assert.ok(AutoMovieCoreVector3.distance(after.from, before.from) < 1e-12);
       const grown: number =
-        AutoMovieEngineVector3.distance(after.from, after.to) -
-        AutoMovieEngineVector3.distance(before.from, before.to);
+        AutoMovieCoreVector3.distance(after.from, after.to) -
+        AutoMovieCoreVector3.distance(before.from, before.to);
       // Each run is offset sideways from the slider's line by the eye's wrap,
       // so it grows by at most the travel.
       assert.ok(grown > 0.2 && grown <= 0.25 + 1e-12, `grew ${grown} m`);

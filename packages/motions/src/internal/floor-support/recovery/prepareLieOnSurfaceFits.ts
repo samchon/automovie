@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -26,9 +26,9 @@ export function prepareLieOnSurfaceFits(
 ): (surface: Pick<IAutoMovieAffordance, "depth" | "width">, filmTime?: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const tall: number = body.measure.stature + margin;
   const broad: number =
-    AutoMovieEngineVector3.distance(
-      body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
-      body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
+    AutoMovieCoreVector3.distance(
+      body.rest[AutoMovieCoreBoneIndex.leftUpperArm]!,
+      body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!,
     ) +
     2 * body.measure.upperArmRadius +
     2 * margin;

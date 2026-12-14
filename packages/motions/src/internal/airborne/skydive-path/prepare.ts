@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanSkydive,
@@ -51,7 +51,7 @@ export function prepare(
   yaw: number,
   ground: number,
 ): IAutoMovieResult<ISkydivePathPath, IAutoMovieMotionError, null> {
-  const g: number = AutoMovieEngineGravity.STANDARD;
+  const g: number = AutoMovieCoreGravity.STANDARD;
   const height: number = hips.y - ground;
   if (p.deploy <= 0 || height <= p.deploy)
     return skydivePathRefusal(
@@ -103,7 +103,7 @@ export function prepare(
     spin,
   );
   const openedDirection: IAutoMovieVector3 = humanFrameForward(ffHeading);
-  const ffEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(hips, {
+  const ffEnd: IAutoMovieVector3 = AutoMovieCoreVector3.add(hips, {
     ...freefall(deploy),
     y: -fall,
   });
@@ -124,8 +124,8 @@ export function prepare(
     TOUCH_SINK,
   );
   const drag: number = (TERMINAL * TERMINAL) / g;
-  const openEnd: IAutoMovieVector3 = AutoMovieEngineVector3.add(ffEnd, {
-    ...AutoMovieEngineVector3.scale(openedDirection, OPEN * openForward(1)),
+  const openEnd: IAutoMovieVector3 = AutoMovieCoreVector3.add(ffEnd, {
+    ...AutoMovieCoreVector3.scale(openedDirection, OPEN * openForward(1)),
     y: -OPEN * openSink(1),
   });
   const canopyAt: ReturnType<typeof skydivePathPrepareCanopy> = skydivePathPrepareCanopy(
@@ -134,7 +134,7 @@ export function prepare(
     toggles,
   );
   const flareStart: ISkydivePathCanopy = canopyAt(flare - open);
-  const flareOrigin: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const flareOrigin: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     openEnd,
     flareStart.offset,
   );
@@ -149,7 +149,7 @@ export function prepare(
       const drop: number =
         drag * Math.log(Math.cosh((g * within) / TERMINAL));
       return {
-        hips: AutoMovieEngineVector3.add(hips, {
+        hips: AutoMovieCoreVector3.add(hips, {
           ...freefall(within),
           y: -drop,
         }),
@@ -161,8 +161,8 @@ export function prepare(
     if (within < open) {
       const u: number = (within - deploy) / OPEN;
       return {
-        hips: AutoMovieEngineVector3.add(ffEnd, {
-          ...AutoMovieEngineVector3.scale(
+        hips: AutoMovieCoreVector3.add(ffEnd, {
+          ...AutoMovieCoreVector3.scale(
             openedDirection,
             OPEN * openForward(u),
           ),
@@ -176,7 +176,7 @@ export function prepare(
     if (within < flare) {
       const c: ISkydivePathCanopy = canopyAt(within - open);
       return {
-        hips: AutoMovieEngineVector3.add(openEnd, c.offset),
+        hips: AutoMovieCoreVector3.add(openEnd, c.offset),
         heading: c.heading,
         phase: "canopy",
         ratio: (within - open) / Math.max(1e-6, flare - open),
@@ -184,8 +184,8 @@ export function prepare(
     }
     const u: number = (within - flare) / flareTime;
     return {
-      hips: AutoMovieEngineVector3.add(flareOrigin, {
-        ...AutoMovieEngineVector3.scale(
+      hips: AutoMovieCoreVector3.add(flareOrigin, {
+        ...AutoMovieCoreVector3.scale(
           flareDirection,
           flareTime * flareForward(u),
         ),
@@ -203,7 +203,7 @@ export function prepare(
       open,
       flare,
       touchdown,
-      landing: AutoMovieEngineVector3.scale(flareDirection, TOUCH_FORWARD),
+      landing: AutoMovieCoreVector3.scale(flareDirection, TOUCH_FORWARD),
       at,
     },
   };

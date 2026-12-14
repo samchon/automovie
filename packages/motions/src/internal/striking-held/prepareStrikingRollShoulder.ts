@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -22,8 +22,8 @@ export function prepareStrikingRollShoulder(
     ]);
   const upperArm: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftUpperArm
-      : AutoMovieEngineBoneIndex.rightUpperArm;
+      ? AutoMovieCoreBoneIndex.leftUpperArm
+      : AutoMovieCoreBoneIndex.rightUpperArm;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
     trunk(posture)[upperArm]!.worldPosition;
 }

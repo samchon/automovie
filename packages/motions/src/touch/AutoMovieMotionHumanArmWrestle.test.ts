@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -61,8 +61,8 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
       socket(role.entry!.posture).z,
     );
     assert.ok(
-      nclose(seats[0]!, -0.55, AutoMovieEngineFilmTolerance.SITE) &&
-      nclose(seats[1]!, 0.55, AutoMovieEngineFilmTolerance.SITE),
+      nclose(seats[0]!, -0.55, AutoMovieCoreFilmTolerance.SITE) &&
+      nclose(seats[1]!, 0.55, AutoMovieCoreFilmTolerance.SITE),
       `the seated contestants' sockets must face the table at ±0.55 m, got ${seats.join(", ")} m`,
     );
     const motions = entries.map(({ role, start, base, supports }, index) => {
@@ -107,13 +107,13 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
     for (const key of [start!, pin!]) {
       const first = palm(key[0]!);
       const second = palm(key[1]!);
-      assert.ok(vclose(first.point, second.point, 2 * AutoMovieEngineFilmTolerance.SITE));
+      assert.ok(vclose(first.point, second.point, 2 * AutoMovieCoreFilmTolerance.SITE));
     }
     for (const [index, bones] of pin!.entries()) {
       const neutral = start![index]!;
       assert.ok(palm(bones).point.y < palm(neutral).point.y);
-      const elbow = AutoMovieEngineBoneIndex.rightLowerArm;
-      assert.ok(vclose(bones[elbow]!.worldPosition, neutral[elbow]!.worldPosition, AutoMovieEngineFilmTolerance.SITE));
+      const elbow = AutoMovieCoreBoneIndex.rightLowerArm;
+      assert.ok(vclose(bones[elbow]!.worldPosition, neutral[elbow]!.worldPosition, AutoMovieCoreFilmTolerance.SITE));
     }
   });
 

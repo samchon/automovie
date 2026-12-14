@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineConstructionPortCurve,
-  AutoMovieEngineLoftViewFullSource,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreConstructionPortCurve,
+  AutoMovieCoreLoftViewFullSource,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
@@ -45,7 +45,7 @@ export function prepareHumanBreastProjection(
   if (trunk === undefined)
     throw new Error("breast projection: original trunk source is absent");
   const reader: IAutoMovieLoftViewFullSource.IReader =
-    humanCalibratedValue(AutoMovieEngineLoftViewFullSource.create(trunk));
+    humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(trunk));
 
   const centres: readonly AutoMovieVector3Tuple[] =
     original.body.breast.centres;
@@ -54,11 +54,11 @@ export function prepareHumanBreastProjection(
   const root: AutoMovieVector3Tuple = centres[0]!;
   const tip: AutoMovieVector3Tuple = centres[1]!;
   const a: AutoMovieVector3Tuple = humanSegmentFrameUnit(
-    AutoMovieEngineSolidVector.sub(tip, root),
+    AutoMovieCoreSolidVector.sub(tip, root),
   );
   function height(s: number, t: number): number {
-    return AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(
+    return AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(
         humanCalibratedValue(reader.point(s, t)) as AutoMovieVector3Tuple,
         root,
       ),
@@ -70,8 +70,8 @@ export function prepareHumanBreastProjection(
   const count: number | undefined = loop.shape?.length;
   if (count === undefined)
     throw new Error("breast projection: breast loop has no column shares");
-  const charted: ReturnType<typeof AutoMovieEngineConstructionPortCurve.chart> =
-    AutoMovieEngineConstructionPortCurve.chart(loop, count);
+  const charted: ReturnType<typeof AutoMovieCoreConstructionPortCurve.chart> =
+    AutoMovieCoreConstructionPortCurve.chart(loop, count);
   const heights: number[] = charted.addresses.map(
     ([s, t]: [number, number]): number => height(s, t),
   );

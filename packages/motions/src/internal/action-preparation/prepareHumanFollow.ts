@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieConstraintError,
@@ -33,7 +33,7 @@ import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
  *
  * The chain's shape on its driver as the window opens is its rest: the root of
  * the first bone and the tip of every bone in the driver's frame. The engine's
- * secondary chain (`AutoMovieEngineMotionSecondary`) answers each tip as an
+ * secondary chain (`AutoMovieCoreMotionSecondary`) answers each tip as an
  * exact damped oscillator about that carriage, driven by the driver's motion
  * beneath. The response is keyed at every second knot of its drive, over which
  * a body's band-limited motion stays resolved.
@@ -72,7 +72,7 @@ export function prepareHumanFollow(
       ...(t === start || read.warnings === undefined ? {} : { warnings: read.warnings }),
     };
   }
-  const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const carried: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     opened.rotation,
   );
   const links: readonly IAutoMovieRigidTransform[] = props.chain.map(
@@ -81,7 +81,7 @@ export function prepareHumanFollow(
   );
   const rests: readonly IAutoMovieQuaternion[] = links.map(
     (link: IAutoMovieRigidTransform): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(carried, link.rotation),
+      AutoMovieCoreQuaternion.multiply(carried, link.rotation),
   );
   // The engine lays down the driver knots in chronological order. Retain
   // those inputs for output keys that coincide with a driver knot.
@@ -181,7 +181,7 @@ export function prepareHumanFollow(
           ({
             time,
             joints,
-          }: IHumanFollowKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+          }: IHumanFollowKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const joint: IAutoMovieJointPose = joints[b]!;
             return {
               type: "pass",

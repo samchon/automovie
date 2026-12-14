@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISurface } from "./ISurface";
@@ -13,8 +13,8 @@ export function preparePoint(
   s: ISurface,
 ): (local: IAutoMovieVector3) => IAutoMovieVector3 {
   return (local: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       s.origin,
-      AutoMovieEngineQuaternion.rotateVector(s.rotation, local),
+      AutoMovieCoreQuaternion.rotateVector(s.rotation, local),
     );
 }

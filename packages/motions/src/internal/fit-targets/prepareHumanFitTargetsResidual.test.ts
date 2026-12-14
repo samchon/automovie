@@ -1,18 +1,18 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import { prepareHumanFitTargetsResidual } from "./prepareHumanFitTargetsResidual";
 
-const ID = AutoMovieEngineQuaternion.identity();
+const ID = AutoMovieCoreQuaternion.identity();
 
 describe("prepareHumanFitTargetsResidual", () => {
   test("reports full point distance in millimetres (ignoring bound) and rotation or normal tilt in degrees", () => {
     const reading: IHumanFitTargetsReading = {
       points: [{ x: 0.03, y: 0.04, z: 0 }],
-      turns: [AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(45)],
+      turns: [AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(45)],
       bones: [],
     };
 

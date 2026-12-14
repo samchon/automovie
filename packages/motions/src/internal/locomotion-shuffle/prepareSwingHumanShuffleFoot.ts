@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMotionSampling,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -36,7 +36,7 @@ export function prepareSwingHumanShuffleFoot(
   index: number,
 ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   const share: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   if (side === shuffle.pivot) {
     const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
       prepareHumanFootPivotPlacement(body, side, {
@@ -76,7 +76,7 @@ export function prepareSwingHumanShuffleFoot(
     if (!circles && rise > 0)
       return prepareHumanFootSwing(
         body, side, from, to, rise,
-        HUMAN_FOOT_BEARING + AutoMovieEngineFilmTolerance.REFINEMENT,
+        HUMAN_FOOT_BEARING + AutoMovieCoreFilmTolerance.REFINEMENT,
       );
     const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
       circles

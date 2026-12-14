@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,14 +30,14 @@ export function prepareHumanGripFingers(
       bonesOf(d).map(
         (bone: AutoMovieHumanoidBone): { bone: AutoMovieHumanoidBone; place: number } => ({
           bone,
-          place: AutoMovieEngineBoneIndex[bone],
+          place: AutoMovieCoreBoneIndex[bone],
         }),
       ),
   );
   return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
     // The pose's joints by the place of their bone, the last of a bone kept.
     const posed: (IAutoMovieJointPose | undefined)[] = [];
-    for (const j of pose.joints) posed[AutoMovieEngineBoneIndex[j.bone]] = j;
+    for (const j of pose.joints) posed[AutoMovieCoreBoneIndex[j.bone]] = j;
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const { bone, place } of digits) {
       const j: IAutoMovieJointPose | undefined = posed[place];

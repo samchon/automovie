@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -194,7 +194,7 @@ export function planHumanBikeTransfer(
           (support): boolean =>
             support.part === part && support.support.kind !== "ground",
         ) &&
-        qualifies(side, entryBones[AutoMovieEngineBoneIndex[part]]!)
+        qualifies(side, entryBones[AutoMovieCoreBoneIndex[part]]!)
       )
         plants.push(0);
       continue;
@@ -212,7 +212,7 @@ export function planHumanBikeTransfer(
     const achieved: IAutoMovieResolvedBones = posed(
       resolve(plan.posture(landing.start * plan.end)).pose,
     );
-    if (qualifies(side, achieved[AutoMovieEngineBoneIndex[part]]!))
+    if (qualifies(side, achieved[AutoMovieCoreBoneIndex[part]]!))
       plants.push(landing.start);
   }
   const plant: number = Math.min(...plants);

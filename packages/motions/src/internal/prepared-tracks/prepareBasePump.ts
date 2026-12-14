@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -98,7 +98,7 @@ export function prepareBasePump<Instant extends string>(
   if (!initial.success) return initial;
   const opening: IAutoMovieRigidTransform = initial.value;
   const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
-  const relative: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(opening)(
+  const relative: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(opening)(
     {
       position: entry.pose.root?.translation ?? entry.posture.root,
       rotation,
@@ -117,7 +117,7 @@ export function prepareBasePump<Instant extends string>(
     if (local > start) marks.push(local);
   }
   const first: number = marks[0] ?? next ?? end;
-  const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -130,11 +130,11 @@ export function prepareBasePump<Instant extends string>(
   const turn: ReturnType<typeof target.at> = target.at(first);
   if (!turn.success) return withContactWarnings(turn, { warnings });
   warnings.push(...(turn.warnings ?? []));
-  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     turn.value.position,
     from.value.position,
   );
-  let extending: boolean = AutoMovieEngineVector3.dot(ahead, direction) >= 0;
+  let extending: boolean = AutoMovieCoreVector3.dot(ahead, direction) >= 0;
   const poses: IPumpKey[] = [{ time: start }];
   add(
     start + Math.min(HUMAN_SWING_PUMP_DATA_TURN / 2, (first - start) / 3),
@@ -206,10 +206,10 @@ export function prepareBasePump<Instant extends string>(
     const grip: ReturnType<typeof frame.at> = frame.at(0);
     if (!grip.success) return withContactWarnings(grip, { warnings });
     warnings.push(...(grip.warnings ?? []));
-    const bind: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(grip.value);
-    const hand: IAutoMovieResolvedBone = bones![AutoMovieEngineBoneIndex[part]]!;
-    const elbow: IAutoMovieResolvedBone = bones![AutoMovieEngineBoneIndex[`${side}LowerArm`]]!;
+    const bind: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+      AutoMovieCoreRigidTransform.prepareRelative(grip.value);
+    const hand: IAutoMovieResolvedBone = bones![AutoMovieCoreBoneIndex[part]]!;
+    const elbow: IAutoMovieResolvedBone = bones![AutoMovieCoreBoneIndex[`${side}LowerArm`]]!;
     const wrist: IAutoMovieRigidTransform = bind({
       position: hand.worldPosition,
       rotation: hand.worldRotation,
@@ -313,7 +313,7 @@ export function prepareBasePump<Instant extends string>(
   }
 
   function poseKey({ time, extend }: IPumpKey, frame: IAutoMovieRigidTransform): IPumpPoseKey {
-    const root: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame)(
+    const root: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame)(
       relative,
     );
     const flexion: number = pumpFlexion("spine", extend);
@@ -322,7 +322,7 @@ export function prepareBasePump<Instant extends string>(
       time,
       pose: {
         ...entry.pose,
-        root: AutoMovieEngineTransform.of(root.position, root.rotation),
+        root: AutoMovieCoreTransform.of(root.position, root.rotation),
         joints: [
           ...entry.pose.joints.filter(({ bone }): boolean => bone !== "spine"),
           {

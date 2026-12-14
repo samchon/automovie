@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieCoreGeometry } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieMesh,
@@ -44,7 +44,7 @@ export function createGolfTeeArchetype(
       draw,
     },
   );
-  const body: IAutoMovieMesh = AutoMovieEngineGeometry.revolveProfile({
+  const body: IAutoMovieMesh = AutoMovieCoreGeometry.revolveProfile({
     segments: 16,
     profile: [
       { x: 0, y: 0 },
@@ -57,7 +57,7 @@ export function createGolfTeeArchetype(
   });
   // The shared revolution emits the collapsed half of each quad at a pole.
   const collapsed = new Set(
-    AutoMovieEngineGeometry.weldedDegenerateTriangles(body),
+    AutoMovieCoreGeometry.weldedDegenerateTriangles(body),
   );
   body.indices = body.indices!.filter((_, index) => !collapsed.has(Math.floor(index / 3)));
   builder.visualMesh("tee", body, ORIGIN, { color: "#dca96c" });

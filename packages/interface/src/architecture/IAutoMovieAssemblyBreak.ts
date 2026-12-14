@@ -3,7 +3,7 @@
  * there.
  *
  * Produced by
- * `AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction`. Role
+ * `AutoMovieCoreArchitectureAssembly.matchAutoMovieAssemblyJunction`. Role
  * names are compared exactly as authored, and `thickness` sums every layer of
  * the role on the carrying side.
  */

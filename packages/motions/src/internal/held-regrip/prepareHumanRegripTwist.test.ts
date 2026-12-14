@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
@@ -71,7 +71,7 @@ describe("prepareHumanRegripTwist", () => {
     assert.deepEqual(atStart.bend, { x: -0.25, y: 0.7, z: 0.1 });
 
     // Minimum-jerk midpoint (u = 0.5) gives shape = 0.5 -> +90 deg right-handed turn around +X.
-    const orbit0: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const orbit0: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       atStart.point,
       pivotWorld,
     );
@@ -86,22 +86,22 @@ describe("prepareHumanRegripTwist", () => {
       z: pivotWorld.z - orbit0.z,
     };
     assert.ok(
-      AutoMovieEngineVector3.distance(atHalf.point, expectedHalfPoint) <= 1e-12,
+      AutoMovieCoreVector3.distance(atHalf.point, expectedHalfPoint) <= 1e-12,
     );
     assert.ok(
-      AutoMovieEngineVector3.distance(atEnd.point, expectedEndPoint) <= 1e-12,
+      AutoMovieCoreVector3.distance(atEnd.point, expectedEndPoint) <= 1e-12,
     );
 
     // For every progress ratio, point + rotation * contact must reconstruct pivotWorld.
     for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
       const sample: IAutoMovieHumanLimbGoal = twist(ratio);
       assert.ok(sample.contact !== undefined && sample.rotation !== undefined);
-      const reconstructed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const reconstructed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         sample.point,
-        AutoMovieEngineQuaternion.rotateVector(sample.rotation, sample.contact),
+        AutoMovieCoreQuaternion.rotateVector(sample.rotation, sample.contact),
       );
       assert.ok(
-        AutoMovieEngineVector3.distance(reconstructed, pivotWorld) <= 1e-12,
+        AutoMovieCoreVector3.distance(reconstructed, pivotWorld) <= 1e-12,
       );
     }
 

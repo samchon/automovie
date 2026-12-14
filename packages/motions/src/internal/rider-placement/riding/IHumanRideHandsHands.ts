@@ -1,4 +1,4 @@
-import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import type { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
@@ -40,7 +40,7 @@ export interface IHumanRideHandsHands {
   gripsAt: (
     film: number,
     frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+    sample?: AutoMovieCoreRigidCarrierSample.IRead,
   ) => Grips;
 
   /**

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -26,15 +26,15 @@ export function createLighterArchetype(
   const wheel: number = depth * 0.3;
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(width, height - 2 * wheel, depth),
-    AutoMovieEngineVector3.create(0, (height - 2 * wheel) / 2, 0),
+    AutoMovieCoreVector3.create(width, height - 2 * wheel, depth),
+    AutoMovieCoreVector3.create(0, (height - 2 * wheel) / 2, 0),
     { color: "#c0392b" },
   );
   builder.rod(
     "wheel",
     wheel,
-    AutoMovieEngineVector3.create(-width * 0.2, height - wheel, depth * 0.1),
-    AutoMovieEngineVector3.create(width * 0.2, height - wheel, depth * 0.1),
+    AutoMovieCoreVector3.create(-width * 0.2, height - wheel, depth * 0.1),
+    AutoMovieCoreVector3.create(width * 0.2, height - wheel, depth * 0.1),
     { color: "#8a8d91" },
   );
   builder.affordance({
@@ -42,9 +42,9 @@ export function createLighterArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, (height - 2 * wheel) / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, (height - 2 * wheel) / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -55,9 +55,9 @@ export function createLighterArchetype(
     id: "wheel",
     kind: "knob",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, height - wheel, depth * 0.1),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, height - wheel, depth * 0.1),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: 90,
@@ -67,7 +67,7 @@ export function createLighterArchetype(
     id: "valve",
     kind: "button",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height - 2 * wheel, -depth * 0.25),
+      AutoMovieCoreVector3.create(0, height - 2 * wheel, -depth * 0.25),
     ),
     extent: null,
     travel: 0.003,
@@ -77,7 +77,7 @@ export function createLighterArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height + 0.015, depth * 0.3),
+      AutoMovieCoreVector3.create(0, height + 0.015, depth * 0.3),
     ),
     extent: null,
   });

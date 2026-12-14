@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -61,12 +61,12 @@ export function standUprightAlign(
     STAND_UPRIGHT_BASE,
   )(pose([]));
   const hips: number = middle(
-    base[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-    base[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+    base[AutoMovieCoreBoneIndex.leftUpperLeg]!,
+    base[AutoMovieCoreBoneIndex.rightUpperLeg]!,
   );
   const ankles: number = middle(
-    base[AutoMovieEngineBoneIndex.leftFoot]!,
-    base[AutoMovieEngineBoneIndex.rightFoot]!,
+    base[AutoMovieCoreBoneIndex.leftFoot]!,
+    base[AutoMovieCoreBoneIndex.rightFoot]!,
   );
   // For a trunk flexion, the neck flexion within the comfortable cervical
   // range that brings the ear closest over the hips, and the squared
@@ -81,8 +81,8 @@ export function standUprightAlign(
     const map: IAutoMovieResolvedBones = readColumn(pose(column(f, n)));
     const s: number =
       middle(
-        map[AutoMovieEngineBoneIndex.leftUpperArm]!,
-        map[AutoMovieEngineBoneIndex.rightUpperArm]!,
+        map[AutoMovieCoreBoneIndex.leftUpperArm]!,
+        map[AutoMovieCoreBoneIndex.rightUpperArm]!,
       ) - hips;
     const e: number = ear(map) - hips;
     return s * s + e * e;
@@ -91,9 +91,9 @@ export function standUprightAlign(
   const neck: number = neckOf(trunk);
   const head: number = bisect(
     (h: number): number =>
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         readHead(pose([...column(trunk, neck), bent("head", h)]))[
-          AutoMovieEngineBoneIndex.head
+          AutoMovieCoreBoneIndex.head
         ]!.worldRotation,
         { x: 0, y: 0, z: 1 },
       ).y,

@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysicalHullFaces,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalSolids,
@@ -55,7 +55,7 @@ export function humanCanonicalSolidsBuild(
     points: IAutoMovieVector3[],
   ): IAutoMoviePhysicalHullFaces.IHull | undefined {
     const hull: IAutoMoviePhysicalHullFaces.IHull =
-      AutoMovieEnginePhysicalHullFaces.build(points, false);
+      AutoMovieCorePhysicalHullFaces.build(points, false);
     if (hull.buried > hull.tolerance || hull.faces.length === 0)
       return undefined;
     const faces: readonly IAutoMoviePhysicalHullFaces.IFace[] = hull.faces;
@@ -85,7 +85,7 @@ export function humanCanonicalSolidsBuild(
     return hull;
   }
   const solids: IAutoMovieHumanCanonicalSolids.ISolid[] = [];
-  for (const module of AutoMovieEngineKinematics.resolveAutoMovieHumanoidRingModules(
+  for (const module of AutoMovieCoreKinematics.resolveAutoMovieHumanoidRingModules(
     [...joints.entries()].map(
       ([bone, joint]): IAutoMovieResolveHumanoidRingModules.IBone => ({
         bone,
@@ -129,15 +129,15 @@ export function humanCanonicalSolidsBuild(
     }
     runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
       const built: IAutoMoviePhysicalHullFaces.IHull =
-        hull ?? AutoMovieEnginePhysicalHullFaces.build(points, false);
-      const solid: ReturnType<typeof AutoMovieEnginePhysics.hullFacesMass> =
-        AutoMovieEnginePhysics.hullFacesMass(built);
+        hull ?? AutoMovieCorePhysicalHullFaces.build(points, false);
+      const solid: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =
+        AutoMovieCorePhysics.hullFacesMass(built);
       solids.push({
         id: runs.length === 1 ? module.bone : `${module.bone}.${index}`,
         carrier,
         centre: solid.centerOfMass,
         // Store the points in the centroid frame of the computed solid.
-        points: AutoMovieEnginePhysicalHullFaces.shift(
+        points: AutoMovieCorePhysicalHullFaces.shift(
           points,
           solid.centerOfMass,
         ),

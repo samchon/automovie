@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieQuaternion,
@@ -26,7 +26,7 @@ export function prepareHumanReachVariationWidth(
     const width: number = 2 * position.radius;
     return (): number => width;
   }
-  const extent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const extent: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     position.upper,
     position.lower,
   );
@@ -34,8 +34,8 @@ export function prepareHumanReachVariationWidth(
     rotation: IAutoMovieQuaternion,
     direction: IAutoMovieVector3,
   ): number => {
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(rotation),
+    const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(rotation),
       direction,
     );
     return (

@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import { HUMAN_LEG_PRIOR_PRIOR } from "../leg-prior/HUMAN_LEG_PRIOR_PRIOR";
@@ -12,7 +12,7 @@ export function humanLegLawAxisCurves(): IAutoMovieNaturalCubicSpline[] {
     HUMAN_LEG_PRIOR_PRIOR.lateral.sex,
   ].map(
     (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(
+      AutoMovieCoreNaturalSpline.create(
         HUMAN_LEG_PRIOR_PRIOR.stations,
         values,
       ),

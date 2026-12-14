@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -54,11 +54,11 @@ export function prepareFixedSeatGripReach(
     parent: AutoMovieHumanoidBone,
   ): IAutoMovieBone | undefined {
     const bone: IAutoMovieBone | undefined =
-      body.bones[AutoMovieEngineBoneIndex[name]];
+      body.bones[AutoMovieCoreBoneIndex[name]];
     return bone?.parent === parent ? bone : undefined;
   }
   const hips: IAutoMovieBone | undefined =
-    body.bones[AutoMovieEngineBoneIndex.hips];
+    body.bones[AutoMovieCoreBoneIndex.hips];
   const spine: IAutoMovieBone | undefined = child("spine", "hips");
   const chest: IAutoMovieBone | undefined = child("chest", "spine");
   const left: IAutoMovieBone | undefined = child("leftShoulder", "chest");
@@ -105,28 +105,28 @@ export function prepareFixedSeatGripReach(
   )
     return undefined;
   const arm: number =
-    (AutoMovieEngineVector3.length(leftElbow.rest.translation) +
-      AutoMovieEngineVector3.length(rightElbow.rest.translation) +
-      AutoMovieEngineVector3.length(leftHand.rest.translation) +
-      AutoMovieEngineVector3.length(rightHand.rest.translation)) /
+    (AutoMovieCoreVector3.length(leftElbow.rest.translation) +
+      AutoMovieCoreVector3.length(rightElbow.rest.translation) +
+      AutoMovieCoreVector3.length(leftHand.rest.translation) +
+      AutoMovieCoreVector3.length(rightHand.rest.translation)) /
     2;
-  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const mid: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     right.rest.translation,
     left.rest.translation,
   )(0.5);
-  const half: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const half: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     left.rest.translation,
     mid,
   );
-  const breadth: number = AutoMovieEngineVector3.length(half);
+  const breadth: number = AutoMovieCoreVector3.length(half);
   const central: number =
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(spine.rest.translation, socket.point),
+    AutoMovieCoreVector3.length(
+      AutoMovieCoreVector3.subtract(spine.rest.translation, socket.point),
     ) +
-    AutoMovieEngineVector3.length(chest.rest.translation) +
-    AutoMovieEngineVector3.length(mid);
-  const l: number = AutoMovieEngineVector3.length(leftArm.rest.translation);
-  const r: number = AutoMovieEngineVector3.length(rightArm.rest.translation);
+    AutoMovieCoreVector3.length(chest.rest.translation) +
+    AutoMovieCoreVector3.length(mid);
+  const l: number = AutoMovieCoreVector3.length(leftArm.rest.translation);
+  const r: number = AutoMovieCoreVector3.length(rightArm.rest.translation);
   if (breadth <= 0 || l <= 0 || r <= 0) return undefined;
   const length: number = (l + r) / 2;
   const cone: number = Math.max(
@@ -136,14 +136,14 @@ export function prepareFixedSeatGripReach(
   const cosCone: number = Math.cos(cone);
   const sinCone: number = Math.sin(cone);
   const rest: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.add(
+    position: AutoMovieCoreVector3.add(
       origin.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         origin.rotation,
         seat.frame.translation,
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       origin.rotation,
       seat.frame.rotation,
     ),
@@ -165,16 +165,16 @@ export function prepareFixedSeatGripReach(
   function prepareProjected(
     frame: IAutoMovieRigidTransform,
   ): (midpoint: IAutoMovieVector3, halfSplit: IAutoMovieVector3) => number {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       FORWARD,
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, LEFT),
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, LEFT),
       -1,
     );
     const separation: number = angle(
-      AutoMovieEngineVector3.dot(leftYaw, across),
+      AutoMovieCoreVector3.dot(leftYaw, across),
     );
     const aligned: number = Math.cos(Math.max(0, separation - turn));
     const interval: number = Math.cos(
@@ -184,29 +184,29 @@ export function prepareFixedSeatGripReach(
       midpoint: IAutoMovieVector3,
       halfSplit: IAutoMovieVector3,
     ): number => {
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         midpoint,
         frame.position,
       );
-      const lateral: number = AutoMovieEngineVector3.dot(delta, across);
-      const along: number = AutoMovieEngineVector3.dot(delta, forward);
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(
+      const lateral: number = AutoMovieCoreVector3.dot(delta, across);
+      const along: number = AutoMovieCoreVector3.dot(delta, forward);
+      const off: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.subtract(
           delta,
-          AutoMovieEngineVector3.scale(across, lateral),
+          AutoMovieCoreVector3.scale(across, lateral),
         ),
-        AutoMovieEngineVector3.scale(
+        AutoMovieCoreVector3.scale(
           forward,
           Math.min(0, Math.max(-depth, along)),
         ),
       );
       const sagittal: number = Math.max(
         0,
-        AutoMovieEngineVector3.length(off) - central,
+        AutoMovieCoreVector3.length(off) - central,
       );
       const split: number = Math.max(
         0,
-        AutoMovieEngineVector3.dot(halfSplit, across) - breadth * interval,
+        AutoMovieCoreVector3.dot(halfSplit, across) - breadth * interval,
       );
       const distance: number = Math.hypot(sagittal, split);
       if (distance === 0 || distance + length <= arm) return 0;
@@ -221,11 +221,11 @@ export function prepareFixedSeatGripReach(
   const projectedRest: ReturnType<typeof prepareProjected> =
     prepareProjected(rest);
   return (leftWrist, rightWrist, filmTime, placed, world) => {
-    const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const midpoint: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       leftWrist,
       rightWrist,
     )(0.5);
-    const halfSplit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const halfSplit: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       leftWrist,
       midpoint,
     );

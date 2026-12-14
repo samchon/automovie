@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -35,8 +35,8 @@ export function prepareReachable(
   ): ((wrist: IAutoMovieVector3, filmTime?: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>) => {
     const from: IAutoMovieVector3 = shoulder(posture);
     return (wrist: IAutoMovieVector3, filmTime?: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(wrist, from),
+      const distance: number = AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(wrist, from),
       );
       if (distance > limit + 1e-6)
         return refuseHumanMotion({

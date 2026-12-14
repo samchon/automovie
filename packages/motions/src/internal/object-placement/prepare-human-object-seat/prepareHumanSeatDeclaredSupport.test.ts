@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanSeatDeclaredSupport } from "./prepareHumanSeatDeclaredSupport";
@@ -33,7 +33,7 @@ describe("prepareHumanSeatDeclaredSupport", () => {
       "footrests",
     );
     assert.ok(read.success);
-    const turn180 = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180);
+    const turn180 = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180);
     const placed = read.value({ position: { x: 1, y: 0, z: 2 }, rotation: turn180 });
 
     assert.deepEqual(placed.ids, { left: "pegL" });

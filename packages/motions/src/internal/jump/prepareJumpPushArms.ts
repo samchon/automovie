@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
 
 import type { IJumpPushArmsArms } from "./IJumpPushArmsArms";
@@ -22,15 +22,15 @@ export function prepareJumpPushArms(scope: IJumpPushArmsScope): IJumpPushArmsArm
   return {
     left: prepareJumpPushArm(
       joints.leftUpperArm?.[0] ?? 0,
-      rates[AutoMovieEngineBoneIndex.leftUpperArm]?.[0] ?? 0,
+      rates[AutoMovieCoreBoneIndex.leftUpperArm]?.[0] ?? 0,
       joints.leftLowerArm?.[0],
-      rates[AutoMovieEngineBoneIndex.leftLowerArm]?.[0] ?? 0,
+      rates[AutoMovieCoreBoneIndex.leftLowerArm]?.[0] ?? 0,
     ),
     right: prepareJumpPushArm(
       joints.rightUpperArm?.[0] ?? 0,
-      rates[AutoMovieEngineBoneIndex.rightUpperArm]?.[0] ?? 0,
+      rates[AutoMovieCoreBoneIndex.rightUpperArm]?.[0] ?? 0,
       joints.rightLowerArm?.[0],
-      rates[AutoMovieEngineBoneIndex.rightLowerArm]?.[0] ?? 0,
+      rates[AutoMovieCoreBoneIndex.rightLowerArm]?.[0] ?? 0,
     ),
   };
 }

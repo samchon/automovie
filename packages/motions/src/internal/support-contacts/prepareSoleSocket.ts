@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAimed } from "./IAimed";
@@ -16,7 +16,7 @@ export function prepareSoleSocket(
   const world: IAutoMovieVector3 | undefined =
     outward === undefined
       ? undefined
-      : AutoMovieEngineVector3.scale(outward, -1);
+      : AutoMovieCoreVector3.scale(outward, -1);
   return ({ point, axes }: IAimed): ISupportContactForm => ({
     target: {
       bone: socket.bone,

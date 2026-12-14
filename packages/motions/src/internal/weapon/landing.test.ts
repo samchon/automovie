@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { landing } from "./landing";
@@ -10,7 +10,7 @@ import { landing } from "./landing";
 const TANGENT: IAutoMovieVector3 = { x: 0.1, y: 0, z: 0.2 };
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) < 1e-12;
+  return AutoMovieCoreVector3.distance(a, b) < 1e-12;
 }
 
 test("lands and stops on the tangent point itself", () => {

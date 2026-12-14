@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -55,7 +55,7 @@ export function preparePutDownRestingDemand(
     rotation:
       params.rotation === undefined
         ? prop.frame(context.offset).rotation
-        : AutoMovieEngineQuaternion.normalize(params.rotation),
+        : AutoMovieCoreQuaternion.normalize(params.rotation),
   };
   const length: number =
     params.rotation === undefined ? 0 : context.body.measure.hand;
@@ -67,7 +67,7 @@ export function preparePutDownRestingDemand(
     const read: IAutoMovieMotionHumanStrikingHeld.ITool = admitted.value;
     if (read.held === undefined) return [];
     const inGrip: IAutoMovieRigidTransform = read.held.frame;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       inGrip.rotation,
       {
         x: 0,
@@ -84,12 +84,12 @@ export function preparePutDownRestingDemand(
       ...read,
       tip: inGrip.position,
       axis,
-      edge: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(
+      edge: AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(
           across,
-          AutoMovieEngineVector3.scale(
+          AutoMovieCoreVector3.scale(
             axis,
-            AutoMovieEngineVector3.dot(across, axis),
+            AutoMovieCoreVector3.dot(across, axis),
           ),
         ),
       ),
@@ -98,7 +98,7 @@ export function preparePutDownRestingDemand(
       span: null,
     };
     const frame: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareParent(inGrip)(destination);
+      AutoMovieCoreRigidTransform.prepareParent(inGrip)(destination);
     return [
       {
         posture: grip.posture,

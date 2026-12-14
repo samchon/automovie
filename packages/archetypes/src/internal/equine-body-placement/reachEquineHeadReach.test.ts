@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -10,7 +10,7 @@ import { reachEquineHeadReach } from "./reachEquineHeadReach";
 
 describe("reachEquineHeadReach", (): void => {
   // A quarter turn about +X carries each bar's +Y forward onto +Z.
-  const forward: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const forward: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
   // The neck 0.7 m from root to poll, the head 0.5 m to the muzzle's surface.
   const bars: IEquineHeadReachBars = {
@@ -21,10 +21,10 @@ describe("reachEquineHeadReach", (): void => {
     muzzle: 0.5,
     body: identity,
   };
-  const ahead = (z: number): IAutoMovieVector3 => AutoMovieEngineVector3.add(bars.root, { x: 0, y: 0, z });
+  const ahead = (z: number): IAutoMovieVector3 => AutoMovieCoreVector3.add(bars.root, { x: 0, y: 0, z });
   /** A bar's axis once turned. */
   const axis = (turn: IAutoMovieQuaternion, bar: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(turn, AutoMovieEngineQuaternion.rotateVector(bar, { x: 0, y: 1, z: 0 }));
+    AutoMovieCoreQuaternion.rotateVector(turn, AutoMovieCoreQuaternion.rotateVector(bar, { x: 0, y: 1, z: 0 }));
 
   test("needs no turn for a target at full stretch straight ahead", (): void => {
     const turn = requireArchetypeFixture(reachEquineHeadReach(bars, ahead(1.2), 0, "horse"));
@@ -38,12 +38,12 @@ describe("reachEquineHeadReach", (): void => {
     const elevation: number = Math.acos((0.7 ** 2 + distance ** 2 - 0.5 ** 2) / (2 * 0.7 * distance));
     const over = requireArchetypeFixture(reachEquineHeadReach(bars, ahead(distance), 0, "horse"));
     const under = requireArchetypeFixture(reachEquineHeadReach(bars, ahead(distance), 0, "horse", true));
-    assert.ok(AutoMovieEngineVector3.distance(axis(over.neck, bars.neck), { x: 0, y: Math.sin(elevation), z: Math.cos(elevation) }) <= 1e-9);
-    assert.ok(AutoMovieEngineVector3.distance(axis(under.neck, bars.neck), { x: 0, y: -Math.sin(elevation), z: Math.cos(elevation) }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(axis(over.neck, bars.neck), { x: 0, y: Math.sin(elevation), z: Math.cos(elevation) }) <= 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(axis(under.neck, bars.neck), { x: 0, y: -Math.sin(elevation), z: Math.cos(elevation) }) <= 1e-9);
     // The head then points from the poll at the target.
     const poll: IAutoMovieVector3 = { x: 0, y: 0.7 * Math.sin(elevation), z: 0.7 * Math.cos(elevation) };
-    const towards: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract({ x: 0, y: 0, z: distance }, poll));
-    assert.ok(AutoMovieEngineVector3.distance(axis(over.head, bars.head), towards) <= 1e-9);
+    const towards: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract({ x: 0, y: 0, z: distance }, poll));
+    assert.ok(AutoMovieCoreVector3.distance(axis(over.head, bars.head), towards) <= 1e-9);
   });
 
   test("holds a clearance by lengthening the head's link", (): void => {

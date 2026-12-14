@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -34,8 +34,8 @@ export function prepareReaches(
   ): ((wrist: IAutoMovieMotionHumanHand.IWrist) => boolean) => {
     const from: IAutoMovieVector3 = shoulder(posture);
     return (wrist: IAutoMovieMotionHumanHand.IWrist): boolean =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(wrist.point, from),
+      AutoMovieCoreVector3.length(
+        AutoMovieCoreVector3.subtract(wrist.point, from),
       ) <=
       limit + 1e-6;
   };

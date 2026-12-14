@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
@@ -77,8 +77,8 @@ export function createGateArchetype(
   for (const [id, sign] of sides)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(width, height, length),
-      AutoMovieEngineVector3.create(sign * x, height / 2, 0),
+      AutoMovieCoreVector3.create(width, height, length),
+      AutoMovieCoreVector3.create(sign * x, height / 2, 0),
       {
         color: steel,
       },
@@ -88,8 +88,8 @@ export function createGateArchetype(
     builder.rod(
       "arm",
       d.arm! / 2,
-      AutoMovieEngineVector3.create(-lane / 2, barrier, 0),
-      AutoMovieEngineVector3.create(-lane / 2 + d.reach!, barrier, 0),
+      AutoMovieCoreVector3.create(-lane / 2, barrier, 0),
+      AutoMovieCoreVector3.create(-lane / 2 + d.reach!, barrier, 0),
       { color: "#55595f" },
     );
   else
@@ -99,12 +99,12 @@ export function createGateArchetype(
     ] as const)
       builder.box(
         id,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           lane / 2,
           barrier - WING_FOOT,
           ESTIMATES.wing,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           (sign * lane) / 4,
           (barrier + WING_FOOT) / 2,
           0,
@@ -115,7 +115,7 @@ export function createGateArchetype(
     id: "passage",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 0),
     ),
     extent: null,
     width: lane,
@@ -125,7 +125,7 @@ export function createGateArchetype(
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(-x, height, 0),
+      AutoMovieCoreVector3.create(-x, height, 0),
     ),
     extent: null,
     width,

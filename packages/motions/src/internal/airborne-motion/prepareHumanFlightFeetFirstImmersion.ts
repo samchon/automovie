@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -28,7 +28,7 @@ export function prepareHumanFlightFeetFirstImmersion(
   if (!measured.success) return measured;
   const { entry, takeoff, certifyLineup, highestGap, admitPatch } = measured.value;
   const rootFromHips: IAutoMovieVector3 =
-    AutoMovieEngineVector3.subtract(entry.posture.root, entry.hips);
+    AutoMovieCoreVector3.subtract(entry.posture.root, entry.hips);
   const placeLineup: ReturnType<typeof prepareHumanFlightMeasuredLineup> =
     prepareHumanFlightMeasuredLineup(
       context.body,

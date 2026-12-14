@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -39,7 +39,7 @@ import { prepareHumanCustodyPlaced } from "../../prop-custody/prepareHumanCustod
  * (`+X` left, `+Y` up, `+Z` forward).
  */
 const ARCHERY_NOCK_CHEST_ROTATION: IAutoMovieQuaternion =
-  AutoMovieEngineMath.quaternionFromBasis(
+  AutoMovieCoreMath.quaternionFromBasis(
     { x: 0, y: 1, z: 0 },
     { x: 0, y: 0, z: -1 },
     { x: -1, y: 0, z: 0 },
@@ -52,7 +52,7 @@ const ARCHERY_NOCK_CHEST_ROTATION: IAutoMovieQuaternion =
  * crossing a wrist swivel discontinuity).
  */
 const ARCHERY_ARROW_NOCK_CHEST_ROTATION: IAutoMovieQuaternion =
-  AutoMovieEngineMath.quaternionFromBasis(
+  AutoMovieCoreMath.quaternionFromBasis(
     { x: 0, y: -1, z: 0 },
     { x: 0, y: 0, z: -1 },
     { x: 1, y: 0, z: 0 },
@@ -213,7 +213,7 @@ export function prepareArcheryNock(
       clock,
     );
 
-  const arrowShaftAxis = AutoMovieEngineQuaternion.rotateVector(
+  const arrowShaftAxis = AutoMovieCoreQuaternion.rotateVector(
     heldArrow.value.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );

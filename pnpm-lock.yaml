@@ -252,7 +252,7 @@ catalogs:
   utils:
     '@types/node':
       specifier: ^22.19.17
-      version: 22.19.20
+      version: 22.20.5
     bumpp:
       specifier: ^12.3.0
       version: 12.3.0
@@ -324,9 +324,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../packages/archetypes
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../packages/engine
+        version: link:../packages/core
       '@automovie/human':
         specifier: workspace:^
         version: link:../packages/human
@@ -370,9 +370,9 @@ importers:
 
   packages/archetypes:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -437,9 +437,9 @@ importers:
 
   packages/cli:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -490,7 +490,7 @@ importers:
         specifier: catalog:vite
         version: 5.1.2(@types/node@22.19.20)(jsdom@26.1.0(supports-color@7.2.0))(vite@7.3.8(@types/node@22.19.20)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
 
-  packages/engine:
+  packages/core:
     dependencies:
       '@automovie/interface':
         specifier: workspace:^
@@ -563,9 +563,9 @@ importers:
 
   packages/human:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -633,9 +633,9 @@ importers:
 
   packages/ingest:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -709,9 +709,9 @@ importers:
 
   packages/motions:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -782,9 +782,9 @@ importers:
 
   packages/recovery:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -822,9 +822,9 @@ importers:
 
   packages/render:
     dependencies:
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@automovie/ingest':
         specifier: workspace:^
         version: link:../ingest
@@ -933,9 +933,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../engine
+        version: link:../core
       '@ttsc/evidence':
         specifier: catalog:samchon
         version: 0.40.1(@ttsc/lint@0.40.1(ttsc@0.40.1(typescript@7.0.2)))
@@ -984,9 +984,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../packages/archetypes
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../packages/engine
+        version: link:../packages/core
       '@automovie/evidence':
         specifier: workspace:^
         version: link:../packages/evidence
@@ -1066,9 +1066,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../packages/archetypes
-      '@automovie/engine':
+      '@automovie/core':
         specifier: workspace:^
-        version: link:../packages/engine
+        version: link:../packages/core
       '@automovie/gallery':
         specifier: workspace:^
         version: link:../gallery

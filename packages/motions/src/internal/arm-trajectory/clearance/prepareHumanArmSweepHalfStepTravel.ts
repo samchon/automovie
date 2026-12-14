@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -75,11 +75,11 @@ export function prepareHumanArmSweepHalfStepTravel(
       )
         continue;
       const moved: number =
-        AutoMovieEngineVector3.distance(now.centre, then.centre) +
+        AutoMovieCoreVector3.distance(now.centre, then.centre) +
         now.radius *
           2 *
           Math.sin(
-            AutoMovieEngineQuaternion.angle(
+            AutoMovieCoreQuaternion.angle(
               now.pose.rotation,
               then.pose.rotation,
             ) / 2,

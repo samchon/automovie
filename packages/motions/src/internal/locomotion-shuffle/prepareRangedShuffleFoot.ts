@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKeyframeSearch,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreKeyframeSearch,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -36,7 +36,7 @@ export function prepareRangedShuffleFoot(
   const swing: ReturnType<typeof prepareSwingAnkle> =
     prepareSwingAnkle(context, side, root, "forefoot");
   const active: (time: number) => IHumanShuffleSpan | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(swings);
+    AutoMovieCoreKeyframeSearch.prepareFirstContaining(swings);
   const stops: number[] = [
     ...new Set([
       nominal.start,
@@ -69,14 +69,14 @@ export function prepareRangedShuffleFoot(
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: path.value.map(
-      ({ type, time, point }: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey =>
+      ({ type, time, point }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: point }),
     ),
   });
   const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "rotation",
     keys: path.value.map(
-      ({ type, time, rotation }: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+      ({ type, time, rotation }: IHumanPathKey): AutoMovieCoreMotionKeyCurve.IRotationKey =>
         ({ type, time, value: rotation }),
     ),
   });

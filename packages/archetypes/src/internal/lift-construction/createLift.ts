@@ -1,4 +1,4 @@
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "@automovie/engine";
+import { AutoMovieCoreBuiltEnvironmentWorkflow } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentContribution,
@@ -89,8 +89,8 @@ export function createLift(
     ];
     if (!built.success) return { ...built, warnings };
     const assembly: IBuildLiftEnvironmentResult = built.value;
-    const lowered: ReturnType<typeof AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment> =
-      AutoMovieEngineBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
+    const lowered: ReturnType<typeof AutoMovieCoreBuiltEnvironmentWorkflow.lowerBuiltEnvironment> =
+      AutoMovieCoreBuiltEnvironmentWorkflow.lowerBuiltEnvironment(
         assembly.environment,
       );
     const findings: IAutoMovieError[] = [

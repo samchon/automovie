@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -50,7 +50,7 @@ function reached(
     for (
       let next: AutoMovieHumanoidBone | null = bone;
       next !== null;
-      next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
+      next = body.bones[AutoMovieCoreBoneIndex[next]]!.parent
     )
       set.add(next);
   return set;

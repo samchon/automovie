@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSword,
@@ -24,8 +24,8 @@ export function prepareHumanSwordParryAside(
   const lateral: IAutoMovieVector3 = s.world({ out: 1, up: 0, forward: 0 });
   const centre: IAutoMovieVector3 = context.entry.posture.root;
   function off(p: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(p, centre),
+    return AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(p, centre),
       lateral,
     );
   }
@@ -42,6 +42,6 @@ export function prepareHumanSwordParryAside(
       0,
       clear - Math.min(side * first, side * second),
     );
-    return AutoMovieEngineVector3.scale(lateral, side * shift);
+    return AutoMovieCoreVector3.scale(lateral, side * shift);
   };
 }

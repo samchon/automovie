@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanWebCurve,
@@ -19,7 +19,7 @@ import { HUMAN_WEB_CURVE_STEPS } from "./HUMAN_WEB_CURVE_STEPS";
  * along its end tangents.
  *
  * The level's root keeps its own Illinois loop rather than
- * `AutoMovieEngineMath.bracketedCrossing`, deliberately: a reading is the
+ * `AutoMovieCoreMath.bracketedCrossing`, deliberately: a reading is the
  * curve's point, so the loop stops once that point's depth lies within
  * `HUMAN_WEB_CURVE_LEVEL` of the goal and returns the point it already
  * evaluated, where the engine stops on the bracket's width and returns the
@@ -36,8 +36,8 @@ export function humanWebCurveSampled(
   );
   const start: AutoMovieVector3Tuple = samples[0]!;
   const depth: number[] = samples.map((p: AutoMovieVector3Tuple): number =>
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(p, start),
+    AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(p, start),
       direction,
     ),
   );
@@ -46,8 +46,8 @@ export function humanWebCurveSampled(
     depth[i] = Math.max(depth[i]!, depth[i - 1]!);
   const end: number = depth[HUMAN_WEB_CURVE_LEVEL_SAMPLES]!;
   function along(i: number, j: number): AutoMovieVector3Tuple {
-    return AutoMovieEngineVector3.normalizeTuple(
-      AutoMovieEngineSolidVector.sub(samples[j]!, samples[i]!),
+    return AutoMovieCoreVector3.normalizeTuple(
+      AutoMovieCoreSolidVector.sub(samples[j]!, samples[i]!),
     );
   }
   return (goal: number): AutoMovieVector3Tuple => {
@@ -57,12 +57,12 @@ export function humanWebCurveSampled(
         HUMAN_WEB_CURVE_LEVEL_SAMPLES - 1,
         HUMAN_WEB_CURVE_LEVEL_SAMPLES,
       );
-      return AutoMovieEngineSolidVector.add(
+      return AutoMovieCoreSolidVector.add(
         samples[HUMAN_WEB_CURVE_LEVEL_SAMPLES]!,
-        AutoMovieEngineSolidVector.scale(
+        AutoMovieCoreSolidVector.scale(
           t,
           (goal - end) /
-            Math.max(0.2, AutoMovieEngineSolidVector.dot(t, direction)),
+            Math.max(0.2, AutoMovieCoreSolidVector.dot(t, direction)),
         ),
       );
     }
@@ -80,13 +80,13 @@ export function humanWebCurveSampled(
     let a: number = lo / HUMAN_WEB_CURVE_LEVEL_SAMPLES;
     let b: number = hi / HUMAN_WEB_CURVE_LEVEL_SAMPLES;
     let fa: number =
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(samples[lo]!, start),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(samples[lo]!, start),
         direction,
       ) - goal;
     let fb: number =
-      AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(samples[hi]!, start),
+      AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(samples[hi]!, start),
         direction,
       ) - goal;
     let side: number = 0;
@@ -95,8 +95,8 @@ export function humanWebCurveSampled(
       const m: number = (a * fb - b * fa) / (fb - fa);
       point = curve(m);
       const fm: number =
-        AutoMovieEngineSolidVector.dot(
-          AutoMovieEngineSolidVector.sub(point, start),
+        AutoMovieCoreSolidVector.dot(
+          AutoMovieCoreSolidVector.sub(point, start),
           direction,
         ) - goal;
       if (Math.abs(fm) <= HUMAN_WEB_CURVE_LEVEL || b - a <= 1e-15) return point;

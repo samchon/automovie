@@ -1,11 +1,11 @@
-import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitArchetypeTrajectoryLegs } from "./admitArchetypeTrajectoryLegs";
 
 /*
- * A trajectory of legs planned by the engine's `AutoMovieEngineMotionTrajectoryPlanner`, its
+ * A trajectory of legs planned by the engine's `AutoMovieCoreMotionTrajectoryPlanner`, its
  * failure turned into the archetype's refusal with the same axis, value,
  * feasible range, reason and fix.
  *
@@ -25,7 +25,7 @@ export function planArchetypeTrajectoryLegs(
 ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.IPlan> {
   const result = admitArchetypeTrajectoryLegs(
     archetype,
-    AutoMovieEngineMotionTrajectoryPlanner.plan(trajectory),
+    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
   );
   return result.success
     ? { success: true, value: { ...result.value, trajectory } }

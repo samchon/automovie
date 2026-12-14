@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanSeatedReach,
@@ -83,7 +83,7 @@ export function meetHumanSeatedReachGoal<Side extends IGoal, Result = IAutoMovie
   // throws the resolution's own error from the full lean.
   if (meets(0)) return at(0);
   if (!meets(1)) return at(1);
-  const ratio: number = AutoMovieEngineMath.bracketedBisection(
+  const ratio: number = AutoMovieCoreMath.bracketedBisection(
     (s: number): boolean => !meets(s),
     0,
     1,

@@ -5,11 +5,11 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   AutoMovieHumanSide,
@@ -65,7 +65,7 @@ describe("tasks work craft plans", () => {
   const TIP: IAutoMovieVector3 = { x: 0.03, y: -0.015, z: 0.01 };
 
   const IDENTITY: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.identity();
+    AutoMovieCoreQuaternion.identity();
 
   describe("held tool strokes", async (): Promise<void> => {
     const { context, surface, leftFrame, point }: IToolFixture =
@@ -113,7 +113,7 @@ describe("tasks work craft plans", () => {
       digits: [{ time: "pierced", digits: [digit], event: "pinchAdjusted" }],
     };
     const local: (shotPoint: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(leftFrame);
+      AutoMovieCoreRigidTransform.prepareLocalPoint(leftFrame);
     /** Place a world offset from the working tip in the other needle's axes. */
     function loop(offset: IAutoMovieVector3): IAutoMovieVector3 {
       return local({
@@ -226,14 +226,14 @@ describe("tasks work craft plans", () => {
     const readWrist: ReturnType<typeof context.body.poseResolution.prepareBones> =
       context.body.poseResolution.prepareBones(["rightHand"]);
     const heldInWrist: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareRelative(wristAt(context.entry.posture))(
+      AutoMovieCoreRigidTransform.prepareRelative(wristAt(context.entry.posture))(
         context.prop("tool").frame(context.offset),
       );
     const toolTip: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(heldInWrist)(TIP);
+      AutoMovieCoreRigidTransform.preparePoint(heldInWrist)(TIP);
     function wristAt(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
       const wrist: IAutoMovieResolvedBone =
-        readWrist.map(display(posture))[AutoMovieEngineBoneIndex.rightHand]!;
+        readWrist.map(display(posture))[AutoMovieCoreBoneIndex.rightHand]!;
       return { position: wrist.worldPosition, rotation: wrist.worldRotation };
     }
 
@@ -292,12 +292,12 @@ describe("tasks work craft plans", () => {
           );
         }
         function checkTip(seconds: number, offset: IAutoMovieVector3): void {
-          const tip: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(showAt(seconds))(toolTip);
+          const tip: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(showAt(seconds))(toolTip);
           assert.ok(vclose(tip, {
             x: point.x + offset.x,
             y: point.y + offset.y,
             z: point.z + offset.z,
-          }, AutoMovieEngineFilmTolerance.SITE), `the tip reaches its mark at ${seconds} s`);
+          }, AutoMovieCoreFilmTolerance.SITE), `the tip reaches its mark at ${seconds} s`);
         }
         checkTip(0, ZERO);
         for (const [seconds, offset] of row.points) checkTip(seconds, offset);
@@ -388,7 +388,7 @@ describe("tasks work craft plans", () => {
     const shoulder: number = body.measure.shoulderHalfWidth;
     const gripRadius: number = 0.018;
     const alongPlank: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
     const departure: IAutoMovieRigidTransform = {
       position: {
         x: 0,
@@ -547,7 +547,7 @@ describe("tasks work craft plans", () => {
     );
     const shoulder: IAutoMovieResolvedBone = body.poseResolution
       .prepareBones(["rightUpperArm"])
-      .map(lying.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!;
+      .map(lying.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!;
     const params: AutoMovieMotionHumanTasks.IWorkUnderCar = {
       side: "right",
       target: {
@@ -620,7 +620,7 @@ describe("tasks work craft plans", () => {
     /** Stage a target below and ahead of the entry shoulder. */
     function pressFrame(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
       const { worldPosition: point }: IAutoMovieResolvedBone =
-        shoulders[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
+        shoulders[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!;
       return {
         type: "world",
         transform: {
@@ -736,12 +736,12 @@ describe("tasks work craft plans", () => {
     /** Read the entry grip's bone frame. */
     function hand(side: AutoMovieHumanSide): IAutoMovieRigidTransform {
       const bone: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+        bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       return { position: bone.worldPosition, rotation: bone.worldRotation };
     }
     const offset: IAutoMovieRigidTransform = {
       position: { x: 0.025, y: -0.01, z: 0.015 },
-      rotation: AutoMovieEngineQuaternion.inverse(hand("right").rotation),
+      rotation: AutoMovieCoreQuaternion.inverse(hand("right").rotation),
     };
     const tool: IAutoMovieMotionHumanProp = {
       subject: "tool",
@@ -767,9 +767,9 @@ describe("tasks work craft plans", () => {
     };
     const leftFrame: IAutoMovieRigidTransform = hand("left");
     const rightFrame: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(hand("right"))(offset);
+      AutoMovieCoreRigidTransform.prepareCompose(hand("right"))(offset);
     const point: IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(rightFrame)(TIP);
+      AutoMovieCoreRigidTransform.preparePoint(rightFrame)(TIP);
     return {
       context: motionActionContext(body, {}, {
         posture,

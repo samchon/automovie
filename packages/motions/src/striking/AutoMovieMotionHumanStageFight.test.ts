@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -116,7 +116,7 @@ async function propCueFixture(): Promise<IPropCueFixture> {
     AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "grip")(standing.entry.pose);
   const frame: IAutoMovieRigidTransform = {
     position: grip.point,
-    rotation: body.poseResolution.resolveMap(standing.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation,
+    rotation: body.poseResolution.resolveMap(standing.entry.pose)[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
   };
   const prop: IAutoMovieMotionHumanProp = {
     subject: "marker",

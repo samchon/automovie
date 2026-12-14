@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanAuditTangle,
@@ -29,13 +29,13 @@ describe("prepareArm", () => {
       prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose,
     );
     // The left wrist carried to the chest's joint, inside the trunk.
-    const by: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      still[AutoMovieEngineBoneIndex.chest]!.worldPosition,
-      still[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+    const by: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      still[AutoMovieCoreBoneIndex.chest]!.worldPosition,
+      still[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
     );
     tangled = still.map((bone) =>
       bone !== undefined && FOREARM.test(bone.bone)
-        ? { ...bone, worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by) }
+        ? { ...bone, worldPosition: AutoMovieCoreVector3.add(bone.worldPosition, by) }
         : bone,
     );
   });

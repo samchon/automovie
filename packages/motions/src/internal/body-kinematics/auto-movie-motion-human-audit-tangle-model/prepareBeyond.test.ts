@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -58,7 +58,7 @@ describe("prepareBeyond", () => {
             for (let j: number = 0; j < placed.length; ++j) {
               if (m.related[i]![j] || m.arms.right[j] || !obstacles.has(placed[j]!.bone)) continue;
               const gap: number =
-                AutoMovieEngineVector3.distance(centres[i]!(placed[i]!), centres[j]!(placed[j]!)) -
+                AutoMovieCoreVector3.distance(centres[i]!(placed[i]!), centres[j]!(placed[j]!)) -
                 m.parts[i]!.radius -
                 m.parts[j]!.radius;
               if (gap < 0) {

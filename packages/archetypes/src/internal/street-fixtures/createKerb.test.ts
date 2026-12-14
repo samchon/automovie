@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { createKerb } from "./createKerb";
@@ -32,8 +32,8 @@ test("lands a foot on the top face and clears the top's front edge along +X", ()
   assert.equal(top.width, 0.915);
   assert.equal(top.depth, 0.125);
   near(edge.frame.translation, { x: 0, y: 0.12, z: 0.125 });
-  near(AutoMovieEngineQuaternion.rotateVector(edge.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
-  near(AutoMovieEngineQuaternion.rotateVector(edge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(edge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(edge.length, 0.915);
 });
 

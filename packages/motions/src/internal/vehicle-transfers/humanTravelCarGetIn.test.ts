@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionError,
@@ -120,7 +120,7 @@ describe("humanTravelCarGetIn", () => {
     ]);
     // The inner hand, away from the driver's door, reaches for the wheel.
     function hand(seconds: number): IAutoMovieVector3 {
-      return bonesAt(seconds)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+      return bonesAt(seconds)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
     }
     const step: number = 1 / 96;
     let fastest: number = 0;

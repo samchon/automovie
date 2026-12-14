@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -27,8 +27,8 @@ function plate(model: AutoMovieArchetype<AutoMovieArchetypeHighJump.Affordance, 
   const part: IAutoMovieModelPart | undefined = model.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.geometry.type === "primitive" && part.geometry.shape.type === "box" && part.transform !== null, id);
   const { width, height, depth } = part.geometry.shape;
-  const half = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 0, z: depth / 2 });
-  const inner = AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, { x: 0, y: height / 2, z: 0 });
+  const half = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: 0, z: depth / 2 });
+  const inner = AutoMovieCoreQuaternion.rotateVector(part.transform.rotation, { x: 0, y: height / 2, z: 0 });
   // The plate's inside face carries the line between its ends: step back from the centre by half the thickness.
   const { x, y, z } = part.transform.translation;
   const face: IAutoMovieVector3 = { x: x + inner.x, y: y + inner.y, z: z + inner.z };

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -15,6 +15,6 @@ export function movedEquineStanceSupport(
 ): AutoMovieArchetypeFrame.IMotion {
   return {
     rotation: motion.rotation,
-    translation: AutoMovieEngineVector3.add(motion.translation, shift),
+    translation: AutoMovieCoreVector3.add(motion.translation, shift),
   };
 }

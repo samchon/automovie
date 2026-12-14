@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeStageStoneProp,
   AutoMovieArchetypeTrebuchet,
 } from "@automovie/archetypes";
-import { AutoMovieEngineEntity, AutoMovieEngineMotionPath } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreMotionPath } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieMotionCannon,
@@ -109,7 +109,7 @@ const stroke = { start: 0, from: 0, to: 60, rate: 30, acceleration: 20, jerk: 40
 /** Field-gun carriage recoil and wheel-rolling run-up back into battery. */
 function cannonRecoilStudy(): IProfileEntityPlan {
   const gun = admitted(AutoMovieArchetypeCannon.create({ kind: "fieldGun" }, 7));
-  const entity = AutoMovieEngineEntity.fromModel(gun);
+  const entity = AutoMovieCoreEntity.fromModel(gun);
   const wheelDiameter: number = gun.dimensions.wheelDiameter!;
   const recoilPlan = admitted(AutoMovieMotionCannon.recoil({
     entity,
@@ -138,7 +138,7 @@ function cannonShotStudy(): IProfileEntityPlan {
   const round = admitted(AutoMovieArchetypeStageRoundProp.create({ model: "sixPounder" }));
   const launch = admitted(AutoMovieArchetypeCannon.launch(gun));
   const plan = admitted(AutoMovieMotionCannon.shot({
-    entity: AutoMovieEngineEntity.fromModel(round),
+    entity: AutoMovieCoreEntity.fromModel(round),
     placement: origin,
     launch,
     start: 0.5,
@@ -151,16 +151,16 @@ function cannonShotStudy(): IProfileEntityPlan {
 
 /** Build a counterweight trebuchet and stone entity with Saimre's mechanics. */
 function siegeRig(): {
-  trebuchet: ReturnType<typeof AutoMovieEngineEntity.fromModel>;
-  stone: ReturnType<typeof AutoMovieEngineEntity.fromModel>;
+  trebuchet: ReturnType<typeof AutoMovieCoreEntity.fromModel>;
+  stone: ReturnType<typeof AutoMovieCoreEntity.fromModel>;
   mechanics: AutoMovieMotionSiege.ITrebuchetMechanics;
 } {
   const model = admitted(AutoMovieArchetypeTrebuchet.create({ id: "siege-trebuchet" }, 5));
   const stoneModel = admitted(AutoMovieArchetypeStageStoneProp.create({ id: "siege-stone" }, 5));
   const d = model.dimensions;
   return {
-    trebuchet: AutoMovieEngineEntity.fromModel(model),
-    stone: AutoMovieEngineEntity.fromModel(stoneModel),
+    trebuchet: AutoMovieCoreEntity.fromModel(model),
+    stone: AutoMovieCoreEntity.fromModel(stoneModel),
     mechanics: {
       armLength: d.armLength!,
       shortArm: d.shortArm!,
@@ -331,7 +331,7 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
   }))),
   "AutoMovieMotionRail.cableCar": () => posed(admitted(AutoMovieMotionRail.cableCar({
     entity: rig("cabin"),
-    path: admitted(AutoMovieEngineMotionPath.prepare({ points: [origin.position, { x: 0, y: 3, z: 4 }], join: "straight" })),
+    path: admitted(AutoMovieCoreMotionPath.prepare({ points: [origin.position, { x: 0, y: 3, z: 4 }], join: "straight" })),
     run: { start: 0, from: 0, to: 5, rate: 6, acceleration: 3, jerk: 6 },
     mount: { ...origin, position: { x: 0, y: -1, z: 0 } },
   }))),

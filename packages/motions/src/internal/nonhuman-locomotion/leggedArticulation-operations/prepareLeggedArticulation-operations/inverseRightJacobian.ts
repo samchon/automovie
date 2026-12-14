@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -12,8 +12,8 @@ export function inverseRightJacobian(
   rate: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const angle: number = Math.hypot(phi.x, phi.y, phi.z);
-  const once: IAutoMovieVector3 = AutoMovieEngineVector3.cross(phi, rate);
-  const twice: IAutoMovieVector3 = AutoMovieEngineVector3.cross(phi, once);
+  const once: IAutoMovieVector3 = AutoMovieCoreVector3.cross(phi, rate);
+  const twice: IAutoMovieVector3 = AutoMovieCoreVector3.cross(phi, once);
   const second: number =
     angle < 1e-4
       ? 1 / 12 + (angle * angle) / 720

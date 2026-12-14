@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineLoftSectionNative,
-  AutoMovieEngineLoftViewRead,
-} from "@automovie/engine";
+  AutoMovieCoreLoftSectionNative,
+  AutoMovieCoreLoftViewRead,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDomeHost,
   IAutoMovieLoftSectionFrame,
@@ -27,7 +27,7 @@ import { humanResultReason } from "../../result/humanResultReason";
  * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
  */
 export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-  const inputsResult = AutoMovieEngineLoftViewRead.values(
+  const inputsResult = AutoMovieCoreLoftViewRead.values(
     host.source,
     host.station,
   );
@@ -43,7 +43,7 @@ export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost)
         0,
       ),
   ) as [number, number];
-  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieEngineLoftSectionNative.phase(inputs))(
+  const read: IAutoMovieLoftSectionPhase = humanCalibratedSection(AutoMovieCoreLoftSectionNative.phase(inputs))(
     Math.atan2(local[1], local[0]),
   );
   const speed: number = Math.hypot(...read.t);

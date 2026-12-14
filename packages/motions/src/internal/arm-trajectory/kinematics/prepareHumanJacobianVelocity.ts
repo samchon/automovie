@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanJacobian,
@@ -28,8 +28,8 @@ export function prepareHumanJacobianVelocity(
     motion: IAutoMovieMotionHumanJacobian.IMotion,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       motion.linear,
-      AutoMovieEngineVector3.cross(motion.angular, point),
+      AutoMovieCoreVector3.cross(motion.angular, point),
     );
 }

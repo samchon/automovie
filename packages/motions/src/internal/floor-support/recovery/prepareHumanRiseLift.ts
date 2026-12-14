@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanRise,
@@ -30,8 +30,8 @@ export function prepareHumanRiseLift(
     stance.right,
   );
   return (degrees: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(left(degrees), right(degrees)),
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.add(left(degrees), right(degrees)),
       0.5,
     );
 }

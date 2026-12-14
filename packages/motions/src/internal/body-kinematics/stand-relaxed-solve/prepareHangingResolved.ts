@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
@@ -27,7 +27,7 @@ export function prepareHangingResolved(
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const digits: boolean[] = [];
   for (const { bone } of body.skeleton.bones)
-    digits[AutoMovieEngineBoneIndex[bone]] = DIGIT.test(bone);
+    digits[AutoMovieCoreBoneIndex[bone]] = DIGIT.test(bone);
   return (abduction: number): IHangingResolved => {
     const joints: IJoints = hanging(abduction);
     const resolved: IAutoMoviePose = resolve({
@@ -40,7 +40,7 @@ export function prepareHangingResolved(
         (j: IAutoMovieJointPose): IAutoMovieJointPose => {
           const a: readonly [number, number, number] | undefined =
             joints[j.bone];
-          return a === undefined || !digits[AutoMovieEngineBoneIndex[j.bone]]
+          return a === undefined || !digits[AutoMovieCoreBoneIndex[j.bone]]
             ? j
             : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
         },

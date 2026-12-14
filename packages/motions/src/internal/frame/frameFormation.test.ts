@@ -1,7 +1,7 @@
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { frameFormation } from "./frameFormation";
@@ -14,7 +14,7 @@ function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
 
 function facing(place: IAutoMovieRigidTransform): number {
   // The heading of the place's +Z on the floor, degrees toward +X.
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(place.rotation, { x: 0, y: 0, z: 1 });
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(place.rotation, { x: 0, y: 0, z: 1 });
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }
 

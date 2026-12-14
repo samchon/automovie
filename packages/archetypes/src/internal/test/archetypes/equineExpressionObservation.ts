@@ -3,10 +3,10 @@ import {
   type AutoMovieArchetypeRide,
 } from "../../../index";
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -89,7 +89,7 @@ export namespace equineExpressionObservation {
     )
       throw new Error(`${id} is not a bar`);
     const world: IAutoMovieTransform = frame(sample, id);
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       world.rotation,
       {
         x: 0,
@@ -98,8 +98,8 @@ export namespace equineExpressionObservation {
       },
     );
     return {
-      from: AutoMovieEngineVector3.subtract(world.translation, half),
-      to: AutoMovieEngineVector3.add(world.translation, half),
+      from: AutoMovieCoreVector3.subtract(world.translation, half),
+      to: AutoMovieCoreVector3.add(world.translation, half),
       radius: geometry.shape.radius,
     };
   }
@@ -117,7 +117,7 @@ export namespace equineExpressionObservation {
    */
   export function surface(bar: IBar, point: IAutoMovieVector3): number {
     return (
-      AutoMovieEngineMath.closestPointsBetweenSegments(point, point, bar.from, bar.to).distance -
+      AutoMovieCoreMath.closestPointsBetweenSegments(point, point, bar.from, bar.to).distance -
       bar.radius
     );
   }
@@ -137,7 +137,7 @@ export namespace equineExpressionObservation {
     sample: AutoMovieArchetypeRide.IPose<string, string>,
     id: string,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(frame(sample, id).rotation, {
+    return AutoMovieCoreQuaternion.rotateVector(frame(sample, id).rotation, {
       x: 0,
       y: 1,
       z: 0,
@@ -157,7 +157,7 @@ export namespace equineExpressionObservation {
    */
   export function degrees(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return (
-      (Math.atan2(AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(a, b)), AutoMovieEngineVector3.dot(a, b)) *
+      (Math.atan2(AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(a, b)), AutoMovieCoreVector3.dot(a, b)) *
         180) /
       Math.PI
     );

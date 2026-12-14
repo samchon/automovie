@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
@@ -100,8 +100,8 @@ describe("AutoMovieMotionHumanExchange.handshake shake", () => {
     const palm = (subject: string) => {
       const bones = take.bones(subject);
       return (t: number): IAutoMovieVector3 => {
-        const wrist = bones(t)[AutoMovieEngineBoneIndex.rightHand]!;
-        return AutoMovieEngineRigidTransform.preparePoint({
+        const wrist = bones(t)[AutoMovieCoreBoneIndex.rightHand]!;
+        return AutoMovieCoreRigidTransform.preparePoint({
           position: wrist.worldPosition,
           rotation: wrist.worldRotation,
         })(body.surfaces.sockets.palmRight.point);
@@ -111,12 +111,12 @@ describe("AutoMovieMotionHumanExchange.handshake shake", () => {
     const palmB = palm("b");
     const middle: number = (ready + relax) / 2;
     assert.ok(
-      AutoMovieEngineVector3.distance(palmA(middle), palmB(middle)) < 0.04,
-      `palms clasped: ${AutoMovieEngineVector3.distance(palmA(middle), palmB(middle))} m`,
+      AutoMovieCoreVector3.distance(palmA(middle), palmB(middle)) < 0.04,
+      `palms clasped: ${AutoMovieCoreVector3.distance(palmA(middle), palmB(middle))} m`,
     );
 
     const wrist = (t: number): number =>
-      take.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
+      take.bones("a")(t)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y;
     const samples: number[] = [];
     for (let k = 0; k <= 240; ++k) samples.push(wrist(ready + ((relax - ready) * k) / 240));
     assert.ok(
@@ -134,7 +134,7 @@ describe("AutoMovieMotionHumanExchange.handshake shake", () => {
     for (const segment of segments) {
       const hand = palm(segment.context.subject);
       assert.ok(
-        AutoMovieEngineVector3.distance(hand(segment.entryTime), hand(segment.end)) < 0.005,
+        AutoMovieCoreVector3.distance(hand(segment.entryTime), hand(segment.end)) < 0.005,
         `${segment.context.subject} returns its hand`,
       );
     }

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -42,7 +42,7 @@ describe("prepareSupportKeySolved", () => {
         target: { kind: "point", frame: "world", at: sole(part) },
       }),
     );
-    const shoulder: IAutoMovieVector3 = world(quiet)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    const shoulder: IAutoMovieVector3 = world(quiet)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     // Ahead of the chest, fingers forward and palm down.
     const at: IAutoMovieVector3 = { x: shoulder.x, y: shoulder.y - 0.25, z: shoulder.z + 0.35 };
     const turn: IAutoMovieQuaternion = prepareRotation("right")({ fingers: { x: 0, y: 0, z: 1 }, palm: { x: 0, y: -1, z: 0 } });
@@ -61,7 +61,7 @@ describe("prepareSupportKeySolved", () => {
         pointOf,
         "grip",
       ));
-      return (AutoMovieEngineQuaternion.angle(world(posture)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation, turn) * 180) / Math.PI;
+      return (AutoMovieCoreQuaternion.angle(world(posture)[AutoMovieCoreBoneIndex.rightHand]!.worldRotation, turn) * 180) / Math.PI;
     };
     assert.ok(off(turn) < 1, String(off(turn)));
     assert.ok(off() > 10, String(off()));
@@ -70,7 +70,7 @@ describe("prepareSupportKeySolved", () => {
   // Lifting the left toes 0.12 m on the right foot alone.
   test("lifts a foot without rolling the body when braced, and rolls it when not", () => {
     const right: IAutoMovieVector3 = sole("rightFoot");
-    const toes: IAutoMovieVector3 = world(quiet)[AutoMovieEngineBoneIndex.leftToes]!.worldPosition;
+    const toes: IAutoMovieVector3 = world(quiet)[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
     const swing: IAutoMovieMotionHumanBodyFitTypes.ITarget = {
       bone: "leftToes",
       goal: { x: toes.x, y: toes.y + 0.12, z: toes.z },
@@ -90,6 +90,6 @@ describe("prepareSupportKeySolved", () => {
     assert.ok(Math.abs(lift(false).roll) > 1);
     const held: IAutoMovieMotionHumanPosture = lift(true);
     assert.ok(nclose(held.roll, quiet.roll));
-    assert.ok(Math.abs(world(held)[AutoMovieEngineBoneIndex.leftToes]!.worldPosition.y - swing.goal.y) < 0.01);
+    assert.ok(Math.abs(world(held)[AutoMovieCoreBoneIndex.leftToes]!.worldPosition.y - swing.goal.y) < 0.01);
   });
 });

@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeBed } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -54,18 +54,18 @@ export function floorActionCases(
     { at: { x: 0.8, y: 0, z: 0 }, yaw: 0, fixed: true },
   );
   const edge = bedModel.affordance("rightSide");
-  const world = AutoMovieEngineRigidTransform.prepareCompose(bed.frame)({
+  const world = AutoMovieCoreRigidTransform.prepareCompose(bed.frame)({
     position: edge.frame.translation,
     rotation: edge.frame.rotation,
   });
-  const outward = AutoMovieEngineQuaternion.rotateVector(world.rotation, {
+  const outward = AutoMovieCoreQuaternion.rotateVector(world.rotation, {
     x: 0,
     y: 0,
     z: 1,
   });
-  const entry = AutoMovieEngineVector3.add(
+  const entry = AutoMovieCoreVector3.add(
     world.position,
-    AutoMovieEngineVector3.scale(outward, who.body.measure.ankleHeight),
+    AutoMovieCoreVector3.scale(outward, who.body.measure.ankleHeight),
   );
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: world.position,

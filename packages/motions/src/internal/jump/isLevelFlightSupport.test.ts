@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
@@ -12,7 +12,7 @@ function tilted(degrees: number): IAutoMovieRigidTransform {
 }
 
 test("admits a support tilted within the refinement angle and refuses a steeper one", () => {
-  const limit: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
+  const limit: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
   assert.equal(isLevelFlightSupport(tilted(0)), true);
   assert.equal(isLevelFlightSupport(tilted(limit / 2)), true);
   assert.equal(isLevelFlightSupport(tilted(-limit / 2)), true);

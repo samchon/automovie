@@ -1,5 +1,5 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 export const HUMAN_ON_TOP_LEVEL: number = Math.cos(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+  (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );

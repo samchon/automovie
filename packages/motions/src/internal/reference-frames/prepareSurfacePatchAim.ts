@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionTargetPerson,
@@ -49,15 +49,15 @@ export function prepareSurfacePatchAim(
           read(film - offset, input),
         );
         if (!aim.success) return aim;
-        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
           aim.value.normal,
         );
         const rise: IAutoMovieVector3 = squareHumanFrameVector(
           { x: 0, y: 1, z: 0 },
           normal,
         );
-        const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.length(rise) > 1e-6
+        const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+          AutoMovieCoreVector3.length(rise) > 1e-6
             ? rise
             : squareHumanFrameVector({ x: 0, y: 0, z: 1 }, normal),
         );

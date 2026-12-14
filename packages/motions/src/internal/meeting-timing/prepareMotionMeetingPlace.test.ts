@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
@@ -17,8 +17,8 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /** `v` turned `yaw` degrees about the world's up. */
 function yawed(v: IAutoMovieVector3, yaw: number): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(yaw),
+  return AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.prepareAxisAngle(UP)(yaw),
     v,
   );
 }

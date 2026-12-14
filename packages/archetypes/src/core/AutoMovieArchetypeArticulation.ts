@@ -1,4 +1,4 @@
-import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -35,7 +35,7 @@ import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 export namespace AutoMovieArchetypeArticulation {
   /** The kinds whose travel moves parts and carried affordances. */
   export const KINDS: readonly IAutoMovieAffordance["kind"][] =
-    AutoMovieEngineAffordanceArticulation.KINDS;
+    AutoMovieCoreAffordanceArticulation.KINDS;
 
   /**
    * A model's moving data: its parts and its affordances, both in the model's

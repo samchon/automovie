@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineKinematicsJointRotation,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreKinematicsJointRotation,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
@@ -48,7 +48,7 @@ export function QuadrupedPoseAngles(
   const decomposers: (
     | ((q: IAutoMovieQuaternion) => ReturnType<
         ReturnType<
-          typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation
+          typeof AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation
         >
       >)
     | undefined
@@ -58,7 +58,7 @@ export function QuadrupedPoseAngles(
   let count: number = 0;
   for (const input of rig.bones) {
     const node: typeof input = structuredClone(input);
-    node.rest.rotation = AutoMovieEngineQuaternion.normalize(
+    node.rest.rotation = AutoMovieCoreQuaternion.normalize(
       node.rest.rotation,
     );
     if (node.joint.type !== "spherical")
@@ -68,7 +68,7 @@ export function QuadrupedPoseAngles(
     const place: number | undefined =
       QUADRUPED_SKELETON_INDEX[node.bone];
     const normalized: IAutoMovieJointAxes =
-      AutoMovieEngineKinematics.normalizeJointAxes(
+      AutoMovieCoreKinematics.normalizeJointAxes(
         node.joint.axes,
         `${rig.id}/${node.bone}.axes`,
       );
@@ -79,7 +79,7 @@ export function QuadrupedPoseAngles(
     }
     if (nodes[place] === undefined) ++count;
     decomposers[place] =
-      AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         normalized,
       );
     nodes[place] = node;
@@ -140,7 +140,7 @@ export function QuadrupedPoseAngles(
           if (goals[place] === undefined) ++wanted;
           goals[place] = {
             kind: "direction",
-            direction: AutoMovieEngineVector3.subtract(
+            direction: AutoMovieCoreVector3.subtract(
               points[index + 1]!,
               points[index]!,
             ),
@@ -154,8 +154,8 @@ export function QuadrupedPoseAngles(
     const current: IAutoMovieQuaternion[] = [];
     const rootRotation: IAutoMovieQuaternion =
       root === undefined
-        ? AutoMovieEngineQuaternion.identity()
-        : AutoMovieEngineQuaternion.normalize(root.rotation);
+        ? AutoMovieCoreQuaternion.identity()
+        : AutoMovieCoreQuaternion.normalize(root.rotation);
     for (const bone of order) {
       const place: number = QUADRUPED_SKELETON_INDEX[bone];
       const node: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] =
@@ -164,7 +164,7 @@ export function QuadrupedPoseAngles(
         node.parent === null
           ? rootRotation
           : current[QUADRUPED_SKELETON_INDEX[node.parent]]!;
-      const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const carried: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         parent,
         node.rest.rotation,
       );
@@ -182,18 +182,18 @@ export function QuadrupedPoseAngles(
           throw new RangeError(
             `Quadruped ${bone} needs a nonzero world rotation`,
           );
-        desired = AutoMovieEngineQuaternion.normalize(q);
+        desired = AutoMovieCoreQuaternion.normalize(q);
       } else if (goal.kind === "direction") {
-        const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        const unit: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
           goal.direction,
         );
-        if (AutoMovieEngineVector3.dot(unit, unit) <= 0)
+        if (AutoMovieCoreVector3.dot(unit, unit) <= 0)
           throw new RangeError(
             `Quadruped ${bone} needs a nonzero world direction`,
           );
-        desired = AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineMath.rotationBetween(
-            AutoMovieEngineQuaternion.rotateVector(carried, {
+        desired = AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreMath.rotationBetween(
+            AutoMovieCoreQuaternion.rotateVector(carried, {
               x: 0,
               y: 1,
               z: 0,
@@ -206,10 +206,10 @@ export function QuadrupedPoseAngles(
         goal satisfies never;
         throw new RangeError(`Unknown quadruped ${bone} orientation goal`);
       }
-      const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(node.rest.rotation),
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(parent),
+      const local: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.inverse(node.rest.rotation),
+        AutoMovieCoreQuaternion.multiply(
+          AutoMovieCoreQuaternion.inverse(parent),
           desired,
         ),
       );

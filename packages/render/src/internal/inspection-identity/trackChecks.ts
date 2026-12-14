@@ -1,4 +1,4 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
+import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieTransform,
@@ -29,7 +29,7 @@ export function trackChecks(
   const before: number =
     frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
   function classify(from: number): IAutoMovieClassifyPlaybackBoundary.IResult {
-    return AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
+    return AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary({
       sequence: continuity.sequence,
       timeline: continuity.timeline,
       before: from,

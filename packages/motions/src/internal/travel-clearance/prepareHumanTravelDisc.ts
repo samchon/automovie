@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanTravelObstacle } from "./IHumanTravelObstacle";
@@ -43,7 +43,7 @@ export function prepareHumanTravelDisc(
         y: 0,
         z: to.z - after.z,
       };
-      const near: IAutoMovieVector3 = AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(a, b)(
+      const near: IAutoMovieVector3 = AutoMovieCoreMath.prepareClosestPointOnSegmentXZ(a, b)(
         { x: 0, z: 0 },
       );
       return humanTravelChordShare(a, b, near);

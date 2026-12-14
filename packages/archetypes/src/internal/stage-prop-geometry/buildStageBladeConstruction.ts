@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -80,8 +80,8 @@ export function buildStageBladeConstruction(
   builder.rod(
     "grip",
     gripRadius,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, gripLength, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, gripLength, 0),
     {
       color: "#45465e",
     },
@@ -89,13 +89,13 @@ export function buildStageBladeConstruction(
   builder.rod(
     "shaft",
     shaftRadius,
-    AutoMovieEngineVector3.create(0, gripLength, 0),
-    AutoMovieEngineVector3.create(0, capY, 0),
+    AutoMovieCoreVector3.create(0, gripLength, 0),
+    AutoMovieCoreVector3.create(0, capY, 0),
     {
       color: profile.color,
     },
   );
-  builder.ball("endCap", capRadius, AutoMovieEngineVector3.create(0, capY, 0), {
+  builder.ball("endCap", capRadius, AutoMovieCoreVector3.create(0, capY, 0), {
     color: "#fff0b2",
   });
 
@@ -112,9 +112,9 @@ export function buildStageBladeConstruction(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, gripLength / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, gripLength / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: twoHand ? "two-hand" : "power",
@@ -130,9 +130,9 @@ export function buildStageBladeConstruction(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, length, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });
@@ -144,9 +144,9 @@ export function buildStageBladeConstruction(
       kind: "ledge",
       direction: "normal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, (from + to) / 2, shaftRadius),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, (from + to) / 2, shaftRadius),
+        AutoMovieCoreVector3.create(0, 0, 1),
+        AutoMovieCoreVector3.create(0, 1, 0),
       ),
       extent: null,
       length: to - from,

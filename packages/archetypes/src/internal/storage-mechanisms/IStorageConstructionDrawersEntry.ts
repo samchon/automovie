@@ -1,4 +1,4 @@
-import "@automovie/engine";
+import "@automovie/core";
 
 /** The `DRAWERS`. */
 export interface IStorageConstructionDrawersEntry {

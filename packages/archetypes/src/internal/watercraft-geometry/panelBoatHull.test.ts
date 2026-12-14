@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -45,7 +45,7 @@ describe("panelBoatHull", (): void => {
   test("turns its length about +Y onto the foot's direction, the ends' heights ignored", (): void => {
     const { transform } = panel({ x: 0.2, y: 9, z: -1 }, { x: 0.8, y: -9, z: -0.2 });
     assert.ok(transform !== null, "the panel is placed");
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(transform.rotation, { x: 0, y: 0, z: 1 });
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(transform.rotation, { x: 0, y: 0, z: 1 });
     near(along.x, 0.6);
     near(along.y, 0);
     near(along.z, 0.8);

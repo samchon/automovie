@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,7 +44,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   const start = SceneTrack.sample(baked.track, release)[group]!;
   const stop = SceneTrack.sample(baked.track, baked.duration)[group]!;
   assert(start[0]!.position.y - stop[0]!.position.y > 0.45);
-  assert(Math.abs(stop[0]!.position.y - surface) <= AutoMovieEngineFilmTolerance.SITE);
+  assert(Math.abs(stop[0]!.position.y - surface) <= AutoMovieCoreFilmTolerance.SITE);
   for (const [index, { id, geometry }] of fracture.parts.entries()) {
     assert(
       geometry?.type === "mesh" && geometry.mesh.indices !== null && geometry.mesh.indices.length > 0,
@@ -53,7 +53,7 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
     const posed = stop.find(({ bone }) => bone === SceneTrack.PROP_PART + id);
     assert(posed);
     const { position } = posed;
-    assert(AutoMovieEngineVector3.length(position) > AutoMovieEngineFilmTolerance.SITE);
+    assert(AutoMovieCoreVector3.length(position) > AutoMovieCoreFilmTolerance.SITE);
     const rest = events.find(({ name }) => name === `shardRest${index + 1}`)?.seconds;
     assert(rest !== undefined && rest > fracture.impact && rest < baked.duration - 0.1);
     const settled = SceneTrack.sample(baked.track, baked.duration - 0.1)[group]!;

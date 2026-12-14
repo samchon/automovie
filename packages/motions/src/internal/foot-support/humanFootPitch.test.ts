@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanFootPitch } from "./humanFootPitch";
 
 const yaw: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 // Toes up turns the foot's forward axis toward +y, about −x.
 const pitchUp: (deg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
+  AutoMovieCoreQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
 
 describe("humanFootPitch", (): void => {
   test("reads back a pitch at any heading, toes up positive", (): void => {
@@ -17,7 +17,7 @@ describe("humanFootPitch", (): void => {
       for (const pitch of [0, 25, -30, 80])
         assert.ok(
           Math.abs(
-            humanFootPitch(AutoMovieEngineQuaternion.multiply(yaw(heading), pitchUp(pitch))) -
+            humanFootPitch(AutoMovieCoreQuaternion.multiply(yaw(heading), pitchUp(pitch))) -
               pitch,
           ) < 1e-9,
           `${heading} ${pitch}`,

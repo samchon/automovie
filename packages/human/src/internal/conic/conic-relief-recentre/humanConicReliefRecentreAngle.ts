@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieViewAxis,
@@ -11,12 +11,12 @@ import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/Auto
  */
 export function humanConicReliefRecentreAngle(axis: IAutoMovieViewAxis.IAxis, station: number, p: Readonly<AutoMovieVector3Tuple>): number {
   const frame = axis.at(station);
-  const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieEngineSolidVector.sub(
+  const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieCoreSolidVector.sub(
     p,
     frame.origin,
   );
   return Math.atan2(
-    AutoMovieEngineSolidVector.dot(d, frame.v),
-    AutoMovieEngineSolidVector.dot(d, frame.u),
+    AutoMovieCoreSolidVector.dot(d, frame.v),
+    AutoMovieCoreSolidVector.dot(d, frame.u),
   );
 }

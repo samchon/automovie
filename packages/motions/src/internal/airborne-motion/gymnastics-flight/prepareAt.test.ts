@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 
 import { fall } from "./fall";
 import { prepareAt } from "./prepareAt";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 
 /** Rounding of a few products at metre and second magnitudes. */
 const ROUNDING: number = 1e-12;

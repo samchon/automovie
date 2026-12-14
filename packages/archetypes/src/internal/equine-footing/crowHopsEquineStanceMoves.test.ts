@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -107,8 +107,8 @@ describe("crowHopsEquineStanceMoves", (): void => {
   test("places each buck event on each hop's rise and fall", (): void => {
     // The buck's share 0.5 is reached a quarter of the way into each hop and
     // again three quarters in, both on the run's minimum-jerk entry clock.
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+      AutoMovieCoreMotionSampling.prepareMinimumJerk();
     const expected: readonly [string, number][] = [
       ["leftHindOff", 0.125],
       ["leftHindOn", 0.375],

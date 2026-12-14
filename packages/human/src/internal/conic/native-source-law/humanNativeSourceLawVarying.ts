@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineLoftContract,
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewOutlineRead,
-  AutoMovieEngineViewParameter,
-} from "@automovie/engine";
+  AutoMovieCoreLoftContract,
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewOutlineRead,
+  AutoMovieCoreViewParameter,
+} from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftRelief,
@@ -131,12 +131,12 @@ export function humanNativeSourceLawVarying(
         "a requested scalar range has no proven bound under a station-varying native scale",
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
-      AutoMovieEngineViewOutline.create(source, ends);
+      AutoMovieCoreViewOutline.create(source, ends);
     if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
-    const gap: number = AutoMovieEngineLoftContract.splineGap([from, to]);
+    const gap: number = AutoMovieCoreLoftContract.splineGap([from, to]);
 
     // Each break of the scale or of the centre line strictly inside the domain and clear of every knot (and of the breaks already
     // taken) by the engine's spline gap becomes a knot of its own.
@@ -155,9 +155,9 @@ export function humanNativeSourceLawVarying(
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
       .sort((x: IHumanNativeSourceLawKnotPlace, y: IHumanNativeSourceLawKnotPlace): number => x.station - y.station)
       .map((knot: IHumanNativeSourceLawKnotPlace): IAutoMovieViewPart.IKnot => {
-        const result = AutoMovieEngineViewOutlineRead.at(prepared, knot.station);
+        const result = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
-          AutoMovieEngineViewParameter.inverseJet(prepared.parameter, knot.station);
+          AutoMovieCoreViewParameter.inverseJet(prepared.parameter, knot.station);
         if (!result.success || inverse === null)
           throw new Error(
             "native scaled source parameter2 unavailable at " + knot.station,

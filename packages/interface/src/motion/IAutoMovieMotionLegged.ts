@@ -348,7 +348,7 @@ export namespace IAutoMovieMotionLegged {
      * `sqrt(3 g / (2 L))` radians per second of the rod it carries, `L` the
      * length in metres from that joint to the tail's far end, so the chain
      * curls toward its tip. Damping follows Bechthold et al.'s measured
-     * hanging-hair decrement through `AutoMovieEngineMotionSecondary`.
+     * hanging-hair decrement through `AutoMovieCoreMotionSecondary`.
      * Absent, the tail is carried rigidly.
      */
     tail?: Link;

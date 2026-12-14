@@ -1,4 +1,4 @@
-import { AutoMovieEngineCompositionContact } from "@automovie/engine";
+import { AutoMovieCoreCompositionContact } from "@automovie/core";
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanPreparedWeapon,
@@ -53,7 +53,7 @@ export function provisional(
           distanceOf: prepareHumanCollidersDistance(struck.performer.body),
         });
         const events: IAutoMovieResolveContactEvents.IEvent[] =
-          AutoMovieEngineCompositionContact.prepareResolveEvents({
+          AutoMovieCoreCompositionContact.prepareResolveEvents({
             weapons: [...swept],
             bodies: [
               {

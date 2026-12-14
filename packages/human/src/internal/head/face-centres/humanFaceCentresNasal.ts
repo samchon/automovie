@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHumanDirection";
@@ -16,31 +16,31 @@ export function humanFaceCentresNasal(
   subnasale: AutoMovieVector3Tuple,
   alarBase: AutoMovieVector3Tuple,
 ): (point: AutoMovieVector3Tuple) => number {
-  const span: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+  const span: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     nasion,
     subnasale,
   );
   const axis: AutoMovieVector3Tuple = normalizeHumanDirection(span);
-  const length: number = AutoMovieEngineSolidVector.dot(span, axis);
+  const length: number = AutoMovieCoreSolidVector.dot(span, axis);
   const raw: AutoMovieVector3Tuple = normalizeHumanDirection(
-    AutoMovieEngineSolidVector.cross(axis, [0, 0, 1]),
+    AutoMovieCoreSolidVector.cross(axis, [0, 0, 1]),
   );
   // Orient the normal anteriorly toward subnasale, which stands ahead of the alar bases.
   const front: AutoMovieVector3Tuple =
-    AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(subnasale, alarBase),
+    AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(subnasale, alarBase),
       raw,
     ) > 0
       ? raw
       : [-raw[0], -raw[1], -raw[2]];
   return (point: AutoMovieVector3Tuple): number => {
-    const t: number = AutoMovieEngineSolidVector.dot(
-      AutoMovieEngineSolidVector.sub(point, subnasale),
+    const t: number = AutoMovieCoreSolidVector.dot(
+      AutoMovieCoreSolidVector.sub(point, subnasale),
       axis,
     );
     return Math.max(
-      -AutoMovieEngineSolidVector.dot(
-        AutoMovieEngineSolidVector.sub(point, alarBase),
+      -AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(point, alarBase),
         front,
       ),
       t - length,

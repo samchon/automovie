@@ -1,4 +1,4 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
+import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEntry,
@@ -22,7 +22,7 @@ export function lowerFilmEventSound(
   eventSound: IAutoMovieRenderFilmProduction.IEventSound,
   entries: readonly IAutoMoviePlaybackEntry[] | undefined,
 ): IAutoMovieMixFilmSound.IEventPreparation {
-  return AutoMovieEngineSound.prepareFilmSoundEvents({
+  return AutoMovieCoreSound.prepareFilmSoundEvents({
     film: name,
     fps: film.fps,
     totalFrames: countEncodedFrames(film.fps, film.durationSeconds),

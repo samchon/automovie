@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
@@ -12,7 +12,7 @@ export function prepareForceExchangeTurnIn(
   inverse: IAutoMovieQuaternion,
 ): (flown: number) => IAutoMovieQuaternion {
   return (flown: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(flight.orientation(flown), inverse),
+    AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(flight.orientation(flown), inverse),
     );
 }

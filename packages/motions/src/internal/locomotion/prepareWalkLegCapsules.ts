@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -41,16 +41,16 @@ export function prepareWalkLegCapsules(
     capsules,
     left: {
       segments: left,
-      toes: AutoMovieEngineVector3.subtract(
-        body.rest[AutoMovieEngineBoneIndex.leftToes]!,
-        body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+      toes: AutoMovieCoreVector3.subtract(
+        body.rest[AutoMovieCoreBoneIndex.leftToes]!,
+        body.rest[AutoMovieCoreBoneIndex.leftFoot]!,
       ),
     },
     right: {
       segments: right,
-      toes: AutoMovieEngineVector3.subtract(
-        body.rest[AutoMovieEngineBoneIndex.rightToes]!,
-        body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+      toes: AutoMovieCoreVector3.subtract(
+        body.rest[AutoMovieCoreBoneIndex.rightToes]!,
+        body.rest[AutoMovieCoreBoneIndex.rightFoot]!,
       ),
     },
     // Each pair of a left and a right leg part, read both ways.

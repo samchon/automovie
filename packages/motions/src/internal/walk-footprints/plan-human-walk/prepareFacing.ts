@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
@@ -20,7 +20,7 @@ export function prepareFacing(
   if (face === undefined) return way;
   if (inPlace) return (): number => face;
   const approach: number = way(length);
-  const turn: number = AutoMovieEngineMath.wrapDegrees(face - approach);
+  const turn: number = AutoMovieCoreMath.wrapDegrees(face - approach);
   const closing: number = prepareWalkHeadingClosing(
     WALK_REACH_TWIST - STAND_TOE_OUT,
   )(turn);
@@ -29,7 +29,7 @@ export function prepareFacing(
     if (footfall >= count - 1) return face;
     const yaw: number = way(along);
     if (footfall <= before) return yaw;
-    const from: number = AutoMovieEngineMath.wrapDegrees(yaw - approach);
+    const from: number = AutoMovieCoreMath.wrapDegrees(yaw - approach);
     const share: number = (footfall - before) / closing;
     return approach + from + share * (turn - from);
   };

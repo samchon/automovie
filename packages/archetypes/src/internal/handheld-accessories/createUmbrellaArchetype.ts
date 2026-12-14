@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,8 +57,8 @@ export function createUmbrellaArchetype(
   builder.rod(
     "handle",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE, 0),
+    AutoMovieCoreVector3.create(0, 0, 0),
+    AutoMovieCoreVector3.create(0, UMBRELLA_HANDLE, 0),
     {
       color: "#3a2a1e",
     },
@@ -66,8 +66,8 @@ export function createUmbrellaArchetype(
   builder.rod(
     "shaft",
     UMBRELLA_SHAFT,
-    AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, UMBRELLA_HANDLE, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     {
       color: "#2c2f33",
     },
@@ -77,9 +77,9 @@ export function createUmbrellaArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE / 2, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, UMBRELLA_HANDLE / 2, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
@@ -94,15 +94,15 @@ export function createUmbrellaArchetype(
     builder.rod(
       "canopy",
       d.canopy / 2,
-      AutoMovieEngineVector3.create(0, top - UMBRELLA_CANOPY, 0),
-      AutoMovieEngineVector3.create(0, top, 0),
+      AutoMovieCoreVector3.create(0, top - UMBRELLA_CANOPY, 0),
+      AutoMovieCoreVector3.create(0, top, 0),
       { color: "#1f2a44", density: 0.1 },
     );
     builder.affordance({
       id: "canopy",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, top, 0),
+        AutoMovieCoreVector3.create(0, top, 0),
       ),
       extent: null,
       width: d.canopy,

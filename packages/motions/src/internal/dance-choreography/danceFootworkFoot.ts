@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -43,8 +43,8 @@ export function danceFootworkFoot(
   ): IAutoMovieMotionHumanFoot.IPlacement {
     return key.hold === undefined ? key.place : key.hold(t);
   }
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // A travel that lands on a bearing place (a step from another, or a
   // gesture closing to the floor) lifts before it travels and lands after
   // it stops; a brush or a gesture grazes the floor in passing, so its

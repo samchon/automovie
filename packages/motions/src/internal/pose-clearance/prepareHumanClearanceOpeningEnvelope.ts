@@ -1,7 +1,7 @@
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -47,7 +47,7 @@ export function prepareHumanClearanceOpeningEnvelope(
     ((pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult)[]
   >[] = prepareHumanColliderPlacementPlace(body.colliders.segments, (segment) =>
     segment.shapes.map((shape) =>
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      AutoMovieCorePhysics.preparePhysicalShapeBounds(shape),
     ),
   );
   return (plan) => {
@@ -69,7 +69,7 @@ export function prepareHumanClearanceOpeningEnvelope(
       for (const segment of colliders(bones(resolved))) {
         const parent: IAutoMovieRigidTransform = {
           position: toLocal(segment.pose.position),
-          rotation: AutoMovieEngineQuaternion.multiply(
+          rotation: AutoMovieCoreQuaternion.multiply(
             inverse,
             segment.pose.rotation,
           ),

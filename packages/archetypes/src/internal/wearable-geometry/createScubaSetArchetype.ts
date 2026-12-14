@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -42,14 +42,14 @@ export function createScubaSetArchetype(
   builder.rod(
     "cylinder",
     d.diameter / 2,
-    AutoMovieEngineVector3.create(0, -d.length / 2, 0.02 + d.diameter / 2),
-    AutoMovieEngineVector3.create(0, d.length / 2, 0.02 + d.diameter / 2),
+    AutoMovieCoreVector3.create(0, -d.length / 2, 0.02 + d.diameter / 2),
+    AutoMovieCoreVector3.create(0, d.length / 2, 0.02 + d.diameter / 2),
     { color: "#c8cdd1" },
   );
   builder.box(
     "jacket",
-    AutoMovieEngineVector3.create(0.36, 0.5, 0.06),
-    AutoMovieEngineVector3.create(0, 0, -0.03),
+    AutoMovieCoreVector3.create(0.36, 0.5, 0.06),
+    AutoMovieCoreVector3.create(0, 0, -0.03),
     {
       color: "#1f2a36",
     },
@@ -57,7 +57,7 @@ export function createScubaSetArchetype(
   builder.ball(
     "first-stage",
     0.035,
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       d.length / 2 + 0.03,
       0.02 + d.diameter / 2,
@@ -70,9 +70,9 @@ export function createScubaSetArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, 0, -0.06),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, 0, -0.06),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
   });
@@ -80,7 +80,7 @@ export function createScubaSetArchetype(
     id: "regulator",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0.1, d.length / 2 + 0.05, -0.15),
+      AutoMovieCoreVector3.create(0.1, d.length / 2 + 0.05, -0.15),
     ),
     extent: null,
   });

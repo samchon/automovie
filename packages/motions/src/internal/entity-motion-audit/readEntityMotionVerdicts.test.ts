@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieModel,
@@ -20,7 +20,7 @@ function boxEntity(): {
   model: IAutoMovieModel;
   shape: IAutoMoviePhysicalShape;
 } {
-  const identity = AutoMovieEngineQuaternion.identity();
+  const identity = AutoMovieCoreQuaternion.identity();
   const shape: IAutoMoviePhysicalShape = {
     id: "hull",
     kind: "sphere",
@@ -98,7 +98,7 @@ function boxEntity(): {
 describe("readEntityMotionVerdicts", () => {
   test("passes a smooth planted trajectory and flags floor penetration, super-gravity pull, jump, slip and lift", () => {
     const { entity, model, shape } = boxEntity();
-    const identity = AutoMovieEngineQuaternion.identity();
+    const identity = AutoMovieCoreQuaternion.identity();
 
     function makePlan(
       at: (t: number) => { x: number; y: number; z: number },
@@ -156,8 +156,8 @@ describe("readEntityMotionVerdicts", () => {
 
     const floorFinding = violating.findings.find((f) => f.check === "floor")!;
     assert.ok(Math.abs(floorFinding.value - 0.08) <= 1e-6);
-    assert.equal(floorFinding.limit, AutoMovieEngineFilmTolerance.RIGID);
+    assert.equal(floorFinding.limit, AutoMovieCoreFilmTolerance.RIGID);
     const pullFinding = violating.findings.find((f) => f.check === "pull")!;
-    assert.ok(pullFinding.value > AutoMovieEngineGravity.STANDARD);
+    assert.ok(pullFinding.value > AutoMovieCoreGravity.STANDARD);
   });
 });

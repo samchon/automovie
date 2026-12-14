@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreHingedArmSwivel,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -221,11 +221,11 @@ export function prepareGestureChestArcArms(
     if (!rFit.success) return undefined;
     const lSeed: IAutoMovieSwivelNear | undefined =
       lFit.value.seed !== undefined && lFit.value.seed !== null
-        ? { ...lFit.value.seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION }
+        ? { ...lFit.value.seed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION }
         : prevLeftSeed;
     const rSeed: IAutoMovieSwivelNear | undefined =
       rFit.value.seed !== undefined && rFit.value.seed !== null
-        ? { ...rFit.value.seed, tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION }
+        ? { ...rFit.value.seed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION }
         : prevRightSeed;
     return {
       left: readLeftAngles(rFit.value.pose),
@@ -329,7 +329,7 @@ export function prepareGestureChestArcArms(
 
   // Prepare arm tangle readers once; used both to fast-screen plain blends
   // before falling back to clearing and to certify the whole trajectory.
-  const maxDepth: number = AutoMovieEngineFilmTolerance.SELF - 2e-4;
+  const maxDepth: number = AutoMovieCoreFilmTolerance.SELF - 2e-4;
   const poseBonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const placeColliders: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
@@ -528,7 +528,7 @@ export function prepareGestureChestArcArms(
   }
 
   // Certify stroke extremes and cleared transit knots against the display-audit
-  // arm pairs with margin below `AutoMovieEngineFilmTolerance.SELF` (10 mm).
+  // arm pairs with margin below `AutoMovieCoreFilmTolerance.SELF` (10 mm).
   const strokeSpan: number = retractAt - prepare;
   const retractSpan: number = duration - retractAt;
   const samples: readonly number[] = [

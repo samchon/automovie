@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
@@ -49,7 +49,7 @@ export function prepareVelocity(
         sum.y = sum.y + speed.y;
         sum.z = sum.z + speed.z;
       }
-      return AutoMovieEngineVector3.scale(sum, share);
+      return AutoMovieCoreVector3.scale(sum, share);
     };
   };
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 
 import { ZERO_TUPLE as ZERO } from "../reference-frames/ZERO_TUPLE";
 import type { IPrepareSupportHeldFramesLimb } from "./IPrepareSupportHeldFramesLimb";
@@ -12,9 +12,9 @@ export const PREPARE_SUPPORT_HELD_FRAMES_LIMBS: readonly IPrepareSupportHeldFram
       limb: "leftLeg",
       foot: true,
       end: "leftFoot",
-      endAt: AutoMovieEngineBoneIndex.leftFoot,
+      endAt: AutoMovieCoreBoneIndex.leftFoot,
       middle: "leftLowerLeg",
-      middleAt: AutoMovieEngineBoneIndex.leftLowerLeg,
+      middleAt: AutoMovieCoreBoneIndex.leftLowerLeg,
       reference: ({ joints }) => ({
         upper: joints.leftUpperLeg ?? ZERO,
         lower: joints.leftLowerLeg ?? ZERO,
@@ -25,9 +25,9 @@ export const PREPARE_SUPPORT_HELD_FRAMES_LIMBS: readonly IPrepareSupportHeldFram
       limb: "rightLeg",
       foot: true,
       end: "rightFoot",
-      endAt: AutoMovieEngineBoneIndex.rightFoot,
+      endAt: AutoMovieCoreBoneIndex.rightFoot,
       middle: "rightLowerLeg",
-      middleAt: AutoMovieEngineBoneIndex.rightLowerLeg,
+      middleAt: AutoMovieCoreBoneIndex.rightLowerLeg,
       reference: ({ joints }) => ({
         upper: joints.rightUpperLeg ?? ZERO,
         lower: joints.rightLowerLeg ?? ZERO,
@@ -38,9 +38,9 @@ export const PREPARE_SUPPORT_HELD_FRAMES_LIMBS: readonly IPrepareSupportHeldFram
       limb: "leftArm",
       foot: false,
       end: "leftHand",
-      endAt: AutoMovieEngineBoneIndex.leftHand,
+      endAt: AutoMovieCoreBoneIndex.leftHand,
       middle: "leftLowerArm",
-      middleAt: AutoMovieEngineBoneIndex.leftLowerArm,
+      middleAt: AutoMovieCoreBoneIndex.leftLowerArm,
       reference: ({ joints }) => ({
         upper: joints.leftUpperArm ?? ZERO,
         lower: joints.leftLowerArm ?? ZERO,
@@ -51,9 +51,9 @@ export const PREPARE_SUPPORT_HELD_FRAMES_LIMBS: readonly IPrepareSupportHeldFram
       limb: "rightArm",
       foot: false,
       end: "rightHand",
-      endAt: AutoMovieEngineBoneIndex.rightHand,
+      endAt: AutoMovieCoreBoneIndex.rightHand,
       middle: "rightLowerArm",
-      middleAt: AutoMovieEngineBoneIndex.rightLowerArm,
+      middleAt: AutoMovieCoreBoneIndex.rightLowerArm,
       reference: ({ joints }) => ({
         upper: joints.rightUpperArm ?? ZERO,
         lower: joints.rightLowerArm ?? ZERO,

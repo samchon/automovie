@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieResult,
@@ -50,13 +50,13 @@ export function prepareOneFootPushCourse(
       }
     : { x: 0, y: 0, z: 0 };
   const lowest: IAutoMovieVector3 = {
-    ...AutoMovieEngineVector3.addScaled(root, AutoMovieEngineVector3.add(v0, mid), bearing / 2),
+    ...AutoMovieCoreVector3.addScaled(root, AutoMovieCoreVector3.add(v0, mid), bearing / 2),
     y: root.y - depth,
   };
   const release: IAutoMovieVector3 = {
     ...(advance === undefined
-      ? AutoMovieEngineVector3.addScaled(lowest, AutoMovieEngineVector3.add(mid, velocity), pushing / 2)
-      : AutoMovieEngineVector3.add(lowest, advance)),
+      ? AutoMovieCoreVector3.addScaled(lowest, AutoMovieCoreVector3.add(mid, velocity), pushing / 2)
+      : AutoMovieCoreVector3.add(lowest, advance)),
     y: root.y + rise,
   };
   const compress: (t: number) => IAutoMovieVector3 = prepareJumpPath(

@@ -1,5 +1,5 @@
 import { qclose, vclose } from "@automovie/config";
-import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -324,7 +324,7 @@ function checkOxCart(take: ITake): void {
   const base: string = "yoke-hitch-base";
   const rest: IAutoMovieTransform | null | undefined = ox.parts.find(({ id }) => id === base)?.transform;
   assert.ok(rest);
-  const hook: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint({
+  const hook: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalPoint({
     position: rest.translation, rotation: rest.rotation,
   })(ox.affordance("hitch").frame.translation);
   const coupling: IAutoMovieVector3 = cart.affordance("coupling").frame.translation;
@@ -344,11 +344,11 @@ function checkOxCart(take: ITake): void {
     assert.ok(vclose(yoke.position, first.position, 1 / SceneTrack.POSITION_SCALE));
     assert.ok(qclose(yoke.rotation, first.rotation, 8 / SceneTrack.ROTATION_SCALE ** 2));
     assert.ok(Math.abs(animal[0]!.position.z - 0.71 * time) <= 1 / SceneTrack.POSITION_SCALE);
-    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(yoke)(hook);
-    const hitch: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(animal[0]!)(local);
-    const shaft: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(poses[cartIndex]![0]!)(coupling);
-    const gap: number = AutoMovieEngineVector3.distance(hitch, shaft);
-    assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `Cart misses yoke by ${gap} m at ${time} s`);
+    const local: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(yoke)(hook);
+    const hitch: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(animal[0]!)(local);
+    const shaft: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(poses[cartIndex]![0]!)(coupling);
+    const gap: number = AutoMovieCoreVector3.distance(hitch, shaft);
+    assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `Cart misses yoke by ${gap} m at ${time} s`);
   }
 }
 

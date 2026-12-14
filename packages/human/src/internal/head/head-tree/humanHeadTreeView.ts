@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineViewOutline,
-  AutoMovieEngineViewParallelAxis,
-} from "@automovie/engine";
+  AutoMovieCoreViewOutline,
+  AutoMovieCoreViewParallelAxis,
+} from "@automovie/core";
 import type {
   IAutoMovieConstructionAxis,
   IAutoMovieConstructionFullness,
@@ -56,7 +56,7 @@ export function humanHeadTreeView(part: IAutoMovieViewPart): IAutoMovieConstruct
  */
 function axis(part: IAutoMovieViewPart): IAutoMovieConstructionAxis {
   const original: IAutoMovieConstructionAxis | null =
-    AutoMovieEngineViewParallelAxis.source(part.axis);
+    AutoMovieCoreViewParallelAxis.source(part.axis);
   if (original !== null) return original;
   const frames: IAutoMovieLoftSectionFrame[] = part.stations.map(
     (s: number): IAutoMovieLoftSectionFrame => part.axis.at(s),
@@ -142,7 +142,7 @@ function axis(part: IAutoMovieViewPart): IAutoMovieConstructionAxis {
 function outline(
   o: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieEngineViewOutline.scale(
+  return AutoMovieCoreViewOutline.scale(
     o,
     HUMAN_HEAD_TREE_METRES,
     HUMAN_HEAD_TREE_METRES,
@@ -155,7 +155,7 @@ function outline(
 function shares(
   o: IAutoMovieViewPart.IOutline,
 ): IAutoMovieConstructionOutline {
-  return AutoMovieEngineViewOutline.scale(o, HUMAN_HEAD_TREE_METRES, 1);
+  return AutoMovieCoreViewOutline.scale(o, HUMAN_HEAD_TREE_METRES, 1);
 }
 
 /**

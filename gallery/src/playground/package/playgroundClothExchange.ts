@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
 import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineGravity,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-} from "@automovie/engine";
+  AutoMovieCoreEntity,
+  AutoMovieCoreGravity,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSoftBody,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieError,
@@ -52,7 +52,7 @@ export function playgroundClothExchange(
       "The cloth exchange needs a stock rounded capsule tip.",
       "Name a placed stock prop whose ornament is a rounded capsule.",
     );
-  const modelEntity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(model);
+  const modelEntity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);
   const body = modelEntity.bodies[0];
   if (modelEntity.bodies.length !== 1 || body === undefined)
     return PlaygroundConstraintRefusal.unavailable(
@@ -72,10 +72,10 @@ export function playgroundClothExchange(
       }],
     }],
   };
-  const fabric: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+  const fabric: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
     playgroundEntityLaw.placement(cloth),
   )({ position: record.panel.translation, rotation: record.panel.rotation });
-  const place = AutoMovieEngineRigidTransform.preparePoint(fabric);
+  const place = AutoMovieCoreRigidTransform.preparePoint(fabric);
   const columns: number = 9;
   const rows: number = 11;
   const rest: number[] = [];
@@ -103,7 +103,7 @@ export function playgroundClothExchange(
     anchors: [], states: [], colliders: [], wind: null, selfCollision: false,
     solver: {
       fixedStepDuration, maxSteps, iterations: 6, referenceSpeed: 1.2,
-      gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 },
       drag: 0.4, stretchCompliance: 0.00001, dihedralCompliance: 0.001,
     },
   };
@@ -121,7 +121,7 @@ export function playgroundClothExchange(
   );
   if (!attempt.success) return { ...attempt, value: null };
   const exchange = attempt.value;
-  const surface = AutoMovieEngineSoftBody.prepareSoftBodySurfaceGeometry(domain);
+  const surface = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(domain);
   const value: IClothExchange = {
     prop: playgroundEntityLaw.bind(model, exchange.prop),
     at: (seconds: number): IAutoMovieRenderSoftPropFrame => {

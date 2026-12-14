@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -79,7 +79,7 @@ describe("prepareInitialPropHolds", () => {
     assert.ok(held !== undefined && held.prop === "carton" && held.side === "right", "one hold of the carton in the right hand");
     const placement: IAutoMovieRigidTransform = {
       position: { x: 0.7, y: 1.1, z: -0.3 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
         x: 0.3,
         y: 1,
         z: -0.2,
@@ -93,22 +93,22 @@ describe("prepareInitialPropHolds", () => {
       "right",
     );
     const wrist: IAutoMovieMotionHumanHand.IWrist = hand(grasp.at(placement));
-    const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const socket: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         wrist.rotation,
         humanHandPrepareOffset(body, "right", "grip")().point,
       ),
     );
     const composed: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         socket,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           wrist.rotation,
           held!.offset.position,
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         wrist.rotation,
         held!.offset.rotation,
       ),

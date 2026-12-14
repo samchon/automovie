@@ -2,9 +2,9 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
@@ -31,9 +31,9 @@ describe("prepareHumanPerformanceHand", () => {
     });
     const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
     const { gripRight } = person.performer.body.surfaces.sockets;
-    const boneIndex: number = AutoMovieEngineBoneIndex[gripRight.bone];
+    const boneIndex: number = AutoMovieCoreBoneIndex[gripRight.bone];
     const projectSocket =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         gripRight,
       );
     const bones = prepareHumanPerformanceBones(state, "actor", [

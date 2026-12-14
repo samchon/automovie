@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -111,7 +111,7 @@ describe("prepareGripFrame (#4671)", async () => {
       kind: "handle",
       frame: {
         translation: { x: 0.0675, y: 0.057, z: -0.155 },
-        rotation: AutoMovieEngineMath.quaternionFromBasis(
+        rotation: AutoMovieCoreMath.quaternionFromBasis(
           { x: 0, y: -1, z: 0 },
           { x: 1, y: 0, z: 0 },
           { x: 0, y: 0, z: 1 },
@@ -127,7 +127,7 @@ describe("prepareGripFrame (#4671)", async () => {
       kind: "handle",
       frame: {
         translation: { x: -0.0675, y: 0.057, z: -0.155 },
-        rotation: AutoMovieEngineMath.quaternionFromBasis(
+        rotation: AutoMovieCoreMath.quaternionFromBasis(
           { x: 0, y: -1, z: 0 },
           { x: -1, y: 0, z: 0 },
           { x: 0, y: 0, z: -1 },
@@ -162,7 +162,7 @@ describe("prepareGripFrame (#4671)", async () => {
       const prepShapeReads: number = shapeReads;
 
       const yawStep: (degrees: number) => IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
       const results: IWardrobeFootGripFrame[] = [];
       for (let i: number = 0; i < sampleCount; ++i) {
         const yaw: number = (i * 37) % 360;
@@ -215,7 +215,7 @@ describe("prepareGripFrame (#4671)", async () => {
     };
     const reversedShoe: IAutoMovieRigidTransform = {
       position: ZERO,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
         x: 0,
         y: 1,
         z: 0,
@@ -230,22 +230,22 @@ describe("prepareGripFrame (#4671)", async () => {
 
     // Reconstruct the wrist transform from the returned grip frame and verify
     // the palm collider does not penetrate any shoe solid past RIGID film tolerance.
-    const wristPosition: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const wristPosition: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       front.frame.position,
-      AutoMovieEngineQuaternion.rotateVector(front.frame.rotation, site),
+      AutoMovieCoreQuaternion.rotateVector(front.frame.rotation, site),
     );
     const palmPose: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose({
+      AutoMovieCoreRigidTransform.prepareCompose({
         position: wristPosition,
         rotation: front.frame.rotation,
       })({ position: palmSegment.offset, rotation: palmSegment.rotation });
     for (const shape of shapes) {
-      const gap: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+      const gap: number = AutoMovieCorePhysics.preparePhysicalShapePairDistance(
         palmSegment.shapes[0]!,
         shape,
       )(palmPose, forwardShoe);
       assert.ok(
-        gap >= -AutoMovieEngineFilmTolerance.RIGID - 1e-6,
+        gap >= -AutoMovieCoreFilmTolerance.RIGID - 1e-6,
         `palm penetrates ${shape.id} by ${gap} m`,
       );
     }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanStrikingBody,
@@ -12,11 +12,11 @@ import type {
 export function prepareStrikingRegionPlacement(
   local: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
-  const bone: number = AutoMovieEngineBoneIndex[local.bone];
+  const bone: number = AutoMovieCoreBoneIndex[local.bone];
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       local,
     );
   return (

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineNaturalSpline,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreNaturalSpline,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmPrior,
@@ -57,13 +57,13 @@ export function humanHandDigitLawDigit(
   for (let i: number = 1; i < points.length; i++)
     lengths.push(
       lengths[i - 1]! +
-        AutoMovieEngineSolidVector.norm(
-          AutoMovieEngineSolidVector.sub(points[i]!, points[i - 1]!),
+        AutoMovieCoreSolidVector.norm(
+          AutoMovieCoreSolidVector.sub(points[i]!, points[i - 1]!),
         ),
     );
   const line: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
     (c: number): IAutoMovieNaturalCubicSpline =>
-      AutoMovieEngineNaturalSpline.create(
+      AutoMovieCoreNaturalSpline.create(
         lengths,
         points.map((p: AutoMovieVector3Tuple): number => p[c]!),
       ),
@@ -99,8 +99,8 @@ export function humanHandDigitLawDigit(
   for (let s: number = lengths[1]!; s < last; s += 0.25)
     if (
       Math.sqrt(size(s, 3) * size(s, 4)) >=
-      AutoMovieEngineSolidVector.norm(
-        AutoMovieEngineSolidVector.sub(apex, humanHandDigitLawLinePoint(tube, s)),
+      AutoMovieCoreSolidVector.norm(
+        AutoMovieCoreSolidVector.sub(apex, humanHandDigitLawLinePoint(tube, s)),
       )
     ) {
       cap = s;
@@ -132,8 +132,8 @@ export function humanHandDigitLawDigit(
     tube,
     cap - 0.05,
   );
-  const reach: number = AutoMovieEngineSolidVector.norm(
-    AutoMovieEngineSolidVector.sub(apex, humanHandDigitLawLinePoint(tube, cap)),
+  const reach: number = AutoMovieCoreSolidVector.norm(
+    AutoMovieCoreSolidVector.sub(apex, humanHandDigitLawLinePoint(tube, cap)),
   );
   const end: AutoMovieVector3Tuple = humanHandDigitLawLinePoint(tube, cap);
   tube.pole = [
@@ -149,13 +149,13 @@ export function humanHandDigitLawDigit(
   );
   const plain: [number, number][] = root.map(
     (p: AutoMovieVector3Tuple): [number, number] => {
-      const v: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
+      const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         p,
         centre,
       );
       return [
-        AutoMovieEngineSolidVector.dot(v, b),
-        AutoMovieEngineSolidVector.dot(v, c),
+        AutoMovieCoreSolidVector.dot(v, b),
+        AutoMovieCoreSolidVector.dot(v, c),
       ];
     },
   );

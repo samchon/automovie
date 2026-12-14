@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmGlareKernels } from "@automovie/engine";
+import { AutoMovieCoreFilmGlareKernels } from "@automovie/core";
 
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
 
@@ -34,7 +34,7 @@ export function planFilmGlareImplementation(
     throw new Error(
       `A glare plan needs a positive whole frame height, got ${height}`,
     );
-  return AutoMovieEngineFilmGlareKernels.map(
+  return AutoMovieCoreFilmGlareKernels.map(
     ({
       sigma,
       weight,

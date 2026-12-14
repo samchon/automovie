@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -14,7 +14,7 @@ describe("humanTravelLeafWalkGaitFor", () => {
   test("returns normal cruise gait for non-positive or at-or-above-cruise speeds and scales Froude and period smoothly for slow speeds", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const l: number = body.measure.hipHeight;
-    const g: number = AutoMovieEngineGravity.STANDARD;
+    const g: number = AutoMovieCoreGravity.STANDARD;
     const cruise: number = Math.sqrt(WALK_FROUDE.normal * g * l);
 
     const atZero = humanTravelLeafWalkGaitFor(body, 0);

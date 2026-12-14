@@ -1,6 +1,6 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 /** A roll guide must have a resolvable component across the aim. */
 export const AIM_ROLL_SINE: number = Math.sin(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+  (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );

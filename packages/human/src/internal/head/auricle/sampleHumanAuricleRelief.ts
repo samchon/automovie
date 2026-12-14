@@ -3,7 +3,7 @@ import type { IAutoMovieLoftRelief } from "@automovie/interface";
 /**
  * Evaluate a uniform cubic B-spline relief height at `(station, phase)` using
  * the exact Cox–de Boor uniform cubic weights and boundary support of
- * `@automovie/engine`.
+ * `@automovie/core`.
  *
  * Basis: `Derived` (exact uniform cubic B-spline tensor evaluation).
  */

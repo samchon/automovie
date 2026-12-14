@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -74,14 +74,14 @@ export function putDownTargetTranslation(
   };
   const entry: IAutoMovieRigidTransform = entered.value;
   const end: IAutoMovieRigidTransform = finished.value;
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(end.position, entry.position),
+  const velocity: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+    AutoMovieCoreVector3.subtract(end.position, entry.position),
     1 / duration,
   );
   const samples: number = Math.ceil(duration * 120);
   function samePosition(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return (
-      AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <=
+      AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b)) <=
       1e-6
     );
   }
@@ -100,15 +100,15 @@ export function putDownTargetTranslation(
     if (index > 0 && index < samples) warnings.push(...(sampled.warnings ?? []));
     if (!sampled.success) return { ...sampled, warnings };
     const frame: IAutoMovieRigidTransform = sampled.value;
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       entry.position,
-      AutoMovieEngineVector3.scale(velocity, t),
+      AutoMovieCoreVector3.scale(velocity, t),
     );
     moving ||= !samePosition(frame.position, entry.position);
     if (
       Math.abs(frame.position.y - entry.position.y) > 1e-6 ||
       !samePosition(frame.position, expected) ||
-      AutoMovieEngineQuaternion.angle(entry.rotation, frame.rotation) > 1e-6
+      AutoMovieCoreQuaternion.angle(entry.rotation, frame.rotation) > 1e-6
     )
       return { ...refuseHumanMotion({
         kind: "parameter",
@@ -145,13 +145,13 @@ export function putDownTargetTranslation(
       };
       followsCarrier &&=
         samePosition(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             carried.position,
             carrierEntry.position,
           ),
-          AutoMovieEngineVector3.subtract(frame.position, entry.position),
+          AutoMovieCoreVector3.subtract(frame.position, entry.position),
         ) &&
-        AutoMovieEngineQuaternion.angle(
+        AutoMovieCoreQuaternion.angle(
           carrierEntry.rotation,
           carried.rotation,
         ) <= 1e-6;
@@ -176,7 +176,7 @@ export function putDownTargetTranslation(
       fix: "use a rigid tracked receiver for direct placement, or keep the socket static until withdrawal",
     }, context.offset), warnings };
   const value: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(velocity, t);
+    AutoMovieCoreVector3.scale(velocity, t);
   return {
     success: true,
     value,

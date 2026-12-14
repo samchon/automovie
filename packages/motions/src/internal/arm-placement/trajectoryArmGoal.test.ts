@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
@@ -33,12 +33,12 @@ describe("trajectoryArmGoal", async () => {
   const resolve = prepareResolveHumanPosture(body);
   const bones = preparePoseBones(body, ["rightLowerArm", "rightHand"]);
   const pose: IAutoMoviePose = resolve(standing).pose;
-  const wrist: IAutoMovieVector3 = bones(pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
-  const elbow: IAutoMovieVector3 = bones(pose)[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition;
+  const wrist: IAutoMovieVector3 = bones(pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
+  const elbow: IAutoMovieVector3 = bones(pose)[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
   const join: number = 0.25;
   const end: number = 0.5;
   function handAt(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-    return bones(resolve(posture).pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    return bones(resolve(posture).pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
   }
   function trace(turn: number, findings: IAutoMovieMotionError[]): IAutoMovieMotionHumanActionPlan {
     return trajectoryArmGoal({

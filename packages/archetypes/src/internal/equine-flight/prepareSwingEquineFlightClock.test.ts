@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
@@ -16,7 +16,7 @@ function state(translation: IAutoMovieVector3, yaw: number = 0): AutoMovieArchet
     reverse: false,
     placement: {
       translation,
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
       scale: { x: 1, y: 1, z: 1 },
     },
   };
@@ -29,7 +29,7 @@ function near(actual: number, expected: number): boolean {
 describe("prepareSwingEquineFlightClock", (): void => {
   const lifted = state({ x: 0, y: 0, z: 0 });
   const landed = state({ x: 0, y: 0, z: 2 });
-  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+  const quarter = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
 
   test("reads its two goals once, at liftoff and at touchdown", (): void => {
     const asked: number[] = [];

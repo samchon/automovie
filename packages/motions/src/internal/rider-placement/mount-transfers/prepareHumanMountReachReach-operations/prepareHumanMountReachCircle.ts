@@ -1,4 +1,4 @@
-import { AutoMovieEngineMatrix3 } from "@automovie/engine";
+import { AutoMovieCoreMatrix3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanMountReachCircle } from "./IHumanMountReachCircle";
@@ -23,7 +23,7 @@ export function prepareHumanMountReachCircle(
       Math.sin(turn),
     ],
   );
-  const whole: number = AutoMovieEngineMatrix3.determinantOfRows(rows);
+  const whole: number = AutoMovieCoreMatrix3.determinantOfRows(rows);
   // One coordinate of the three points: each column of the system replaced by it, over the fixed denominator.
   const solve = (
     points: readonly [
@@ -35,7 +35,7 @@ export function prepareHumanMountReachCircle(
   ): [number, number, number] =>
     [0, 1, 2].map(
       (column: number): number =>
-        AutoMovieEngineMatrix3.determinantOfRows(
+        AutoMovieCoreMatrix3.determinantOfRows(
           rows.map((row: [number, number, number], i: number): number[] =>
             row.map((v: number, j: number): number =>
               j === column ? points[i]![axis] : v,

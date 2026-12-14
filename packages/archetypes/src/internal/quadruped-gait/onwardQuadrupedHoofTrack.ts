@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
@@ -28,10 +28,10 @@ export function onwardQuadrupedHoofTrack(
     distance: last.distance + over,
     placement: {
       ...last.placement,
-      translation: AutoMovieEngineVector3.add(
+      translation: AutoMovieCoreVector3.add(
         last.placement.translation,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineQuaternion.rotateVector(last.placement.rotation, {
+        AutoMovieCoreVector3.scale(
+          AutoMovieCoreQuaternion.rotateVector(last.placement.rotation, {
             x: 0,
             y: 0,
             z: 1,

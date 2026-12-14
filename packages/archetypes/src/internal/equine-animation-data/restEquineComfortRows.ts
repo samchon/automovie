@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -52,11 +52,11 @@ export function restEquineComfortRows<Id extends string, D extends string>(
   );
   const roll: number =
     cue.side === "left" ? -EQUINE_COMFORT_REST.tilt : EQUINE_COMFORT_REST.tilt;
-  const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const flat: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     body.chains[resting][4]!,
     body.chains[resting][3]!,
   );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     heading,
     {
       x: 1,
@@ -64,10 +64,10 @@ export function restEquineComfortRows<Id extends string, D extends string>(
       z: 0,
     },
   );
-  const toe: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
+  const toe: IAutoMovieQuaternion = AutoMovieCoreMath.rotationBetween(
     flat,
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(lateral)(
         EQUINE_COMFORT_REST.tip,
       ),
       {
@@ -78,13 +78,13 @@ export function restEquineComfortRows<Id extends string, D extends string>(
     ),
   );
   const tip: (ratio: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp({ x: 0, y: 0, z: 0, w: 1 }, toe);
+    AutoMovieCoreQuaternion.prepareSlerp({ x: 0, y: 0, z: 0, w: 1 }, toe);
   function tipped(share: number): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(tip(share), flat);
+    return AutoMovieCoreQuaternion.rotateVector(tip(share), flat);
   }
   const from: IAutoMovieVector3 = start.anchors[resting];
-  const to: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  const to: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       from,
       alongEquineStanceSupport(start.trunk, {
         x: 0,
@@ -103,9 +103,9 @@ export function restEquineComfortRows<Id extends string, D extends string>(
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_COMFORT_LOAD);
-  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_COMFORT_LOAD);
+  const { share: eased }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return {
     cue,
     start,

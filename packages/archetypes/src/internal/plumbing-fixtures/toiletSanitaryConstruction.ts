@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
@@ -29,18 +29,18 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
   const bowlTop: number = seat - SANITARY_CONSTRUCTION_ESTIMATES.ring;
   builder.box(
     "bowl",
-    AutoMovieEngineVector3.create(width, bowlTop, front - tankBack),
-    AutoMovieEngineVector3.create(0, bowlTop / 2, (front + tankBack) / 2),
+    AutoMovieCoreVector3.create(width, bowlTop, front - tankBack),
+    AutoMovieCoreVector3.create(0, bowlTop / 2, (front + tankBack) / 2),
     { color: SANITARY_CONSTRUCTION_CHINA },
   );
   builder.box(
     "ring",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       SANITARY_CONSTRUCTION_ESTIMATES.ring,
       d.seatDepth!,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       seat - SANITARY_CONSTRUCTION_ESTIMATES.ring / 2,
       (front + hinge) / 2,
@@ -51,12 +51,12 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
   // The lid stands open, upright on the hinge line just in front of the tank, and its travel lays it on the ring.
   builder.box(
     "lid",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width,
       d.seatDepth!,
       SANITARY_CONSTRUCTION_ESTIMATES.lid,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       seat + d.seatDepth! / 2,
       hinge - SANITARY_CONSTRUCTION_ESTIMATES.lid / 2,
@@ -65,12 +65,12 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
   );
   builder.box(
     "tank",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.tankWidth!,
       d.tankTop! - bowlTop,
       d.tankDepth!,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       (d.tankTop! + bowlTop) / 2,
       (tankBack + tankFront) / 2,
@@ -81,7 +81,7 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, seat, front),
+      AutoMovieCoreVector3.create(0, seat, front),
     ),
     extent: null,
     width,
@@ -91,9 +91,9 @@ export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder,
     id: "lid",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, seat, hinge),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, seat, hinge),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: SANITARY_CONSTRUCTION_LIFT,

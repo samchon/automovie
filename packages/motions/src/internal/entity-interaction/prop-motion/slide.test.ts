@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieEnginePhysicalProp } from "@automovie/engine";
+import type { AutoMovieCorePhysicalProp } from "@automovie/core";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { slide } from "./slide";
@@ -52,7 +52,7 @@ const ENTITY: IAutoMovieEntity<"body"> = {
 };
 
 /** An object shoved at 3 m/s along +X over 5 to 7 s on a level floor. */
-const MOTION: AutoMovieEnginePhysicalProp.ISlide = {
+const MOTION: AutoMovieCorePhysicalProp.ISlide = {
   surface: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, friction: 0.5, resistance: 0.12 },
   from: { position: { x: 0, y: 0.25, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   velocity: { x: 3, y: 0, z: 0 },

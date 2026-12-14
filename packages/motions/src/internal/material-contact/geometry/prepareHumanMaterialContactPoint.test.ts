@@ -1,13 +1,13 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 
 const face: IHumanMaterialContactFace = {
-  frame: { position: { x: 1, y: 0.75, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+  frame: { position: { x: 1, y: 0.75, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() },
   outline: [
     { x: -0.5, y: 0, z: -0.25 },
     { x: 0.5, y: 0, z: -0.25 },

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -112,9 +112,9 @@ export function prepareFitClearArmPose(
         ...goals.map(
           (goal: IAutoMovieHumanLimbGoal, i: number): number =>
             ((15 / 8) *
-              AutoMovieEngineVector3.distance(
+              AutoMovieCoreVector3.distance(
                 goal.point,
-                wrists[AutoMovieEngineBoneIndex[hands[i]!]]!.worldPosition,
+                wrists[AutoMovieCoreBoneIndex[hands[i]!]]!.worldPosition,
               )) /
             Math.min(stated.seconds, stated.back),
         ),

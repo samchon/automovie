@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -46,9 +46,9 @@ export function prepareBendFloorThumb(
 ): (shape: IAutoMovieMotionHumanPosture) => number {
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
   const range: IAutoMovieAngleRange | null | undefined =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       thumb,
-      body.bones[AutoMovieEngineBoneIndex[thumb]]?.constraint ?? null,
+      body.bones[AutoMovieCoreBoneIndex[thumb]]?.constraint ?? null,
     )?.twist;
   if (range === null || range === undefined) return (): number => 0;
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
@@ -69,7 +69,7 @@ export function prepareBendFloorThumb(
         segment.bone === hand
           ? []
           : segment.shapes.map((shape: IAutoMoviePhysicalShape): ISpan =>
-              AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+              AutoMovieCorePhysics.preparePhysicalShapeSpan(shape),
             ),
     );
   const solve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -94,7 +94,7 @@ export function prepareBendFloorThumb(
       for (const part of place(bones))
         for (const span of part.prepared)
           highest = Math.max(highest, span(part.pose, palm.normal)[1]);
-      return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
+      return highest - AutoMovieCoreVector3.dot(palm.point, palm.normal);
     }
     if (penetration(base[2]) <= 0) return 0;
     const lower: number = penetration(range.min);
@@ -104,12 +104,12 @@ export function prepareBendFloorThumb(
     return Math.min(lower, upper) > 0
       ? limit
       : sign *
-          AutoMovieEngineMath.bracketedBisection(
+          AutoMovieCoreMath.bracketedBisection(
             (offset: number): boolean =>
               penetration(base[2] + sign * offset) > 0,
             0,
             Math.abs(limit),
-            AutoMovieEngineRomTolerance,
+            AutoMovieCoreRomTolerance,
           );
   };
 }

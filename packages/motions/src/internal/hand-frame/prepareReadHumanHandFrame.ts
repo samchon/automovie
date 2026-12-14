@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -37,7 +37,7 @@ export function prepareReadHumanHandFrame(
   digital: boolean,
 ): IHumanHandFrameRead {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const wrist: number = AutoMovieEngineBoneIndex[hand];
+  const wrist: number = AutoMovieCoreBoneIndex[hand];
   if (!digital) {
     const local: IAutoMovieMotionHumanHand.IFrame = offset();
     const point = prepareWorldPoint(local.point);
@@ -57,7 +57,7 @@ export function prepareReadHumanHandFrame(
   }
   const actual: IAutoMovieHumanoidSurfaces.IFrame = region(body, side, surface);
   const bone: AutoMovieHumanoidBone = actual.bone;
-  const digit: number = AutoMovieEngineBoneIndex[bone];
+  const digit: number = AutoMovieCoreBoneIndex[bone];
   const missing: AutoMovieHumanoidBone | undefined =
     body.rest[digit] === undefined
       ? bone
@@ -67,7 +67,7 @@ export function prepareReadHumanHandFrame(
   if (missing !== undefined)
     throw new TypeError(`Cannot prepare ${side} ${surface}: missing ${missing} bone`);
   const place =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
       actual,
     );
   const palm: IAutoMovieHumanoidSurfaces.IFrame =
@@ -93,5 +93,5 @@ function prepareTurn(
   v: IAutoMovieVector3,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {
   return (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(rotation, v);
+    AutoMovieCoreQuaternion.rotateVector(rotation, v);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
@@ -32,9 +32,9 @@ export const checkWheelService: checkSceneTakes.IReader = {
       const first = bones(begin);
       const last = bones(end);
       for (const name of ["leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot"] as const) {
-        const slot = AutoMovieEngineBoneIndex[name];
-        const drift = AutoMovieEngineVector3.distance(first[slot]!.worldPosition, last[slot]!.worldPosition);
-        assert(drift <= AutoMovieEngineFilmTolerance.SITE, `${name} drifts ${drift} m during wheel service`);
+        const slot = AutoMovieCoreBoneIndex[name];
+        const drift = AutoMovieCoreVector3.distance(first[slot]!.worldPosition, last[slot]!.worldPosition);
+        assert(drift <= AutoMovieCoreFilmTolerance.SITE, `${name} drifts ${drift} m during wheel service`);
       }
     }
 
@@ -65,13 +65,13 @@ export const checkWheelService: checkSceneTakes.IReader = {
     const hubMount = mount("hub");
     const wheelMount = mount("wheel");
     function separation(seconds: number): number {
-      return AutoMovieEngineVector3.distance(
+      return AutoMovieCoreVector3.distance(
         hubMount(seconds)("mount").pose.translation,
         wheelMount(seconds)("mount").pose.translation,
       );
     }
     assert(separation(removed) > 0.075, "the wheel clears the pilot");
-    assert(separation(seated) <= AutoMovieEngineFilmTolerance.SITE, "the same wheel reseats on the hub");
-    assert(separation(lowered) <= AutoMovieEngineFilmTolerance.SITE, "the installed wheel follows the lowered hub");
+    assert(separation(seated) <= AutoMovieCoreFilmTolerance.SITE, "the same wheel reseats on the hub");
+    assert(separation(lowered) <= AutoMovieCoreFilmTolerance.SITE, "the installed wheel follows the lowered hub");
   },
 };

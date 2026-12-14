@@ -106,7 +106,7 @@ export namespace IAutoMovieConstructionSplitCompose {
     /**
      * Each seam's valley as the seam's knots `[along, depth]`, mm, in the
      * seam's plane coordinates from its first fork on the host's ring
-     * (`AutoMovieEngineConstructionSplitSeam.create`). At each place along the
+     * (`AutoMovieCoreConstructionSplitSeam.create`). At each place along the
      * chord, it is the deeper of the two children's cuts by the seam plane.
      */
     valleys: [number, number][][];

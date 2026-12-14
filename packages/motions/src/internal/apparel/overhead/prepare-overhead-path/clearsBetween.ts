@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import type { IOverheadSweep } from "../IOverheadSweep";
 import { clearsOverheadSweep } from "../clearsOverheadSweep";
@@ -17,12 +17,12 @@ export function clearsBetween(a: IKey, b: IKey, sweep: IOverheadSweep): boolean 
   const pivotOf: ReturnType<typeof preparePivot> = preparePivot(a.pivot);
   const move: ReturnType<typeof prepareBetween> = prepareBetween(a, b);
   const travel: number =
-    AutoMovieEngineVector3.distance(pivotOf(a.frame), pivotOf(b.frame)) +
+    AutoMovieCoreVector3.distance(pivotOf(a.frame), pivotOf(b.frame)) +
     sweep.radius(a.pivot) *
-      AutoMovieEngineQuaternion.angle(a.frame.rotation, b.frame.rotation);
+      AutoMovieCoreQuaternion.angle(a.frame.rotation, b.frame.rotation);
   return clearsOverheadSweep(
     (ratio: number): number => sweep.gap(move(ratio)),
     travel,
-    AutoMovieEngineFilmTolerance.SELF,
+    AutoMovieCoreFilmTolerance.SELF,
   );
 }

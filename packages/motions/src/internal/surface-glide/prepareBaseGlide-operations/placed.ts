@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3 as Vector,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3 as Vector,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieRigidTransform,
@@ -12,7 +12,7 @@ export function placed(site: IAutoMovieRigidTransform, socket: IAutoMovieVector3
   return {
     ankle: Vector.subtract(
       site.position,
-      AutoMovieEngineQuaternion.rotateVector(site.rotation, socket),
+      AutoMovieCoreQuaternion.rotateVector(site.rotation, socket),
     ),
     rotation: site.rotation,
   };

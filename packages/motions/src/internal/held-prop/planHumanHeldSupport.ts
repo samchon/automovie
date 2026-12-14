@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -121,31 +121,31 @@ export function planHumanHeldSupport(
   )();
   const limits: IAutoMovieHumanEffectorPointLimit[] = [
     { x: 0, y: 0, z: 0 },
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       palm.point,
-      AutoMovieEngineVector3.scale(
+      AutoMovieCoreVector3.scale(
         palm.forward,
-        AutoMovieEngineVector3.length(palm.point),
+        AutoMovieCoreVector3.length(palm.point),
       ),
     ),
   ].map(
     (contact: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
       contact,
-      bound: AutoMovieEngineFilmTolerance.SELF,
+      bound: AutoMovieCoreFilmTolerance.SELF,
     }),
   );
-  const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const carried: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     socket,
     held.frame.position,
   );
   function tool(hand: IAutoMovieResolvedBone): IAutoMovieRigidTransform {
     return {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         hand.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(hand.worldRotation, carried),
+        AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, carried),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(
           hand.worldRotation,
           held.frame.rotation,
         ),
@@ -156,7 +156,7 @@ export function planHumanHeldSupport(
   const presented: IAutoMoviePose = resolve(at).pose;
   const visible: IAutoMovieResolvedBones = placeBones(presented);
   const wrist: IAutoMovieResolvedBone =
-    visible[AutoMovieEngineBoneIndex[leadBone]]!;
+    visible[AutoMovieCoreBoneIndex[leadBone]]!;
   const presentedTool: IAutoMovieRigidTransform = tool(wrist);
   const used: IAutoMovieMotionHumanGrasp.ITarget = grasp.value.at(
     presentedTool,
@@ -209,9 +209,9 @@ export function planHumanHeldSupport(
   function palmPoint(
     hand: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       hand.point,
-      AutoMovieEngineQuaternion.rotateVector(hand.rotation, palm.point),
+      AutoMovieCoreQuaternion.rotateVector(hand.rotation, palm.point),
     );
   }
   let selected: IPlanHumanHeldSupportSelected | undefined;
@@ -238,16 +238,16 @@ export function planHumanHeldSupport(
             : { ...at.limbs, rightArm: arm },
       }).pose;
       const shown: IAutoMovieResolvedBone =
-        supportFit(pose)[AutoMovieEngineBoneIndex[supportBone]]!;
+        supportFit(pose)[AutoMovieCoreBoneIndex[supportBone]]!;
       const reached: IAutoMovieMotionHumanHand.IWrist = {
         point: shown.worldPosition,
         rotation: shown.worldRotation,
       };
-      const gap: number = AutoMovieEngineVector3.distance(
+      const gap: number = AutoMovieCoreVector3.distance(
         palmPoint(reached),
         palmPoint(target),
       );
-      if (gap > AutoMovieEngineFilmTolerance.SELF) continue;
+      if (gap > AutoMovieCoreFilmTolerance.SELF) continue;
 
       // The arm's own segments (the palm, the forearm and the upper arm) lie
       // where the fit placed them whatever the digits close to, so an arm
@@ -261,15 +261,15 @@ export function planHumanHeldSupport(
       if (
         tangle(shownBones).some(
           (pair): boolean =>
-            pair.depth > AutoMovieEngineFilmTolerance.SELF &&
+            pair.depth > AutoMovieCoreFilmTolerance.SELF &&
             ((supportArm(pair.a) && !supportDigit(pair.b)) ||
               (supportArm(pair.b) && !supportDigit(pair.a))),
         )
       )
         continue;
       const miss: number =
-        AutoMovieEngineVector3.distance(reached.point, target.point) +
-        ((AutoMovieEngineQuaternion.angle(reached.rotation, target.rotation) *
+        AutoMovieCoreVector3.distance(reached.point, target.point) +
+        ((AutoMovieCoreQuaternion.angle(reached.rotation, target.rotation) *
           Math.PI) /
           180) *
           body.measure.hand;
@@ -306,19 +306,19 @@ export function planHumanHeldSupport(
         for (const b of used.colliders)
           toolGap = Math.min(
             toolGap,
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(
               a.shape,
               b.shape,
             )(a.pose, b.frame),
           );
       let reserve: number =
-        AutoMovieEngineFilmTolerance.SELF - Math.abs(toolGap);
+        AutoMovieCoreFilmTolerance.SELF - Math.abs(toolGap);
       if (reserve < bar) continue;
       for (const a of support) {
         for (const b of holding) {
           reserve = Math.min(
             reserve,
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(
               a.shape,
               b.shape,
             )(a.pose, b.pose),
@@ -356,7 +356,7 @@ export function planHumanHeldSupport(
       );
       if (
         issues.some(
-          (pair): boolean => pair.depth > AutoMovieEngineFilmTolerance.SELF,
+          (pair): boolean => pair.depth > AutoMovieCoreFilmTolerance.SELF,
         )
       )
         continue;
@@ -383,18 +383,18 @@ export function planHumanHeldSupport(
   // The admitted grip rides the camera from the actual wrist where its
   // fingers closed. No other wrist attitude is solved during the hold.
   const chosen = selected;
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     presentedTool.rotation,
   );
   const relative: IAutoMovieMotionHumanHand.IWrist = {
-    point: AutoMovieEngineQuaternion.rotateVector(
+    point: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieEngineVector3.subtract(
+      AutoMovieCoreVector3.subtract(
         chosen.wrist.point,
         presentedTool.position,
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(
+    rotation: AutoMovieCoreQuaternion.multiply(
       inverse,
       chosen.wrist.rotation,
     ),
@@ -445,17 +445,17 @@ export function planHumanHeldSupport(
     goal: (posture, _seconds): IAutoMovieHumanLimbGoal => {
       const shown: IAutoMoviePose = resolve(posture).pose;
       const frame: IAutoMovieRigidTransform = tool(
-        readLead(shown)[AutoMovieEngineBoneIndex[leadBone]]!,
+        readLead(shown)[AutoMovieCoreBoneIndex[leadBone]]!,
       );
       return {
-        point: AutoMovieEngineVector3.add(
+        point: AutoMovieCoreVector3.add(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             frame.rotation,
             relative.point,
           ),
         ),
-        rotation: AutoMovieEngineQuaternion.multiply(
+        rotation: AutoMovieCoreQuaternion.multiply(
           frame.rotation,
           relative.rotation,
         ),

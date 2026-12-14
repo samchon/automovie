@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -57,7 +57,7 @@ async function seated(depth: number) {
             reads.push(film);
             const bones: (IAutoMovieResolvedBone | undefined)[] = [...baseline];
             for (const name of Object.keys(limbs) as (keyof typeof limbs)[]) {
-              const index = AutoMovieEngineBoneIndex[name];
+              const index = AutoMovieCoreBoneIndex[name];
               const bone = baseline[index];
               assert(bone);
               const origin = limbs[name];
@@ -96,8 +96,8 @@ test("uses one delayed pose for each shuffled lap read", async (): Promise<void>
       y: 1 - (left.z + right.z) / 2,
       z: (left.y + right.y) / 2,
     });
-    close(AutoMovieEngineQuaternion.rotateVector(actual.rotation, up), up);
-    close(AutoMovieEngineQuaternion.rotateVector(actual.rotation, forward), forward);
+    close(AutoMovieCoreQuaternion.rotateVector(actual.rotation, up), up);
+    close(AutoMovieCoreQuaternion.rotateVector(actual.rotation, forward), forward);
   }
   assert.deepEqual(reads, [3.75, 2.75, 3.25, 2.75]);
 });
@@ -159,8 +159,8 @@ test("presents the forearm ahead of the root and requires a side", async (): Pro
   close(high.position, { ...low.position, y: low.position.y + 0.3 }, 1e-7);
   for (const axis of [lateral, up, forward])
     close(
-      AutoMovieEngineQuaternion.rotateVector(low.rotation, axis),
-      AutoMovieEngineQuaternion.rotateVector(high.rotation, axis),
+      AutoMovieCoreQuaternion.rotateVector(low.rotation, axis),
+      AutoMovieCoreQuaternion.rotateVector(high.rotation, axis),
       1e-7,
     );
   const result: ReturnType<HumanFrameAtResult> =

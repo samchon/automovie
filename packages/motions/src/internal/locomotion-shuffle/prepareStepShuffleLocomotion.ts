@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -40,7 +40,7 @@ export function prepareStepShuffleLocomotion(
   const facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"] = props.facing;
   const refusals: IAutoMovieMotionError[] = [];
   if (facing !== undefined && facing !== "path" &&
-    (facing.type !== "yaw" || AutoMovieEngineMath.wrapDegrees(facing.yaw - yaw) !== 0))
+    (facing.type !== "yaw" || AutoMovieCoreMath.wrapDegrees(facing.yaw - yaw) !== 0))
     refusals.push(refuse("facing", facing, "keep the entry facing in a lateral shuffle"));
   const fixed: readonly (keyof IAutoMovieMotionHumanStep.IMeasureLocomote)[] = [
     "face",
@@ -64,21 +64,21 @@ export function prepareStepShuffleLocomotion(
   if (refusals.length !== 0)
     return { success: false, value: null, errors: refusals };
   const { left, right } = context.entry.feet;
-  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(
+  const origin: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(left.ankle, right.ankle)(
     0.5,
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-    AutoMovieEngineVector3.subtract(target!, origin),
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+    AutoMovieCoreVector3.subtract(target!, origin),
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(yaw);
-  const distance: number = AutoMovieEngineVector3.length(delta);
-  if (distance === 0 || Math.abs(AutoMovieEngineVector3.dot(forward, delta)) > 1e-6)
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(yaw);
+  const distance: number = AutoMovieCoreVector3.length(delta);
+  if (distance === 0 || Math.abs(AutoMovieCoreVector3.dot(forward, delta)) > 1e-6)
     return rejected(refuse("path", target, "place the destination directly to either side of the stance"));
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const apart: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     right.ankle,
     left.ankle,
   );
-  const along: number = AutoMovieEngineVector3.dot(apart, delta) / distance;
+  const along: number = AutoMovieCoreVector3.dot(apart, delta) / distance;
   const first: AutoMovieHumanSide = along > 0 ? "right" : "left";
   if (props.lead !== undefined && props.lead !== first)
     return rejected(refuse("lead", props.lead, "lead with the foot nearer the lateral destination"));
@@ -118,7 +118,7 @@ export function prepareStepShuffleLocomotion(
   if (!stride.success) return stride;
   const longest: number = Math.min(width, width * stance.value * stride.value);
   const count: number = Math.ceil(distance / longest);
-  const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     delta,
     1 / count,
   );
@@ -212,7 +212,7 @@ export function prepareStepShuffleLocomotion(
         for (const [j, side] of [first, second].entries())
           footfalls.push({
             side, time: (i + (j + 1) / 2) * period,
-            point: AutoMovieEngineVector3.horizontal(AutoMovieEngineVector3.addScaled(context.entry.feet[side].ankle, travel, i + 1)),
+            point: AutoMovieCoreVector3.horizontal(AutoMovieCoreVector3.addScaled(context.entry.feet[side].ankle, travel, i + 1)),
           });
       return { duration, footfalls };
     },

@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -83,25 +83,25 @@ export function prepareBaseNestle<Instant extends string>(
     [bone],
   );
   const own: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
-      posed.map(entry.pose)[AutoMovieEngineBoneIndex[bone]]!,
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
+      posed.map(entry.pose)[AutoMovieCoreBoneIndex[bone]]!,
     );
   const site: IAutoMovieMotionFrameTargetSite =
     { type: "site", entity: partner, site: partnerRegion };
   const receiving: ReturnType<ReturnType<typeof prepareExternalHumanFrame>["at"]> =
     prepareExternalHumanFrame(context, site).at(end);
   if (!receiving.success) return { ...receiving, value: entered };
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     receiving.value.rotation,
     UP,
   );
-  const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+  const wanted: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
     receiving.value.position,
     normal,
     gap.value,
   );
-  const slide: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wanted, own);
-  if (Math.abs(slide.y) > AutoMovieEngineFilmTolerance.SITE)
+  const slide: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(wanted, own);
+  if (Math.abs(slide.y) > AutoMovieCoreFilmTolerance.SITE)
     return {
       ...humanValidationFailure(context, [{
         kind: "reach",
@@ -139,11 +139,11 @@ export function prepareBaseNestle<Instant extends string>(
   if (!carrier.success) return { ...carrier, ...notices, value: entered };
   const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
   const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
-  const closed: IAutoMovieVector3 = AutoMovieEngineVector3.add(opening, {
+  const closed: IAutoMovieVector3 = AutoMovieCoreVector3.add(opening, {
     ...slide,
     y: 0,
   });
-  const settled: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(carrier.value)(
+  const settled: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(carrier.value)(
     {
       position: closed,
       rotation,

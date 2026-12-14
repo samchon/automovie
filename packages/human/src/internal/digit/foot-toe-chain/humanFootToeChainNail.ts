@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootToeSpan,
@@ -22,21 +22,21 @@ export function humanFootToeChainNail(
   sign: 1 | -1,
 ): IAutoMovieHumanNailWindow {
   const lateral: AutoMovieVector3Tuple = humanLimbFrameUnit(
-    AutoMovieEngineSolidVector.sub(
+    AutoMovieCoreSolidVector.sub(
       t.lateral,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         t.tangent,
-        AutoMovieEngineSolidVector.dot(t.lateral, t.tangent),
+        AutoMovieCoreSolidVector.dot(t.lateral, t.tangent),
       ),
     ),
   );
-  const dorsal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const dorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     t.tangent,
     lateral,
   );
   const up: AutoMovieVector3Tuple = dorsal[1] >= 0
     ? dorsal
-    : AutoMovieEngineSolidVector.scale(dorsal, -1);
+    : AutoMovieCoreSolidVector.scale(dorsal, -1);
   return {
     chain: name,
     root: t.cap - t.nail.root,

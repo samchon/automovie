@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -86,7 +86,7 @@ export function prepareHumanRepeatedJoints<Instant extends string>(
               time,
               primary,
               secondary,
-            }: IJointStrokeKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+            }: IJointStrokeKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
               type,
               time,
               value: {

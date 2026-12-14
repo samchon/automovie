@@ -10,7 +10,7 @@ import { prepareHumanArmChart } from "./prepareHumanArmChart";
  * The shoulder's articulation at coordinates, through the shoulder's planning
  * chart (`prepareHumanArmChart`). The chart is one to one over the range; a
  * place beyond it is drawn back along its azimuth to the farthest swing the
- * joints' resolution (`AutoMovieEngineRomTolerance`) admits short of either
+ * joints' resolution (`AutoMovieCoreRomTolerance`) admits short of either
  * chart's singular direction, so every rotation an arm can show lies inside and
  * an arm's coordinates (`encodeHumanArm`) read back as the arm itself.
  * Parameter setup: The arm.

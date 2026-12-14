@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreKinematics } from "@automovie/core";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { narrowHumanBody } from "./narrowHumanBody";
@@ -16,13 +16,13 @@ test("narrows only the named joint, from the source, and keeps every bone at its
   const body = await humanFixtureBody("m-average");
   const once = narrowHumanBody(body, { leftLowerArm: narrow as never });
   assert.equal(once.source, body);
-  const elbow = AutoMovieEngineKinematics.getConstraint("leftLowerArm", once.bones[AutoMovieEngineBoneIndex.leftLowerArm]!.constraint ?? null)!;
+  const elbow = AutoMovieCoreKinematics.getConstraint("leftLowerArm", once.bones[AutoMovieCoreBoneIndex.leftLowerArm]!.constraint ?? null)!;
   assert.ok(elbow.flexion!.max <= 30 && elbow.flexion!.min >= 0);
-  assert.equal(once.bones[AutoMovieEngineBoneIndex.rightLowerArm], body.bones[AutoMovieEngineBoneIndex.rightLowerArm]);
+  assert.equal(once.bones[AutoMovieCoreBoneIndex.rightLowerArm], body.bones[AutoMovieCoreBoneIndex.rightLowerArm]);
   // Narrowing a narrowed body starts again from its source.
   const twice = narrowHumanBody(once, { rightLowerArm: narrow as never });
   assert.equal(twice.source, body);
-  assert.equal(twice.bones[AutoMovieEngineBoneIndex.leftLowerArm], body.bones[AutoMovieEngineBoneIndex.leftLowerArm]);
+  assert.equal(twice.bones[AutoMovieCoreBoneIndex.leftLowerArm], body.bones[AutoMovieCoreBoneIndex.leftLowerArm]);
   assert.equal(narrowHumanBody(once, {}), body);
 });
 

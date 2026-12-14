@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionContactFreedomRing,
   IAutoMovieQuaternion,
@@ -12,8 +12,8 @@ import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoi
 const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const site: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const aboutZ: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(Z);
-const aboutX: (degrees: number) => IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const aboutZ: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(Z);
+const aboutX: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const ring: IAutoMovieMotionContactFreedomRing = {
   type: "ring",
   axis: Z,
@@ -54,7 +54,7 @@ describe("prepareHumanContactFreedomPoint", () => {
   });
 
   test("holds the site for a cone, a fixed frame, no freedom or no asked rotation", () => {
-    const hand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(aboutX(40), aboutZ(50));
+    const hand: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(aboutX(40), aboutZ(50));
     const pad: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
     for (const read of [
       prepareHumanContactFreedomPoint(site, identity, { type: "cone", axis: Z, from: 20, to: 60 }),

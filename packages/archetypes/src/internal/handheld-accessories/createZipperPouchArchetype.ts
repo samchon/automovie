@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
@@ -40,14 +40,14 @@ export function createZipperPouchArchetype(
 
   builder.box(
     "bottom",
-    AutoMovieEngineVector3.create(width, skin, depth),
-    AutoMovieEngineVector3.create(0, skin / 2, 0),
+    AutoMovieCoreVector3.create(width, skin, depth),
+    AutoMovieCoreVector3.create(0, skin / 2, 0),
   );
   for (const sign of [-1, 1]) {
     builder.box(
       `wall-${sign}`,
-      AutoMovieEngineVector3.create(width, height - skin, skin),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(width, height - skin, skin),
+      AutoMovieCoreVector3.create(
         0,
         (height - skin) / 2,
         (sign * (depth - skin)) / 2,
@@ -55,13 +55,13 @@ export function createZipperPouchArchetype(
     );
     builder.box(
       `end-${sign}`,
-      AutoMovieEngineVector3.create(skin, height, depth - 2 * skin),
-      AutoMovieEngineVector3.create((sign * (width - skin)) / 2, height / 2, 0),
+      AutoMovieCoreVector3.create(skin, height, depth - 2 * skin),
+      AutoMovieCoreVector3.create((sign * (width - skin)) / 2, height / 2, 0),
     );
     builder.box(
       `seam-end-${sign}`,
-      AutoMovieEngineVector3.create(0.027, skin, depth),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(0.027, skin, depth),
+      AutoMovieCoreVector3.create(
         (sign * (width - 0.027)) / 2,
         height - skin / 2,
         0,
@@ -69,8 +69,8 @@ export function createZipperPouchArchetype(
     );
     builder.box(
       `stop-${sign}`,
-      AutoMovieEngineVector3.create(skin, 0.003, 0.012),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(skin, 0.003, 0.012),
+      AutoMovieCoreVector3.create(
         sign * (Math.abs(start) + tabLength / 2 + skin / 2),
         height + 0.0015,
         0,
@@ -82,14 +82,14 @@ export function createZipperPouchArchetype(
   // The stem is behind the grasp point so the underside remains accessible.
   builder.box(
     "slider-stem",
-    AutoMovieEngineVector3.create(tabLength, tabY - height, 0.004),
-    AutoMovieEngineVector3.create(start, (height + tabY) / 2, 0),
+    AutoMovieCoreVector3.create(tabLength, tabY - height, 0.004),
+    AutoMovieCoreVector3.create(start, (height + tabY) / 2, 0),
     { color: "#363638" },
   );
   builder.box(
     "tab",
-    AutoMovieEngineVector3.create(tabLength, tabHeight, 0.016),
-    AutoMovieEngineVector3.create(start, tabY, -0.006),
+    AutoMovieCoreVector3.create(tabLength, tabHeight, 0.016),
+    AutoMovieCoreVector3.create(start, tabY, -0.006),
     {
       color: "#707075",
     },
@@ -100,7 +100,7 @@ export function createZipperPouchArchetype(
     extent: null,
     travel,
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(start, height, 0),
+      AutoMovieCoreVector3.create(start, height, 0),
     ),
     parts: ["slider-stem", "tab"],
   });
@@ -108,7 +108,7 @@ export function createZipperPouchArchetype(
     ["thumb", 1],
     ["index", -1],
   ] as const) {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       start,
       tabY + (facing * tabHeight) / 2,
       -0.012,
@@ -120,8 +120,8 @@ export function createZipperPouchArchetype(
       rides: "zipper",
       frame: {
         ...AutoMovieArchetypeFrame.upright(point),
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.create(1, 0, 0),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.create(1, 0, 0),
 )(
           facing > 0 ? 0 : 180,
         ),
@@ -133,7 +133,7 @@ export function createZipperPouchArchetype(
     kind: "surface",
     extent: null,
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(start - 0.008, height, -0.032),
+      AutoMovieCoreVector3.create(start - 0.008, height, -0.032),
     ),
   });
 
@@ -150,8 +150,8 @@ export function createZipperPouchArchetype(
       const lip: string = `lip-${index}-${side}`;
       builder.box(
         lip,
-        AutoMovieEngineVector3.create(section, skin, depth / 2),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(section, skin, depth / 2),
+        AutoMovieCoreVector3.create(
           edge - section / 2,
           height - skin / 2,
           (side * depth) / 4,
@@ -166,14 +166,14 @@ export function createZipperPouchArchetype(
         frame: {
           // Raise each lip about its underside so its thickness sweeps away from the seam.
           ...AutoMovieArchetypeFrame.upright(
-            AutoMovieEngineVector3.create(
+            AutoMovieCoreVector3.create(
               edge - section / 2,
               height - skin,
               (side * depth) / 2,
             ),
           ),
-          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-            AutoMovieEngineVector3.create(0, 0, 1),
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+            AutoMovieCoreVector3.create(0, 0, 1),
 )(
             -side * 90,
           ),

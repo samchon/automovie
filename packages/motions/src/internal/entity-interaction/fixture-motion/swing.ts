@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionCycle,
-} from "@automovie/engine";
+  AutoMovieCoreGravity,
+  AutoMovieCoreMotionCycle,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionFixture,
@@ -55,13 +55,13 @@ export function swing<Link extends string>(
     );
   if (refused !== null) return refuseFixture(props, "swing", props.epoch, refused);
   const omega: number = Math.sqrt(
-    AutoMovieEngineGravity.STANDARD / props.length,
+    AutoMovieCoreGravity.STANDARD / props.length,
   );
   const half: number = Math.PI / omega;
   const end: number = props.epoch + props.halves * half;
   const cycle = props.halves === 0
     ? undefined
-    : AutoMovieEngineMotionCycle.prepareFromTime({
+    : AutoMovieCoreMotionCycle.prepareFromTime({
         name: "swing",
         start: props.epoch,
         end,

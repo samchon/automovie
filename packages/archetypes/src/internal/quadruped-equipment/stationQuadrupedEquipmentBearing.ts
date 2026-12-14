@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBarrelSection";
@@ -38,14 +38,14 @@ export function stationQuadrupedEquipmentBearing(
       y: section.halfDepth * unit.along,
       z: 0,
     };
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: Math.sign(frame.x) * section.halfDepth * unit.across,
       y: section.halfWidth * unit.along,
       z: 0,
     });
-    const projection: number = AutoMovieEngineVector3.dot(
+    const projection: number = AutoMovieCoreVector3.dot(
       normal,
-      AutoMovieEngineVector3.subtract(frame, point),
+      AutoMovieCoreVector3.subtract(frame, point),
     );
     if (projection >= separation && projection > best) {
       selected = { point, normal };

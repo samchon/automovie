@@ -1,10 +1,10 @@
-import { AutoMovieEngineText } from "@automovie/engine";
+import { AutoMovieCoreText } from "@automovie/core";
 
 /**
  * Return distinct strings in deterministic JavaScript code-unit order.
  */
 export function uniqueStrings(values: string[]): string[] {
   return [...new Set<string>(values)].sort(
-    AutoMovieEngineText.compareCodeUnits,
+    AutoMovieCoreText.compareCodeUnits,
   );
 }

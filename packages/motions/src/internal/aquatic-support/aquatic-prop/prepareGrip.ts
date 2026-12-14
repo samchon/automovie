@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -42,9 +42,9 @@ export function prepareGrip(
       );
       return {
         ...goal,
-        bend: AutoMovieEngineVector3.add(
+        bend: AutoMovieCoreVector3.add(
           goal.point,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             humanPostureHeading(posture),
             bend,
           ),

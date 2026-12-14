@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
@@ -18,8 +18,8 @@ export function prepareCentre(
 ): (p: IAutoMovieMotionHumanColliders.IPlaced) => IAutoMovieVector3 {
   const { centre }: IAutoMovieMotionHumanAuditTangleModel.IPart = part;
   return (p: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
+    AutoMovieCoreVector3.add(
       p.pose.position,
-      AutoMovieEngineQuaternion.rotateVector(p.pose.rotation, centre),
+      AutoMovieCoreQuaternion.rotateVector(p.pose.rotation, centre),
     );
 }

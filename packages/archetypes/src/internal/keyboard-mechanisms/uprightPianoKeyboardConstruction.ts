@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { KEYBOARD_CONSTRUCTION_ESTIMATES } from "./KEYBOARD_CONSTRUCTION_ESTIMATES";
@@ -39,8 +39,8 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
   const rise: number = d.blackRise!;
   builder.box(
     "case",
-    AutoMovieEngineVector3.create(width, height, back),
-    AutoMovieEngineVector3.create(0, height / 2, back / 2),
+    AutoMovieCoreVector3.create(width, height, back),
+    AutoMovieCoreVector3.create(0, height / 2, back / 2),
     {
       color: "#1d1b1a",
     },
@@ -52,8 +52,8 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(KEYBOARD_CONSTRUCTION_ESTIMATES.cheek, top + rise, length),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(KEYBOARD_CONSTRUCTION_ESTIMATES.cheek, top + rise, length),
+      AutoMovieCoreVector3.create(
         (sign * (width - KEYBOARD_CONSTRUCTION_ESTIMATES.cheek)) / 2,
         (top + rise) / 2,
         back + length / 2,
@@ -62,12 +62,12 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     );
   builder.box(
     "key-bed",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       width - 2 * KEYBOARD_CONSTRUCTION_ESTIMATES.cheek,
       0.04,
       length,
     ),
-    AutoMovieEngineVector3.create(0, bed - 0.02, back + length / 2),
+    AutoMovieCoreVector3.create(0, bed - 0.02, back + length / 2),
     { color: "#1d1b1a" },
   );
 
@@ -80,12 +80,12 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       const run: number = d.blackLength!;
       builder.box(
         `${id}-part`,
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           KEYBOARD_CONSTRUCTION_ESTIMATES.blackWidth,
           KEYBOARD_CONSTRUCTION_ESTIMATES.white + rise,
           run,
         ),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(
           x,
           bed + (KEYBOARD_CONSTRUCTION_ESTIMATES.white + rise) / 2,
           back + run / 2,
@@ -96,7 +96,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
         id,
         kind: "button",
         frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(x, top + rise, back + run / 2),
+          AutoMovieCoreVector3.create(x, top + rise, back + run / 2),
         ),
         extent: null,
         travel: d.dip!,
@@ -108,12 +108,12 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     below++;
     builder.box(
       `${id}-part`,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         white - KEYBOARD_CONSTRUCTION_ESTIMATES.gap,
         KEYBOARD_CONSTRUCTION_ESTIMATES.white,
         length,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         x,
         bed + KEYBOARD_CONSTRUCTION_ESTIMATES.white / 2,
         back + length / 2,
@@ -124,7 +124,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
       id,
       kind: "button",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(x, top, back + length / 2),
+        AutoMovieCoreVector3.create(x, top, back + length / 2),
       ),
       extent: null,
       travel: d.dip!,
@@ -135,12 +135,12 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
   // The fallboard stands open against the case over the keys' back ends; its travel lays it forward over them.
   builder.box(
     "fallboard",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       whites * white,
       length,
       KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard,
     ),
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       0,
       top + rise + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard + length / 2,
       back + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard / 2,
@@ -151,13 +151,13 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     id: "lid",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         0,
         top + rise + KEYBOARD_CONSTRUCTION_ESTIMATES.fallboard,
         back,
       ),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     travel: KEYBOARD_CONSTRUCTION_FALL,
@@ -167,7 +167,7 @@ export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBu
     id: "keybed",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, top, back + length / 2),
+      AutoMovieCoreVector3.create(0, top, back + length / 2),
     ),
     extent: null,
     width: whites * white,

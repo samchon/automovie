@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieQuaternion,
@@ -29,18 +29,18 @@ export function preparePlaceWalkPoleFrame(
   shoulder: (side: AutoMovieHumanSide) => IAutoMovieVector3,
 ) => IWalkPoleFrameGoal[] {
   const shortest: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
-    AutoMovieEngineMath.prepareRotationBetween(pole.axis);
+    AutoMovieCoreMath.prepareRotationBetween(pole.axis);
   const carrying: IAutoMovieVector3 = pole.hands[0]!.grip;
   const hands: readonly IHolding[] = pole.hands.map(
     ({ side, held, proximal, grip, socket }: IWalkPoleFrameHand): IHolding => {
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         held.rotation,
       );
       return {
         side,
         inverse,
-        forearm: AutoMovieEngineQuaternion.rotateVector(inverse, proximal),
-        arm: AutoMovieEngineVector3.subtract(grip, carrying),
+        forearm: AutoMovieCoreQuaternion.rotateVector(inverse, proximal),
+        arm: AutoMovieCoreVector3.subtract(grip, carrying),
         grip,
         socket,
       };
@@ -57,53 +57,53 @@ export function preparePlaceWalkPoleFrame(
     let a: number = 0;
     let b: number = 0;
     for (const { side, forearm, arm } of hands) {
-      const v: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const v: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         turn,
         forearm,
       );
-      const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const held: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         grip,
-        AutoMovieEngineQuaternion.rotateVector(turn, arm),
+        AutoMovieCoreQuaternion.rotateVector(turn, arm),
       );
-      const way: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.subtract(shoulder(side), held),
+      const way: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+        AutoMovieCoreVector3.subtract(shoulder(side), held),
       );
       a +=
-        AutoMovieEngineVector3.dot(v, way) -
-        AutoMovieEngineVector3.dot(axis, v) *
-          AutoMovieEngineVector3.dot(axis, way);
-      b += AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.cross(axis, v),
+        AutoMovieCoreVector3.dot(v, way) -
+        AutoMovieCoreVector3.dot(axis, v) *
+          AutoMovieCoreVector3.dot(axis, way);
+      b += AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.cross(axis, v),
         way,
       );
     }
-    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+    const frame: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(
+        AutoMovieCoreQuaternion.prepareAxisAngle(axis)(
           (Math.atan2(b, a) * 180) / Math.PI,
         ),
         turn,
       ),
     );
-    const origin: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const origin: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       grip,
-      AutoMovieEngineQuaternion.rotateVector(frame, carrying),
+      AutoMovieCoreQuaternion.rotateVector(frame, carrying),
     );
     return hands.map(
       ({ side, inverse, grip, socket }: IHolding): IWalkPoleFrameGoal => {
         const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(frame, inverse),
+          AutoMovieCoreQuaternion.normalize(
+            AutoMovieCoreQuaternion.multiply(frame, inverse),
           );
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           origin,
-          AutoMovieEngineQuaternion.rotateVector(frame, grip),
+          AutoMovieCoreQuaternion.rotateVector(frame, grip),
         );
         return {
           side,
-          wrist: AutoMovieEngineVector3.subtract(
+          wrist: AutoMovieCoreVector3.subtract(
             point,
-            AutoMovieEngineQuaternion.rotateVector(rotation, socket),
+            AutoMovieCoreQuaternion.rotateVector(rotation, socket),
           ),
           rotation,
           grip: point,

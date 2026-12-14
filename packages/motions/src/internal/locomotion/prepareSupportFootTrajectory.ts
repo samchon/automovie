@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -61,16 +61,16 @@ export function prepareSupportFootTrajectory(
 ): SupportTrajectoryWrite {
   const carried: boolean = rootFrom !== undefined && rootTo !== undefined;
   const offset: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      carried ? AutoMovieEngineVector3.subtract(from, rootFrom!) : from,
-      carried ? AutoMovieEngineVector3.subtract(to, rootTo!) : to,
+    AutoMovieCoreVector3.prepareLerp(
+      carried ? AutoMovieCoreVector3.subtract(from, rootFrom!) : from,
+      carried ? AutoMovieCoreVector3.subtract(to, rootTo!) : to,
     );
   const toeAt: (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ) => IAutoMovieVector3 = carried
     ? (posture, ratio) =>
-        AutoMovieEngineVector3.add(posture.root, offset(ratio))
+        AutoMovieCoreVector3.add(posture.root, offset(ratio))
     : (_posture, ratio) => offset(ratio);
   const at: (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootAt(body, side, "mtp")(yaw, 0);
@@ -83,7 +83,7 @@ export function prepareSupportFootTrajectory(
   const turnAt: ((u: number) => IAutoMovieQuaternion) | undefined =
     turns === undefined
       ? undefined
-      : AutoMovieEngineQuaternion.prepareSlerp(turns[0], turns[1]);
+      : AutoMovieCoreQuaternion.prepareSlerp(turns[0], turns[1]);
   const placed: (
     toe: IAutoMovieVector3,
     ratio: number,
@@ -93,9 +93,9 @@ export function prepareSupportFootTrajectory(
       : (toe, ratio) => {
           const turned: IAutoMovieQuaternion = turnAt(ratio);
           return {
-            ankle: AutoMovieEngineVector3.subtract(
+            ankle: AutoMovieCoreVector3.subtract(
               toe,
-              AutoMovieEngineQuaternion.rotateVector(turned, contact),
+              AutoMovieCoreQuaternion.rotateVector(turned, contact),
             ),
             rotation: turned,
           };

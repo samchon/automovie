@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSuspension } from "@automovie/engine";
+import { AutoMovieCoreMotionSuspension } from "@automovie/core";
 import type {
   IAutoMovieMotionSuspension,
   IAutoMovieMotionTrajectory,
@@ -22,7 +22,7 @@ export function prepareVehicleRideSpring(
   | IAutoMovieMotionSuspension.IPrepared
   | VehicleDriveRefusal {
   const prepared: IAutoMovieMotionSuspension.IResult =
-    AutoMovieEngineMotionSuspension.prepare({
+    AutoMovieCoreMotionSuspension.prepare({
       acceleration: (t: number): IAutoMovieVector3 => {
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
         const sign: number = state.reverse ? -1 : 1;

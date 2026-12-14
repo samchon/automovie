@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -120,17 +120,17 @@ function course<T>(
   const otherHeld: string | undefined = context.entry.holds[other];
   if (otherHeld !== undefined && otherHeld !== props.prop)
     return refuseHumanMotion(wardrobeFinding("side", other, "free the assisting hand before lifting the loop"));
-  const socket: IAutoMovieVector3 = AutoMovieEngineRigidTransform.inverse(
+  const socket: IAutoMovieVector3 = AutoMovieCoreRigidTransform.inverse(
     held.frame,
   ).position;
   const leftKept: boolean =
-    AutoMovieEngineVector3.distance(left.frame.translation, socket) <
-    AutoMovieEngineVector3.distance(right.frame.translation, socket);
+    AutoMovieCoreVector3.distance(left.frame.translation, socket) <
+    AutoMovieCoreVector3.distance(right.frame.translation, socket);
   const hold: IAutoMovieAffordance = leftKept ? left : right;
   const brace: IAutoMovieAffordance = leftKept ? right : left;
   const entry: IAutoMovieRigidTransform = reader.frame(context.entry.time);
   const bothHeld: boolean = otherHeld === props.prop;
-  const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> = AutoMovieEngineRigidTransform.prepareRelative(
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> = AutoMovieCoreRigidTransform.prepareRelative(
     entry,
   );
   const carried: ReturnType<typeof wrist> = wrist(context, side);
@@ -189,10 +189,10 @@ function course<T>(
       : { assistingFingers: assisting.closure.joints }),
     partner: { body: partner.body, bones },
   });
-  const clearance: number = AutoMovieEngineVector3.distance(
+  const clearance: number = AutoMovieCoreVector3.distance(
     humanHandPrepareOffset(context.body, side, "grip")().point,
     humanHandPrepareOffset(context.body, side, "palm")().point,
-  ) + AutoMovieEngineFilmTolerance.SELF;
+  ) + AutoMovieCoreFilmTolerance.SELF;
   const actor: IOverheadSweep = prepareHumanOverHeadClearance(
     shapes,
     prepareHumanCollidersPlaced(context.body, RECEIVING)(pose),
@@ -215,8 +215,8 @@ function course<T>(
           onRefusal?.(surface, ratio, gap, minimum),
       );
     }
-    return clears("wearer's body against the loop and carrying hands", phases[phase], AutoMovieEngineFilmTolerance.SELF) &&
-      clears("dresser's body against the loop", actor, -AutoMovieEngineFilmTolerance.RIGID);
+    return clears("wearer's body against the loop and carrying hands", phases[phase], AutoMovieCoreFilmTolerance.SELF) &&
+      clears("dresser's body against the loop", actor, -AutoMovieCoreFilmTolerance.RIGID);
   };
   const placement: ReturnType<typeof prepareOverheadPath> = prepareOverheadPath(
     {

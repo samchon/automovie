@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieArchetypePhone } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSite,
@@ -60,7 +60,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   const pose: IAutoMoviePose = show(posture);
   const hand = body.poseResolution.prepareBones(["leftHand", "rightHand"]).map;
   const frame = (pose: IAutoMoviePose, side: "leftHand" | "rightHand"): IAutoMovieRigidTransform => {
-    const { worldPosition, worldRotation } = hand(pose)[AutoMovieEngineBoneIndex[side]]!;
+    const { worldPosition, worldRotation } = hand(pose)[AutoMovieCoreBoneIndex[side]]!;
     return { position: worldPosition, rotation: worldRotation };
   };
   const pad = AutoMovieMotionHumanHandFrame.prepareOfPose(body, "right", "thumbPad");
@@ -68,9 +68,9 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   const touched = pad(show({ ...posture, joints: { ...posture.joints, rightThumbDistal: [8, 0, 0] } }));
   const screenFrame: IAutoMovieRigidTransform = {
     position: touched.point,
-    rotation: AutoMovieEngineMath.rotationBetween(
+    rotation: AutoMovieCoreMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
-      AutoMovieEngineVector3.scale(touched.normal, -1),
+      AutoMovieCoreVector3.scale(touched.normal, -1),
     ),
   };
   const model = requireArchetypeFixture(AutoMovieArchetypePhone.create());
@@ -78,12 +78,12 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   const local: IAutoMovieRigidTransform = {
     position: display.frame.translation, rotation: display.frame.rotation,
   };
-  const origin: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(screenFrame)(
-    AutoMovieEngineRigidTransform.inverse(local),
+  const origin: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(screenFrame)(
+    AutoMovieCoreRigidTransform.inverse(local),
   );
   const phone = AutoMovieMotionHumanObject.prop("phone", model, origin);
   const site: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "phone", site: "screen" };
-  const target = AutoMovieEngineRigidTransform.prepareRelative(screenFrame)({
+  const target = AutoMovieCoreRigidTransform.prepareRelative(screenFrame)({
     position: near.point, rotation: screenFrame.rotation,
   });
   const hover: IAutoMovieRigidTransform = {
@@ -96,12 +96,12 @@ test("The free thumb follows a held screen across both text dwells", async () =>
     approach, dwell, lift,
   };
   const shift = { ...origin, position: { ...origin.position, z: origin.position.z + 0.015 } };
-  const wrist = AutoMovieEngineRigidTransform.prepareRelative(screenFrame)(frame(pose, "rightHand"));
+  const wrist = AutoMovieCoreRigidTransform.prepareRelative(screenFrame)(frame(pose, "rightHand"));
   const params: AutoMovieMotionHumanFingerActs.IText = {
     held: {
       prop: "phone", screen: "screen", wrist,
       move: { frame: { type: "world", transform: {
-        position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(),
+        position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity(),
       } }, pose: shift },
     },
     taps: [first, first], settle,
@@ -111,7 +111,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   assert.equal(motion.decisive, "tap2");
   const windows = motion.contacts.filter(({ region }) => region === "thumbPadRight");
   assert.equal(windows.length, 2);
-  const heldOffset = AutoMovieEngineRigidTransform.prepareRelative(frame(pose, "leftHand"))(origin);
+  const heldOffset = AutoMovieCoreRigidTransform.prepareRelative(frame(pose, "leftHand"))(origin);
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const inputs = motion.inputs.map(({ target, delay }) => ({
     sample: prepareHumanFrame(context, target)().sample, delay: delay ?? 0,
@@ -124,18 +124,18 @@ test("The free thumb follows a held screen across both text dwells", async () =>
       undefined,
       posture,
     ));
-    const held: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(frame(at, "leftHand"))(heldOffset);
-    const screen: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(held)(local);
+    const held: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame(at, "leftHand"))(heldOffset);
+    const screen: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(held)(local);
     const target: IAutoMovieRigidTransform = lifted
-      ? AutoMovieEngineRigidTransform.prepareCompose(screen)(hover)
+      ? AutoMovieCoreRigidTransform.prepareCompose(screen)(hover)
       : screen;
     const shown: ReturnType<typeof pad> = pad(at);
-    assert.ok(AutoMovieEngineVector3.distance(shown.point, target.position) < AutoMovieEngineFilmTolerance.SITE);
+    assert.ok(AutoMovieCoreVector3.distance(shown.point, target.position) < AutoMovieCoreFilmTolerance.SITE);
     if (lifted) {
-      const up: ReturnType<typeof AutoMovieEngineQuaternion.rotateVector> =
-        AutoMovieEngineQuaternion.rotateVector(screen.rotation, { x: 0, y: 1, z: 0 });
-      assert.ok(AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(shown.point, screen.position), up) > 0);
-      assert.ok(-AutoMovieEngineVector3.dot(shown.normal, up) >= Math.cos(AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180));
+      const up: ReturnType<typeof AutoMovieCoreQuaternion.rotateVector> =
+        AutoMovieCoreQuaternion.rotateVector(screen.rotation, { x: 0, y: 1, z: 0 });
+      assert.ok(AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(shown.point, screen.position), up) > 0);
+      assert.ok(-AutoMovieCoreVector3.dot(shown.normal, up) >= Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180));
     }
     return screen;
   }
@@ -143,7 +143,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   const earlier = readScreen((windows[0]!.start + windows[0]!.end) * motion.end / 2);
   readScreen(2 * (approach + dwell + lift), true);
   readScreen(approach + dwell + lift, true);
-  assert.ok(AutoMovieEngineVector3.distance(later.position, earlier.position) > AutoMovieEngineFilmTolerance.SITE);
+  assert.ok(AutoMovieCoreVector3.distance(later.position, earlier.position) > AutoMovieCoreFilmTolerance.SITE);
   assert.deepEqual(
     motion.events.filter(({ name }) => /^tap\d$/.test(name)).map(({ time }) => time),
     [approach, approach + dwell + lift + approach],
@@ -151,7 +151,7 @@ test("The free thumb follows a held screen across both text dwells", async () =>
   for (const [tap, axis] of [
     [{ ...first, side: "left" }, "taps[0].side"],
     [{ ...first, key: { type: "offset", of: site, transform: {
-      position: { x: display.width!, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity(),
+      position: { x: display.width!, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity(),
     } } }, "taps[0].key"],
   ] as const) {
     const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(

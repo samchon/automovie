@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -51,22 +51,22 @@ export function createGolfClubArchetype(
   const high: number = GOLF_CLUB_HEAD_HEIGHT[kind];
   builder.box(
     "head",
-    AutoMovieEngineVector3.create(d.headWidth, high, d.headDepth),
-    AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
+    AutoMovieCoreVector3.create(d.headWidth, high, d.headDepth),
+    AutoMovieCoreVector3.create(d.headWidth / 2, high / 2, 0),
     { color: kind === "driver" ? "#2c2f33" : "#b8bcc2", density: 2 },
   );
   builder.rod(
     "shaft",
     GOLF_CLUB_SHAFT / 2,
-    AutoMovieEngineVector3.create(0, high, 0),
-    AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
+    AutoMovieCoreVector3.create(0, high, 0),
+    AutoMovieCoreVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
     { color: "#8a8d91" },
   );
   builder.rod(
     "grip",
     d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
+    AutoMovieCoreVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
+    AutoMovieCoreVector3.create(0, d.length, 0),
     { color: "#1d1f22" },
   );
   const gripMiddle: number = d.length - GOLF_CLUB_GRIP_LENGTH / 2;
@@ -75,9 +75,9 @@ export function createGolfClubArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, gripMiddle, 0),
-      AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, gripMiddle, 0),
+      AutoMovieCoreVector3.create(0, 0, -1),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",
@@ -91,9 +91,9 @@ export function createGolfClubArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, d.headDepth / 2),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(d.headWidth / 2, high / 2, d.headDepth / 2),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.headWidth,
@@ -103,9 +103,9 @@ export function createGolfClubArchetype(
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
-      AutoMovieEngineVector3.create(0, -1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(d.headWidth / 2, high / 2, 0),
+      AutoMovieCoreVector3.create(0, -1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
   });

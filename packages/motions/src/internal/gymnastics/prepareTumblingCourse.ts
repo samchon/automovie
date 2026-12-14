@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -40,7 +40,7 @@ export function prepareTumblingCourse(
     admitHumanEntryPlanted(context);
   if (!planted.success) return planted;
   const p: IAutoMovieMotionHumanGymnastics.Tumble = context.params;
-  if (AutoMovieEngineQuaternion.rotateVectorY(
+  if (AutoMovieCoreQuaternion.rotateVectorY(
     AutoMovieMotionHumanPose.heading(p.inverted.posture),
     UP,
   ) >= 0)

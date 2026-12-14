@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
@@ -25,7 +25,7 @@ export function prepareHumanTrunkPoseRoom(
   axis: 0 | 1 | 2,
 ): (present: number, sign: number) => number {
   const limits: IAutoMovieJointConstraint | null =
-    AutoMovieEngineKinematics.getConstraint(
+    AutoMovieCoreKinematics.getConstraint(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     );

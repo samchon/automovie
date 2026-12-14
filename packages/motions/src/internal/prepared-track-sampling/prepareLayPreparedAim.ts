@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
@@ -45,7 +45,7 @@ export function prepareLayPreparedAim(
     }),
   );
   const last: IBone["place"] = bones[bones.length - 1]!.place;
-  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   return (
     t: number,
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
@@ -60,25 +60,25 @@ export function prepareLayPreparedAim(
     for (const bone of bones) {
       const end: IAutoMovieRigidTransform = last(laid);
       const joint: IAutoMovieRigidTransform = bone.place(laid);
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         target,
         joint.position,
       );
       joints[bone.bone] = bone.turn(
         joints[bone.bone],
         joint.rotation,
-        AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieCoreQuaternion.prepareSlerp(
           identity,
-          AutoMovieEngineMath.prepareRotationBetween(
+          AutoMovieCoreMath.prepareRotationBetween(
             aimPreparedPoint(
-              AutoMovieEngineVector3.subtract(
+              AutoMovieCoreVector3.subtract(
                 point === undefined
                   ? end.position
-                  : AutoMovieEngineRigidTransform.preparePoint(end)(point),
+                  : AutoMovieCoreRigidTransform.preparePoint(end)(point),
                 joint.position,
               ),
-              AutoMovieEngineQuaternion.rotateVector(end.rotation, axis),
-              AutoMovieEngineVector3.length(toward),
+              AutoMovieCoreQuaternion.rotateVector(end.rotation, axis),
+              AutoMovieCoreVector3.length(toward),
             ),
           )(toward),
         )(whole * bone.weight),

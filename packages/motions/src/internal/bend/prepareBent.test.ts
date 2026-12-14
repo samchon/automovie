@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { IArm } from "./IArm";
 import { prepareBent } from "./prepareBent";
@@ -17,7 +17,7 @@ describe("prepareBent", () => {
   test("keeps both links' lengths for any reachable wrist", () => {
     const wrist = { x: 0.2, y: -0.3, z: 0.25 };
     const elbow = bent(wrist, { x: 0, y: 0, z: 1 });
-    assert.ok(Math.abs(AutoMovieEngineVector3.distance(elbow, arm.shoulder) - 0.3) < 1e-9);
-    assert.ok(Math.abs(AutoMovieEngineVector3.distance(elbow, wrist) - 0.4) < 1e-9);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(elbow, arm.shoulder) - 0.3) < 1e-9);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(elbow, wrist) - 0.4) < 1e-9);
   });
 });

@@ -1,6 +1,6 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 
 /**
  * Refuse an unresolved sweep within one hundredth of the skin distance.
  */
-export const SWEEP_RESOLUTION: number = AutoMovieEngineFilmTolerance.SELF / 100;
+export const SWEEP_RESOLUTION: number = AutoMovieCoreFilmTolerance.SELF / 100;

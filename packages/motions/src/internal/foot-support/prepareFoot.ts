@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -30,8 +30,8 @@ export function prepareFoot(
   const rest: IAutoMovieVector3 =
     body.rest[
       left
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
+        ? AutoMovieCoreBoneIndex.leftFoot
+        : AutoMovieCoreBoneIndex.rightFoot
     ]!;
   const heel: AutoMovieHumanoidBone = (
     left ? body.surfaces.sockets.heelLeft : body.surfaces.sockets.heelRight
@@ -131,8 +131,8 @@ export function prepareFoot(
       return prepareHumanFramePoint({ origin: { ...entry.posture.root, y: floor }, yaw })(rest);
     const stance: IAutoMovieVector3 = body.rest[
       left
-        ? AutoMovieEngineBoneIndex.rightFoot
-        : AutoMovieEngineBoneIndex.leftFoot
+        ? AutoMovieCoreBoneIndex.rightFoot
+        : AutoMovieCoreBoneIndex.leftFoot
     ]!;
     const radians: number = yaw * Math.PI / 180;
     const sine: number = Math.sin(radians);

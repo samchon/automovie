@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
@@ -19,8 +19,8 @@ export function caseBodyHandheldDevice<Id extends string>(
 ): void {
   builder.box(
     "body",
-    AutoMovieEngineVector3.create(width, height, depth),
-    AutoMovieEngineVector3.create(0, height / 2, 0),
+    AutoMovieCoreVector3.create(width, height, depth),
+    AutoMovieCoreVector3.create(0, height / 2, 0),
     {
       color: "#2c2f33",
     },

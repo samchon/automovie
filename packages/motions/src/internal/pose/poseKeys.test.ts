@@ -1,4 +1,4 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
@@ -24,7 +24,7 @@ describe("poseKeys", () => {
     const body = await humanFixtureBody("m-average");
     context = motionActionContext(body, {});
     phases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 0.6, hold: 0.5, release: 0.4 }));
-    end = AutoMovieEngineKinematics.getConstraint("spine", readHumanBone(body, "spine")?.constraint ?? null)!
+    end = AutoMovieCoreKinematics.getConstraint("spine", readHumanBone(body, "spine")?.constraint ?? null)!
       .flexion!.max;
   });
 

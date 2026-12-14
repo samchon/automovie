@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
@@ -85,9 +85,9 @@ export function planHumanCrabWalk<Instant extends string>(
   // along it, or the head does.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const aboutUp: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const turn: IAutoMovieQuaternion = aboutUp(entry.yaw);
-  const travel: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const travel: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     turn,
     {
       x: to.x,
@@ -98,14 +98,14 @@ export function planHumanCrabWalk<Instant extends string>(
   const { distance } = route;
   const along: IAutoMovieVector3 =
     distance > 1e-9
-      ? AutoMovieEngineVector3.scale(travel, 1 / distance)
-      : AutoMovieEngineQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 });
+      ? AutoMovieCoreVector3.scale(travel, 1 / distance)
+      : AutoMovieCoreQuaternion.rotateVector(turn, { x: 0, y: 0, z: 1 });
   const ahead: IAutoMovieVector3 =
-    params.lead === "head" ? AutoMovieEngineVector3.scale(along, -1) : along;
+    params.lead === "head" ? AutoMovieCoreVector3.scale(along, -1) : along;
   const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
   const facing: IAutoMovieQuaternion = aboutUp(yaw);
   function frame(local: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(facing, local);
+    return AutoMovieCoreQuaternion.rotateVector(facing, local);
   }
 
   // The root, at the feet's level, placed so the pitched body's hips sit
@@ -127,12 +127,12 @@ export function planHumanCrabWalk<Instant extends string>(
   // The four ends' stances: the feet ahead of the hips, the hands behind
   // the shoulders, each a little wider than its girdle.
   const ankle: number =
-    body.rest[AutoMovieEngineBoneIndex.leftFoot]?.y ?? 0.08 * (stature / 1.75);
+    body.rest[AutoMovieCoreBoneIndex.leftFoot]?.y ?? 0.08 * (stature / 1.75);
   const palm: number = HUMAN_CRAB_WALK_SKIN;
   const trunk: number =
-    (body.rest[AutoMovieEngineBoneIndex.leftUpperArm]?.y ??
+    (body.rest[AutoMovieCoreBoneIndex.leftUpperArm]?.y ??
       hip + 0.3 * stature) -
-    (body.rest[AutoMovieEngineBoneIndex.hips]?.y ?? hip);
+    (body.rest[AutoMovieCoreBoneIndex.hips]?.y ?? hip);
   // The hands sit well behind the shoulders, so the forearms incline and
   // the wrists extend within their range to lay the palms flat.
   const shoulderBack: number = trunk * Math.sin(-radians) + 0.15 * stature;
@@ -210,21 +210,21 @@ export function planHumanCrabWalk<Instant extends string>(
     const rotation: IAutoMovieQuaternion = wrist?.rotation ?? facing;
     return (t: number, progress: number): IAutoMovieHumanLimbGoal => {
       const [walked, lift] = step(progress);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        AutoMovieCoreVector3.add(
           floor,
-          AutoMovieEngineVector3.scale(along, walked * stride),
+          AutoMovieCoreVector3.scale(along, walked * stride),
         ),
-        AutoMovieEngineVector3.add(stance, { x: 0, y: lift, z: 0 }),
+        AutoMovieCoreVector3.add(stance, { x: 0, y: lift, z: 0 }),
       );
       const endpoint: IAutoMovieVector3 =
         wrist === undefined
           ? point
-          : AutoMovieEngineVector3.add(point, wrist.point);
+          : AutoMovieCoreVector3.add(point, wrist.point);
       return {
         point: endpoint,
         rotation,
-        bend: AutoMovieEngineVector3.add(endpoint, bend),
+        bend: AutoMovieCoreVector3.add(endpoint, bend),
         // An end bears only once the body has settled onto its supports.
         planted: lift === 0 && t >= settled,
       };
@@ -242,12 +242,12 @@ export function planHumanCrabWalk<Instant extends string>(
   };
   function crawl(t: number): IAutoMovieMotionHumanPosture {
     const progress: number = clock.progress(t);
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       pelvis,
-      AutoMovieEngineVector3.scale(along, (progress / cycles) * distance),
+      AutoMovieCoreVector3.scale(along, (progress / cycles) * distance),
     );
     return {
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         { x: centre.x, y: rootHeight, z: centre.z },
         rootOffset,
       ),

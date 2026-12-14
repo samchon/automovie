@@ -1,4 +1,4 @@
-import { AutoMovieEngineFraming } from "@automovie/engine";
+import { AutoMovieCoreFraming } from "@automovie/core";
 import type {
   IAutoMovieComputeModelRestExtent,
   IAutoMovieModel,
@@ -14,7 +14,7 @@ import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOp
  */
 export function footprintPassageArchetype(model: IAutoMovieModel): AutoMovieArchetype.IAdmission<AutoMovieArchetypePassage.IFootprint> {
   const extent: IAutoMovieComputeModelRestExtent.IResult =
-    AutoMovieEngineFraming.computeModelRestExtent(model);
+    AutoMovieCoreFraming.computeModelRestExtent(model);
   if (extent === null)
     return refuseArchetypeOperation({
       kind: "parameter",

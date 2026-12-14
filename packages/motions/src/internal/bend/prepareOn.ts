@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
@@ -20,7 +20,7 @@ export function prepareOn(
   point: IAutoMovieVector3,
   rotation: IAutoMovieQuaternion,
 ) => IAutoMovieMotionFrameTarget {
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     bone.worldRotation,
   );
   return (
@@ -30,12 +30,12 @@ export function prepareOn(
     type: "offset",
     of: { type: "link", link },
     transform: {
-      position: AutoMovieEngineQuaternion.rotateVector(
+      position: AutoMovieCoreQuaternion.rotateVector(
         unturn,
-        AutoMovieEngineVector3.subtract(point, bone.worldPosition),
+        AutoMovieCoreVector3.subtract(point, bone.worldPosition),
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(unturn, rotation),
+      rotation: AutoMovieCoreQuaternion.normalize(
+        AutoMovieCoreQuaternion.multiply(unturn, rotation),
       ),
     },
   });

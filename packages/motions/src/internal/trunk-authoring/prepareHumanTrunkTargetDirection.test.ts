@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -11,11 +11,11 @@ import { prepareHumanTrunkTargetDirection } from "./prepareHumanTrunkTargetDirec
 
 describe("prepareHumanTrunkTargetDirection", async () => {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(await humanFixtureBody("m-average"), {});
-  const rest: IAutoMovieVector3 = context.body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const rest: IAutoMovieVector3 = context.body.rest[AutoMovieCoreBoneIndex.hips]!;
   const origin: IAutoMovieVector3 = { x: 2, y: 1.5, z: -1 };
   const target = {
     type: "world" as const,
-    transform: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+    transform: { position: origin, rotation: AutoMovieCoreQuaternion.identity() },
   };
   const posture = (yaw: number): IAutoMovieMotionHumanPosture => ({
     ...context.entry.posture,

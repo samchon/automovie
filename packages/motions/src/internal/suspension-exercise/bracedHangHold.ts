@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -41,8 +41,8 @@ export function bracedHangHold(
   const frame: IAutoMovieRigidTransform = reading.value;
   return { ...reading, value: {
     point: frame.position,
-    normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
-    along: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+    normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, UP),
+    along: AutoMovieCoreQuaternion.rotateVector(frame.rotation, {
       x: 1,
       y: 0,
       z: 0,

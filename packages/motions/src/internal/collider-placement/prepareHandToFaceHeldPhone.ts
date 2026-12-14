@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -70,7 +70,7 @@ export function prepareHandToFaceHeldPhone(
   );
   if (screen?.kind !== "surface" || screen.direction !== "normal")
     return { success: true, value: undefined };
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     screen.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
@@ -113,12 +113,12 @@ export function prepareHandToFaceHeldPhone(
   const skullShapes: readonly IAutoMoviePhysicalShape[] =
     skullSegment?.shapes ?? [];
   const supports: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+    typeof AutoMovieCorePhysics.preparePhysicalShapeSupport
   >[] = skullShapes.map(
     (
       shape: IAutoMoviePhysicalShape,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
-      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
+    ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport> =>
+      AutoMovieCorePhysics.preparePhysicalShapeSupport(shape),
   );
   // The placement carries each segment's preparation with its entry: whether
   // it is the skull's or an arm's, and each arm shape's distance to each skull
@@ -137,7 +137,7 @@ export function prepareHandToFaceHeldPhone(
                 (collider: IAutoMoviePhysicalShape): IHeldPhoneGap[] =>
                   skullShapes.map(
                     (shape: IAutoMoviePhysicalShape): IHeldPhoneGap =>
-                      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                      AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                         collider,
                         shape,
                       ),
@@ -148,8 +148,8 @@ export function prepareHandToFaceHeldPhone(
       },
     );
   const placeEar: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     ear,
   );
   const frameOf: ReturnType<typeof prepareHumanGripFrame> =
@@ -158,8 +158,8 @@ export function prepareHandToFaceHeldPhone(
   const ready: number = context.offset + clock.time("ready");
   const strokeEnd: number = context.offset + clock.time("strokeEnd");
   const relax: number = context.offset + clock.time("relax");
-  const earAt: number = AutoMovieEngineBoneIndex[ear.bone];
-  const socketAt: number = AutoMovieEngineBoneIndex[socket];
+  const earAt: number = AutoMovieCoreBoneIndex[ear.bone];
+  const socketAt: number = AutoMovieCoreBoneIndex[socket];
   const refuse: ReturnType<typeof prepareHeldPhoneRefusal> = prepareHeldPhoneRefusal(
     context,
     side,
@@ -203,16 +203,16 @@ export function prepareHandToFaceHeldPhone(
       if (shown[socketAt] === undefined)
         return refuse(t, "the acquired grip has no displayed wrist", null);
       const grip: IAutoMovieRigidTransform = frameOf(shown);
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         grip.position,
-        AutoMovieEngineQuaternion.rotateVector(grip.rotation, attached.point),
+        AutoMovieCoreQuaternion.rotateVector(grip.rotation, attached.point),
       );
-      const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         grip.rotation,
         attached.direction,
       );
       const earPlace: IAutoMovieHumanoidSurfaces.IPlaceResult = placeEar(head);
-      const miss: number = AutoMovieEngineVector3.distance(
+      const miss: number = AutoMovieCoreVector3.distance(
         point,
         earPlace.point,
       );
@@ -222,7 +222,7 @@ export function prepareHandToFaceHeldPhone(
           `the displayed screen misses the ear by ${heldPhoneMillimetres(miss)} mm`,
           miss,
         );
-      if (AutoMovieEngineVector3.dot(facing, earPlace.normal) >= 0)
+      if (AutoMovieCoreVector3.dot(facing, earPlace.normal) >= 0)
         return refuse(
           t,
           "the displayed screen faces away from the anatomical ear",
@@ -234,10 +234,10 @@ export function prepareHandToFaceHeldPhone(
       for (let j: number = 0; j < skull.shapes.length; ++j) {
         const nearest: IAutoMovieVector3 = supports[j]!(
           skull.pose,
-          AutoMovieEngineVector3.scale(facing, -1),
+          AutoMovieCoreVector3.scale(facing, -1),
         );
-        const clearance: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(nearest, point),
+        const clearance: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(nearest, point),
           facing,
         );
         if (clearance < -HELD_PHONE_ROUNDING)

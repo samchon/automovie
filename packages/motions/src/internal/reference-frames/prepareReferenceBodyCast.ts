@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -46,7 +46,7 @@ export function prepareReferenceBodyCast(
       : prepareReferenceOnlyBodyBones(
           props.links.map(
             (link: AutoMovieHumanoidBone): number =>
-              AutoMovieEngineBoneIndex[link],
+              AutoMovieCoreBoneIndex[link],
           ),
         );
   const cast: ReturnType<typeof prepareHumanCollidersCast> =

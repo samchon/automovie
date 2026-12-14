@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
@@ -35,7 +35,7 @@ export function obstaclesEquineExpression(
           ? findQuadrupedBarrel(other.archetype, part.id)
           : undefined;
       if (barrel !== undefined) {
-        const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
           base.placement.rotation,
         );
         const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
@@ -56,7 +56,7 @@ export function obstaclesEquineExpression(
                   base,
                   world.translation,
                 ),
-                rotation: AutoMovieEngineQuaternion.multiply(
+                rotation: AutoMovieCoreQuaternion.multiply(
                   inverse,
                   world.rotation,
                 ),
@@ -74,7 +74,7 @@ export function obstaclesEquineExpression(
           geometry.shape.type !== "cylinder")
       )
         return [];
-      const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const half: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         transform.rotation,
         { x: 0, y: geometry.shape.height / 2, z: 0 },
       );
@@ -83,7 +83,7 @@ export function obstaclesEquineExpression(
           base,
           AutoMovieArchetypeFrame.point(
             other.placement,
-            AutoMovieEngineVector3.addScaled(transform.translation, half, sign),
+            AutoMovieCoreVector3.addScaled(transform.translation, half, sign),
           ),
         );
       return [

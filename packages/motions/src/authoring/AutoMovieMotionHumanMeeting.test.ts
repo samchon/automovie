@@ -29,13 +29,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, qclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -128,9 +128,9 @@ describe("meeting clasp", () => {
       });
     assert.ok(nclose(open.clearance, closed.clearance, 1e-9), "the paired clearance agrees in both orders");
     for (const { wrist } of [open, closed]) {
-      const palm: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const palm: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         wrist.point,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           wrist.rotation,
           body.surfaces.sockets.palmRight.point,
         ),
@@ -152,7 +152,7 @@ describe("meeting clasp", () => {
       fixedAttitude: true,
     });
     // The canonical right hand's fingers point along its local -X axis.
-    const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const fingers: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       fixed.wrist.rotation,
       { x: -1, y: 0, z: 0 },
     );
@@ -182,8 +182,8 @@ describe("meeting group mesh", () => {
       "middle",
       "outside",
     ];
-    const hip: number = AutoMovieEngineBoneIndex.hips;
-    const spine: number = AutoMovieEngineBoneIndex.spine;
+    const hip: number = AutoMovieCoreBoneIndex.hips;
+    const spine: number = AutoMovieCoreBoneIndex.spine;
     const filmTolerance: number = 1e-3;
     const drawKey = reference.poseResolution.prepareBones(["hips", "spine"]);
     const pose: IAutoMovieMotionHumanMeeting.IGroupMesh["pose"] = {
@@ -234,12 +234,12 @@ describe("meeting group mesh", () => {
     );
     const result: IAutoMovieMotionHumanMeeting.IMeshed =
       requireMotionValue(AutoMovieMotionHumanMeeting.mesh(context, input));
-    const expectedLength: number = AutoMovieEngineVector3.distance(
+    const expectedLength: number = AutoMovieCoreVector3.distance(
       target.rest[hip]!,
       target.rest[spine]!,
     );
     assert.ok(nclose(
-        AutoMovieEngineVector3.distance(
+        AutoMovieCoreVector3.distance(
           result.roles.middle!.joints[hip]!,
           result.roles.middle!.joints[spine]!,
         ),
@@ -247,7 +247,7 @@ describe("meeting group mesh", () => {
         filmTolerance,
       ) &&
         !nclose(
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             reference.rest[hip]!,
             reference.rest[spine]!,
           ),
@@ -255,12 +255,12 @@ describe("meeting group mesh", () => {
           filmTolerance,
         ), "the middle spine length changes to the target body's rest length");
     for (const { a, b } of contacts) {
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         pose[a.role]!.bones[hip]!.worldPosition,
         pose[b.role]!.bones[hip]!.worldPosition,
       );
       assert.ok(vclose(
-          AutoMovieEngineVector3.subtract(
+          AutoMovieCoreVector3.subtract(
             result.roles[a.role]!.joints[hip]!,
             result.roles[b.role]!.joints[hip]!,
           ),
@@ -273,12 +273,12 @@ describe("meeting group mesh", () => {
 
     const placed: Readonly<Record<string, IAutoMovieVector3>> = {
       lead: pose.lead!.bones[hip]!.worldPosition,
-      middle: AutoMovieEngineVector3.add(pose.middle!.bones[hip]!.worldPosition, {
+      middle: AutoMovieCoreVector3.add(pose.middle!.bones[hip]!.worldPosition, {
         x: 0.035,
         y: 0,
         z: 0,
       }),
-      outside: AutoMovieEngineVector3.add(
+      outside: AutoMovieCoreVector3.add(
         pose.outside!.bones[hip]!.worldPosition,
         {
           x: 0,
@@ -298,7 +298,7 @@ describe("meeting group mesh", () => {
         contacts: contacts.map(({ a, b }) => ({
           a,
           b,
-          offset: AutoMovieEngineVector3.subtract(
+          offset: AutoMovieCoreVector3.subtract(
             placed[a.role]!,
             placed[b.role]!,
           ),
@@ -516,7 +516,7 @@ describe("meeting kinds", () => {
       return requireMotionValue(prepareReads(...args));
     }
     function shoulder(r: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
-      return r.bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      return r.bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     }
     function handshakeReach(r: IAutoMovieMotionMeetingRole): number {
       // Leave 25 mm for the handshake pump.
@@ -531,7 +531,7 @@ describe("meeting kinds", () => {
       shared: IAutoMovieMotionHumanMeeting.IShared,
       name: string,
     ): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
+      return AutoMovieCoreQuaternion.rotateVector(
         shared.frames[name]!.rotation,
         { x: 0, y: 1, z: 0 },
       );
@@ -542,9 +542,9 @@ describe("meeting kinds", () => {
     const swapped: IReads = reads("handshake", ["responder", "initiator"], 0.9);
     const point: IAutoMovieVector3 = shake.a.frames.initiator!.position;
     const shares: readonly [number, number] = [
-      AutoMovieEngineVector3.distance(point, shoulder(shake.first)) /
+      AutoMovieCoreVector3.distance(point, shoulder(shake.first)) /
         handshakeReach(shake.first),
-      AutoMovieEngineVector3.distance(point, shoulder(shake.second)) /
+      AutoMovieCoreVector3.distance(point, shoulder(shake.second)) /
         handshakeReach(shake.second),
     ];
     assert.ok(vclose(shake.a.frames.responder!.position, point, 0) &&
@@ -561,7 +561,7 @@ describe("meeting kinds", () => {
       ) &&
         nclose(shares[0], shares[1], 1e-9) &&
         shares[0] < 1, `the contact sits at the mean waist height at equal shares (y ${point.y}, shares ${shares[0]}, ${shares[1]})`);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: shoulder(shake.second).x - shoulder(shake.first).x,
       y: 0,
       z: shoulder(shake.second).z - shoulder(shake.first).z,
@@ -570,7 +570,7 @@ describe("meeting kinds", () => {
     assert.ok(vclose(up(shake.a, "initiator"), left, 1e-9) &&
         vclose(
           up(shake.a, "responder"),
-          AutoMovieEngineVector3.scale(left, -1),
+          AutoMovieCoreVector3.scale(left, -1),
           1e-9,
         ), "the right palms face across the line between the shoulders, opposed");
     assert.deepEqual(shake.b.meeting.instants, shake.a.meeting.instants, "either performer reads the same instants");
@@ -596,13 +596,13 @@ describe("meeting kinds", () => {
     for (const name of ["initiator", "responder"]) {
       const angle: number = shake.a.turns![name]!;
       const normal: IAutoMovieVector3 = up(shake.a, name);
-      const shown: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const shown: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         shake.a.frames[name]!.rotation,
         { x: 0, y: 0, z: 1 },
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(normal)(angle),
-        name === "initiator" ? across : AutoMovieEngineVector3.scale(across, -1),
+      const expected: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(normal)(angle),
+        name === "initiator" ? across : AutoMovieCoreVector3.scale(across, -1),
       );
       assert.ok(nclose(angle, reversed.b.turns![name]!, 1e-9) &&
           Math.abs(leftShake.a.turns![name]!) <= 45 &&
@@ -634,12 +634,12 @@ describe("meeting kinds", () => {
 
     // 4. Hand kiss: the tall kisser bows to the small presenter's hand.
     const kiss: IReads = reads("kissHand", ["kisser", "presenter"], 1);
-    const hips: IAutoMovieVector3 = kiss.first.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const hips: IAutoMovieVector3 = kiss.first.bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     const mouth: IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"] =
       tall.surfaces.regions.mouth;
     const lips: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
-        kiss.first.bones[AutoMovieEngineBoneIndex[mouth.bone]]!,
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(mouth)(
+        kiss.first.bones[AutoMovieCoreBoneIndex[mouth.bone]]!,
       );
     const kissed: IAutoMovieVector3 = kiss.a.frames.kisser!.position;
     assert.ok(nclose(
@@ -648,17 +648,17 @@ describe("meeting kinds", () => {
         1e-9,
       ) &&
         nclose(
-          AutoMovieEngineVector3.distance(kissed, hips),
-          AutoMovieEngineVector3.distance(lips, hips),
+          AutoMovieCoreVector3.distance(kissed, hips),
+          AutoMovieCoreVector3.distance(lips, hips),
           1e-9,
         ), "the kiss lies at the presenter's chest height on the kisser's bow sphere");
 
     const backs: IReads = reads("backToBack", ["first", "second"], 0.45);
     function upperBack(member: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
       const region = member.body.surfaces.regions.upperBack;
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         region,
-      )(member.bones[AutoMovieEngineBoneIndex[region.bone]]!);
+      )(member.bones[AutoMovieCoreBoneIndex[region.bone]]!);
     }
     const first: IAutoMovieVector3 = upperBack(backs.first);
     const second: IAutoMovieVector3 = upperBack(backs.second);
@@ -779,20 +779,20 @@ describe("meeting link", () => {
       body.poseResolution.prepareBones(["rightUpperArm", "rightHand"]);
     const palm: IAutoMovieVector3 = body.surfaces.regions.palmRight.point;
     const grip: IAutoMovieVector3 = body.surfaces.sockets.gripRight.point;
-    const upper: number = AutoMovieEngineBoneIndex.rightUpperArm;
-    const wrist: number = AutoMovieEngineBoneIndex.rightHand;
+    const upper: number = AutoMovieCoreBoneIndex.rightUpperArm;
+    const wrist: number = AutoMovieCoreBoneIndex.rightHand;
     const preparedEntry: IAutoMovieResolvedBones = bones.map(display(posture));
-    const shoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const shoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       preparedEntry[upper]!.worldPosition,
       posture.root,
     );
-    const palmMark: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, {
+    const palmMark: IAutoMovieVector3 = AutoMovieCoreVector3.add(shoulder, {
       x: -0.09,
       y: -0.3,
       z: 0.18,
     });
     const partnerPose: IAutoMovieMotionHumanPosture = { ...posture, yaw: 180 };
-    const partnerPalm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const partnerPalm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       shown(partnerPose, palm),
       partnerPose.root,
     );
@@ -806,9 +806,9 @@ describe("meeting link", () => {
     }
 
     function shown(at: IAutoMovieMotionHumanPosture, local: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineRigidTransform.preparePoint(
-        AutoMovieEngineRigidTransform.bone(
-          bones.map(display(at))[AutoMovieEngineBoneIndex.rightHand]!,
+      return AutoMovieCoreRigidTransform.preparePoint(
+        AutoMovieCoreRigidTransform.bone(
+          bones.map(display(at))[AutoMovieCoreBoneIndex.rightHand]!,
         ),
       )(local);
     }
@@ -848,12 +848,12 @@ describe("meeting link", () => {
                     ? wave
                     : 0;
             const deflect: number = 0.015 * wave + tail + 3 * spike;
-            const site: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            const site: IAutoMovieVector3 = AutoMovieCoreVector3.add(
               at.root, { ...palmMark, x: palmMark.x + deflect },
             );
             return {
               ...partnerPose,
-              root: AutoMovieEngineVector3.subtract(site, partnerPalm),
+              root: AutoMovieCoreVector3.subtract(site, partnerPalm),
             };
           },
         },
@@ -942,28 +942,28 @@ describe("meeting link", () => {
           partner.plan.posture(entry.offset + t),
           palm,
         );
-        assert.ok(AutoMovieEngineVector3.distance(shown(at, local), site) <=
-            AutoMovieEngineFilmTolerance.SITE, `${hold.kind} holds the displayed point at ${t} s`);
+        assert.ok(AutoMovieCoreVector3.distance(shown(at, local), site) <=
+            AutoMovieCoreFilmTolerance.SITE, `${hold.kind} holds the displayed point at ${t} s`);
         const displayed: IAutoMovieResolvedBones = bones.map(display(at));
-        assert.ok(AutoMovieEngineVector3.distance(
+        assert.ok(AutoMovieCoreVector3.distance(
             displayed[upper]!.worldPosition, displayed[wrist]!.worldPosition,
-          ) <= maximumWrist + AutoMovieEngineFilmTolerance.REFINEMENT, `${hold.kind} keeps the wrist inside the measured reach at ${t} s`);
+          ) <= maximumWrist + AutoMovieCoreFilmTolerance.REFINEMENT, `${hold.kind} keeps the wrist inside the measured reach at ${t} s`);
         assert.ok(vclose(at.root, walking(t).root, 1e-12), `${hold.kind} does not redirect the walking root at ${t} s`);
       }
       assert.ok(Math.abs(walking(middle).root.z - walking(open).root.z) > 0.1 &&
-          AutoMovieEngineVector3.distance(
+          AutoMovieCoreVector3.distance(
             shown(walking(middle), local),
             shown(partner.plan.posture(entry.offset + middle), palm),
-          ) > AutoMovieEngineFilmTolerance.SITE, "the base walks while the hold takes the arm");
+          ) > AutoMovieCoreFilmTolerance.SITE, "the base walks while the hold takes the arm");
       if (hold.kind === "bear")
         assert.ok(vclose(shown(read(close), local), shown(walking(close), local), 1e-12), "the explicit release returns the underlying hand");
       else {
         assert.ok((read(middle).joints.rightIndexProximal?.[0] ?? 0) >
             (walking(middle).joints.rightIndexProximal?.[0] ?? 0), "the grip's digits close during the hold");
-        assert.ok(AutoMovieEngineVector3.distance(
+        assert.ok(AutoMovieCoreVector3.distance(
             shown(read(phases.end), local),
             shown(partner.plan.posture(entry.offset + phases.end), palm),
-          ) <= AutoMovieEngineFilmTolerance.SITE, "an omitted release keeps the grip on the final sample");
+          ) <= AutoMovieCoreFilmTolerance.SITE, "an omitted release keeps the grip on the final sample");
       }
     }
 
@@ -1291,26 +1291,26 @@ describe("meeting link two hands", () => {
     ): IAutoMovieVector3 {
       const bone = hands.map(
         display(posture),
-      )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+      )[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       const region = body.surfaces.regions[side === "left"
         ? "palmLeft"
         : "palmRight"];
-      return AutoMovieEngineRigidTransform.preparePoint(
-        AutoMovieEngineRigidTransform.bone(bone),
+      return AutoMovieCoreRigidTransform.preparePoint(
+        AutoMovieCoreRigidTransform.bone(bone),
       )(region.point);
     }
     function midpoint(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(palm(posture, "left"), palm(posture, "right")),
+      return AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(palm(posture, "left"), palm(posture, "right")),
         0.5,
       );
     }
     const turned: IAutoMovieMotionHumanPosture = { ...open, yaw: open.yaw + 180 };
     const partner: IAutoMovieMotionHumanPosture = {
       ...turned,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         turned.root,
-        AutoMovieEngineVector3.subtract(midpoint(open), midpoint(turned)),
+        AutoMovieCoreVector3.subtract(midpoint(open), midpoint(turned)),
       ),
     };
     const reads: number[] = [];
@@ -1540,7 +1540,7 @@ describe("meeting mesh", () => {
         q !== undefined &&
         vclose(p.shift, q.shift, 0) &&
         [...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
-          const index: number = AutoMovieEngineBoneIndex[bone];
+          const index: number = AutoMovieCoreBoneIndex[bone];
           const first: IAutoMovieVector3 | undefined = p.joints[index];
           const second: IAutoMovieVector3 | undefined = q.joints[index];
           return first === undefined
@@ -1571,7 +1571,7 @@ describe("meeting mesh", () => {
     for (const role of ["lead", "follow"] as const) {
       const adapted: IAutoMovieMotionHumanMeeting.IMeshRole = turned.roles[role]!;
       assert.ok([...KEY_BONES].every((bone: AutoMovieHumanoidBone): boolean => {
-          const index: number = AutoMovieEngineBoneIndex[bone];
+          const index: number = AutoMovieCoreBoneIndex[bone];
           const keyBone: IAutoMovieResolvedBone | undefined = pose[role]!.bones[index];
           const position: IAutoMovieVector3 | undefined = adapted.joints[index];
           if (keyBone === undefined) return position === undefined;
@@ -1583,17 +1583,17 @@ describe("meeting mesh", () => {
         }) && vclose(adapted.shift, { x: 0, y: 0, z: 0 }, ROUNDING), `${role} keeps the key pose where the frame carries it`);
       assert.ok(vclose(
           adapted.limbs.rightArm!.point,
-          adapted.joints[AutoMovieEngineBoneIndex.rightHand]!,
+          adapted.joints[AutoMovieCoreBoneIndex.rightHand]!,
           0,
         ) &&
           vclose(
             adapted.limbs.rightArm!.bend,
-            adapted.joints[AutoMovieEngineBoneIndex.rightLowerArm]!,
+            adapted.joints[AutoMovieCoreBoneIndex.rightLowerArm]!,
             0,
           ) &&
           vclose(
             adapted.limbs.leftLeg!.point,
-            adapted.joints[AutoMovieEngineBoneIndex.leftFoot]!,
+            adapted.joints[AutoMovieCoreBoneIndex.leftFoot]!,
             0,
           ), `${role}'s limb goals lie on its adapted joints`);
     }
@@ -1629,25 +1629,25 @@ describe("meeting mesh", () => {
           .every(
             (bone: Bone): boolean =>
               Math.abs(
-                AutoMovieEngineVector3.distance(
-                  joints[AutoMovieEngineBoneIndex[bone.bone]]!,
-                  joints[AutoMovieEngineBoneIndex[bone.parent!]]!,
+                AutoMovieCoreVector3.distance(
+                  joints[AutoMovieCoreBoneIndex[bone.bone]]!,
+                  joints[AutoMovieCoreBoneIndex[bone.parent!]]!,
                 ) -
-                  AutoMovieEngineVector3.distance(
-                    body.rest[AutoMovieEngineBoneIndex[bone.bone]]!,
-                    body.rest[AutoMovieEngineBoneIndex[bone.parent!]]!,
+                  AutoMovieCoreVector3.distance(
+                    body.rest[AutoMovieCoreBoneIndex[bone.bone]]!,
+                    body.rest[AutoMovieCoreBoneIndex[bone.parent!]]!,
                   ),
               ) <= LENGTH,
           ), `${role} takes its own bone lengths`);
     }
     assert.ok(vclose(
-        AutoMovieEngineVector3.subtract(
-          adapted.roles.lead!.joints[AutoMovieEngineBoneIndex.rightHand]!,
-          adapted.roles.follow!.joints[AutoMovieEngineBoneIndex.leftHand]!,
+        AutoMovieCoreVector3.subtract(
+          adapted.roles.lead!.joints[AutoMovieCoreBoneIndex.rightHand]!,
+          adapted.roles.follow!.joints[AutoMovieCoreBoneIndex.leftHand]!,
         ),
-        AutoMovieEngineVector3.subtract(
-          pose.lead!.bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-          pose.follow!.bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        AutoMovieCoreVector3.subtract(
+          pose.lead!.bones[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
+          pose.follow!.bones[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
         ),
         LENGTH,
       ), "the contact keeps its key offset");
@@ -1744,11 +1744,11 @@ describe("meeting mixed rig link", () => {
   }
 
   function palm(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones, side: AutoMovieHumanSide): IAutoMovieVector3 {
-    const bone = bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+    const bone = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
     const region = body.surfaces.regions[side === "left"
       ? "palmLeft"
       : "palmRight"];
-    return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
+    return AutoMovieCoreRigidTransform.preparePoint(AutoMovieCoreRigidTransform.bone(bone))(
       region.point,
     );
   }
@@ -1808,7 +1808,7 @@ describe("meeting mixed rig link", () => {
     const restFollower = motionActionContext(followerBody, {});
     const shoulder = followDisplay(
       restFollower.entry.posture,
-    ).bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+    ).bones[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const side: number = Math.sign(target.x - openingLeader.root.x);
     const mark = {
       x: target.x - shoulder.x + side * 0.09,
@@ -1967,7 +1967,7 @@ describe("meeting mixed rig link", () => {
     });
 
     const mass: number = leaderBody.measure.mass + followerBody.measure.mass;
-    const { SITE, SLIP, REFINEMENT } = AutoMovieEngineFilmTolerance;
+    const { SITE, SLIP, REFINEMENT } = AutoMovieCoreFilmTolerance;
     for (const t of [1.05, 0.25, 1.3, 0.65, 2.4, 0.65]) {
       const leadTime: number = t + follower.offset - leader.offset;
       const nominalLead = plainLeaderAt(leadTime);
@@ -2001,8 +2001,8 @@ describe("meeting mixed rig link", () => {
         `joined palms at ${t} s`,
       );
       for (const bone of [
-        AutoMovieEngineBoneIndex.leftFoot,
-        AutoMovieEngineBoneIndex.rightFoot,
+        AutoMovieCoreBoneIndex.leftFoot,
+        AutoMovieCoreBoneIndex.rightFoot,
       ]) {
         assert.ok(
           vclose(a[bone]!.worldPosition, nativeA[bone]!.worldPosition, SLIP),
@@ -2027,8 +2027,8 @@ describe("meeting mixed rig link", () => {
       const footSide = foot.part === "leftFoot" ? "Left" : "Right";
       const socket = context.body.surfaces.sockets[`${rocker}${footSide}`];
       const points = [foot.start, (foot.start + foot.end) / 2].map((share) => {
-        const bone = display(sample(share * motion.end)).bones[AutoMovieEngineBoneIndex[socket.bone]]!;
-        return AutoMovieEngineRigidTransform.preparePoint(AutoMovieEngineRigidTransform.bone(bone))(
+        const bone = display(sample(share * motion.end)).bones[AutoMovieCoreBoneIndex[socket.bone]]!;
+        return AutoMovieCoreRigidTransform.preparePoint(AutoMovieCoreRigidTransform.bone(bone))(
           socket.point,
         );
       });
@@ -2132,11 +2132,11 @@ describe("meeting share", () => {
           { name: "receiver", subject: "b", side: "right" },
         ],
       }));
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       30,
     );
     const yaw: number = Math.PI / 6;
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       shared.frames.receiver!.rotation,
       { x: 0, y: 1, z: 0 },
     );

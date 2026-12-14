@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -57,8 +57,8 @@ export function createKayakPaddleArchetype(
   builder.rod(
     "shaft",
     diameter / 2,
-    AutoMovieEngineVector3.create(-shoulder, 0, 0),
-    AutoMovieEngineVector3.create(shoulder, 0, 0),
+    AutoMovieCoreVector3.create(-shoulder, 0, 0),
+    AutoMovieCoreVector3.create(shoulder, 0, 0),
     {
       color: "#353b40",
     },
@@ -80,8 +80,8 @@ export function createKayakPaddleArchetype(
     gripPaddleBlade(
       builder,
       `${side}Grip`,
-      AutoMovieEngineVector3.create(sign * 0.27, 0, 0),
-      AutoMovieEngineVector3.create(-sign, 0, 0),
+      AutoMovieCoreVector3.create(sign * 0.27, 0, 0),
+      AutoMovieCoreVector3.create(-sign, 0, 0),
       diameter,
       0.15,
     );

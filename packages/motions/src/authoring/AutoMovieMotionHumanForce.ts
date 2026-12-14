@@ -31,7 +31,7 @@ import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepa
  *
  * - **Off-balancing.** The partner is a linear inverted pendulum of its own mass
  *   `M` and length `l`
- *   (`AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum`), with
+ *   (`AutoMovieCoreKinematics.resolveAutoMovieCenterOfMassPendulum`), with
  *   eigenfrequency `ω = sqrt(g / l)` (Hof, Gazendam and Sinke 2005). A constant
  *   horizontal pull `F` at rest gives `x'' = ω² x + F / M`, so the centre moves
  *   `x(t) = (F / M ω²)(cosh ωt - 1)` along the pull and its extrapolated centre
@@ -51,7 +51,7 @@ import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepa
  *   about the fulcrum while the pull lasts. It starts from the momentum the
  *   pull left and is released where the centre comes level with the fulcrum on
  *   its far side, `φ = π / 2`, then flies with its angular momentum kept
- *   (`AutoMovieEngineMotionAirborneRotation`) until its lowest joint reaches
+ *   (`AutoMovieCoreMotionAirborneRotation`) until its lowest joint reaches
  *   the floor.
  *
  * The pull, the break and the resistance are closed forms. The swing and the

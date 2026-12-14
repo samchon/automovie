@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -30,28 +30,28 @@ export function buildCartLimber(
   const lid: number = base + chest.depth + 2 * board;
   builder.box(
     "frame",
-    AutoMovieEngineVector3.create(0.5, 0.08, d.length!),
-    AutoMovieEngineVector3.create(0, radius + 0.04, (rear + front) / 2),
+    AutoMovieCoreVector3.create(0.5, 0.08, d.length!),
+    AutoMovieCoreVector3.create(0, radius + 0.04, (rear + front) / 2),
     { color: AutoMovieArchetypeCart.COLORS.wood },
   );
   builder.box(
     "chest",
-    AutoMovieEngineVector3.create(across, lid - base - board, width),
-    AutoMovieEngineVector3.create(0, (base + lid - board) / 2, 0),
+    AutoMovieCoreVector3.create(across, lid - base - board, width),
+    AutoMovieCoreVector3.create(0, (base + lid - board) / 2, 0),
     { color: AutoMovieArchetypeCart.COLORS.paint },
   );
   builder.box(
     "chest-lid",
-    AutoMovieEngineVector3.create(across, board, width),
-    AutoMovieEngineVector3.create(0, lid - board / 2, 0),
+    AutoMovieCoreVector3.create(across, board, width),
+    AutoMovieCoreVector3.create(0, lid - board / 2, 0),
     { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.5 },
   );
   builder.affordance({
     id: "chest",
     kind: "hinge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, lid, -width / 2),
-      AutoMovieEngineVector3.create(-1, 0, 0),
+      AutoMovieCoreVector3.create(0, lid, -width / 2),
+      AutoMovieCoreVector3.create(-1, 0, 0),
       UP,
     ),
     extent: null,
@@ -62,7 +62,7 @@ export function buildCartLimber(
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, lid, width / 2),
+      AutoMovieCoreVector3.create(0, lid, width / 2),
     ),
     extent: null,
     depth: width,
@@ -71,15 +71,15 @@ export function buildCartLimber(
   builder.rod(
     "pole",
     0.04,
-    AutoMovieEngineVector3.create(0, radius + 0.04, front),
-    AutoMovieEngineVector3.create(0, radius + 0.04, tip),
+    AutoMovieCoreVector3.create(0, radius + 0.04, front),
+    AutoMovieCoreVector3.create(0, radius + 0.04, tip),
     { color: AutoMovieArchetypeCart.COLORS.wood },
   );
   builder.affordance({
     id: "coupling",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, radius + 0.04, tip),
+      AutoMovieCoreVector3.create(0, radius + 0.04, tip),
     ),
     extent: null,
   });
@@ -87,8 +87,8 @@ export function buildCartLimber(
   builder.rod(
     "pintle",
     0.02,
-    AutoMovieEngineVector3.create(0, pintle, rear),
-    AutoMovieEngineVector3.create(0, pintle, rear - 0.1),
+    AutoMovieCoreVector3.create(0, pintle, rear),
+    AutoMovieCoreVector3.create(0, pintle, rear - 0.1),
     {
       color: AutoMovieArchetypeCart.COLORS.metal,
     },
@@ -97,7 +97,7 @@ export function buildCartLimber(
     id: "pintle",
     kind: "hook",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, pintle, rear - 0.08),
+      AutoMovieCoreVector3.create(0, pintle, rear - 0.08),
     ),
     extent: null,
   });

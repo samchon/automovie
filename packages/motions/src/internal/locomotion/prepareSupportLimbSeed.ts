@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -51,7 +51,7 @@ export function prepareSupportLimbSeed(
     const from: IAutoMovieSwivelSeed | null = seedOf(departed);
     const to: IAutoMovieSwivelSeed | null = seedOf(arrived);
     if (from === null || to === null) return undefined;
-    const swivel: number = AutoMovieEngineMath.wrapDegrees(
+    const swivel: number = AutoMovieCoreMath.wrapDegrees(
       to.swivel - from.swivel,
     );
     const turned: number = from.twist ?? 0;

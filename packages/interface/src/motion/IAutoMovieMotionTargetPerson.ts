@@ -15,7 +15,7 @@ export interface IAutoMovieMotionTargetPerson {
   /**
    * Where on the region, from its point across its tangent plane, laid on the
    * body's curved surface rather than the flat plane: the surface point and its
-   * outward normal there (`AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset`).
+   * outward normal there (`AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset`).
    * A seeded strike offset (`AutoMovieMotionHumanVariation.strike`) is aimed
    * through it. The region's own point when absent; refused on a region an
    * offset cannot be laid across (the palms, soles, heels, seat and the digits'

@@ -17,10 +17,10 @@ import type {
 import { requireMotionValue } from "../requireMotionValue";
 import { AutoMovieArchetypeGuitar } from "@automovie/archetypes";
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -53,18 +53,18 @@ export function instrumentGuitarVoiceFixture(
   const sign: number = stopping === "left" ? 1 : -1;
   // A half-turn with the stock symmetric string layout reverses both the
   // neck and the string numbers. The contact plane stays facing upward.
-  const rotation = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+  const rotation = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
     mount?.yaw ?? (sign === 1 ? 0 : 180),
   );
   const anchor: IAutoMovieVector3 = mount?.point ?? { x: sign * (fret.x - board.x) / 2, y: 1.02, z: 0.34 };
   const frame: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(
+    position: AutoMovieCoreVector3.subtract(
       anchor,
-      AutoMovieEngineQuaternion.rotateVector(rotation, fret),
+      AutoMovieCoreQuaternion.rotateVector(rotation, fret),
     ),
     rotation,
   };
-  const world = AutoMovieEngineRigidTransform.preparePoint(frame);
+  const world = AutoMovieCoreRigidTransform.preparePoint(frame);
   const work: IAutoMovieMotionHumanWork[] = [];
   const posture: IAutoMovieMotionHumanPosture = mount?.joints === undefined
     ? REST
@@ -111,7 +111,7 @@ export function instrumentGuitarVoiceFixture(
     const string: IAutoMovieAffordance = sites.get(site)!;
     return {
       center: string.frame.translation,
-      direction: AutoMovieEngineQuaternion.rotateVector(
+      direction: AutoMovieCoreQuaternion.rotateVector(
         string.frame.rotation,
         X,
       ),
@@ -125,7 +125,7 @@ export function instrumentGuitarVoiceFixture(
     stop(site: StringSite, fret: number): IAutoMovieVector3 {
       const { center, direction } = line(site);
       const x: number = sites.get(`fret${fret}`)!.frame.translation.x;
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         center,
         direction,
         (x - center.x) / direction.x,
@@ -134,12 +134,12 @@ export function instrumentGuitarVoiceFixture(
     },
     sound(site: StringSite): IAutoMovieVector3 {
       const { center, direction } = line(site);
-      const projected: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(board, center),
+      const projected: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(board, center),
         direction,
       );
       return world(
-        AutoMovieEngineVector3.addScaled(center, direction, projected),
+        AutoMovieCoreVector3.addScaled(center, direction, projected),
       );
     },
     display(part: IAutoMovieMotionHumanPreparedPart): (t: number) => IAutoMoviePose {

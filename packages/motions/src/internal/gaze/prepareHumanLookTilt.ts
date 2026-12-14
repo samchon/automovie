@@ -19,7 +19,7 @@ export function prepareHumanLookTilt<Instant extends string>(
       ? props.roll
       : AutoMovieMotionHumanVariation.quantity(context, { range: props.roll });
   // The side bend is about each cervical joint's +Z, negative toward the
-  // performer's left (`AutoMovieEngineHumanoidJointAxes`), so a roll to the
+  // performer's left (`AutoMovieCoreHumanoidJointAxes`), so a roll to the
   // left is a negative abduction.
   const degrees: number = typeof roll === "number" ? roll : roll.value;
   const added: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(1)(

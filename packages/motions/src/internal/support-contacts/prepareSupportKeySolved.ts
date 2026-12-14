@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -226,10 +226,10 @@ export function prepareSupportKeySolved(
       key,
       HUMAN_BODY_FIT_PRICE,
       allFloor
-        ? AutoMovieEngineFilmTolerance.REFINEMENT
+        ? AutoMovieCoreFilmTolerance.REFINEMENT
         : HUMAN_BODY_FIT_TOLERANCE,
       allFloor
-        ? (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180
+        ? (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180
         : HUMAN_BODY_FIT_TOLERANCE,
     );
     let repeatedSeed:
@@ -258,13 +258,13 @@ export function prepareSupportKeySolved(
           const target: IAutoMovieMotionHumanBodyFitTypes.ITarget =
             forms[k]!.target;
           const bone =
-            previousShape.r.bones[AutoMovieEngineBoneIndex[target.bone]]!;
+            previousShape.r.bones[AutoMovieCoreBoneIndex[target.bone]]!;
           const actual =
             target.point === undefined
               ? bone.worldPosition
-              : AutoMovieEngineVector3.add(
+              : AutoMovieCoreVector3.add(
                   bone.worldPosition,
-                  AutoMovieEngineQuaternion.rotateVector(
+                  AutoMovieCoreQuaternion.rotateVector(
                     bone.worldRotation,
                     target.point,
                   ),
@@ -466,7 +466,7 @@ export function prepareSupportKeySolved(
     }
     const stations: readonly boolean[] | undefined =
       fixedStation === undefined ? undefined : contacts.map(fixedStation);
-    const stationMiss: number = (1000 * AutoMovieEngineFilmTolerance.SITE) / 2;
+    const stationMiss: number = (1000 * AutoMovieCoreFilmTolerance.SITE) / 2;
     const missedPoint: boolean = points.some(
       (point: ContactPoint, k: number): boolean =>
         point !== null && result.residuals[k]!.point > miss,

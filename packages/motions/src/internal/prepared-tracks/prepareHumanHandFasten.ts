@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
@@ -106,8 +106,8 @@ export function prepareHumanHandFasten<Instant extends string>(
   if (!opened.success) return opened;
   const startPose: IAutoMoviePose = pose(opened.value);
   const startBones: IAutoMovieResolvedBones = bonesOf(startPose);
-  const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-    startBones[AutoMovieEngineBoneIndex[hand]]!,
+  const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
+    startBones[AutoMovieCoreBoneIndex[hand]]!,
   );
   const touch: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(
     context,
@@ -146,11 +146,11 @@ export function prepareHumanHandFasten<Instant extends string>(
       : { success: true, value: turningStroke(turning) };
   if (!bound.success) return withContactWarnings(bound, opened, rotated);
   const geometry: IPrepareHumanFastenGeometryHumanFastenGeometry = bound.value;
-  const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const gap: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     geometry.thumb,
     geometry.index,
   );
-  const width: number = AutoMovieEngineVector3.length(gap);
+  const width: number = AutoMovieCoreVector3.length(gap);
   context.work?.({
     kind: "fit",
     operation: "solveHumanPinch",
@@ -177,7 +177,7 @@ export function prepareHumanHandFasten<Instant extends string>(
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(gap, 1 / width);
+  const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(gap, 1 / width);
   const pinched: IAutoMovieRigidTransform = pinchWrist(
     pinch,
     geometry,
@@ -187,13 +187,13 @@ export function prepareHumanHandFasten<Instant extends string>(
   );
   const wristInFace: IAutoMovieRigidTransform | undefined = turning === undefined
     ? undefined
-    : AutoMovieEngineRigidTransform.prepareRelative(turning.first)(pinched);
+    : AutoMovieCoreRigidTransform.prepareRelative(turning.first)(pinched);
   const fastened: IAutoMovieRigidTransform = turning === undefined
     ? {
-        position: AutoMovieEngineVector3.add(pinched.position, geometry.delta),
+        position: AutoMovieCoreVector3.add(pinched.position, geometry.delta),
         rotation: pinched.rotation,
       }
-    : AutoMovieEngineRigidTransform.prepareCompose(turning.last)(wristInFace!);
+    : AutoMovieCoreRigidTransform.prepareCompose(turning.last)(wristInFace!);
   const { upperArm, forearm }: IAutoMovieMotionHumanActionContext["body"]["measure"] = context.body.measure;
   const reach: number = Math.sqrt(
     upperArm * upperArm + forearm * forearm +
@@ -209,14 +209,14 @@ export function prepareHumanHandFasten<Instant extends string>(
     const bones: IAutoMovieResolvedBones = time === start
       ? startBones
       : bonesOf(base);
-    const shown: IAutoMovieRigidTransform = target ?? AutoMovieEngineRigidTransform.bone(bones[AutoMovieEngineBoneIndex[hand]]!);
-    const shoulder: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[upper]]!.worldPosition;
+    const shown: IAutoMovieRigidTransform = target ?? AutoMovieCoreRigidTransform.bone(bones[AutoMovieCoreBoneIndex[hand]]!);
+    const shoulder: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[upper]]!.worldPosition;
     if (target !== undefined) {
-      const distance: number = AutoMovieEngineVector3.distance(
+      const distance: number = AutoMovieCoreVector3.distance(
         shoulder,
         target.position,
       );
-      if (distance > reach + AutoMovieEngineFilmTolerance.REFINEMENT)
+      if (distance > reach + AutoMovieCoreFilmTolerance.REFINEMENT)
         return refuseHumanMotion({
           kind: "reach",
           axis: "fastener",
@@ -228,8 +228,8 @@ export function prepareHumanHandFasten<Instant extends string>(
     }
     const wristGoal: IAutoMovieRigidTransform = frame === undefined
       ? shown
-      : (local ?? AutoMovieEngineRigidTransform.prepareRelative(frame)(shown));
-    const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[lower]]!.worldPosition;
+      : (local ?? AutoMovieCoreRigidTransform.prepareRelative(frame)(shown));
+    const elbow: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition;
     const value: IHumanPinchKey = {
       type: "stop",
       shoulder,
@@ -241,7 +241,7 @@ export function prepareHumanHandFasten<Instant extends string>(
         rotation: wristGoal.rotation,
         bend: frame === undefined
           ? elbow
-          : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(elbow),
+          : AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(elbow),
         reach: "exact",
         ...(local === undefined ? {} : { freedom: { type: "fixed" } }),
       },
@@ -314,7 +314,7 @@ export function prepareHumanHandFasten<Instant extends string>(
       key(start, startPose, undefined, turning?.first),
       grip === undefined ? initial : { success: true, value: grip.value[0] },
       ...(middle === undefined ? [] : [key(
-        mid, pose(midBase!), AutoMovieEngineRigidTransform.prepareCompose(middle)(wristInFace!), middle, wristInFace,
+        mid, pose(midBase!), AutoMovieCoreRigidTransform.prepareCompose(middle)(wristInFace!), middle, wristInFace,
       )]),
       grip === undefined ? final : { success: true, value: grip.value[1] },
       ...(back === undefined || backPose === undefined || turning !== undefined ? [] : [key(back, backPose)]),
@@ -446,20 +446,20 @@ export function prepareHumanHandFasten<Instant extends string>(
           },
         ];
     const shown: IAutoMoviePose = display(read(time, inputs, undefined, base));
-    const thumbPoint: IAutoMovieVector3 = frame?.position ?? AutoMovieEngineVector3.addScaled(geometry.thumb, geometry.delta, share);
+    const thumbPoint: IAutoMovieVector3 = frame?.position ?? AutoMovieCoreVector3.addScaled(geometry.thumb, geometry.delta, share);
     const indexPoint: IAutoMovieVector3 = frame === undefined
-      ? AutoMovieEngineVector3.addScaled(geometry.index, geometry.delta, share)
-      : AutoMovieEngineRigidTransform.preparePoint(frame)(turning!.indexLocal);
+      ? AutoMovieCoreVector3.addScaled(geometry.index, geometry.delta, share)
+      : AutoMovieCoreRigidTransform.preparePoint(frame)(turning!.indexLocal);
     const miss: number = Math.max(
-      AutoMovieEngineVector3.distance(thumb(shown).point, thumbPoint),
-      AutoMovieEngineVector3.distance(index(shown).point, indexPoint),
+      AutoMovieCoreVector3.distance(thumb(shown).point, thumbPoint),
+      AutoMovieCoreVector3.distance(index(shown).point, indexPoint),
     );
-    if (miss > AutoMovieEngineFilmTolerance.SITE)
+    if (miss > AutoMovieCoreFilmTolerance.SITE)
       return decline(refuseHumanMotion({
         kind: "reach",
         axis: "fastener",
         value: miss,
-        feasible: { kind: "range", minimum: 0, maximum: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
         reason: `the displayed ${side} pinch misses its faces by ${miss} m at ${time} s`,
         fix: "move or turn the fastener so the hand can meet both faces",
       }, context.offset + time, thumbPoint));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -87,7 +87,7 @@ const CRAWLER = ((): { entity: IAutoMovieEntity; vehicle: IAutoMovieVehicleTrack
   };
 })();
 
-const PLACED = AutoMovieEngineEntity.prepare(CRAWLER.entity);
+const PLACED = AutoMovieCoreEntity.prepare(CRAWLER.entity);
 
 /** A course from 2 s at 2 m/s over its legs. */
 function course(legs: IAutoMovieMotionTrajectory.ILeg[]): IAutoMovieMotionTrajectory.IPlan {
@@ -165,7 +165,7 @@ describe("driveTracked", () => {
     test("winds a shoe down around the leading corner", () => {
       const corner = local(FORWARD_RIDE, STRAIGHT, STRAIGHT.when(2.25), "leftUpper");
       assert.ok(same(corner.position, { x: 1, y: 0.75, z: 1 }));
-      assert.ok(same(AutoMovieEngineQuaternion.rotateVector(corner.rotation, FORWARD), { x: 0, y: -1, z: 0 }));
+      assert.ok(same(AutoMovieCoreQuaternion.rotateVector(corner.rotation, FORWARD), { x: 0, y: -1, z: 0 }));
     });
 
     test("returns a shoe to its material frame after a whole loop, in any read order", () => {
@@ -245,7 +245,7 @@ describe("driveTracked", () => {
     test("places the chassis on the authored radius and heading", () => {
       const { root } = pose(ride(ARC), ARC, ARC.end);
       assert.ok(same(root.position, { x: 2, y: 0, z: 2 }));
-      assert.ok(same(AutoMovieEngineQuaternion.rotateVector(root.rotation, FORWARD), X));
+      assert.ok(same(AutoMovieCoreQuaternion.rotateVector(root.rotation, FORWARD), X));
     });
   });
 
@@ -260,6 +260,6 @@ describe("driveTracked", () => {
     const slope = course([{ kind: "straight", length: 3, rise: 1 }]);
     const { root } = pose(ride(slope), slope, slope.end);
     assert.ok(same(root.position, { x: 0, y: 1, z: 3 }));
-    assert.ok(same(AutoMovieEngineQuaternion.rotateVector(root.rotation, FORWARD), { x: 0, y: 1 / Math.sqrt(10), z: 3 / Math.sqrt(10) }));
+    assert.ok(same(AutoMovieCoreQuaternion.rotateVector(root.rotation, FORWARD), { x: 0, y: 1 / Math.sqrt(10), z: 3 / Math.sqrt(10) }));
   });
 });

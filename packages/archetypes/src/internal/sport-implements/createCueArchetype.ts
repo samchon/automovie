@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -61,8 +61,8 @@ export function createCueArchetype(
   builder.rod(
     "butt",
     butt,
-    AutoMovieEngineVector3.create(back, butt, 0),
-    AutoMovieEngineVector3.create(0, butt, 0),
+    AutoMovieCoreVector3.create(back, butt, 0),
+    AutoMovieCoreVector3.create(0, butt, 0),
     {
       color: "#3b2414",
     },
@@ -70,8 +70,8 @@ export function createCueArchetype(
   builder.rod(
     "shaft-back",
     (butt + middle) / 2,
-    AutoMovieEngineVector3.create(0, butt, 0),
-    AutoMovieEngineVector3.create(half / 2, butt, 0),
+    AutoMovieCoreVector3.create(0, butt, 0),
+    AutoMovieCoreVector3.create(half / 2, butt, 0),
     {
       color: "#e8d8b8",
     },
@@ -79,8 +79,8 @@ export function createCueArchetype(
   builder.rod(
     "shaft-front",
     (middle + tip) / 2,
-    AutoMovieEngineVector3.create(half / 2, butt, 0),
-    AutoMovieEngineVector3.create(half, butt, 0),
+    AutoMovieCoreVector3.create(half / 2, butt, 0),
+    AutoMovieCoreVector3.create(half, butt, 0),
     {
       color: "#e8d8b8",
     },
@@ -90,9 +90,9 @@ export function createCueArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(back / 2, butt, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(back / 2, butt, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
@@ -104,9 +104,9 @@ export function createCueArchetype(
     kind: "bar",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(half / 2, butt, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(half / 2, butt, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",
@@ -117,9 +117,9 @@ export function createCueArchetype(
     kind: "socket",
     direction: "along",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(half, butt, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieCoreVector3.create(half, butt, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 0, 1),
     ),
     extent: null,
   });

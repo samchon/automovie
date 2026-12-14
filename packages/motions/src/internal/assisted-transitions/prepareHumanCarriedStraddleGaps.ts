@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -32,14 +32,14 @@ export function prepareHumanCarriedStraddleGaps(
     borne.measure.shankRadius;
   const knees: readonly IKnee[] = HUMAN_CARRIED_STRADDLE_KNEES.map(
     (knee: AutoMovieHumanoidBone, index: number): IKnee => ({
-      bone: AutoMovieEngineBoneIndex[knee],
+      bone: AutoMovieCoreBoneIndex[knee],
       sign: index === 0 ? 1 : -1,
     }),
   );
   return (reading: IHumanCarriedCouplingFitRead): number[] => {
     const hips: IAutoMovieResolvedBone =
-      reading.theirs[AutoMovieEngineBoneIndex.hips]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      reading.theirs[AutoMovieCoreBoneIndex.hips]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       hips.worldRotation,
     );
     return knees.map(({ bone, sign }: IKnee): number => {
@@ -49,9 +49,9 @@ export function prepareHumanCarriedStraddleGaps(
       return (
         width -
         sign *
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(point, hips.worldPosition),
+            AutoMovieCoreVector3.subtract(point, hips.worldPosition),
           ).x
       );
     });

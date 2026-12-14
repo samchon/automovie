@@ -1,4 +1,4 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieMotionError,
@@ -123,7 +123,7 @@ function prepareHumanSoftPlacedSpan(
     const frame: IAutoMovieRigidTransform = displayed(t);
     const posed: IAutoMovieMotionHumanProp.IPosed | undefined = driven(t);
     const point: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(frame);
+      AutoMovieCoreRigidTransform.preparePoint(frame);
     if (posed !== undefined) {
       if (posed.span === undefined)
         return refuseHumanMotion({

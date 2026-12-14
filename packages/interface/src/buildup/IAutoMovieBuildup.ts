@@ -5,7 +5,7 @@
  * Stages form a line in time order, not a graph; a plan with independent
  * branches is linearized by its producer, as `designLineageBuildup` does. A
  * part is present once stage `i` completes when it enters at or before `i` and
- * does not leave at or before `i`. `AutoMovieEngineBuildup.resolve` produces
+ * does not leave at or before `i`. `AutoMovieCoreBuildup.resolve` produces
  * the answer.
  */
 export interface IAutoMovieBuildup {

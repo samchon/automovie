@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieArchetypeError,
@@ -34,21 +34,21 @@ export function createTrackedRidePlatform(
   boarding: IAutoMovieAffordance,
   width: number,
 ): IAutoMovieResult<IAutoMovieSurface, IAutoMovieArchetypeError, null> {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     threshold.rotation,
     { x: 1, y: 0, z: 0 },
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     threshold.rotation,
     { x: 0, y: 0, z: 1 },
   );
-  const carSide: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const carSide: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     root.rotation,
     { x: 1, y: 0, z: 0 },
   );
-  const alignment: number = AutoMovieEngineVector3.dot(lateral, carSide);
+  const alignment: number = AutoMovieCoreVector3.dot(lateral, carSide);
   if (
-    AutoMovieEngineVector3.cross(lateral, forward).y >= 0 ||
+    AutoMovieCoreVector3.cross(lateral, forward).y >= 0 ||
     Math.abs(lateral.y) > TRACKED_RIDE_LEVEL_TOLERANCE ||
     Math.abs(forward.y) > TRACKED_RIDE_LEVEL_TOLERANCE ||
     Math.abs(alignment) < 1 - TRACKED_RIDE_LEVEL_TOLERANCE
@@ -72,11 +72,11 @@ export function createTrackedRidePlatform(
   ];
   const polygon: IAutoMovieVector3[] = corners.map(
     ([x, z]: readonly [number, number]): IAutoMovieVector3 => {
-      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         threshold.translation,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(lateral, x),
-          AutoMovieEngineVector3.scale(forward, z),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(lateral, x),
+          AutoMovieCoreVector3.scale(forward, z),
         ),
       );
       return { ...point, y: 0 };
@@ -89,7 +89,7 @@ export function createTrackedRidePlatform(
       kind: "platform",
       polygon,
       height: { kind: "constant", value: threshold.translation.y },
-      color: AutoMovieEngineMath.srgbHexToLinearColor("#b9b4a9"),
+      color: AutoMovieCoreMath.srgbHexToLinearColor("#b9b4a9"),
     },
   };
 }

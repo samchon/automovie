@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -42,10 +42,10 @@ describe("prepareHumanBalanceReadingPlacement", async (): Promise<void> => {
     const at = place(standing);
     const shift = { x: 2, y: 0, z: -1.5 };
     const moved = place(carried(standing, shift, 0));
-    assert.ok(AutoMovieEngineVector3.distance(moved.centre, AutoMovieEngineVector3.add(at.centre, shift)) < 1e-9);
+    assert.ok(AutoMovieCoreVector3.distance(moved.centre, AutoMovieCoreVector3.add(at.centre, shift)) < 1e-9);
     for (const point of at.base)
       assert.ok(
-        moved.base.some((other) => AutoMovieEngineVector3.distance(other, AutoMovieEngineVector3.add(point, shift)) < 1e-9),
+        moved.base.some((other) => AutoMovieCoreVector3.distance(other, AutoMovieCoreVector3.add(point, shift)) < 1e-9),
       );
   });
 

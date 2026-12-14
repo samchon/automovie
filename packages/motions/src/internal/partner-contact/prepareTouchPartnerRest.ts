@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCorePhysics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -31,10 +31,10 @@ export function prepareTouchPartnerRest(
     prepareTouchRest(partner, region, hand),
   );
   const place = prepareHumanCollidersPlaced(partner, segments, (segment) => {
-    const index = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+    const index = AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
     return readers.some(({ neighbors }) => neighbors[index])
       ? segment.shapes.map((shape) =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
         )
       : undefined;
   });

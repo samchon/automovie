@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -11,6 +11,6 @@ export function listResolvedBones(
   bones: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieResolvedBones {
   const out: (IAutoMovieResolvedBone | undefined)[] = [];
-  for (const bone of bones) out[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+  for (const bone of bones) out[AutoMovieCoreBoneIndex[bone.bone]] = bone;
   return out;
 }

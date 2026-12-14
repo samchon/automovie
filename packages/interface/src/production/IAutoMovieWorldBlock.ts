@@ -5,9 +5,9 @@ import type { IAutoMovieSceneNode } from "../scene/IAutoMovieSceneNode";
 /**
  * One generated visible wall/building block and its support footprint.
  *
- * Built by `AutoMovieEngineWorld.block` from a base point at the bottom centre
+ * Built by `AutoMovieCoreWorld.block` from a base point at the bottom centre
  * and a positive size. The block is never rotated, so `bounds` is exact.
- * `AutoMovieEngineWorld.assertPlacements` refuses two blocks whose bounds
+ * `AutoMovieCoreWorld.assertPlacements` refuses two blocks whose bounds
  * overlap with positive volume, a block whose footprint does not rest on a
  * declared surface, and a route crossing a block.
  */

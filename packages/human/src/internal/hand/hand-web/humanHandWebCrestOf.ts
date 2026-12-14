@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreSolidVector,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHandClear,
@@ -20,31 +20,31 @@ export function humanHandWebCrestOf(
 ): IAutoMovieHumanHandClear {
   const A: AutoMovieVector3Tuple = ring(from);
   const B: AutoMovieVector3Tuple = ring(to);
-  const xi: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(B, A),
+  const xi: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(B, A),
   );
-  const mean: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
+  const mean: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
     outward(from),
     outward(to),
   );
-  const ea: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
+  const ea: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(
+    AutoMovieCoreSolidVector.sub(
       mean,
-      AutoMovieEngineSolidVector.scale(
+      AutoMovieCoreSolidVector.scale(
         xi,
-        AutoMovieEngineSolidVector.dot(mean, xi),
+        AutoMovieCoreSolidVector.dot(mean, xi),
       ),
     ),
   );
   const rho: number =
-    AutoMovieEngineSolidVector.norm(AutoMovieEngineSolidVector.sub(B, A)) / 2;
+    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(B, A)) / 2;
   return {
-    point: AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(
-        AutoMovieEngineSolidVector.add(A, B),
+    point: AutoMovieCoreSolidVector.add(
+      AutoMovieCoreSolidVector.scale(
+        AutoMovieCoreSolidVector.add(A, B),
         0.5,
       ),
-      AutoMovieEngineSolidVector.scale(ea, rho),
+      AutoMovieCoreSolidVector.scale(ea, rho),
     ),
     margin: rho + CREST_CLEARANCE,
   };

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
@@ -36,14 +36,14 @@ export function prepareHeight(
     const before: (time: number) => IHumanWalkFootKey = prepareBefore(keys);
     return (key: IRootKey): number => {
       const { ankle }: IHumanWalkFootKey = before(key.time);
-      const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const hip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         key.place,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading({ yaw: key.yaw, pitch: 0, roll: 0 }),
           hipAt,
         ),
       );
-      const apart: number = AutoMovieEngineVector3.horizontalDistance(
+      const apart: number = AutoMovieCoreVector3.horizontalDistance(
         hip,
         ankle,
       );

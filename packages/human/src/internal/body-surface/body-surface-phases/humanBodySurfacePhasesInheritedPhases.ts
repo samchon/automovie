@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineLoftFrame,
-  AutoMovieEngineLoftFrameSource,
-} from "@automovie/engine";
+  AutoMovieCoreLoftChain,
+  AutoMovieCoreLoftFrame,
+  AutoMovieCoreLoftFrameSource,
+} from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
@@ -29,7 +29,7 @@ export function humanBodySurfacePhasesInheritedPhases(
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   // Dense samples of the chain's own section at this station.
   const n: number = Math.max(1024, 8 * target.order);
-  const sampled: ReturnType<typeof AutoMovieEngineLoftChain.ring> = AutoMovieEngineLoftChain.ring(
+  const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
     target,
     station,
     Array.from(
@@ -38,22 +38,22 @@ export function humanBodySurfacePhasesInheritedPhases(
     ),
   );
   if (!sampled.success) return sampled;
-  const section: ReturnType<typeof AutoMovieEngineLoftFrameSource.frame> =
-    AutoMovieEngineLoftFrameSource.frame(target, station);
+  const section: ReturnType<typeof AutoMovieCoreLoftFrameSource.frame> =
+    AutoMovieCoreLoftFrameSource.frame(target, station);
   const warnings: IAutoMovieGeometryError[] = [
     ...(sampled.warnings ?? []),
     ...(section.warnings ?? []),
   ];
   if (!section.success) return { ...section, warnings };
   const outline: [number, number][] = ring.map((v: number): [number, number] =>
-    AutoMovieEngineLoftFrame.local(
+    AutoMovieCoreLoftFrame.local(
       section.value,
       humanLoftMeshPosition(context.mesh, v),
     ),
   );
   const curve: [number, number][] = sampled.value.map(
     (point: [number, number, number]): [number, number] =>
-      AutoMovieEngineLoftFrame.local(section.value, point),
+      AutoMovieCoreLoftFrame.local(section.value, point),
   );
 
   // Cumulative chord length of the dense samples: a sample closes on a

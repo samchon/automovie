@@ -15,10 +15,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanAuthoring,
@@ -69,9 +69,9 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       standing.entry.pose,
     );
     const shoulder: IAutoMovieVector3 =
-      bones0[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+      bones0[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const left: IAutoMovieVector3 =
-      bones0[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
+      bones0[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition;
     const site: IAutoMovieVector3 = {
       x: (shoulder.x + left.x) / 2,
       y: shoulder.y - body.measure.upperArm,
@@ -146,9 +146,9 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
       read(t, [], undefined, context.entry.posture);
     const palm = (t: number): IAutoMovieVector3 => {
       const wrist = body.poseResolution.resolveMap(display(posture(t)))[
-        AutoMovieEngineBoneIndex.rightHand
+        AutoMovieCoreBoneIndex.rightHand
       ]!;
-      return AutoMovieEngineRigidTransform.preparePoint({
+      return AutoMovieCoreRigidTransform.preparePoint({
         position: wrist.worldPosition,
         rotation: wrist.worldRotation,
       })(body.surfaces.sockets.palmRight.point);
@@ -157,7 +157,7 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const relax: number = phases.time("relax");
     for (const t of [ready, relax])
       assert.ok(
-        vclose(palm(t), frame.position, AutoMovieEngineFilmTolerance.SITE),
+        vclose(palm(t), frame.position, AutoMovieCoreFilmTolerance.SITE),
         `palm on the target at ${t} s: ${JSON.stringify(palm(t))}`,
       );
     const peak: number = Math.sin((3 * Math.PI) / 8) ** 2 * amplitude;
@@ -196,12 +196,12 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
     const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> = AutoMovieMotionHumanEvaluator.prepareRead(body, timed);
     for (const t of [1.35, 0.75, 1.15, 1.25, 0.75]) {
       const held: IAutoMovieMotionHumanPosture = sample(t, [], undefined, context.entry.posture);
-      const wrist = body.poseResolution.resolveMap(display(held))[AutoMovieEngineBoneIndex.rightHand]!;
-      const site: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+      const wrist = body.poseResolution.resolveMap(display(held))[AutoMovieCoreBoneIndex.rightHand]!;
+      const site: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
         position: wrist.worldPosition, rotation: wrist.worldRotation,
       })(body.surfaces.sockets.palmRight.point);
       assert.ok(
-        vclose(site, frame.position, AutoMovieEngineFilmTolerance.SITE),
+        vclose(site, frame.position, AutoMovieCoreFilmTolerance.SITE),
         `palm at rest at ${t}`,
       );
       assert.ok(nclose(held.joints.rightIndexProximal![0], 40, 1e-6));

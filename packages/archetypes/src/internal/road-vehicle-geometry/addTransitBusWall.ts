@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { TRANSIT_BUS_ARCH_HALF } from "./TRANSIT_BUS_ARCH_HALF";
 import { TRANSIT_BUS_ARCH_TOP } from "./TRANSIT_BUS_ARCH_TOP";
@@ -30,18 +30,18 @@ export function addTransitBusWall(
     const z: number = start + i * pitch;
     builder.box(
       id + "-post-" + i,
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, glassTop - sill, 0.07),
-      AutoMovieEngineVector3.create(skin, (sill + glassTop) / 2, z + 0.035),
+      AutoMovieCoreVector3.create(TRANSIT_BUS_WALL, glassTop - sill, 0.07),
+      AutoMovieCoreVector3.create(skin, (sill + glassTop) / 2, z + 0.035),
       TRANSIT_BUS_BODY,
     );
     builder.box(
       id + "-window-" + i,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         TRANSIT_BUS_WALL,
         glassTop - sill,
         pitch - 0.07,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         skin,
         (sill + glassTop) / 2,
         z + (pitch + 0.07) / 2,
@@ -52,8 +52,8 @@ export function addTransitBusWall(
   if (side === 1)
     builder.box(
       id + "-header",
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, TRANSIT_BUS_CEILING - glassTop, end - start),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(TRANSIT_BUS_WALL, TRANSIT_BUS_CEILING - glassTop, end - start),
+      AutoMovieCoreVector3.create(
         skin,
         (TRANSIT_BUS_CEILING + glassTop) / 2,
         (end + start) / 2,
@@ -75,8 +75,8 @@ export function addTransitBusWall(
     if (cursor < left)
       builder.box(
         id + "-sill-before-" + axle,
-        AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, sill - TRANSIT_BUS_SKIRT, left - cursor),
-        AutoMovieEngineVector3.create(
+        AutoMovieCoreVector3.create(TRANSIT_BUS_WALL, sill - TRANSIT_BUS_SKIRT, left - cursor),
+        AutoMovieCoreVector3.create(
           skin,
           (sill + TRANSIT_BUS_SKIRT) / 2,
           (cursor + left) / 2,
@@ -85,12 +85,12 @@ export function addTransitBusWall(
       );
     builder.box(
       id + "-arch-" + axle,
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         TRANSIT_BUS_WALL,
         sill - TRANSIT_BUS_ARCH_TOP,
         right - left,
       ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(
         skin,
         (sill + TRANSIT_BUS_ARCH_TOP) / 2,
         (left + right) / 2,
@@ -102,8 +102,8 @@ export function addTransitBusWall(
   if (cursor < end)
     builder.box(
       id + "-sill-end",
-      AutoMovieEngineVector3.create(TRANSIT_BUS_WALL, sill - TRANSIT_BUS_SKIRT, end - cursor),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(TRANSIT_BUS_WALL, sill - TRANSIT_BUS_SKIRT, end - cursor),
+      AutoMovieCoreVector3.create(
         skin,
         (sill + TRANSIT_BUS_SKIRT) / 2,
         (cursor + end) / 2,

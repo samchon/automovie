@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionChain,
-  type IAutoMovieEngineKernelError,
-  type IAutoMovieEngineMotionChainHinges,
-  type IAutoMovieEngineMotionChainWaveSerpenoid,
-} from "@automovie/engine";
+  AutoMovieCoreMotionChain,
+  type IAutoMovieCoreKernelError,
+  type IAutoMovieCoreMotionChainHinges,
+  type IAutoMovieCoreMotionChainWaveSerpenoid,
+} from "@automovie/core";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
@@ -19,12 +19,12 @@ export namespace AutoMovieMotionSnake {
   /** A posed or held snake and the findings from preparing its wave. */
   export type ISerpentinePoseResult<Link extends string> = IAutoMovieResult<
     IAutoMovieMotionEntityPlan<Link>,
-    IAutoMovieEngineKernelError<IAutoMovieEngineMotionChainHinges.RefusalKind | "clock">
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainHinges.RefusalKind | "clock">
   >;
 
   /** Link lengths and the authored wave, with the ground plane selected by the action. */
   export type ISerpentine = Omit<
-    IAutoMovieEngineMotionChainWaveSerpenoid,
+    IAutoMovieCoreMotionChainWaveSerpenoid,
     "type" | "plane"
   >;
 
@@ -70,12 +70,12 @@ export namespace AutoMovieMotionSnake {
    *
    * @param props Body lengths and wave settings for the shot.
    * @returns The prepared chain or the wave kernel's refusal and correction.
-   * @see {@link AutoMovieEngineMotionChain.wave} for admission and sampling.
+   * @see {@link AutoMovieCoreMotionChain.wave} for admission and sampling.
    * @see {@link https://doi.org/10.1186/s40638-014-0003-6 | Hirose's serpenoid curve in Rezapour et al. (2014), equations 43–44}
    */
   export function serpentine(
     props: ISerpentine,
-  ): ReturnType<typeof AutoMovieEngineMotionChain.wave> {
+  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
     return serpentineImplementation(props);
   }
 
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionSnake {
    * @returns The snake's plan and any findings about its wave, hinges, or clock.
    *   A refused wave holds the authored placement.
    * @throws {RangeError} When the entity's rig is not an admissible tree.
-   * @see {@link AutoMovieEngineMotionChain.hinges} for the binding.
+   * @see {@link AutoMovieCoreMotionChain.hinges} for the binding.
    */
   export function serpentinePose<Link extends string>(
     props: ISerpentinePose<Link>,

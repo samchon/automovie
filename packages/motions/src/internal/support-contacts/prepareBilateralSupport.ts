@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -62,11 +62,11 @@ export function prepareBilateralSupport(
       return undefined;
     const forward: IAutoMovieVector3 = humanFrameForward(from.yaw);
     const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-    const hand: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const hand: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       leftHand.goal,
       rightHand.goal,
     )(0.5);
-    const foot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const foot: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       leftFoot.goal,
       rightFoot.goal,
     )(0.5);
@@ -76,13 +76,13 @@ export function prepareBilateralSupport(
     const tolerance: number =
       Number.EPSILON *
       (1 +
-        AutoMovieEngineVector3.length(hand) +
-        AutoMovieEngineVector3.length(foot)) *
+        AutoMovieCoreVector3.length(hand) +
+        AutoMovieCoreVector3.length(foot)) *
       8;
     if (
       Math.abs(
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(hand, foot),
+        AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(hand, foot),
           across,
         ),
       ) > tolerance
@@ -92,13 +92,13 @@ export function prepareBilateralSupport(
       [leftHand, rightHand],
       [leftFoot, rightFoot],
     ] as const) {
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         left.goal,
         right.goal,
       );
       if (
         Math.abs(span.y) > tolerance ||
-        Math.abs(AutoMovieEngineVector3.dot(span, forward)) > tolerance
+        Math.abs(AutoMovieCoreVector3.dot(span, forward)) > tolerance
       )
         return undefined;
     }
@@ -114,7 +114,7 @@ export function prepareBilateralSupport(
     let rightError: number = 0;
     misses.forEach((miss: (typeof misses)[number], i: number): void => {
       const delta: IAutoMovieVector3 = miss(frames);
-      const squared: number = AutoMovieEngineVector3.dot(delta, delta);
+      const squared: number = AutoMovieCoreVector3.dot(delta, delta);
       if (contacts[i]!.part.startsWith("left")) leftError += squared;
       else rightError += squared;
     });
@@ -147,12 +147,12 @@ export function prepareBilateralSupport(
       (
         sum: IAutoMovieVector3,
         miss: (typeof misses)[number],
-      ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, miss(paired)),
+      ): IAutoMovieVector3 => AutoMovieCoreVector3.add(sum, miss(paired)),
       { x: 0, y: 0, z: 0 },
     );
     return {
       ...candidate,
-      root: AutoMovieEngineVector3.addScaled(
+      root: AutoMovieCoreVector3.addScaled(
         candidate.root,
         shift,
         1 / targets.length,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createViolinBow } from "./createViolinBow";
@@ -42,7 +42,7 @@ describe("createViolinBow", (): void => {
     ] satisfies ["hairFrog" | "hairTip", number][]) {
       const contact = bow.affordance(site);
       assert.deepEqual(contact.frame.translation, { x, y: 0, z: 0 });
-      near(AutoMovieEngineQuaternion.rotateVector(contact.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).y, -1, `${site} faces the string`);
+      near(AutoMovieCoreQuaternion.rotateVector(contact.frame.rotation, AutoMovieCoreVector3.create(0, 1, 0)).y, -1, `${site} faces the string`);
     }
   });
 

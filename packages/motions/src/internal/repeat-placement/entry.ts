@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -24,16 +24,16 @@ export function entry(
   const hand: IAutoMovieResolvedBone =
     bones[
       left
-        ? AutoMovieEngineBoneIndex.leftHand
-        : AutoMovieEngineBoneIndex.rightHand
+        ? AutoMovieCoreBoneIndex.leftHand
+        : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const goal: IAutoMovieHumanLimbGoal = {
     point: hand.worldPosition,
     rotation: hand.worldRotation,
     bend: bones[
       left
-        ? AutoMovieEngineBoneIndex.leftLowerArm
-        : AutoMovieEngineBoneIndex.rightLowerArm
+        ? AutoMovieCoreBoneIndex.leftLowerArm
+        : AutoMovieCoreBoneIndex.rightLowerArm
     ]!.worldPosition,
   };
   return () => goal;

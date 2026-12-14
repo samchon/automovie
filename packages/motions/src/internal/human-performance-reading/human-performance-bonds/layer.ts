@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanLayer,
@@ -62,17 +62,17 @@ export function layer(
         (bound: IBound): IPreparedLimbGoal =>
           prepareReadPosedLimb(context.body, bound.limb)(
             bone(bones[
-              AutoMovieEngineBoneIndex[
+              AutoMovieCoreBoneIndex[
                 context.body.chains[bound.limb]!.parent!
               ]
             ]!),
             pose,
           ),
       );
-      const frame: IAutoMovieRigidTransform = external ?? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!);
-      const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-        AutoMovieEngineRigidTransform.prepareCompose(
-          AutoMovieEngineRigidTransform.inverse(frame),
+      const frame: IAutoMovieRigidTransform = external ?? bone(bones[AutoMovieCoreBoneIndex[carrier(limbs)]]!);
+      const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+        AutoMovieCoreRigidTransform.prepareCompose(
+          AutoMovieCoreRigidTransform.inverse(frame),
         );
       return prepareHumanPart({
         inputs: [

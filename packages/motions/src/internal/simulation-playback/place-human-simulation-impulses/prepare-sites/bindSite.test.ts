@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanImpulse,
@@ -50,7 +50,7 @@ describe("bindSite", async () => {
     const resolved = { ...frame, bone: region.bone } as IAutoMovieResolvedBone;
     assert.deepEqual(
       site.point(resolved),
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region)(resolved).point,
+      AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region)(resolved).point,
     );
   });
 });

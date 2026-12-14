@@ -2,9 +2,9 @@ import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
@@ -16,7 +16,7 @@ import type { IHumanMaterialContactFace } from "../geometry/IHumanMaterialContac
 import type { IHumanMaterialContactSite } from "../geometry/IHumanMaterialContactSite";
 import { prepareHumanMaterialContactStill } from "./prepareHumanMaterialContactStill";
 
-const identity = AutoMovieEngineQuaternion.identity();
+const identity = AutoMovieCoreQuaternion.identity();
 const outline = [
   { x: -0.5, y: 0, z: -0.5 },
   { x: 0.5, y: 0, z: -0.5 },
@@ -30,7 +30,7 @@ const face = (t: number): IHumanMaterialContactFace => ({
 const site: IHumanMaterialContactSite = {
   support: { kind: "ground" },
   prepareContact: () =>
-    AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+    AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
       { position: { x: 0, y: 0, z: 0 }, rotation: identity },
       outline,
     ),

@@ -1,4 +1,4 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieCorePhysics } from "@automovie/core";
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 
 import type { IObservedFace } from "./IObservedFace";
@@ -32,7 +32,7 @@ export function clearance(
       for (const [edge, from] of face.points.entries())
         gap = Math.min(gap, readSegment!(from, face.points[(edge + 1) % 3]!));
     } else {
-      gap = AutoMovieEnginePhysics.readShapePairContact(
+      gap = AutoMovieCorePhysics.readShapePairContact(
         probe.prepared, face.geometry, transform, face.pose,
         [bounds!, face.bounds],
       ).distance;

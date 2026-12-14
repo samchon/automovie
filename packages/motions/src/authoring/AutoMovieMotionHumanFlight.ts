@@ -523,7 +523,7 @@ export namespace AutoMovieMotionHumanFlight {
    * the judged orientation, prepared centre offset and timed joint profile.
    *
    * Source: Yeadon, Atha and Hales (1990), doi:10.1016/0021-9290(90)90372-A,
-   * through `AutoMovieEngineMotionAirborneTakeoff.prepareSolve`.
+   * through `AutoMovieCoreMotionAirborneTakeoff.prepareSolve`.
    *
    * @param context The occurrence's context.
    * @param props The phases, turns, shape, velocity, instants and landing.

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieFootprintRing,
   IAutoMovieVector3,
@@ -17,7 +17,7 @@ export function prepareTerrainRimDistance(
   let start: IAutoMovieVector3 | undefined = ring.points.at(-1);
   for (const end of ring.points) {
     if (start !== undefined)
-      edges.push(AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(start, end));
+      edges.push(AutoMovieCoreMath.prepareClosestPointOnSegmentXZ(start, end));
     start = end;
   }
   return (point: IAutoMovieVector3): number => {

@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEntity,
@@ -36,7 +36,7 @@ test("draws the worker honey bee's band middles and roots each wing pair on the 
 });
 
 test("is an entity whose wings stroke 45 degrees ahead and fold 90 back on the root", (): void => {
-  const entity: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createInsect({})));
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createInsect({})));
   for (const side of SIDES) {
     const wing: IAutoMovieArticulatedRig.IBone<string> = entity.rig.bones.find(
       ({ bone }) => bone === `${side}Wing`,
@@ -49,8 +49,8 @@ test("is an entity whose wings stroke 45 degrees ahead and fold 90 back on the r
 });
 
 test("folds both wings back over the abdomen on a positive travel", (): void => {
-  const prepared = AutoMovieEngineEntity.prepare(
-    AutoMovieEngineEntity.fromModel(requireArchetypeFixture(createInsect({}))),
+  const prepared = AutoMovieCoreEntity.prepare(
+    AutoMovieCoreEntity.fromModel(requireArchetypeFixture(createInsect({}))),
   );
   const folded = prepared.pose({
     root: ROOT,
@@ -59,7 +59,7 @@ test("folds both wings back over the abdomen on a positive travel", (): void => 
   }).links;
   for (const side of SIDES) {
     // The hinge frame's +X runs out along the wing; folded, it points back.
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       folded[`${side}Wing`]!.rotation,
       { x: 1, y: 0, z: 0 },
     );

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -37,11 +37,11 @@ export function prepareHumanMountRiderFreeHands(
       return {
         bone,
         left,
-        index: AutoMovieEngineBoneIndex[bone],
+        index: AutoMovieCoreBoneIndex[bone],
         elbow: left ? "leftLowerArm" : "rightLowerArm",
         elbowIndex: left
-          ? AutoMovieEngineBoneIndex.leftLowerArm
-          : AutoMovieEngineBoneIndex.rightLowerArm,
+          ? AutoMovieCoreBoneIndex.leftLowerArm
+          : AutoMovieCoreBoneIndex.rightLowerArm,
         resolve: prepareResolveHumanPosture(body, [bone]),
       };
     },

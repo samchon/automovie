@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieCoreRigidTransform } from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
@@ -51,8 +51,8 @@ describe("prepareHumanWristAttachment", () => {
       position: { x: 0.02, y: -0.01, z: 0.03 },
       rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
     };
-    const compose = AutoMovieEngineRigidTransform.prepareCompose;
-    const wristToSocket = AutoMovieEngineRigidTransform.prepareRelative(attached.wrist)(socket);
+    const compose = AutoMovieCoreRigidTransform.prepareCompose;
+    const wristToSocket = AutoMovieCoreRigidTransform.prepareRelative(attached.wrist)(socket);
     const moved = compose(compose(attached.wrist)(local))(wristToSocket);
     assert.ok(close(moved, compose(socket)(attached.displacement(local))));
   });

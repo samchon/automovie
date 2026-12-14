@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -18,8 +18,8 @@ describe("prepareHumanStanceSink", () => {
     const span: number = Math.sqrt(
       t * t + k * k + 2 * t * k * Math.cos((32 * Math.PI) / 180),
     );
-    const leftHip = body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-    const rightHip = body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
+    const leftHip = body.rest[AutoMovieCoreBoneIndex.leftUpperLeg]!;
+    const rightHip = body.rest[AutoMovieCoreBoneIndex.rightUpperLeg]!;
     const root = { x: 0, y: 0, z: 0 };
 
     // Ankles directly below hips (zero horizontal offset): rootY = ankleY + span - hipLocalY.

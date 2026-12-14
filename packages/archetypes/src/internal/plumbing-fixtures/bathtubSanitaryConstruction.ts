@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
@@ -27,8 +27,8 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
   const side: number = (width - wellZ) / 2;
   builder.box(
     "floor",
-    AutoMovieEngineVector3.create(length, floor, width),
-    AutoMovieEngineVector3.create(0, floor / 2, width / 2),
+    AutoMovieCoreVector3.create(length, floor, width),
+    AutoMovieCoreVector3.create(0, floor / 2, width / 2),
     {
       color: SANITARY_CONSTRUCTION_CHINA,
     },
@@ -39,8 +39,8 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(length, rim - floor, side),
-      AutoMovieEngineVector3.create(0, (rim + floor) / 2, z),
+      AutoMovieCoreVector3.create(length, rim - floor, side),
+      AutoMovieCoreVector3.create(0, (rim + floor) / 2, z),
       { color: SANITARY_CONSTRUCTION_CHINA },
     );
   for (const [id, sign] of [
@@ -49,8 +49,8 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
   ] as const)
     builder.box(
       id,
-      AutoMovieEngineVector3.create(end, rim - floor, wellZ),
-      AutoMovieEngineVector3.create(
+      AutoMovieCoreVector3.create(end, rim - floor, wellZ),
+      AutoMovieCoreVector3.create(
         (sign * (length - end)) / 2,
         (rim + floor) / 2,
         width / 2,
@@ -61,9 +61,9 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "rim",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rim, width),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rim, width),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length,
@@ -75,9 +75,9 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "edge",
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, rim, width),
-      AutoMovieEngineVector3.create(0, 1, 0),
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, rim, width),
+      AutoMovieCoreVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     length,
@@ -86,7 +86,7 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "top",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, rim, width - side / 2),
+      AutoMovieCoreVector3.create(0, rim, width - side / 2),
     ),
     extent: null,
     width: length,
@@ -96,7 +96,7 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "bottom",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, floor, width / 2),
+      AutoMovieCoreVector3.create(0, floor, width / 2),
     ),
     extent: null,
     width: wellX,
@@ -110,9 +110,9 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "seat",
     kind: "seat",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, floor, width / 2),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(0, floor, width / 2),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     depth: wellX / 2,
@@ -123,9 +123,9 @@ export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder
     id: "backrest",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(-wellX / 2, (rim + floor) / 2, width / 2),
-      AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieCoreVector3.create(-wellX / 2, (rim + floor) / 2, width / 2),
+      AutoMovieCoreVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(0, 1, 0),
     ),
     extent: null,
     width: wellZ,

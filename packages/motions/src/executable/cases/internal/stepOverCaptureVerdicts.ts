@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
@@ -50,7 +50,7 @@ export function stepOverCaptureVerdicts(
     const plants = segment.motion.contacts.filter(
       (contact) => contact.part === part && contact.kind === "plant",
     );
-    const tolerance = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance = AutoMovieCoreFilmTolerance.SITE;
     return [
       {
         name: `${side} heel, ball and toe clear the kerb`,

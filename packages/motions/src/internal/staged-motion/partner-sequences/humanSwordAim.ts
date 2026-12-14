@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,28 +52,28 @@ export function humanSwordAim(
   const line: IAutoMovieVector3 = readStrikingTargetLine(
     root,
     given ??
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         root,
         s.world({ out: 0, up: 0, forward: 1 }),
       ),
     context.entry.posture.yaw,
   );
-  const yaw: number = AutoMovieEngineVector3.heading(line);
+  const yaw: number = AutoMovieCoreVector3.heading(line);
 
   // The arm's own bound is read at the wrist (`prepareReachableStrikingRoll`):
   // the landing part on the target, the tool on the line from the shoulder,
   // and the wrist behind it by the hand's own offset to the landing part,
   // `along` the tool and `aside` of it. The target lies within reach where
   // that wrist stands no farther from the shoulder than `REACH` of the arm.
-  const held: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const held: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     readStrikingHeldWristOffset(s.tool, back),
     prepareOffset(context.body, s.tool.side, "grip")().point,
   );
-  const along: number = AutoMovieEngineVector3.dot(held, s.tool.axis);
-  const aside: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
+  const along: number = AutoMovieCoreVector3.dot(held, s.tool.axis);
+  const aside: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(
       held,
-      AutoMovieEngineVector3.scale(s.tool.axis, along),
+      AutoMovieCoreVector3.scale(s.tool.axis, along),
     ),
   );
   const arm: number = HUMAN_SWORD_REACH * s.arm;
@@ -84,8 +84,8 @@ export function humanSwordAim(
     return (
       given === undefined ||
       Math.hypot(
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(
+        AutoMovieCoreVector3.length(
+          AutoMovieCoreVector3.subtract(
             given,
             prepareStrikingBladeShoulder(
               context,
@@ -143,7 +143,7 @@ export function humanSwordAim(
     z: 0,
   };
   const gripAngle: number = Math.acos(
-    Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(s.tool.axis, fingers))),
+    Math.max(-1, Math.min(1, AutoMovieCoreVector3.dot(s.tool.axis, fingers))),
   );
   const wristSlack: number = (35 * Math.PI) / 180;
   const effectiveAngle: number = Math.max(0, gripAngle - wristSlack);
@@ -162,7 +162,7 @@ export function humanSwordAim(
   const value: IAutoMovieMotionHumanSword.IAim = {
     target:
       given ??
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         reach,
         s.world(
           {

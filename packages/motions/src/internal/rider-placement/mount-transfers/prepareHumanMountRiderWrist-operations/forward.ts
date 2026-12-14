@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -12,7 +12,7 @@ import { FORWARD } from "../../../reference-frames/FORWARD";
  * side.
  */
 export function forward(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
+  return AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(posture),
     FORWARD,
   );

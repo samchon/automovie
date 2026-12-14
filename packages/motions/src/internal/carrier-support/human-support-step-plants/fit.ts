@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBounds } from "./IBounds";
@@ -26,7 +26,7 @@ export function fit(
   );
   return x === null || z === null
     ? null
-    : AutoMovieEngineQuaternion.rotateVector(surface.rotation, {
+    : AutoMovieCoreQuaternion.rotateVector(surface.rotation, {
         x,
         y: 0,
         z,

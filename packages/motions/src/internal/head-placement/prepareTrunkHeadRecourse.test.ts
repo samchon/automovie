@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -28,7 +28,7 @@ describe("prepareTrunkHeadRecourse", async () => {
     const result: IAutoMovieMotionHumanPosture = recourse(standing, standing, (posture) => posture, miss);
     assert.ok(miss(result) <= tolerance);
     // The search stops within its refinement of the least admitted drop.
-    assert.ok(top - result.root.y <= 0.05 + AutoMovieEngineFilmTolerance.REFINEMENT + 1e-12, `drop ${top - result.root.y}`);
+    assert.ok(top - result.root.y <= 0.05 + AutoMovieCoreFilmTolerance.REFINEMENT + 1e-12, `drop ${top - result.root.y}`);
   });
 
   test("returns the nearest attempt when no amount meets the goal", () => {

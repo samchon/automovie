@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -29,7 +29,7 @@ describe("slingThrowers", (): void => {
     const cord: number = (length - pouch) / 2;
     assert.ok(Math.abs(hand - Math.sqrt(cord ** 2 - (pouch / 2) ** 2)) <= 1e-12);
     assert.ok(
-      Math.abs(AutoMovieEngineVector3.distance({ x: 0, y: 0, z: pouch / 2 }, { x: 0, y: hand, z: 0 }) - cord) <= 1e-12,
+      Math.abs(AutoMovieCoreVector3.distance({ x: 0, y: 0, z: pouch / 2 }, { x: 0, y: hand, z: 0 }) - cord) <= 1e-12,
       "each cord spans its share",
     );
     assert.ok(Math.abs(thrower.affordance("release").frame.translation.y - hand) <= 1e-12, "the knot at the hand too");

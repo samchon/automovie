@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionFlight,
-  AutoMovieEngineMotionWing,
-  type IAutoMovieEngineKernelError,
-} from "@automovie/engine";
+  AutoMovieCoreMotionCycle,
+  AutoMovieCoreMotionFlight,
+  AutoMovieCoreMotionWing,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,
@@ -24,11 +24,11 @@ import type { WingTravels } from "../prepareBirdWingJoints-operations/WingTravel
  */
 export function bindWings<Link extends string>(
   props: AutoMovieMotionBird.IBindWings<Link>,
-  course: AutoMovieEngineMotionFlight.IPlan,
+  course: AutoMovieCoreMotionFlight.IPlan,
 ): AutoMovieMotionBird.IBindingResult<Link> {
   const { entity, wings }: AutoMovieMotionBird.IBindWings<Link> = props;
-  const wing: ReturnType<typeof AutoMovieEngineMotionWing.prepare> =
-    AutoMovieEngineMotionWing.prepare(wings);
+  const wing: ReturnType<typeof AutoMovieCoreMotionWing.prepare> =
+    AutoMovieCoreMotionWing.prepare(wings);
   const joints: ReturnType<typeof prepareBirdWingJoints<Link>> =
     prepareBirdWingJoints(entity, wings, wing.success);
   const warnings: AutoMovieMotionBird.IBindingError[] = [
@@ -56,14 +56,14 @@ export function bindWings<Link extends string>(
       ...advice,
     };
   }
-  const { start, end }: AutoMovieEngineMotionFlight.IPlan = course;
+  const { start, end }: AutoMovieCoreMotionFlight.IPlan = course;
   if (end === start)
     return { ...bindEntityRootMotion(entity, course), ...advice };
-  const stroke: AutoMovieEngineMotionWing.IPrepared = wing.value;
+  const stroke: AutoMovieCoreMotionWing.IPrepared = wing.value;
   const write: WingTravels<Link> = joints.value;
-  const cycle: ReturnType<typeof AutoMovieEngineMotionCycle.prepareFromTime> | undefined =
+  const cycle: ReturnType<typeof AutoMovieCoreMotionCycle.prepareFromTime> | undefined =
     wings.mode === "flap"
-      ? AutoMovieEngineMotionCycle.prepareFromTime({
+      ? AutoMovieCoreMotionCycle.prepareFromTime({
           name: "wingbeat",
           start,
           end,
@@ -97,7 +97,7 @@ export function bindWings<Link extends string>(
   };
 
   function locateClockFinding(
-    finding: IAutoMovieEngineKernelError<"frequency" | "end">,
+    finding: IAutoMovieCoreKernelError<"frequency" | "end">,
   ): AutoMovieMotionBird.IBindingError {
     return {
       ...finding,

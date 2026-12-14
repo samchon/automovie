@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+} from "@automovie/core";
 
 import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
@@ -11,10 +11,10 @@ export function stepsBackward(from: IHumanWalkPrint, to: IHumanWalkStep): boolea
   const x: number = to.ankle.x - from.ankle.x;
   const z: number = to.ankle.z - from.ankle.z;
   const travel: number = Math.hypot(x, z);
-  const yaw: number = to.heading * AutoMovieEngineQuaternion.DEG2RAD;
+  const yaw: number = to.heading * AutoMovieCoreQuaternion.DEG2RAD;
   // Match the 120-degree backwards sector of walkLocomoteSolve.
   return (
-    travel > AutoMovieEngineFilmTolerance.REFINEMENT &&
+    travel > AutoMovieCoreFilmTolerance.REFINEMENT &&
     x * Math.sin(yaw) + z * Math.cos(yaw) < -0.5 * travel
   );
 }

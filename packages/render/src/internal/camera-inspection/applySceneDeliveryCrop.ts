@@ -1,4 +1,4 @@
-import { AutoMovieEngineProjection } from "@automovie/engine";
+import { AutoMovieCoreProjection } from "@automovie/core";
 import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -8,7 +8,7 @@ export function applySceneDeliveryCrop(
   crop: IAutoMovieDeliveryCrop | undefined,
 ): void {
   const resolved: IAutoMovieDeliveryCrop =
-    AutoMovieEngineProjection.resolveAutoMovieDeliveryCrop(crop);
+    AutoMovieCoreProjection.resolveAutoMovieDeliveryCrop(crop);
   if (
     resolved.left === 0 &&
     resolved.top === 0 &&

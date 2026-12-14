@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -48,7 +48,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
+    return AutoMovieCoreSolidVector.dot(a, b);
   }
 
   /** Cross product a x b. */
@@ -56,7 +56,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
+    return AutoMovieCoreSolidVector.cross(a, b);
   }
 
   /** Distance between two points. */
@@ -64,7 +64,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return AutoMovieEngineSolidVector.distance(a, b);
+    return AutoMovieCoreSolidVector.distance(a, b);
   }
 
   /** The part of v square to unit n. */

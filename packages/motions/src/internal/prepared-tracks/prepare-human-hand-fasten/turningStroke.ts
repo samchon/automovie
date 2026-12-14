@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
@@ -14,14 +14,14 @@ export function turningStroke(turning: IPrepareHumanHandTurningButtonHumanTurnin
     from: turning.from,
     to: turning.to,
     thumb: turning.first.position,
-    index: AutoMovieEngineRigidTransform.preparePoint(turning.first)(
+    index: AutoMovieCoreRigidTransform.preparePoint(turning.first)(
       turning.indexLocal,
     ),
-    delta: AutoMovieEngineVector3.subtract(
+    delta: AutoMovieCoreVector3.subtract(
       turning.last.position,
       turning.first.position,
     ),
-    forward: AutoMovieEngineRigidTransform.prepareDirection(turning.first)({
+    forward: AutoMovieCoreRigidTransform.prepareDirection(turning.first)({
       x: 1,
       y: 0,
       z: 0,

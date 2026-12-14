@@ -11,7 +11,7 @@ import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
  * not on a second one.
  *
  * After the cue ends,
- * `AutoMovieEnginePopulationFormation.prepareSampleFormationMotion` keeps the
+ * `AutoMovieCorePopulationFormation.prepareSampleFormationMotion` keeps the
  * reform with `progress` at 1, and later cues that declare no layout carry it
  * unchanged, so a unit stays re-formed until another cue names a layout.
  */

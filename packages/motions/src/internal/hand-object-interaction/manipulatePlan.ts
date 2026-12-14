@@ -1,10 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -107,10 +107,10 @@ export function manipulatePlan(
       }
       const wrist: IAutoMovieVector3 = placed.value;
       const contact: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(rotation),
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.addScaled(
+          AutoMovieCoreQuaternion.rotateVector(
+            AutoMovieCoreQuaternion.inverse(rotation),
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.addScaled(
                 press.site,
                 press.normal,
                 -press.depth,
@@ -134,7 +134,7 @@ export function manipulatePlan(
         };
       const achieved: IAutoMovieResolvedBone = handFrame(
         resolve(posed).pose,
-      )[AutoMovieEngineBoneIndex[handBone]]!;
+      )[AutoMovieCoreBoneIndex[handBone]]!;
       const shape: IAutoMovieMotionHumanHand.IPressShaped = shapeOf({
         digit: `${press.digit}Tip`,
         wrist: {
@@ -177,8 +177,8 @@ export function manipulatePlan(
       rotation,
       prepared,
       wrist: prepared.map(
-        ({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =>
-          AutoMovieEngineVector3.prepareLerp(
+        ({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =>
+          AutoMovieCoreVector3.prepareLerp(
             prepared[Math.max(0, i - 1)]!.wrist,
             wrist,
           ),
@@ -202,8 +202,8 @@ export function manipulatePlan(
       support: { kind: "ground" },
     }),
   );
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
+    AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return { success: true, ...notices, value: {
     end: duration,
     events: presses.map(
@@ -252,9 +252,9 @@ export function manipulatePlan(
         const lift: number =
           HUMAN_TYPING_PASSAGE_HOVER - (HUMAN_TYPING_PASSAGE_HOVER + press.depth) * down;
         digits[current.digit] = {
-          point: AutoMovieEngineVector3.add(
+          point: AutoMovieCoreVector3.add(
             press.site,
-            AutoMovieEngineVector3.scale(press.normal, lift),
+            AutoMovieCoreVector3.scale(press.normal, lift),
           ),
           normal: press.normal,
           surface: "tip",
@@ -314,7 +314,7 @@ function prepareActive(
   windows: readonly IWindow[],
 ): (t: number) => number {
   const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAfter(
       windows.length,
       (index: number): number => windows[index]!.from,
     );

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
@@ -25,14 +25,14 @@ export function prepareHumanFitTargetsExpressed(
 ) => (r: IHumanFitTargetsReading) => IHumanFitTargetsFrame {
   return (position: IAutoMovieVector3, rotation: IAutoMovieQuaternion) => {
     const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(rotation);
+      AutoMovieCoreQuaternion.inverse(rotation);
     const anchor: IHumanFitTargetsFrameAnchor = { bone, inverse };
     return (r: IHumanFitTargetsReading): IHumanFitTargetsFrame => ({
-      point: AutoMovieEngineQuaternion.rotateVector(
+      point: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(r.points[k]!, position),
+        AutoMovieCoreVector3.subtract(r.points[k]!, position),
       ),
-      turn: AutoMovieEngineQuaternion.multiply(inverse, r.turns[k]!),
+      turn: AutoMovieCoreQuaternion.multiply(inverse, r.turns[k]!),
       anchor,
     });
   };

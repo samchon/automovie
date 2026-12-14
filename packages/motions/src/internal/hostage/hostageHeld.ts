@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHostageHold,
@@ -87,33 +87,33 @@ export function hostageHeld(
         ...(lastLeft.success ? [] : lastLeft.errors), ...(lastRight.success ? [] : lastRight.errors),
       ],
     }, clock, left, right, lastLeft, lastRight);
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+  const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.horizontal(
+    AutoMovieCoreVector3.scale(
+      AutoMovieCoreVector3.subtract(
+        AutoMovieCoreVector3.add(
           lastLeft.value.position,
           lastRight.value.position,
         ),
-        AutoMovieEngineVector3.add(left.value.position, right.value.position),
+        AutoMovieCoreVector3.add(left.value.position, right.value.position),
       ),
       0.5,
     ),
   );
-  const travel: number = AutoMovieEngineVector3.length(displacement);
+  const travel: number = AutoMovieCoreVector3.length(displacement);
   const support: Parameters<typeof prepareHumanSupportedAction>[2] =
       travel <= 1e-6
         ? { success: true as const, value: AutoMovieMotionHumanBase.entered(context, { phases }) }
         : AutoMovieMotionHumanStep.locomote(context, {
             phases,
             mode:
-              AutoMovieEngineVector3.dot(
+              AutoMovieCoreVector3.dot(
                 displacement,
-                AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw),
+                AutoMovieCoreVector3.fromHeading(context.entry.posture.yaw),
               ) < 0
                 ? "backpedal"
                 : "walk",
             path: [
-              AutoMovieEngineVector3.add(
+              AutoMovieCoreVector3.add(
                 walkOrigin(context.entry),
                 displacement,
               ),

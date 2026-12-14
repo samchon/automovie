@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -11,18 +11,18 @@ describe("prepareRestOn", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const entry = motionActionContext(body, {}).entry;
   const bones = motionActionContext.prepareDisplay(body)(entry.posture).bones;
-  const thigh = bones[AutoMovieEngineBoneIndex.leftUpperLeg]!;
-  const knee = bones[AutoMovieEngineBoneIndex.leftLowerLeg]!;
-  const toward = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(knee.worldPosition, thigh.worldPosition),
+  const thigh = bones[AutoMovieCoreBoneIndex.leftUpperLeg]!;
+  const knee = bones[AutoMovieCoreBoneIndex.leftLowerLeg]!;
+  const toward = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(knee.worldPosition, thigh.worldPosition),
   );
 
   test("advances the palm goal distally along the thigh as slide increases", () => {
     const rest = prepareRestOn(body, "left", undefined);
     const atZero = rest(entry.posture, bones, 0);
     const atSlide = rest(entry.posture, bones, 0.06);
-    const delta = AutoMovieEngineVector3.subtract(atSlide.point, atZero.point);
-    const along: number = AutoMovieEngineVector3.dot(delta, toward);
+    const delta = AutoMovieCoreVector3.subtract(atSlide.point, atZero.point);
+    const along: number = AutoMovieCoreVector3.dot(delta, toward);
     assert.ok(along > 0.04 && along < 0.08, `along=${along}`);
     // Quaternion must remain unit length.
     const q = atZero.rotation!;
@@ -47,8 +47,8 @@ describe("prepareRestOn", async () => {
       ...crouched,
       limbs: { leftArm: leftRest, rightArm: rightRest },
     }).bones;
-    const leftTip = resolved[AutoMovieEngineBoneIndex.leftIndexDistal]!.worldPosition;
-    const rightTip = resolved[AutoMovieEngineBoneIndex.rightIndexDistal]!.worldPosition;
+    const leftTip = resolved[AutoMovieCoreBoneIndex.leftIndexDistal]!.worldPosition;
+    const rightTip = resolved[AutoMovieCoreBoneIndex.rightIndexDistal]!.worldPosition;
     assert.ok(leftTip.x > 0.01, `leftIndexDistal crossed midline: x=${leftTip.x}`);
     assert.ok(rightTip.x < -0.01, `rightIndexDistal crossed midline: x=${rightTip.x}`);
   });

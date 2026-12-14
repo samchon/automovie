@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 
 /** The two maps of one rig. */
 export namespace IAutoMoviePoseJointCodec {
-  /** The two maps of one rig, by a bone's index (`AutoMovieEngineBoneIndex`). */
+  /** The two maps of one rig, by a bone's index (`AutoMovieCoreBoneIndex`). */
   export interface ICodec {
     /**
      * A bone's articulation, the rotation applied after its rest rotation, from

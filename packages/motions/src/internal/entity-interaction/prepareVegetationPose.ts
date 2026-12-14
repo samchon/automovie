@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineWind,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreWind,
+} from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
@@ -132,7 +132,7 @@ export function prepareVegetationPose<Link extends string>(
     rotation: { ...placement.rotation },
   };
   const rig: IAutoMovieArticulatedRigReader<Link> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+    AutoMovieCoreKinematics.prepareArticulatedRig(entity.rig);
   const indices: ReadonlyMap<Link, number> = new Map(
     rig.bones.map((link, index) => [link, index]),
   );
@@ -144,7 +144,7 @@ export function prepareVegetationPose<Link extends string>(
       scale: { x: 1, y: 1, z: 1 },
     });
   const world: IWorldHinge<Link>[] = [];
-  const errors: IAutoMovieMotionProp.IError<AutoMovieEngineWind.RefusalKind | "hinge">[] = [];
+  const errors: IAutoMovieMotionProp.IError<AutoMovieCoreWind.RefusalKind | "hinge">[] = [];
   const mean: IAutoMovieVector3 = wind.mean;
   for (const hinge of hinges) {
     const frame: IAutoMovieTransform = rest[indices.get(hinge.link)!]!;
@@ -161,8 +161,8 @@ export function prepareVegetationPose<Link extends string>(
     else world.push(placed.value);
   }
 
-  const field: ReturnType<typeof AutoMovieEngineWind.prepare> =
-    AutoMovieEngineWind.prepare(wind);
+  const field: ReturnType<typeof AutoMovieCoreWind.prepare> =
+    AutoMovieCoreWind.prepare(wind);
   if (!field.success)
     errors.push(...field.errors.map((error) =>
       describePropMotionFinding(entity.id, act, error.cause, error, { filmTime: start, point: root.position })));
@@ -174,8 +174,8 @@ export function prepareVegetationPose<Link extends string>(
   }
   const travels: ITravel<Link>[] = [];
   for (const { link, branch, projection, path } of world) {
-    const bend: ReturnType<typeof AutoMovieEngineWind.sway> =
-      AutoMovieEngineWind.sway(branch, field.value);
+    const bend: ReturnType<typeof AutoMovieCoreWind.sway> =
+      AutoMovieCoreWind.sway(branch, field.value);
     if (!bend.success) {
       for (const error of bend.errors) {
         const axis: string = path + error.axis;

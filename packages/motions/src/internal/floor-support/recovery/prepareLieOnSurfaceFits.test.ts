@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
@@ -11,8 +11,8 @@ describe("prepareLieOnSurfaceFits", () => {
   // A 1.7 m body whose shoulder joints stand 0.4 m apart, each arm 0.05 m in radius: lying takes
   // 1.75 m by 0.6 m with a 0.05 m margin.
   const rest: (IAutoMovieVector3 | undefined)[] = [];
-  rest[AutoMovieEngineBoneIndex.leftUpperArm] = { x: 0.2, y: 1.4, z: 0 };
-  rest[AutoMovieEngineBoneIndex.rightUpperArm] = { x: -0.2, y: 1.4, z: 0 };
+  rest[AutoMovieCoreBoneIndex.leftUpperArm] = { x: 0.2, y: 1.4, z: 0 };
+  rest[AutoMovieCoreBoneIndex.rightUpperArm] = { x: -0.2, y: 1.4, z: 0 };
   const body: ILieOnSurfaceFitsBody = { measure: { stature: 1.7, upperArmRadius: 0.05 }, rest };
   const fits = prepareLieOnSurfaceFits(body, 0.05);
   function refused(result: ReturnType<typeof fits>, axis: string, minimum: number): void {

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -27,10 +27,10 @@ export function prepareSeatedRoot(
   body: IAutoMovieMotionHumanBody,
   heading: Pick<IAutoMovieMotionHumanPosture, PrepareSeatedRootHeading>,
 ): (at: IAutoMovieVector3) => IAutoMovieVector3 {
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(heading),
     seatedOffset(body),
   );
   return (at: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.subtract(at, offset);
+    AutoMovieCoreVector3.subtract(at, offset);
 }

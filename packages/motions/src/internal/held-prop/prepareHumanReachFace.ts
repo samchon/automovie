@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -250,7 +250,7 @@ export function prepareHumanReachFace<Instant extends string>(
               from: 0,
               to: 180,
               resolution:
-                (AutoMovieEngineFilmTolerance.REFINEMENT / body.measure.hand) *
+                (AutoMovieCoreFilmTolerance.REFINEMENT / body.measure.hand) *
                 (180 / Math.PI),
               unit: "deg",
               symmetric: true,

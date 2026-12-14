@@ -1,4 +1,4 @@
-import { AutoMovieEngineTransform } from "@automovie/engine";
+import { AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { ORIGIN } from "../../internal/reference-frames/ORIGIN";
@@ -16,7 +16,7 @@ export const THROW_CASE_BALL: IAutoMovieMotionHumanProp = {
     {
       id: "grip",
       kind: "handle",
-      frame: AutoMovieEngineTransform.identity(),
+      frame: AutoMovieCoreTransform.identity(),
       extent: null,
       grip: "power",
       aperture: 0.17,

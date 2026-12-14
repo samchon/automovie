@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { ICoverFace } from "./ICoverFace";
@@ -18,14 +18,14 @@ export function coverLane(
   return {
     type: "world",
     transform: {
-      position: AutoMovieEngineVector3.add(
+      position: AutoMovieCoreVector3.add(
         face.center,
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(face.axis, along),
-          AutoMovieEngineVector3.scale(face.normal, gap),
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(face.axis, along),
+          AutoMovieCoreVector3.scale(face.normal, gap),
         ),
       ),
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     },
   };
 }

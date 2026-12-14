@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
@@ -8,5 +8,5 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @returns The unit direction.
  */
 export function humanArmLawDirection(v: readonly number[]): AutoMovieVector3Tuple {
-  return AutoMovieEngineVector3.normalizeTuple([v[0]!, v[1]!, v[2]!]);
+  return AutoMovieCoreVector3.normalizeTuple([v[0]!, v[1]!, v[2]!]);
 }

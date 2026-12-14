@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -50,14 +50,14 @@ export function prepareFloorEntryBlend(
     from.joints,
     to.joints,
   );
-  const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
+  const turn: number = AutoMovieCoreMath.wrapDegrees(to.yaw - from.yaw);
   const hips: ReturnType<typeof prepareHips> = prepareHips(body);
   const hipsAt: (weight: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(hips(from), hips(to));
+    AutoMovieCoreVector3.prepareLerp(hips(from), hips(to));
   const pitching: number = to.pitch - from.pitch;
   const rolling: number = to.roll - from.roll;
   const hipsRest: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.hips]!;
+    body.rest[AutoMovieCoreBoneIndex.hips]!;
   function carried(weight: number): IAutoMovieMotionHumanPosture {
     const heading: Pick<
       IAutoMovieMotionHumanPosture,
@@ -69,9 +69,9 @@ export function prepareFloorEntryBlend(
     };
     return {
       ...heading,
-      root: AutoMovieEngineVector3.subtract(
+      root: AutoMovieCoreVector3.subtract(
         hipsAt(weight),
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           humanPostureHeading(heading),
           hipsRest,
         ),

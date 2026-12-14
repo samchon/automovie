@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -19,11 +19,11 @@ import { readHumanPropBinding } from "../human-performance-reading/readHumanProp
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
-const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
+const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> = AutoMovieCoreQuaternion.prepareAxisAngle(
   { x: 1, y: 0, z: 0 },
 );
 const faceCosine: number = Math.cos(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
+  (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );
 
 /** Resolve the placed face of a pad or the wall of a round handle. */
@@ -45,12 +45,12 @@ export function handPalmSupport(
     reader.prepareSite?.(target.site)(context.offset);
   if (sampled?.success === false) return { ...sampled, value: null };
   const placed: IAutoMovieRigidTransform = sampled?.value ??
-    AutoMovieEngineRigidTransform.prepareCompose(reader.frame(context.offset))({
+    AutoMovieCoreRigidTransform.prepareCompose(reader.frame(context.offset))({
       position: site.frame.translation,
       rotation: site.frame.rotation,
     });
-  const outward: IAutoMovieVector3 = AutoMovieEngineRigidTransform
-    .prepareLocalDirection(placed)(AutoMovieEngineVector3.normalize(normal));
+  const outward: IAutoMovieVector3 = AutoMovieCoreRigidTransform
+    .prepareLocalDirection(placed)(AutoMovieCoreVector3.normalize(normal));
   if (site.kind === "surface") {
     const width: number = Math.min(site.width ?? 0, site.depth ?? 0);
     if (width <= 0)
@@ -75,12 +75,12 @@ export function handPalmSupport(
         : 0;
   if (radius <= 0)
     return withContactWarnings(refuse("the round site has no positive authored cross-section", placed.position), sampled);
-  const radial: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+  const radial: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: 0,
     y: outward.y,
     z: outward.z,
   });
-  if (!(AutoMovieEngineVector3.dot(radial, outward) >= faceCosine))
+  if (!(AutoMovieCoreVector3.dot(radial, outward) >= faceCosine))
     return withContactWarnings(refuse("the round wall cannot oppose pressure along the handle axis", placed.position), sampled);
   return withContactWarnings<ReturnType<typeof handPalmSupport>>(
     {
@@ -90,7 +90,7 @@ export function handPalmSupport(
           type: "offset",
           of: target,
           transform: {
-            position: AutoMovieEngineVector3.scale(radial, radius),
+            position: AutoMovieCoreVector3.scale(radial, radius),
             rotation: turn((Math.atan2(radial.z, radial.y) * 180) / Math.PI),
           },
         },

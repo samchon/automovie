@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -79,7 +79,7 @@ export function touchSignOfCross(
             name: region,
             length: {
               type: "aimed" as const,
-              reach: AutoMovieEngineVector3.distance(points[i]!, points[i + 1]!),
+              reach: AutoMovieCoreVector3.distance(points[i]!, points[i + 1]!),
               target: 0,
             },
           }),

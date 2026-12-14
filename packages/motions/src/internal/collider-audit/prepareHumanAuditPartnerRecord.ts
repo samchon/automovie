@@ -1,4 +1,4 @@
-import { AutoMovieEngineSchedule } from "@automovie/engine";
+import { AutoMovieCoreSchedule } from "@automovie/core";
 
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
@@ -25,7 +25,7 @@ export function prepareHumanAuditPartnerRecord(
   return {
     due: 0,
     recorded: NANOMETRE,
-    advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
+    advance: AutoMovieCoreSchedule.prepareAdvanceGrid(
       samples - 1,
       (a: number, b: number): number =>
         from.travelled[b]![i]! -

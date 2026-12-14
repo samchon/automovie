@@ -28,7 +28,7 @@ export const script: IAutoMovieScript = {
 };
 ```
 
-A type checks nothing at runtime. `@automovie/engine` validates these records.
+A type checks nothing at runtime. `@automovie/core` validates these records.
 
 ## Learn more
 

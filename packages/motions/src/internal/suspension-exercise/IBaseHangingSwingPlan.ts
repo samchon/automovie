@@ -1,4 +1,4 @@
-import type { AutoMovieEngineMotionProfile } from "@automovie/engine";
+import type { AutoMovieCoreMotionProfile } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBaseSwung,
@@ -15,7 +15,7 @@ export interface IBaseHangingSwingPlan {
   measure: IAutoMovieMotionHumanBaseSwung;
 
   /** The pendulum's angle profile, degrees from rest, by second. */
-  profile: AutoMovieEngineMotionProfile.IPendulumPlan;
+  profile: AutoMovieCoreMotionProfile.IPendulumPlan;
 
   /** The hinge's pivot, the first grip's world point, metres. */
   pivot: IAutoMovieVector3;

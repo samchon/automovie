@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
 import { soleEquineSpanishWalk } from "./soleEquineSpanishWalk";
@@ -14,7 +14,7 @@ describe("soleEquineSpanishWalk", (): void => {
     attachedBone: null,
     transform: {
       translation: { x: 0, y: 0.3, z: 0.1 },
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(degrees),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(degrees),
       scale: { x: 1, y: 1, z: 1 },
     },
   });

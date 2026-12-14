@@ -20,14 +20,14 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 import { describe, test } from "vitest";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 
 import {
   AutoMovieMotionHumanApparatus,
@@ -138,7 +138,7 @@ describe("exercise apparatus hold plan", () => {
       frame: {
         translation:
           apparatus === "beam"
-            ? bones[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition
+            ? bones[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition
             : AutoMovieMotionHumanHandFrame.prepareOfPose(
                 body,
                 side,
@@ -299,7 +299,7 @@ describe("exercise rope swing template plan", () => {
   function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
     return {
       type: "world",
-      transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
     };
   }
 
@@ -318,9 +318,9 @@ describe("exercise rope swing template plan", () => {
       z: hips.z,
     };
     const radius: number = Math.hypot(0.8, 2);
-    const gravity: number = AutoMovieEngineGravity.STANDARD;
+    const gravity: number = AutoMovieCoreGravity.STANDARD;
     const speed: number = radius * Math.atan(0.8 / 2) * Math.sqrt(gravity / radius);
-    const restHip: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+    const restHip: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.hips]!;
     const anchor: IAutoMovieMotionFrameTargetWorld = world(pivot);
     const landing: IAutoMovieMotionFrameTargetWorld = world({
       x: pivot.x + speed * Math.sqrt(0.5 / gravity) - restHip.z - body.upright.lean,
@@ -336,13 +336,13 @@ describe("exercise rope swing template plan", () => {
     );
     function palm(side: "palmLeft" | "palmRight"): IAutoMovieVector3 {
       const frame = body.surfaces.regions[side];
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
-        bones[AutoMovieEngineBoneIndex[frame.bone]]!,
+      return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+        bones[AutoMovieCoreBoneIndex[frame.bone]]!,
       );
     }
     const left: IAutoMovieVector3 = palm("palmLeft");
     const right: IAutoMovieVector3 = palm("palmRight");
-    const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(right, left);
+    const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(right, left);
     const rope: IAutoMovieMotionHumanProp = {
       subject: "rope",
       points: {},
@@ -352,13 +352,13 @@ describe("exercise rope swing template plan", () => {
           kind: "bar",
           id: "grip",
           extent: null,
-          length: AutoMovieEngineVector3.length(span),
+          length: AutoMovieCoreVector3.length(span),
           frame: {
-            translation: AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.prepareLerp(left, right)(0.5),
+            translation: AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.prepareLerp(left, right)(0.5),
               pivot,
             ),
-            rotation: AutoMovieEngineMath.rotationBetween(
+            rotation: AutoMovieCoreMath.rotationBetween(
               { x: 1, y: 0, z: 0 },
               span,
             ),
@@ -426,7 +426,7 @@ describe("exercise trampoline template plan", () => {
       {},
     );
     const height: number = standing.entry.feet.left.ankle.y -
-      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+      body.rest[AutoMovieCoreBoneIndex.leftFoot]!.y;
     const params: IAutoMovieMotionHumanFlight.IBed = {
       bed: { type: "root", entity: "bed" },
       stiffness: { linear: 5000, cubic: 40000 },
@@ -515,7 +515,7 @@ describe("rope monkey traverse", () => {
   const hands = ["leftHand", "rightHand"] as const;
   const hooks = ["leftFoot", "rightFoot"] as const;
   type Effector = typeof hands[number] | typeof hooks[number];
-  const tolerance = AutoMovieEngineFilmTolerance.SITE;
+  const tolerance = AutoMovieCoreFilmTolerance.SITE;
 
   /** Hold the entered posture briefly, before and after the crawl. */
   function entered(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
@@ -541,7 +541,7 @@ describe("rope monkey traverse", () => {
     const rope: IAutoMovieMotionHumanProp = {
       subject: "rope",
       fixed: true,
-      frame: { position: origin, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: { position: origin, rotation: AutoMovieCoreQuaternion.identity() },
       points: {},
       affordances: [
         testAffordance("line", "bar", line, undefined, { length: 3.8 }),
@@ -565,7 +565,7 @@ describe("rope monkey traverse", () => {
           "line",
           "bar",
           line,
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
+          AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(10),
           { length: 3.8 },
         ),
       ],
@@ -678,8 +678,8 @@ describe("rope monkey traverse", () => {
       rightHand: AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
     };
     const feet = {
-      leftFoot: AutoMovieEngineBoneIndex.leftToes,
-      rightFoot: AutoMovieEngineBoneIndex.rightToes,
+      leftFoot: AutoMovieCoreBoneIndex.leftToes,
+      rightFoot: AutoMovieCoreBoneIndex.rightToes,
     };
     const displayed = new Map<number, IAutoMovieResolvedBones>();
     const ropeWindows = motion.contacts.filter(({ support }) =>
@@ -766,7 +766,7 @@ describe("rope monkey traverse", () => {
         const faults = samples.flatMap((time) => {
           const measured = read(part, time);
           const miss = distanceToLine(measured);
-          const slip = AutoMovieEngineVector3.distance(measured, point);
+          const slip = AutoMovieCoreVector3.distance(measured, point);
           return miss > tolerance || slip > tolerance
             ? [{ time, measured, miss, slip }]
             : [];
@@ -797,22 +797,22 @@ describe("rope monkey traverse", () => {
       const terminal = read(part, motion.end);
       if (part === "leftHand" || part === "rightHand") ends.push(terminal.x);
       check(
-        AutoMovieEngineVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
+        AutoMovieCoreVector3.distance(terminal, read(part, motion.end - 0.01)) <= tolerance,
         `${part} jumps at the terminal key`,
       );
       const nextFrame = resumed.offset + 1 / 30 - offset;
       if (resumed.motion.contacts.some((contact) =>
         contact.part === part && contact.start === 0 && contact.end * resumed.motion.end >= 1 / 30))
         check(
-          AutoMovieEngineVector3.distance(terminal, read(part, nextFrame)) <= tolerance,
+          AutoMovieCoreVector3.distance(terminal, read(part, nextFrame)) <= tolerance,
           `${part} slips from its retained station in the successor's first frame`,
         );
     }
     const final = shown(resumed.offset);
     const left = final[feet.leftFoot]!.worldPosition;
     const right = final[feet.rightFoot]!.worldPosition;
-    const hips = final[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const head = final[AutoMovieEngineBoneIndex.head]!.worldPosition;
+    const hips = final[AutoMovieCoreBoneIndex.hips]!.worldPosition;
+    const head = final[AutoMovieCoreBoneIndex.head]!.worldPosition;
     check(
       Math.abs(left.x - right.x) > tolerance,
       "the feet share a terminal station",
@@ -957,16 +957,16 @@ describe("rope monkey traverse", () => {
         "leftToes",
         "rightToes",
       ] as const) {
-        const index = AutoMovieEngineBoneIndex[bone];
+        const index = AutoMovieCoreBoneIndex[bone];
         check(
-          AutoMovieEngineVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
+          AutoMovieCoreVector3.distance(seam[index]!.worldPosition, incoming[index]!.worldPosition) <= tolerance,
           `${bone} shifts at the join`,
         );
-        check(AutoMovieEngineQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
-          AutoMovieEngineFilmTolerance.SITE_ATTITUDE * AutoMovieEngineQuaternion.DEG2RAD,
+        check(AutoMovieCoreQuaternion.angle(seam[index]!.worldRotation, incoming[index]!.worldRotation) <=
+          AutoMovieCoreFilmTolerance.SITE_ATTITUDE * AutoMovieCoreQuaternion.DEG2RAD,
           `${bone} turns at the join`);
         for (const nearby of around)
-          check(AutoMovieEngineVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= AutoMovieEngineFilmTolerance.JUMP,
+          check(AutoMovieCoreVector3.distance(seam[index]!.worldPosition, nearby[index]!.worldPosition) <= AutoMovieCoreFilmTolerance.JUMP,
             `${bone} jumps within ${subframe} s of the join`);
       }
       const seamVerdict = AutoMovieMotionHumanVerdicts.read(take, 30, {
@@ -1023,11 +1023,11 @@ describe("rope monkey traverse", () => {
           ]) {
             const current = read(part, time - offset);
             check(
-              distanceToLine(current) <= tolerance && AutoMovieEngineVector3.distance(current, point) <= tolerance,
+              distanceToLine(current) <= tolerance && AutoMovieCoreVector3.distance(current, point) <= tolerance,
               `${part} loses its station at ${time} s`,
             );
             check(
-              AutoMovieEngineVector3.distance(current, requireMotionValue(material(time)).position) <= tolerance,
+              AutoMovieCoreVector3.distance(current, requireMotionValue(material(time)).position) <= tolerance,
               `${part} misses its published material point at ${time} s`,
             );
           }
@@ -1040,7 +1040,7 @@ describe("rope monkey traverse", () => {
         const last = read(part, resumed.offset + duration - offset);
         if (part === "leftHand" || part === "rightHand") ahead.push(last.x);
         check(
-          AutoMovieEngineVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
+          AutoMovieCoreVector3.distance(last, read(part, after.offset + 1 / 30 - offset)) <= tolerance,
           `${part} slips as the holding successor begins`,
         );
       }
@@ -1079,7 +1079,7 @@ describe("exercise apparatus swing plan", () => {
     // Locate the bar in the closed hand independently of the motion reader.
     const palm: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
       body.surfaces.sockets.gripLeft;
-    const point = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+    const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       palm,
     );
     const raised: IAutoMovieMotionHumanPosture = {
@@ -1089,26 +1089,26 @@ describe("exercise apparatus swing plan", () => {
       limbs: {},
     };
     const bones: IAutoMovieResolvedBones = display(raised).bones;
-    const palmSlot: number = AutoMovieEngineBoneIndex[palm.bone];
+    const palmSlot: number = AutoMovieCoreBoneIndex[palm.bone];
     const mark: IAutoMovieVector3 = point(bones[palmSlot]!);
     const center: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel).pose(
+      AutoMovieCoreKinematics.prepareAutoMovieMassModel(body.massModel).pose(
         bones,
       ).centre;
     const opening: number =
-      Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieEngineQuaternion.DEG2RAD;
+      Math.atan2(mark.z - center.z, mark.y - center.y) / AutoMovieCoreQuaternion.DEG2RAD;
     const amplitude: number = 20;
     const pitch: number = amplitude - opening;
-    const orient = AutoMovieEngineQuaternion.prepareAxisAngle({
+    const orient = AutoMovieCoreQuaternion.prepareAxisAngle({
       x: 1,
       y: 0,
       z: 0,
     });
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       mark,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         orient(pitch),
-        AutoMovieEngineVector3.subtract(raised.root, mark),
+        AutoMovieCoreVector3.subtract(raised.root, mark),
       ),
     );
     const params: AutoMovieMotionHumanApparatus.ISwing = {
@@ -1201,12 +1201,12 @@ describe("exercise apparatus swing plan", () => {
     );
     const held = (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
       point(display(posture).bones[palmSlot]!);
-    const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
+    const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok([first, later, repeated].every((pose) =>
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(held(pose), mark)) <= tolerance,
+        AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(held(pose), mark)) <= tolerance,
       ), "the displayed palm stays at the fixture at and between crossings");
     const hip = (pose: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      display(pose).bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+      display(pose).bones[AutoMovieCoreBoneIndex.hips]!.worldPosition;
     assert.ok(!vclose(hip(first), hip(later), tolerance) && vclose(hip(first), hip(repeated)), "the displayed swing moves the hips and replays at a crossing");
     assert.deepStrictEqual(secondsReads, 1, "the live read does not prepare the clock again");
 

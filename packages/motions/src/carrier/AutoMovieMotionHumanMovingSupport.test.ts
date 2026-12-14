@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
@@ -149,7 +149,7 @@ describe("carrier moving support ride", () => {
       sway: 0,
     };
     const yaw: (degrees: number) => IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     function deck(film: number): IAutoMovieRigidTransform {
       const time: number = film - offset;
       return {
@@ -211,10 +211,10 @@ describe("carrier moving support ride", () => {
       const bones: ReturnType<typeof body.poseResolution.prepareBones> =
         body.poseResolution.prepareBones([sole.bone]);
       const locate: ReturnType<
-        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
       > =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(sole);
-      const index: number = AutoMovieEngineBoneIndex[sole.bone];
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(sole);
+      const index: number = AutoMovieCoreBoneIndex[sole.bone];
       return (pose: IAutoMoviePose): IAutoMovieVector3 =>
         locate(bones.map(pose)[index]!).point;
     });
@@ -225,12 +225,12 @@ describe("carrier moving support ride", () => {
     for (const time of [0, lastSample, 1.15, 0.025, 0.48, 1.15]) {
       const pose: IAutoMoviePose = display(read(time, [requireMotionValue(frameAt(time))]));
       const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-        AutoMovieEngineRigidTransform.preparePoint(deck(offset + time));
+        AutoMovieCoreRigidTransform.preparePoint(deck(offset + time));
       assert.ok(soles.every((sole, index) =>
           vclose(
             sole(pose),
             world(marks[index]!),
-            AutoMovieEngineFilmTolerance.SLIP,
+            AutoMovieCoreFilmTolerance.SLIP,
           ),
         ), `both soles retain their deck marks at ${time} s`);
     }

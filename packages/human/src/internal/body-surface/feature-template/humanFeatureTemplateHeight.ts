@@ -1,4 +1,4 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
+import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 
 import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
@@ -56,8 +56,8 @@ function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): IS
   const arcs: number[] = centre.knots.map((u: number): number => centre.arc(u));
   const varying: AutoMovieHumanFeatureTemplate.IVarying = template.varying!;
   function at(values: readonly number[]): number {
-    return AutoMovieEngineNaturalSpline.evaluate(
-      AutoMovieEngineNaturalSpline.create(arcs, [...values]),
+    return AutoMovieCoreNaturalSpline.evaluate(
+      AutoMovieCoreNaturalSpline.create(arcs, [...values]),
       Math.min(centre.length, Math.max(0, x + centre.length / 2)),
     );
   }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -60,17 +60,17 @@ export function read(
     );
   const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   function place(item: IAutoMovieAffordance): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
       world.position,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         world.rotation,
         item.frame.translation,
       ),
     );
   }
   function axis(item: IAutoMovieAffordance): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(world.rotation, item.frame.rotation),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(world.rotation, item.frame.rotation),
       { x: 1, y: 0, z: 0 },
     );
   }
@@ -93,9 +93,9 @@ export function read(
     branches.push({
       index: k,
       site: bar.id,
-      root: AutoMovieEngineVector3.add(
+      root: AutoMovieCoreVector3.add(
         place(bar),
-        AutoMovieEngineVector3.scale(direction, -bar.length / 2),
+        AutoMovieCoreVector3.scale(direction, -bar.length / 2),
       ),
       direction,
       length: bar.length,

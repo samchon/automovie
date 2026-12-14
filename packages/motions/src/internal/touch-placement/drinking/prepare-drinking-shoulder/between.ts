@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { UP } from "../../../reference-frames/UP";
@@ -13,12 +13,12 @@ export function between(
   along: IAutoMovieVector3,
 ): number {
   const a: [number, number] = [
-    AutoMovieEngineVector3.dot(arm, along),
-    AutoMovieEngineVector3.dot(arm, UP),
+    AutoMovieCoreVector3.dot(arm, along),
+    AutoMovieCoreVector3.dot(arm, UP),
   ];
   const b: [number, number] = [
-    AutoMovieEngineVector3.dot(hip, along),
-    AutoMovieEngineVector3.dot(hip, UP),
+    AutoMovieCoreVector3.dot(hip, along),
+    AutoMovieCoreVector3.dot(hip, UP),
   ];
   const lengths: number = Math.hypot(...a) * Math.hypot(...b);
   return lengths > 0

@@ -1,4 +1,4 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
+import { AutoMovieCoreDefaultHumanoidRom } from "@automovie/core";
 import type {
   IAutoMovieBone,
   IAutoMovieJointConstraint,
@@ -8,5 +8,5 @@ import type {
 export function humanRangeConstraintOf(
   bone: Pick<IAutoMovieBone, "bone" | "constraint">,
 ): IAutoMovieJointConstraint | null {
-  return bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone] ?? null;
+  return bone.constraint ?? AutoMovieCoreDefaultHumanoidRom[bone.bone] ?? null;
 }

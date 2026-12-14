@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArc } from "./IArc";
@@ -12,15 +12,15 @@ export function* crossings(
   hull: readonly IAutoMovieVector3[],
 ): Iterable<number> {
   for (const [index, point] of hull.entries()) {
-    const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const edge: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       hull[(index + 1) % hull.length]!,
       point,
     );
     const inward: IAutoMovieVector3 = { x: -edge.z, y: 0, z: edge.x };
-    const a: number = AutoMovieEngineVector3.dot(arc.radial, inward);
-    const b: number = AutoMovieEngineVector3.dot(arc.tangent, inward);
-    const c: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, arc.fixed),
+    const a: number = AutoMovieCoreVector3.dot(arc.radial, inward);
+    const b: number = AutoMovieCoreVector3.dot(arc.tangent, inward);
+    const c: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(point, arc.fixed),
       inward,
     );
     const radius: number = Math.hypot(a, b);
@@ -28,7 +28,7 @@ export function* crossings(
     const phase: number = Math.atan2(b, a);
     const angle: number = Math.acos(c / radius);
     for (const solution of [phase - angle, phase + angle])
-      yield (AutoMovieEngineMath.wrapDegrees((solution * 180) / Math.PI) *
+      yield (AutoMovieCoreMath.wrapDegrees((solution * 180) / Math.PI) *
         Math.PI) /
         180;
   }

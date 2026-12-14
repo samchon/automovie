@@ -1,10 +1,10 @@
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCorePhysics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionEvent,
@@ -47,13 +47,13 @@ describe("named step vault", async (): Promise<void> => {
     position: { x: 0, y: 0, z: 0.65 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
+  type Distance = ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapePairDistance>;
   const place: ReturnType<typeof prepareHumanCollidersPlaced<Distance[]>> =
     prepareHumanCollidersPlaced(body, body.colliders.bones,
       (segment: IAutoMovieMotionHumanColliders.ISegment): Distance[] =>
         segment.shapes.flatMap((shape: IAutoMoviePhysicalShape): Distance[] =>
           table.shapes!.map((barrier: IAutoMoviePhysicalShape): Distance =>
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, barrier),
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(shape, barrier),
           ),
         ),
     );
@@ -95,23 +95,23 @@ describe("named step vault", async (): Promise<void> => {
         );
         const gaps: Map<string, number> = new Map();
         for (const { a, b, depth } of intersections(bones))
-          assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `${a} and ${b} at ${time} s overlap by ${depth} m`);
+          assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `${a} and ${b} at ${time} s overlap by ${depth} m`);
         for (const { bone, pose, prepared } of place(bones))
           for (const distance of prepared) {
             const gap: number = distance(pose, fixture);
-            assert.ok(gap >= -AutoMovieEngineFilmTolerance.RIGID, `${bone} at ${time} s, gap ${gap} m`);
+            assert.ok(gap >= -AutoMovieCoreFilmTolerance.RIGID, `${bone} at ${time} s, gap ${gap} m`);
             gaps.set(bone, Math.min(gaps.get(bone) ?? Infinity, gap));
           }
         for (const { part, start, end } of holds) {
           if (time < start * plan.end || time > end * plan.end) continue;
           const palm: boolean = part === wrist;
           const gap: number = Math.min(gaps.get(part) ?? Infinity, palm ? Infinity : gaps.get(toe) ?? Infinity);
-          assert.ok(gap <= AutoMovieEngineFilmTolerance.SITE, `${part} at ${time} s, gap ${gap} m`);
-          const point: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[palm ? wrist : toe]]!.worldPosition;
+          assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${part} at ${time} s, gap ${gap} m`);
+          const point: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex[palm ? wrist : toe]]!.worldPosition;
           const anchor: IAutoMovieVector3 = anchors.get(part) ?? point;
           anchors.set(part, anchor);
-          const slip: number = AutoMovieEngineVector3.distance(point, anchor);
-          assert.ok(slip <= AutoMovieEngineFilmTolerance.SITE, `${part} at ${time} s, slip ${slip} m`);
+          const slip: number = AutoMovieCoreVector3.distance(point, anchor);
+          assert.ok(slip <= AutoMovieCoreFilmTolerance.SITE, `${part} at ${time} s, slip ${slip} m`);
         }
       }
       assert.equal(anchors.size, 2);

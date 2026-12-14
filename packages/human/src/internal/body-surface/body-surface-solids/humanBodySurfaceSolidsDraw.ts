@@ -1,11 +1,11 @@
 import {
-  AutoMovieEngineLoftStations,
-  AutoMovieEngineSolidChain,
-  AutoMovieEngineSolidMesh,
-  AutoMovieEngineSolidMeshTessellate,
-  AutoMovieEngineSolidMeshWrite,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
+  AutoMovieCoreLoftStations,
+  AutoMovieCoreSolidChain,
+  AutoMovieCoreSolidMesh,
+  AutoMovieCoreSolidMeshTessellate,
+  AutoMovieCoreSolidMeshWrite,
+  AutoMovieCoreSolidVector,
+} from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
@@ -79,10 +79,10 @@ export function humanBodySurfaceSolidsDraw(
   const surfaces: Map<string, IAutoMovieSolidSurface | null> = new Map();
   for (const name of names) {
     const chain: IAutoMovieLoftChain | undefined = context.chains.get(name);
-    const made: ReturnType<typeof AutoMovieEngineSolidChain.surface> | undefined =
+    const made: ReturnType<typeof AutoMovieCoreSolidChain.surface> | undefined =
       chain === undefined
         ? undefined
-        : AutoMovieEngineSolidChain.surface(chain);
+        : AutoMovieCoreSolidChain.surface(chain);
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
@@ -91,7 +91,7 @@ export function humanBodySurfaceSolidsDraw(
   }
 
   // Seams first: their rails become the faces' trims.
-  const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieEngineSolidMesh.create();
+  const mesh: IAutoMovieSolidMesh.IMesh = AutoMovieCoreSolidMesh.create();
   const groups: IHumanBodySurfaceSolidsGroup[] = [];
   const loops: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
   const domains: Map<string, IAutoMovieSolidMesh.ILoop[]> = new Map();
@@ -106,7 +106,7 @@ export function humanBodySurfaceSolidsDraw(
     const blend: IAutoMovieSolidSurface | null = surfaces.get(m.blend) ?? null;
     if (host === null || part === null || blend === null) continue;
     const start: number = mesh.indices.length;
-    const joined: ReturnType<typeof AutoMovieEngineSolidMeshTessellate.seam> = AutoMovieEngineSolidMeshTessellate.seam(
+    const joined: ReturnType<typeof AutoMovieCoreSolidMeshTessellate.seam> = AutoMovieCoreSolidMeshTessellate.seam(
       mesh,
       {
         host,
@@ -165,8 +165,8 @@ export function humanBodySurfaceSolidsDraw(
     const ids: number[] = [];
     for (const sample of samples)
       if (sample !== null)
-        ids.push(AutoMovieEngineSolidMeshWrite.vertex(
-          mesh, sample.point, AutoMovieEngineSolidMeshWrite.owner(mesh, sample.surface),
+        ids.push(AutoMovieCoreSolidMeshWrite.vertex(
+          mesh, sample.point, AutoMovieCoreSolidMeshWrite.owner(mesh, sample.surface),
           sample.source.chart[0], sample.source.chart[1],
         ));
     for (const f of body.faces) {
@@ -230,8 +230,8 @@ export function humanBodySurfaceSolidsDraw(
     // Retained positive cap sections share the actual public Point0 owner.
     // Only the exact collapsed tips are left to the endpoint fan; event
     // boundaries do not restore an end that assembly already cut away.
-    const generated: ReturnType<typeof AutoMovieEngineLoftStations.bisect> | null = chain.solid === undefined
-      ? AutoMovieEngineLoftStations.bisect(
+    const generated: ReturnType<typeof AutoMovieCoreLoftStations.bisect> | null = chain.solid === undefined
+      ? AutoMovieCoreLoftStations.bisect(
           chain,
           grid?.stations[0] ?? bottomTip ?? first,
           grid?.stations[1] ?? topTip ?? last,
@@ -270,7 +270,7 @@ export function humanBodySurfaceSolidsDraw(
                 (chain.samples - 1)),
     );
     const start: number = mesh.indices.length;
-    const drawn: ReturnType<typeof AutoMovieEngineSolidMesh.face> = AutoMovieEngineSolidMesh.face(
+    const drawn: ReturnType<typeof AutoMovieCoreSolidMesh.face> = AutoMovieCoreSolidMesh.face(
       mesh,
       {
         surface: s,
@@ -305,7 +305,7 @@ export function humanBodySurfaceSolidsDraw(
           for (const error of j.errors) report("face bridge", `${name}: ${error.reason}`, error);
           continue;
         }
-        const n: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+        const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
           j.value.u,
           j.value.v,
         );
@@ -347,7 +347,7 @@ export function humanBodySurfaceSolidsDraw(
           apex,
         ],
       );
-      AutoMovieEngineSolidMeshTessellate.close(
+      AutoMovieCoreSolidMeshTessellate.close(
         mesh,
         fan,
         s,
@@ -393,7 +393,7 @@ export function humanBodySurfaceSolidsDraw(
   };
   for (const b of bridges) {
     humanLoftMeshGroup(context.mesh, `${b.chain}/solid`);
-    const band: [number, number, number][] = AutoMovieEngineSolidMeshTessellate.bridge(
+    const band: [number, number, number][] = AutoMovieCoreSolidMeshTessellate.bridge(
       view,
       b.ring,
       b.cycle.map((v: number): number => v + offset),

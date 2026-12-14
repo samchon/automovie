@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -79,16 +79,16 @@ export function up(
   // runs along the branch, so every hold is sided by that facing.
   const facing: IAutoMovieVector3 = { x: toward.z, y: 0, z: -toward.x };
   const along: boolean =
-    Math.abs(AutoMovieEngineVector3.dot(lowest.direction, facing)) <
+    Math.abs(AutoMovieCoreVector3.dot(lowest.direction, facing)) <
     Math.SQRT1_2;
   const right: IAutoMovieVector3 = along
-    ? AutoMovieEngineVector3.scale(lowest.direction, -1)
+    ? AutoMovieCoreVector3.scale(lowest.direction, -1)
     : facing;
   function sided(
     branch: IBranch,
     pair: readonly [number, number],
   ): Record<AutoMovieHumanSide, number> {
-    return AutoMovieEngineVector3.dot(branch.direction, right) >= 0
+    return AutoMovieCoreVector3.dot(branch.direction, right) >= 0
       ? { left: pair[0], right: pair[1] }
       : { left: pair[1], right: pair[0] };
   }
@@ -128,7 +128,7 @@ export function up(
       kind: hand ? "grip" : "bear",
       key: `${side}${hand ? "Hand" : "Foot"}@bole${height.toFixed(3)}`,
       point,
-      normal: AutoMovieEngineVector3.normalize({
+      normal: AutoMovieCoreVector3.normalize({
         x: point.x - tree.bole.foot.x,
         y: 0,
         z: point.z - tree.bole.foot.z,
@@ -141,7 +141,7 @@ export function up(
   const arm: number = measure.upperArm + measure.forearm;
   function hands(k: number): IHold[] {
     const next: IBranch | undefined = tree.branches[k + 1];
-    const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const feet: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       stand(tree.branches[k]!, "left").point,
       stand(tree.branches[k]!, "right").point,
     )(0.5);
@@ -180,7 +180,7 @@ export function up(
       (HOLDS[0] + HOLDS[1]) / 2,
       0,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       { x: under.x, y: from.point.y, z: under.z },
       ahead,
       -measure.hand,
@@ -189,7 +189,7 @@ export function up(
       return {
         ...hold,
         key: `${hold.key}@across`,
-        point: AutoMovieEngineVector3.addScaled(
+        point: AutoMovieCoreVector3.addScaled(
           centre,
           right,
           (side === "right" ? 1 : -1) * SPLAY,
@@ -201,7 +201,7 @@ export function up(
     const grips: IHold[] = [grip(lowest, "left"), grip(lowest, "right")];
     // The steps on the bole are on its face toward where the climber now
     // stands, under the grip.
-    const facingBole: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+    const facingBole: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
       x: centre.x - tree.bole.foot.x,
       y: 0,
       z: centre.z - tree.bole.foot.z,
@@ -218,7 +218,7 @@ export function up(
         kind: "bear",
         key: `${side}Foot@bole${height.toFixed(3)}@across`,
         point,
-        normal: AutoMovieEngineVector3.normalize({
+        normal: AutoMovieCoreVector3.normalize({
           x: point.x - tree.bole.foot.x,
           y: 0,
           z: point.z - tree.bole.foot.z,

@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieQuaternion,
@@ -71,8 +71,8 @@ export function createStartingBlockArchetype(
   const length: number = d.setback + d.spacing + plate.height;
   builder.box(
     "rail",
-    AutoMovieEngineVector3.create(rail, rail / 2, length),
-    AutoMovieEngineVector3.create(0, rail / 4, -length / 2),
+    AutoMovieCoreVector3.create(rail, rail / 2, length),
+    AutoMovieCoreVector3.create(0, rail / 4, -length / 2),
     {
       color: "#8a8d91",
     },
@@ -81,12 +81,12 @@ export function createStartingBlockArchetype(
   // Turned about -X, the plate's top leans back toward -Z and its face
   // (+Z) looks forward and up.
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineVector3.create(1, 0, 0),
+    AutoMovieCoreQuaternion.prepareAxisAngle(
+      AutoMovieCoreVector3.create(1, 0, 0),
 )(
       -d.angle,
     );
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(tilt),
     Math.cos(tilt),
@@ -97,7 +97,7 @@ export function createStartingBlockArchetype(
   ] satisfies [AutoMovieArchetypeStartingBlock.Affordance, number, number][]) {
     // The plate's centre: its lowest (back) edge on the rail's top, its
     // face's bottom edge `back` behind the rail's front end.
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
       (side * (rail + plate.width)) / 2,
       rail / 2 +
         (plate.height / 2) * Math.cos(tilt) +
@@ -108,7 +108,7 @@ export function createStartingBlockArchetype(
     );
     builder.box(
       `${id}Plate`,
-      AutoMovieEngineVector3.create(plate.width, plate.height, plate.thick),
+      AutoMovieCoreVector3.create(plate.width, plate.height, plate.thick),
       centre,
       {
         color: "#2c2f33",
@@ -119,12 +119,12 @@ export function createStartingBlockArchetype(
       id,
       kind: "pedal",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.add(
+        AutoMovieCoreVector3.add(
           centre,
-          AutoMovieEngineVector3.scale(normal, plate.thick / 2),
+          AutoMovieCoreVector3.scale(normal, plate.thick / 2),
         ),
         normal,
-        AutoMovieEngineVector3.create(1, 0, 0),
+        AutoMovieCoreVector3.create(1, 0, 0),
       ),
       extent: null,
       width: plate.width,

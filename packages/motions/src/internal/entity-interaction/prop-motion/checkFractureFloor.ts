@@ -1,16 +1,16 @@
 import {
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-} from "@automovie/engine";
+  AutoMovieCoreMotionBallistic,
+  AutoMovieCorePhysicalProjectile,
+} from "@automovie/core";
 
 import type { IFractureSupport } from "./IFractureSupport";
 
 /** Read the first contact before the end of the common vertical path. */
 export function checkFractureFloor(
-  flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+  flight: AutoMovieCoreMotionBallistic.IFlightLeg,
   floor: IFractureSupport["floor"],
-): ReturnType<typeof AutoMovieEnginePhysicalProjectile.firstPlaneContact> {
-  return AutoMovieEnginePhysicalProjectile.firstPlaneContact(flight, [floor], {
+): ReturnType<typeof AutoMovieCorePhysicalProjectile.firstPlaneContact> {
+  return AutoMovieCorePhysicalProjectile.firstPlaneContact(flight, [floor], {
     window: flight.interval,
   });
 }

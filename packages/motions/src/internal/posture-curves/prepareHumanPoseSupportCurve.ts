@@ -1,4 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanPreparedCurve,
@@ -31,7 +31,7 @@ export function prepareHumanPoseSupportCurve(
       // continuous envelope to the spatial bound even there.
       tolerance: {
         kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
+        absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
       evaluate: (t: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
         const sample: ReturnType<typeof evaluate> = evaluate(t);

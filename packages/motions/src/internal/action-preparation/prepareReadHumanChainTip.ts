@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -34,20 +34,20 @@ export function prepareReadHumanChainTip(
     ) => IAutoMovieRigidTransform = prepareFrameHumanBone(body, last);
     const tip: IAutoMovieVector3 = {
       x: 0,
-      y: AutoMovieEngineVector3.length(
-        body.bones[AutoMovieEngineBoneIndex[last]]!.rest.translation,
+      y: AutoMovieCoreVector3.length(
+        body.bones[AutoMovieCoreBoneIndex[last]]!.rest.translation,
       ),
       z: 0,
     };
     return (
       bones: IAutoMovieSkeletonPoseResolution.IReading,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.preparePoint(frame(bones))(tip);
+      AutoMovieCoreRigidTransform.preparePoint(frame(bones))(tip);
   }
   return (
     bones: IAutoMovieSkeletonPoseResolution.IReading,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.mean(
+    AutoMovieCoreVector3.mean(
       children.map((frame): IAutoMovieVector3 => frame(bones).position),
     );
 }

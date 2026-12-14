@@ -11,7 +11,7 @@ export namespace IAutoMovieMarkRomOvershoot {
    *
    * Each entry is a joint's path, its world position in metres and its
    * overshoot in degrees, as
-   * `AutoMovieEngineKinematics.prepareJointRomOvershoot` measures it. A joint
+   * `AutoMovieCoreKinematics.prepareJointRomOvershoot` measures it. A joint
    * with a positive overshoot, or an unmeasurable one (`Infinity`), becomes one
    * flagged point of kind `rom`, label `range overshoot`, colour olive drab
    * `556b2f`, at path `<path>/rom`; a joint within its range draws nothing. The

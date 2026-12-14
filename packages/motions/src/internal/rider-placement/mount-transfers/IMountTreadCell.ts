@@ -1,7 +1,7 @@
 import type {
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+  AutoMovieCorePhysics,
+  AutoMovieCorePhysicsGjkTypes,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalShapeBounds,
@@ -25,6 +25,6 @@ export interface IMountTreadCell extends IPrepareMountSeatSolid {
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
 
   owner: IAutoMovieRigidTransform;
-  solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
-  patch: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeContactManifold>;
+  solid: AutoMovieCorePhysicsGjkTypes.ISolid;
+  patch: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeContactManifold>;
 }

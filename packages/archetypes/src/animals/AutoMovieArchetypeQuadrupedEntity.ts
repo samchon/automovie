@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   hindquarters solid when that solid can bear a sit with the foreleg
    *   roots in place.
    * - **Sites and slots:** the animal's contacts as the engine lowers a model's
-   *   affordances (`AutoMovieEngineEntity.fromModel`), each carried by the link
+   *   affordances (`AutoMovieCoreEntity.fromModel`), each carried by the link
    *   it rides in every ride of the animal: a contact the species' head carries
    *   (`ISpecies.headedContacts`) rides the head, another it nods
    *   (`ISpecies.noddingContacts`) the neck, every other contact the trunk, at
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeQuadrupedEntity {
    *   bar and the accessories that ride it: the tack the head carries
    *   (`ISpecies.headed`) on the head, the other nodding tack on the neck, the
    *   tack the species quarters (`ISpecies.quartered`) on the hindquarters and
-   *   the rest on the trunk, so `AutoMovieEngineEntity.prepareDraw` moves every part
+   *   the rest on the trunk, so `AutoMovieCoreEntity.prepareDraw` moves every part
    *   with its link. A link's mass is the sum of its parts' masses as the
    *   producer distributed the animal's (`AutoMovieArchetype.masses`, the
    *   species' cited segment shares where it has them, else by volume), so the

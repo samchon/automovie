@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function prepareRetainedPoint(
   material: IMaterial | undefined,
 ): IPoint {
   if (material === undefined)
-    return AutoMovieEngineVector3.prepareLerp(points[0], points[1]);
+    return AutoMovieCoreVector3.prepareLerp(points[0], points[1]);
   const { index } = material;
   const read: (frame: IAutoMovieRigidTransform, ratio: number) => IAutoMovieVector3 =
     prepareSupportIntervalMaterialPoint(material.endpoints, points);

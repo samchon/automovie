@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -66,15 +66,15 @@ export function prepareHumanHandTip(
     body.surfaces.sockets[`palm${Side}` as AutoMovieHumanoidSocket],
     surface,
   );
-  const rides: number = AutoMovieEngineBoneIndex[region.bone];
+  const rides: number = AutoMovieCoreBoneIndex[region.bone];
   const wrist: number =
     side === "left"
-      ? AutoMovieEngineBoneIndex.leftHand
-      : AutoMovieEngineBoneIndex.rightHand;
+      ? AutoMovieCoreBoneIndex.leftHand
+      : AutoMovieCoreBoneIndex.rightHand;
   const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     );
   const padOf: ReturnType<typeof prepareHumanHandTipPad> | undefined = surface.endsWith(
@@ -107,15 +107,15 @@ export function prepareHumanHandTip(
     const point: IAutoMovieVector3 =
     padOf === undefined ? placed.point : padOf(bones, placed);
     const hand: IAutoMovieResolvedBone = bones[wrist]!;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       hand.worldRotation,
     );
     return {
-      point: AutoMovieEngineQuaternion.rotateVector(
+      point: AutoMovieCoreQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.subtract(point, hand.worldPosition),
+        AutoMovieCoreVector3.subtract(point, hand.worldPosition),
       ),
-      normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
+      normal: AutoMovieCoreQuaternion.rotateVector(inverse, placed.normal),
       forward,
     };
   };

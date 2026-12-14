@@ -1,8 +1,8 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
 /** Blend a signed skin coordinate across the interval from -1 to 1. */
 export function humanSkinStepPrepareRamp(): (x: number) => number {
   const smoother: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+    AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   return (x: number): number => smoother((x + 1) / 2);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
@@ -64,9 +64,9 @@ export function prepareSwungAt(
       ...swung,
       placement: {
         ...swung.placement,
-        ankle: AutoMovieEngineVector3.add(
+        ankle: AutoMovieCoreVector3.add(
           swung.placement.ankle,
-          AutoMovieEngineVector3.scale(normal, bow * bump),
+          AutoMovieCoreVector3.scale(normal, bow * bump),
         ),
       },
 

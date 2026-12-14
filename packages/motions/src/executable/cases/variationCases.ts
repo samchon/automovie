@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -266,7 +266,7 @@ function build(name: string, who: string): IMotionCaptureCase {
       for (const b of points)
         farthest = Math.max(
           farthest,
-          AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)),
+          AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(a, b)),
         );
     return { success: true, value: farthest / arm };
   }
@@ -415,9 +415,9 @@ function prepareReached(
     prepareHumanTargetFallback(body, record);
   const named: IAutoMovieVector3 = place(posture).point;
   const shoulder: IAutoMovieVector3 =
-    body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
-  const distance: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(named, {
+    body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+  const distance: number = AutoMovieCoreVector3.length(
+    AutoMovieCoreVector3.subtract(named, {
       ...shoulder,
       y: shoulder.y - body.measure.upperArm - body.measure.forearm,
     }),

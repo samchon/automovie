@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { rotationVector } from "./rotationVector";
@@ -16,33 +16,33 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 
 describe("rotationVector", () => {
   test("reads the turn from one rotation to another about their shared axis, in degrees", () => {
-    const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const aboutY = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     near(rotationVector(aboutY(90), aboutY(120)), { x: 0, y: 30, z: 0 });
     near(rotationVector(aboutY(120), aboutY(90)), { x: 0, y: -30, z: 0 });
   });
 
   test("reads the shorter way round", () => {
-    const aboutZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const aboutZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
     near(rotationVector(aboutZ(0), aboutZ(270)), { x: 0, y: 0, z: -90 });
   });
 
   test("measures the turn in the first rotation's frame: b = a · exp(v)", () => {
-    const a = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
-    const local = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40);
-    near(rotationVector(a, AutoMovieEngineQuaternion.multiply(a, local)), { x: 0, y: 40, z: 0 });
+    const a = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+    const local = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40);
+    near(rotationVector(a, AutoMovieCoreQuaternion.multiply(a, local)), { x: 0, y: 40, z: 0 });
   });
 
   test("round-trips an axis and angle through the rotation it builds", () => {
     const axis: IAutoMovieVector3 = { x: 2 / 3, y: -1 / 3, z: 2 / 3 };
     const v = rotationVector(
-      AutoMovieEngineQuaternion.identity(),
-      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(145),
+      AutoMovieCoreQuaternion.identity(),
+      AutoMovieCoreQuaternion.prepareAxisAngle(axis)(145),
     );
     near(v, { x: axis.x * 145, y: axis.y * 145, z: axis.z * 145 });
   });
 
   test("reads no turn between a rotation and its opposite quaternion", () => {
-    const q = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 1, z: 0 })(60);
+    const q = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 1, z: 0 })(60);
     near(rotationVector(q, { x: -q.x, y: -q.y, z: -q.z, w: -q.w }), { x: 0, y: 0, z: 0 });
   });
 });

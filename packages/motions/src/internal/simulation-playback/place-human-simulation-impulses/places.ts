@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePhysicalProfile,
@@ -15,7 +15,7 @@ export function places(
   const out: (number | undefined)[] = [];
   profile.segments.forEach(
     ({ bone }: IAutoMoviePhysicalSegment, i: number): void => {
-      out[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] = i;
+      out[AutoMovieCoreBoneIndex[bone as AutoMovieHumanoidBone]] = i;
     },
   );
   return out;

@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { lateralQuadrupedBarrel } from "../quadruped-anatomy/lateralQuadrupedBarrel";
@@ -50,8 +50,8 @@ export function bindQuadrupedAttachments(
       `The actual ${parent} does not contain its limb attachment: scaled distance ${scaled}, half-width ${solid.section.halfWidth} m, half-depth ${solid.section.halfDepth} m`,
     );
   const parentLocal: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(solid.frame.rotation),
+    AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.inverse(solid.frame.rotation),
       {
         x: point.x - solid.frame.translation.x,
         y: point.y - solid.frame.translation.y,

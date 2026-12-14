@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineSoftMaxParticles,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreSoftBody,
+  AutoMovieCoreSoftMaxParticles,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
@@ -47,9 +47,9 @@ export function createHumanObjectTextile(
   if (!Number.isInteger(rows) || rows < (material.kind === "cloth" ? 2 : 3))
     errors.push(finding("textile.rows", rows,
       material.kind === "cord" ? "A cord needs at least three whole rows." : "A cloth panel needs at least two whole rows."));
-  if (columns * rows > AutoMovieEngineSoftMaxParticles)
+  if (columns * rows > AutoMovieCoreSoftMaxParticles)
     errors.push(finding("textile.lattice", columns * rows,
-      `The lattice exceeds the engine limit of ${AutoMovieEngineSoftMaxParticles} particles.`));
+      `The lattice exceeds the engine limit of ${AutoMovieCoreSoftMaxParticles} particles.`));
   const hoist: IPanel["hoist"] = material.kind === "cloth"
     ? material.hoist
     : null;
@@ -66,7 +66,7 @@ export function createHumanObjectTextile(
   );
   const totalMass: number = material.kind === "cloth"
     ? material.arealMass * material.width * material.length
-    : material.linearMass * AutoMovieEngineVector3.distance(material.ends.from, material.ends.to);
+    : material.linearMass * AutoMovieCoreVector3.distance(material.ends.from, material.ends.to);
   const anchors: IAutoMovieSoftAnchor[] = [...(options.anchors ?? [])];
   const rest: number[] = [];
   const mass: number[] = [];
@@ -86,7 +86,7 @@ export function createHumanObjectTextile(
     }
   }
   if (hoist !== null && staff !== undefined) {
-    const sew: (share: number) => IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    const sew: (share: number) => IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
       hoist.to,
       hoist.from,
     );
@@ -123,8 +123,8 @@ export function createHumanObjectTextile(
       ? { distance: "geodesic", stretch: 1 }
       : null,
   };
-  const admission: ReturnType<typeof AutoMovieEngineSoftBody.validateSoftBodyDomain> =
-    AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain: soft });
+  const admission: ReturnType<typeof AutoMovieCoreSoftBody.validateSoftBodyDomain> =
+    AutoMovieCoreSoftBody.validateSoftBodyDomain({ domain: soft });
   if (!admission.success)
     return {
       ...admission,
@@ -158,22 +158,22 @@ export function createHumanObjectTextile(
   function preparePattern(material: IPanel | ILine): (u: number, v: number) => IAutoMovieVector3 {
     if (material.kind === "cord") {
       const world: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-        AutoMovieEngineRigidTransform.preparePoint(prop.frame);
+        AutoMovieCoreRigidTransform.preparePoint(prop.frame);
       const along: (share: number) => IAutoMovieVector3 =
-        AutoMovieEngineVector3.prepareLerp(
+        AutoMovieCoreVector3.prepareLerp(
           world(material.ends.from),
           world(material.ends.to),
         );
       return (_u, v): IAutoMovieVector3 => along(v);
     }
-    const panel: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(prop.frame)(
+    const panel: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(prop.frame)(
       {
         position: material.panel.translation,
         rotation: material.panel.rotation,
       },
     );
     const point: (position: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.preparePoint(panel);
+      AutoMovieCoreRigidTransform.preparePoint(panel);
     const { width, length }: IPanel = material;
     return (u, v): IAutoMovieVector3 => point({
       x: (u - 0.5) * width,

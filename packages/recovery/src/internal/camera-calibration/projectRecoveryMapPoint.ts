@@ -1,4 +1,4 @@
-import { AutoMovieEngineMatrix3 } from "@automovie/engine";
+import { AutoMovieCoreMatrix3 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
@@ -36,7 +36,7 @@ export function projectRecoveryMapPoint(
   if (q[2]! <= 0) return null;
   const { pixel, gradient }: IRecoveryMapProjectionChart =
     evaluateRecoveryMapProjectionChart(q, intrinsic);
-  const skew: number[] = AutoMovieEngineMatrix3.skew(rotated);
+  const skew: number[] = AutoMovieCoreMatrix3.skew(rotated);
   const cameraJacobian: number[][] = [],
     pointJacobian: number[][] = [];
   for (const row of gradient) {

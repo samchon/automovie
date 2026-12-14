@@ -11,7 +11,7 @@ import type { IAutoMoviePhysicalSegment } from "./IAutoMoviePhysicalSegment";
  *
  * Supply finite quantities and unit rotations. The joints form one rooted tree,
  * and shape material IDs refer to records in this profile. Call
- * AutoMovieEnginePhysics.validatePhysicalProfile to read diagnostic paths for
+ * AutoMovieCorePhysics.validatePhysicalProfile to read diagnostic paths for
  * field and cross-reference errors. It leaves the supplied data intact.
  */
 export interface IAutoMoviePhysicalProfile {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -42,6 +42,6 @@ describe("declareHumanPolygonBody", (): void => {
     assert.deepEqual(body.parts, [...parts.values()]);
     // Only the declared pair; a part on no profile segment takes part in no exclusion.
     assert.deepEqual(body.exclusions, [[parts.get("hips"), parts.get("chest")]]);
-    assert.equal(body.give, AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE);
+    assert.equal(body.give, AutoMovieCoreKinematics.HUMANOID_SKIN_GIVE);
   });
 });

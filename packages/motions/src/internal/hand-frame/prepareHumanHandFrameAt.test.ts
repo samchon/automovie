@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -50,8 +50,8 @@ describe("prepareHumanHandFrameAt", () => {
             return (t: number): IAutoMovieResolvedBones => {
               log.samples.push(t);
               const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-              bones[AutoMovieEngineBoneIndex.rightHand] = bone("rightHand", 0);
-              bones[AutoMovieEngineBoneIndex.rightMiddleDistal] = bone("rightMiddleDistal", 7 + t);
+              bones[AutoMovieCoreBoneIndex.rightHand] = bone("rightHand", 0);
+              bones[AutoMovieCoreBoneIndex.rightMiddleDistal] = bone("rightMiddleDistal", 7 + t);
               return bones;
             };
           },
@@ -77,7 +77,7 @@ describe("prepareHumanHandFrameAt", () => {
   test("refuses missing digit geometry before demanding any bone", async () => {
     const stored: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const rest: (IAutoMovieVector3 | undefined)[] = stored.rest.slice();
-    rest[AutoMovieEngineBoneIndex.rightMiddleDistal] = undefined;
+    rest[AutoMovieCoreBoneIndex.rightMiddleDistal] = undefined;
     const { log, view } = await prepareView(rest);
     assert.throws(
       () => prepareHumanHandFrameAt(view, "reader", "right", "indexTip"),

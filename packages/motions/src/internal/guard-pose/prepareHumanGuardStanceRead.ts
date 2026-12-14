@@ -1,4 +1,4 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
@@ -11,7 +11,7 @@ export function prepareHumanGuardStanceRead(
   const sink: number = Math.abs(Math.min(0, stood.height - entry.root.y));
   const neck: readonly [number, number, number] = entry.joints.neck ?? [0, 0, 0];
   const head: readonly [number, number, number] = entry.joints.head ?? [0, 0, 0];
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   return (t: number): IAutoMovieMotionHumanPosture => {
     const s: number = share(
       Math.min(1, Math.max(0, (t - stood.start) / (stood.end - stood.start))),

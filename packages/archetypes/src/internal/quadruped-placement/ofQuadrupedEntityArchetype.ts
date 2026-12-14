@@ -1,4 +1,4 @@
-import { AutoMovieEngineEntity } from "@automovie/engine";
+import { AutoMovieCoreEntity } from "@automovie/core";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieArticulatedRig,
@@ -40,7 +40,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     rigQuadrupedEntityArchetype(animal);
   const rest: Readonly<
     Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>
-  > = AutoMovieEngineEntity.prepare<AutoMovieQuadrupedLink, string>({
+  > = AutoMovieCoreEntity.prepare<AutoMovieQuadrupedLink, string>({
     id: animal.id,
     profile: "quadruped",
     rig,
@@ -92,7 +92,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
       haunchesQuadrupedEntityArchetype(animal, rest, effectors);
     if (contact !== null) effectors.push(contact);
   }
-  const lowered: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(animal);
+  const lowered: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(animal);
   // Each contact rides the link of the bone the carriage binds it to, as every ride carries it.
   const carriers: ReadonlyMap<string, AutoMovieArchetypeQuadrupedBody.Bone> =
     new Map(
@@ -150,6 +150,6 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     effectors,
   };
   // Admit it as every reader will.
-  AutoMovieEngineEntity.prepare(entity);
+  AutoMovieCoreEntity.prepare(entity);
   return entity;
 }

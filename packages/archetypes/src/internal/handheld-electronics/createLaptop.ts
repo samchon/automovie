@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -46,41 +46,41 @@ export function createLaptop<Extra extends string = never>(
   const { builder, d } = admitted.value;
   const rad: number = KEYBOARD_HARDWARE_LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(rad),
     Math.cos(rad),
   );
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     -Math.cos(rad),
     Math.sin(rad),
   );
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+  const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     d.height,
     -d.depth / 2,
   );
-  const face: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const face: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     pivot,
-    AutoMovieEngineVector3.scale(up, d.depth / 2),
+    AutoMovieCoreVector3.scale(up, d.depth / 2),
   );
-  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const inward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     out,
     -KEYBOARD_HARDWARE_LID_THICKNESS / 2,
   );
   builder.box(
     "lid",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       d.width,
       d.depth,
       KEYBOARD_HARDWARE_LID_THICKNESS,
     ),
-    AutoMovieEngineVector3.add(face, inward),
+    AutoMovieCoreVector3.add(face, inward),
     {
       color: "#8a8d91",
-      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-        AutoMovieEngineVector3.create(1, 0, 0),
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+        AutoMovieCoreVector3.create(1, 0, 0),
 )(
         90 - KEYBOARD_HARDWARE_LID,
       ),
@@ -99,17 +99,17 @@ export function createLaptop<Extra extends string = never>(
     frame: AutoMovieArchetypeFrame.facing(
       face,
       out,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     width: d.width,
     depth: d.depth,
     ...ride,
   });
-  const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  const top: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       pivot,
-      AutoMovieEngineVector3.scale(up, d.depth),
+      AutoMovieCoreVector3.scale(up, d.depth),
     ),
     inward,
   );
@@ -120,7 +120,7 @@ export function createLaptop<Extra extends string = never>(
     frame: AutoMovieArchetypeFrame.facing(
       top,
       out,
-      AutoMovieEngineVector3.create(1, 0, 0),
+      AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "precision",

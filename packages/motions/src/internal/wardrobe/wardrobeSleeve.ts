@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -46,8 +46,8 @@ export function wardrobeSleeve(
   );
   if (!aperture.success) return aperture;
   const opening = aperture.value;
-  const placed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
-    AutoMovieEngineRigidTransform.prepareCompose(model);
+  const placed: ReturnType<typeof AutoMovieCoreRigidTransform.prepareCompose> =
+    AutoMovieCoreRigidTransform.prepareCompose(model);
   const midpoint = wardrobeOpeningMidpoint(opening);
   if (!midpoint.success) return midpoint;
   const middle: IAutoMovieRigidTransform = placed(midpoint.value);
@@ -56,12 +56,12 @@ export function wardrobeSleeve(
   const exit: IAutoMovieRigidTransform = placed(
     wardrobeAffordanceFrame(outlet.value),
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     exit.position,
     middle.position,
   );
-  const depth: number = AutoMovieEngineVector3.length(delta);
-  const openingOut: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const depth: number = AutoMovieCoreVector3.length(delta);
+  const openingOut: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     middle.rotation,
     { x: 0, y: 0, z: 1 },
   );
@@ -71,8 +71,8 @@ export function wardrobeSleeve(
   );
   if (
     depth <= 0 ||
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.scale(delta, -1 / depth),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.scale(delta, -1 / depth),
       openingOut,
     ) <= 0.999 ||
     opening.width! < clearance ||
@@ -83,15 +83,15 @@ export function wardrobeSleeve(
       opening.id,
       "the named sleeve has no clear aligned hand passage",
     ), context.entry.time, middle.position);
-  const before: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const before: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     middle.position,
-    AutoMovieEngineVector3.scale(openingOut, CLEAR),
+    AutoMovieCoreVector3.scale(openingOut, CLEAR),
   );
-  const after: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const after: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     exit.position,
-    AutoMovieEngineVector3.scale(openingOut, CLEAR),
+    AutoMovieCoreVector3.scale(openingOut, CLEAR),
   );
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const facing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     model.rotation,
     {
       x: 0,
@@ -100,11 +100,11 @@ export function wardrobeSleeve(
     },
   );
   // A square sleeve leaves the hand's roll around the passage axis free.
-  const fingers: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const fingers: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
     openingOut,
     -1,
   );
-  const turn = AutoMovieEngineQuaternion.prepareAxisAngle(openingOut);
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle(openingOut);
   const oriented: ReturnType<typeof prepareRotation> =
     prepareRotation(side);
   const rotations: IAutoMovieQuaternion[] = [
@@ -113,7 +113,7 @@ export function wardrobeSleeve(
     (angle: number): IAutoMovieQuaternion =>
       oriented({
         fingers,
-        palm: AutoMovieEngineQuaternion.rotateVector(turn(angle), facing),
+        palm: AutoMovieCoreQuaternion.rotateVector(turn(angle), facing),
       }),
   );
   // One roll serves both ends: the hand keeps its turn about the sleeve's
@@ -123,12 +123,12 @@ export function wardrobeSleeve(
   // Godot's Plane::intersects_segment uses the projected endpoint distances.
   // The outlet may sit slightly off the opening's normal within its fit limit.
   const crossing: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(before, middle.position),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(before, middle.position),
       openingOut,
     ) /
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(before, after),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(before, after),
       openingOut,
     );
   const fit: ReturnType<SelectWardrobeSleeveRoll> = selectRoll === undefined
@@ -143,7 +143,7 @@ export function wardrobeSleeve(
     : selectRoll(
         [
           before,
-          AutoMovieEngineVector3.prepareLerp(before, after)(crossing),
+          AutoMovieCoreVector3.prepareLerp(before, after)(crossing),
           after,
         ],
         rotations,
@@ -155,7 +155,7 @@ export function wardrobeSleeve(
     value: {
       before: { position: before, rotation },
       after: { position: after, rotation },
-      passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
+      passage: AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(crossing),
     },
   };
 }

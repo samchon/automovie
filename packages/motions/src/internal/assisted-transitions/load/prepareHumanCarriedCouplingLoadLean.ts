@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
@@ -55,11 +55,11 @@ export function prepareHumanCarriedCouplingLoadLean(
     const at: IHumanCarriedCouplingLoadStanding = standing.at(
       stood(standing.stance),
     );
-    const pair: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(at.own, at.mass),
-          AutoMovieEngineVector3.scale(at.borne, at.load),
+    const pair: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      AutoMovieCoreVector3.scale(
+        AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.scale(at.own, at.mass),
+          AutoMovieCoreVector3.scale(at.borne, at.load),
         ),
         1 / (at.mass + at.load),
       ),

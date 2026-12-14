@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineComposition, AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreComposition, AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -27,7 +27,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
   const body = await humanFixtureBody("m-average");
   const interval = 0.6;
   const samples: readonly number[] = [0.15, 0.3, 0.45, 0.45, 0.15, 0.3];
-  const head = AutoMovieEngineBoneIndex.head;
+  const head = AutoMovieCoreBoneIndex.head;
   for (const names of [["a", "b"], ["b", "a"]] as const) {
     const observations: Map<string, IAutoMovieQuaternion[]> = new Map();
     let repeatedOrigins: number = 0;
@@ -81,7 +81,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
         { subject: "a", body, at: { x: -1, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
         { subject: "b", body, at: { x: 1, y: 0, z: 0 }, yaw: 180, proficiency: { type: "level", level: "trained" } },
       ],
-      composition: AutoMovieEngineComposition.parallel(...names.map((subject, index) =>
+      composition: AutoMovieCoreComposition.parallel(...names.map((subject, index) =>
         chain(subject, names[1 - index]!, subject === "a" ? 24 : -20).node,
       )),
     });
@@ -91,8 +91,8 @@ test("simultaneous fits see the other carrier through their shared window in eit
       const observed = observations.get(subject)!;
       const actual = performance.value.bones(subject);
       for (const [index, time] of samples.entries())
-        assert.ok(AutoMovieEngineQuaternion.angle(observed[index]!, actual(interval + time)[head]!.worldRotation) < 1e-6);
-      assert.ok(AutoMovieEngineQuaternion.angle(observed[0]!, observed[1]!) > 0.01);
+        assert.ok(AutoMovieCoreQuaternion.angle(observed[index]!, actual(interval + time)[head]!.worldRotation) < 1e-6);
+      assert.ok(AutoMovieCoreQuaternion.angle(observed[0]!, observed[1]!) > 0.01);
     }
   }
 });

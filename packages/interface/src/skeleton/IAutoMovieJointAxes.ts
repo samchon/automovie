@@ -7,12 +7,12 @@ import type { AutoMovieJointTwistPlacement } from "./AutoMovieJointTwistPlacemen
  * sagittal on a rig whose bone frames are not aligned to the default planes.
  *
  * A bone's own `axes` take precedence over the host's per-bone table, then
- * `AutoMovieEngineDefaultJointAxes`. Each axis is normalized before use; they
+ * `AutoMovieCoreDefaultJointAxes`. Each axis is normalized before use; they
  * must be finite, longer than `1e-9`, and mutually orthogonal within `1e-6` of
  * dot product zero. Otherwise `normalizeJointAxes` throws,
  * `validateJointAxesBasis` reports an issue and `validateModel` refuses the
- * bone. `AutoMovieEngineDefaultJointAxes` maps flexion to X, abduction to Z and
- * twist to Y; `AutoMovieEngineHumanoidJointAxes` turns hip, ankle and toe
+ * bone. `AutoMovieCoreDefaultJointAxes` maps flexion to X, abduction to Z and
+ * twist to Y; `AutoMovieCoreHumanoidJointAxes` turns hip, ankle and toe
  * flexion to −X, so positive flexion swings the thigh forward and lifts the
  * toes.
  */

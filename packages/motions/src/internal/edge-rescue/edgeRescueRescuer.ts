@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
@@ -54,12 +54,12 @@ export function edgeRescueRescuer(
     context.body.measure;
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   function back(behind: number, aside: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         scene.lip,
-        AutoMovieEngineVector3.scale(scene.out, -behind),
+        AutoMovieCoreVector3.scale(scene.out, -behind),
       ),
-      AutoMovieEngineVector3.scale(scene.along, aside),
+      AutoMovieCoreVector3.scale(scene.along, aside),
     );
   }
   // A contact on the ledge's top at a staged point, and the point it names.
@@ -97,7 +97,7 @@ export function edgeRescueRescuer(
       staged: {
         key,
         point,
-        normal: AutoMovieEngineVector3.scale(scene.out, -1),
+        normal: AutoMovieCoreVector3.scale(scene.out, -1),
       },
     };
   }
@@ -110,7 +110,7 @@ export function edgeRescueRescuer(
       bear(
         `${side}Foot`,
         `${side}FootStart`,
-        entry[AutoMovieEngineBoneIndex[`${side}Toes`]]!.worldPosition,
+        entry[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition,
       ),
   );
   const kneelAt: number = measure.hipHeight + 0.2;
@@ -140,10 +140,10 @@ export function edgeRescueRescuer(
     const area: IAutoMovieMotionHumanActionContext["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
       context.body.surfaces.regions[region];
     const bone: IAutoMovieResolvedBone =
-      lying[AutoMovieEngineBoneIndex[area.bone]]!;
-    return AutoMovieEngineVector3.add(
+      lying[AutoMovieCoreBoneIndex[area.bone]]!;
+    return AutoMovieCoreVector3.add(
       bone.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, area.point),
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, area.point),
     );
   }
   const palm: IAutoMovieVector3 = surface("palmRight");
@@ -151,38 +151,38 @@ export function edgeRescueRescuer(
   // facing out over it, and its left toward +X, along the edge's `along`.
   function lain(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const at: IAutoMovieVector3 = surface(region);
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(
+    return AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(
         { x: scene.grip.x, y: scene.lip.y + at.y - low, z: scene.grip.z },
-        AutoMovieEngineVector3.scale(scene.out, at.z - palm.z),
+        AutoMovieCoreVector3.scale(scene.out, at.z - palm.z),
       ),
-      AutoMovieEngineVector3.scale(scene.along, at.x - palm.x),
+      AutoMovieCoreVector3.scale(scene.along, at.x - palm.x),
     );
   }
   // The free hand braces on the top where the reaching pose lays it beside
   // the head, prone and through the haul.
   const shoulder: IAutoMovieVector3 = surface("palmLeft");
-  const under: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.add(
+  const under: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.add(
       { x: scene.grip.x, y: scene.lip.y, z: scene.grip.z },
-      AutoMovieEngineVector3.scale(scene.out, shoulder.z - palm.z),
+      AutoMovieCoreVector3.scale(scene.out, shoulder.z - palm.z),
     ),
-    AutoMovieEngineVector3.scale(scene.along, shoulder.x - palm.x),
+    AutoMovieCoreVector3.scale(scene.along, shoulder.x - palm.x),
   );
   // A brace that would lie out over the lip is drawn back a hand's length
   // behind it.
   const past: number =
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(under, scene.lip),
+    AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(under, scene.lip),
       scene.out,
     ) + measure.hand;
   const brace: IPlace = bear(
     "leftHand",
     "brace",
     past > 0
-      ? AutoMovieEngineVector3.subtract(
+      ? AutoMovieCoreVector3.subtract(
           under,
-          AutoMovieEngineVector3.scale(scene.out, past),
+          AutoMovieCoreVector3.scale(scene.out, past),
         )
       : under,
   );
@@ -294,8 +294,8 @@ export function edgeRescueRescuer(
 
   // The shared grip: the right hand on the scene's grip path from the catch to the haul's end.
   const span: number = plan.end;
-  const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(scene.out, -0.2),
+  const elbow: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+    AutoMovieCoreVector3.scale(scene.out, -0.2),
     {
       x: 0,
       y: 0.25,
@@ -323,13 +323,13 @@ export function edgeRescueRescuer(
         ...shown.limbs,
         rightArm:
           own === undefined || own.on !== undefined
-            ? { point, bend: AutoMovieEngineVector3.add(point, elbow) }
+            ? { point, bend: AutoMovieCoreVector3.add(point, elbow) }
             : {
                 ...own,
                 point,
-                bend: AutoMovieEngineVector3.add(
+                bend: AutoMovieCoreVector3.add(
                   own.bend,
-                  AutoMovieEngineVector3.subtract(point, own.point),
+                  AutoMovieCoreVector3.subtract(point, own.point),
                 ),
               },
       },

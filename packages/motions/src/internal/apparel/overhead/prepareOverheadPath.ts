@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionError,
@@ -54,21 +54,21 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   const throat: IAutoMovieVector3 = region("throat").point;
   const chest: IAutoMovieMotionHumanStrikingBody.IRegionResult =
     region("sternum");
-  const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const neck: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     nape,
     throat,
   )(0.5);
-  const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(crown, neck),
+  const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(crown, neck),
   );
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     throat,
     nape,
   );
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
+  const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreVector3.subtract(
       across,
-      AutoMovieEngineVector3.scale(up, AutoMovieEngineVector3.dot(across, up)),
+      AutoMovieCoreVector3.scale(up, AutoMovieCoreVector3.dot(across, up)),
     ),
   );
   const level: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
@@ -76,7 +76,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     forward: FORWARD,
   })({ normal: up, forward });
   // The front's fall about the nape's side-to-side axis.
-  const side: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const side: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     level,
     {
       x: 1,
@@ -85,7 +85,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     },
   );
   const tilt: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(side);
+    AutoMovieCoreQuaternion.prepareAxisAngle(side);
   const worn: ReturnType<typeof prepareAligned> = prepareAligned(props.wear);
   const centred: ReturnType<typeof prepareAligned> = prepareAligned(
     props.centre,
@@ -96,8 +96,8 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   );
   const chestClearance: number = REST + props.clearance;
   function tilted(degrees: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(tilt(degrees), level),
+    return AutoMovieCoreQuaternion.normalize(
+      AutoMovieCoreQuaternion.multiply(tilt(degrees), level),
     );
   }
   function atFall(degrees: number): IAutoMovieRigidTransform {
@@ -105,13 +105,13 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   }
   function gap(degrees: number): number {
     const frame: IAutoMovieRigidTransform = atFall(degrees);
-    const front: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const front: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, props.front),
+      AutoMovieCoreQuaternion.rotateVector(frame.rotation, props.front),
     );
     return (
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(front, chest.point),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(front, chest.point),
         chest.normal,
       ) -
       REST -
@@ -152,9 +152,9 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   const apex: IKey = {
     frame: centred(
       level,
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         crown,
-        AutoMovieEngineVector3.scale(up, CLEAR),
+        AutoMovieCoreVector3.scale(up, CLEAR),
       ),
     ),
     pivot: props.centre,
@@ -197,7 +197,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
       .slice(0, -1)
       .map((key: IKey, i: number) => prepareBetween(key, keys[i + 1]!));
     const eased: (u: number) => number =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+      AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
     const total: number = lengths.reduce(
       (a: number, b: number): number => a + b,
       0,
@@ -233,7 +233,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
           value: { phase: "lift", surface, ratio, gap },
           reason: `the loop's lift to the crown cannot be certified at ${(ratio * 100).toFixed(1)}% with ${surface} at a ${(gap * 1000).toFixed(2)} mm gap against a ${(minimum * 1000).toFixed(2)} mm minimum`,
           fix: "present the loop clear of both bodies before lifting",
-        }, undefined, AutoMovieEngineVector3.prepareLerp(start.position, apex.frame.position)(ratio));
+        }, undefined, AutoMovieCoreVector3.prepareLerp(start.position, apex.frame.position)(ratio));
       });
     if (lifted === false)
       return liftFailure.result ?? refuseHumanMotion({
@@ -266,9 +266,9 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     if (assisted?.success || assisted?.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
       return assisted;
     const spare: number = props.halfBreadth - props.body.measure.headRadius;
-    const behind: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const behind: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       neck,
-      AutoMovieEngineVector3.scale(forward, spare / 2),
+      AutoMovieCoreVector3.scale(forward, spare / 2),
     );
     const neckKey: IKey = { frame: centred(level, behind), pivot: props.wear };
     const sweeps: IOverheadHandGap["sweeps"] = handGap.sweeps;
@@ -330,7 +330,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
           const pivotOf: ReturnType<typeof preparePivot> = preparePivot(
             key.pivot,
           );
-          const travel: number = AutoMovieEngineVector3.distance(
+          const travel: number = AutoMovieCoreVector3.distance(
             pivotOf(key.frame),
             pivotOf(keys[i + 1]!.frame),
           );

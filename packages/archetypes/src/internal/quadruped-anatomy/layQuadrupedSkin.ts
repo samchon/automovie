@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -104,11 +104,11 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       root,
       parents[parent],
     );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       parentAxis,
       root,
     );
-    const distance: number = AutoMovieEngineVector3.length(toward);
+    const distance: number = AutoMovieCoreVector3.length(toward);
     const proximalRadius: number = radii[0]!;
     const stations: IQuadrupedSkinStation[] = stationsQuadrupedSkin(
       nodes,
@@ -126,9 +126,9 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
       // joint exposes its cap. Put the seam one section radius inside the
       // torso, bound to the torso. The collar's visible rim stays normal to
       // the bone so the bend in the buried join cannot broaden the shoulder.
-      stations[0]!.normal = AutoMovieEngineVector3.subtract(nodes[1]!, root);
+      stations[0]!.normal = AutoMovieCoreVector3.subtract(nodes[1]!, root);
       stations.unshift({
-        centre: AutoMovieEngineVector3.addScaled(
+        centre: AutoMovieCoreVector3.addScaled(
           root,
           toward,
           Math.min(1, proximalRadius / distance),

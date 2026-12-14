@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -118,7 +118,7 @@ export function HumanSupportStep(
     const unturn: IAutoMovieQuaternion | undefined =
       fixed === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.inverse(fixed.rotation);
+        : AutoMovieCoreQuaternion.inverse(fixed.rotation);
     return {
       point: (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
         if (start === t) return point;
@@ -126,13 +126,13 @@ export function HumanSupportStep(
         if (from === null) return point;
         const to: IAutoMovieRigidTransform | null = frame(t);
         if (to === null) return point;
-        return AutoMovieEngineVector3.add(
+        return AutoMovieCoreVector3.add(
           to.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             to.rotation,
-            AutoMovieEngineQuaternion.rotateVector(
-              unturn ?? AutoMovieEngineQuaternion.inverse(from.rotation),
-              AutoMovieEngineVector3.subtract(point, from.position),
+            AutoMovieCoreQuaternion.rotateVector(
+              unturn ?? AutoMovieCoreQuaternion.inverse(from.rotation),
+              AutoMovieCoreVector3.subtract(point, from.position),
             ),
           ),
         );
@@ -144,12 +144,12 @@ export function HumanSupportStep(
         const to: IAutoMovieRigidTransform | null = frame(t);
         if (to === null) return 0;
         const inverse: IAutoMovieQuaternion =
-          unturn ?? AutoMovieEngineQuaternion.inverse(from.rotation);
-        const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          unturn ?? AutoMovieCoreQuaternion.inverse(from.rotation);
+        const delta: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
           to.rotation,
           inverse,
         );
-        return (2 * Math.atan2(delta.y, delta.w)) / AutoMovieEngineQuaternion.DEG2RAD;
+        return (2 * Math.atan2(delta.y, delta.w)) / AutoMovieCoreQuaternion.DEG2RAD;
       },
     };
   }
@@ -165,19 +165,19 @@ export function HumanSupportStep(
         point;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrame(prop);
     const a: IAutoMovieRigidTransform = frameAt(start);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       a.rotation,
     );
     return (end: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
       if (start === end) return point;
       const b: IAutoMovieRigidTransform = frameAt(end);
-      return AutoMovieEngineVector3.add(
+      return AutoMovieCoreVector3.add(
         b.position,
-        AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.rotateVector(
           b.rotation,
-          AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.rotateVector(
             inverse,
-            AutoMovieEngineVector3.subtract(point, a.position),
+            AutoMovieCoreVector3.subtract(point, a.position),
           ),
         ),
       );
@@ -192,17 +192,17 @@ export function HumanSupportStep(
   ): (end: number) => number {
     if (prop === undefined) return (): number => 0;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrame(prop);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
       frameAt(start).rotation,
     );
     return (end: number): number => {
       if (start === end) return 0;
-      const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      const delta: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         frameAt(end).rotation,
         inverse,
       );
       return (
-        (2 * Math.atan2(delta.y, delta.w)) / AutoMovieEngineQuaternion.DEG2RAD
+        (2 * Math.atan2(delta.y, delta.w)) / AutoMovieCoreQuaternion.DEG2RAD
       );
     };
   }
@@ -267,7 +267,7 @@ export function HumanSupportStep(
     ...entry,
     velocity: {
       ...entry.velocity,
-      linear: AutoMovieEngineVector3.subtract(entry.velocity.linear, carried),
+      linear: AutoMovieCoreVector3.subtract(entry.velocity.linear, carried),
     },
     posture: humanSupportCarryPosture(lower, entry.posture),
     pose:
@@ -323,7 +323,7 @@ export function HumanSupportStep(
 
   // How far the entry's soles sit from the declared surface they stand on,
   // which the feet keep when they arrive on a fixed landing.
-  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  const feet: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(
     context.entry.feet.left.ankle,
     context.entry.feet.right.ankle,
   )(0.5);
@@ -442,7 +442,7 @@ export function HumanSupportStep(
         end,
         gap,
         borne: (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
-          const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const shifted: IAutoMovieVector3 = AutoMovieCoreVector3.add(
             point,
             plant.shift,
           );
@@ -465,7 +465,7 @@ export function HumanSupportStep(
       end,
       gap,
       borne: (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
-        const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const shifted: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           point,
           plant.shift,
         );
@@ -494,8 +494,8 @@ export function HumanSupportStep(
   );
 
   const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
+  > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // One foot's carry at a second: its plant's, or between two plants a
   // minimum-jerk blend from the one it leaves to the one it lands on.
   function carry(
@@ -513,7 +513,7 @@ export function HumanSupportStep(
         const weight: number = share(
           (ratio - before.plant.window.end) / bore.gap,
         );
-        return AutoMovieEngineVector3.prepareLerp(
+        return AutoMovieCoreVector3.prepareLerp(
           before.borne(t, point),
           bore.borne(t, point),
         )(weight);
@@ -542,7 +542,7 @@ export function HumanSupportStep(
   function body(t: number, point: IAutoMovieVector3): IAutoMovieVector3 {
     const left: number = bearing(leftBores, t);
     const right: number = bearing(rightBores, t);
-    return AutoMovieEngineVector3.prepareLerp(
+    return AutoMovieCoreVector3.prepareLerp(
       carry(leftBores, t, point),
       carry(rightBores, t, point),
     )(left + right === 0 ? 0.5 : right / (left + right));
@@ -571,7 +571,7 @@ export function HumanSupportStep(
   }
 
   const turnUp: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(HUMAN_SUPPORT_STEP_DATA_UP);
+    AutoMovieCoreQuaternion.prepareAxisAngle(HUMAN_SUPPORT_STEP_DATA_UP);
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
     context.body,
   );
@@ -610,7 +610,7 @@ export function HumanSupportStep(
               ...(goal.rotation === undefined
                 ? {}
                 : {
-                    rotation: AutoMovieEngineQuaternion.multiply(
+                    rotation: AutoMovieCoreQuaternion.multiply(
                       turnUp(spin(list, t)),
                       goal.rotation,
                     ),

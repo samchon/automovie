@@ -1,4 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import { prepareHumanArmKnotBasis } from "./prepareHumanArmKnotBasis";
 
@@ -22,7 +22,7 @@ export function prepareReadHumanArmKnotPosition(
   accelerations: readonly (readonly number[])[],
 ): (t: number) => [number[], number[], number[]] {
   const segmentAt: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
+    AutoMovieCoreKeyframeSearch.prepareSegment(
       knots.length,
       (index: number): number => knots[index]!,
       "next",

@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolvedBone,
@@ -22,7 +22,7 @@ export function prepareDisplayPersonSupport(
     );
     return (bones) => ({ point: surface(bones) });
   }
-  const index: number = AutoMovieEngineBoneIndex[support.bone];
+  const index: number = AutoMovieCoreBoneIndex[support.bone];
   if (owner.person.performer.body.rest[index] === undefined)
     return (): ISupportSample => ({
       point: unavailable("unsupportedGeometry"),

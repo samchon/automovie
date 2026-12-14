@@ -1,4 +1,4 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmF1Lines,
@@ -14,7 +14,7 @@ export function humanHandPalmOpenTerminal(
   // CaptureSpecs.loft samples the open terminal layer at 72 phases.
   const count: number = 72;
   const base: number = clay.positions.length / 3 - count;
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(
+  const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     frame.v as AutoMovieVector3Tuple,
     frame.u as AutoMovieVector3Tuple,
   );
@@ -34,7 +34,7 @@ export function humanHandPalmOpenTerminal(
     boundary.some(
       (p: AutoMovieVector3Tuple): boolean =>
         Math.abs(
-          AutoMovieEngineSolidVector.dot(AutoMovieEngineSolidVector.sub(p, origin), normal),
+          AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, origin), normal),
         ) > 1e-6,
     )
   )

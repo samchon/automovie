@@ -9,14 +9,14 @@ import {
 } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   AutoMovieGripKind,
@@ -180,7 +180,7 @@ describe("hand close", () => {
     ));
     const wrist: IAutoMovieVector3 =
       body.poseResolution.resolveMap(entry.entry.pose)[
-        AutoMovieEngineBoneIndex.rightHand
+        AutoMovieCoreBoneIndex.rightHand
       ]!.worldPosition;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const far: IAutoMovieRigidTransform = {
@@ -392,7 +392,7 @@ describe("hand closed", () => {
     const segments = body.colliders.segments.flatMap((segment) => {
       const match: RegExpExecArray | null = DIGIT.exec(segment.bone);
       if (match?.[1] !== side) return [];
-      const index: number = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+      const index: number = AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
       return [
         {
           digit: match[2],
@@ -400,14 +400,14 @@ describe("hand closed", () => {
           frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
             const bone = bones[index]!;
             return {
-              position: AutoMovieEngineVector3.add(
+              position: AutoMovieCoreVector3.add(
                 bone.worldPosition,
-                AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieCoreQuaternion.rotateVector(
                   bone.worldRotation,
                   segment.offset,
                 ),
               ),
-              rotation: AutoMovieEngineQuaternion.multiply(
+              rotation: AutoMovieCoreQuaternion.multiply(
                 bone.worldRotation,
                 segment.rotation,
               ),
@@ -424,7 +424,7 @@ describe("hand closed", () => {
               b.shapes.map((shapeB) => ({
                 a: i,
                 b: i + 1 + j,
-                distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                distance: AutoMovieCorePhysics.preparePhysicalShapePairDistance(
                   shapeA,
                   shapeB,
                 ),
@@ -445,7 +445,7 @@ describe("hand closed", () => {
 
   test("Keep adjacent digits clear when a prepared grip closes", async () => {
     const barTurn: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
     for (const name of ["m-average", "f-small"] as const) {
       const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
       const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
@@ -475,7 +475,7 @@ describe("hand closed", () => {
         }
         for (const radius of [0.012, 0.016, 0.02]) {
           const bar: IAutoMovieMotionHumanProp = solid(
-            AutoMovieEngineVector3.addScaled(palm.point, palm.normal, radius),
+            AutoMovieCoreVector3.addScaled(palm.point, palm.normal, radius),
             barTurn,
             {
               id: "bar",
@@ -612,9 +612,9 @@ describe("hand drive held", () => {
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const pose = display(posture);
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
-    const wrist = bones[AutoMovieEngineBoneIndex.rightHand]!;
-    const proximal = bones[AutoMovieEngineBoneIndex.rightIndexProximal]!;
-    const local = AutoMovieEngineRigidTransform.prepareLocalPoint({
+    const wrist = bones[AutoMovieCoreBoneIndex.rightHand]!;
+    const proximal = bones[AutoMovieCoreBoneIndex.rightIndexProximal]!;
+    const local = AutoMovieCoreRigidTransform.prepareLocalPoint({
       position: wrist.worldPosition,
       rotation: wrist.worldRotation,
     });
@@ -625,14 +625,14 @@ describe("hand drive held", () => {
     );
     const initial: IAutoMovieVector3 = pad(pose).point;
     // Put the lever's hinge on the index finger's proximal flexion axis.
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       proximal.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
-    const hinge = AutoMovieEngineMath.rotationBetween(
+    const hinge = AutoMovieCoreMath.rotationBetween(
       { x: 0, y: 1, z: 0 },
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(wrist.worldRotation),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(wrist.worldRotation),
         axis,
       ),
     );
@@ -640,7 +640,7 @@ describe("hand drive held", () => {
       subject: "tool",
       frame: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
       points: {},
       affordances: [
@@ -713,18 +713,18 @@ describe("hand drive held", () => {
     );
     const at = (t: number): IAutoMovieVector3 =>
       pad(display(read(t, [], undefined, posture))).point;
-    const turn = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-    const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const turn = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       proximal.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         turn(40),
-        AutoMovieEngineVector3.subtract(initial, proximal.worldPosition),
+        AutoMovieCoreVector3.subtract(initial, proximal.worldPosition),
       ),
     );
     const closed: IAutoMovieVector3 = at(0.5);
-    const contact: number = AutoMovieEngineFilmTolerance.SITE;
+    const contact: number = AutoMovieCoreFilmTolerance.SITE;
     assert.ok(vclose(at(0), initial, contact) && vclose(closed, expected, contact) &&
-        AutoMovieEngineVector3.distance(closed, initial) > contact &&
+        AutoMovieCoreVector3.distance(closed, initial) > contact &&
         vclose(at(0.9 - 1e-6), initial, contact) &&
         vclose(at(0.5), closed, 1e-12), "the displayed pad follows the held lever and returns");
     assert.deepEqual(readMotionFinding(drive("body")).axis, "by.site", "a site that rides nothing refuses");
@@ -765,16 +765,16 @@ describe("hand fasten", () => {
   async function checkFlatPlacket(): Promise<void> {
     const fixture: IFastenFixture = await fastenFixture();
     const axis: IAutoMovieVector3 = fixture.axis;
-    const rotation: IAutoMovieResolvedBone["worldRotation"] = AutoMovieEngineMath.rotationBetween(
+    const rotation: IAutoMovieResolvedBone["worldRotation"] = AutoMovieCoreMath.rotationBetween(
       UP,
       axis,
     );
-    const through: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const through: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: 0, z: 1 },
     );
-    const available: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(fixture.wrist.worldPosition, fixture.centre),
+    const available: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(fixture.wrist.worldPosition, fixture.centre),
       axis,
     );
     const centre: IAutoMovieVector3 = shifted(
@@ -795,7 +795,7 @@ describe("hand fasten", () => {
       materialPart: box.id,
     };
     const index: IAutoMovieAffordance = {
-      ...site("reverse-face", "surface", shifted(centre, axis, -halfExtents.y), AutoMovieEngineVector3.scale(axis, -1), "slider"),
+      ...site("reverse-face", "surface", shifted(centre, axis, -halfExtents.y), AutoMovieCoreVector3.scale(axis, -1), "slider"),
       materialPart: box.id,
     };
     const midplane: IAutoMovieVector3 = shifted(centre, through, STROKE / 2);
@@ -851,7 +851,7 @@ describe("hand fasten", () => {
       "indexPad",
     );
     const material: IAutoMovieMotionHumanProp = context.prop(FIXTURE).prop;
-    const slotPoint = AutoMovieEngineRigidTransform.prepareLocalPoint({
+    const slotPoint = AutoMovieCoreRigidTransform.prepareLocalPoint({
       position: opening.frame.translation,
       rotation,
     });
@@ -875,12 +875,12 @@ describe("hand fasten", () => {
           through,
           STROKE * share,
         );
-        assert.ok(AutoMovieEngineVector3.distance(moved, pad(shown).point) <= AutoMovieEngineFilmTolerance.SITE, `the pad meets ${face.id} at ${time} s`);
+        assert.ok(AutoMovieCoreVector3.distance(moved, pad(shown).point) <= AutoMovieCoreFilmTolerance.SITE, `the pad meets ${face.id} at ${time} s`);
       }
       const posed: IAutoMovieMotionHumanProp.ArticulationResult =
         readHumanObjectArticulation(material, { slider: travel });
       assert.ok(posed.success);
-      const place: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> = AutoMovieEngineRigidTransform.preparePoint(
+      const place: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> = AutoMovieCoreRigidTransform.preparePoint(
         posed.value.shapes![0]!.transform,
       );
       for (const sign of [-1, 1] as const) {
@@ -937,7 +937,7 @@ describe("hand fasten", () => {
       "index",
       "surface",
       shifted(fixture.centre, fixture.axis, -WIDTH / 2),
-      AutoMovieEngineVector3.scale(fixture.axis, -1),
+      AutoMovieCoreVector3.scale(fixture.axis, -1),
       "slider",
     );
     const context: IAutoMovieMotionHumanActionContext = withFixture(
@@ -1002,15 +1002,15 @@ describe("hand fasten", () => {
           X,
           expected,
         );
-        assert.ok(AutoMovieEngineVector3.distance(surface.point, point) <= AutoMovieEngineFilmTolerance.SITE &&
-            AutoMovieEngineVector3.dot(surface.normal, fixture.axis) * sign < -0.98, `the ${face.id} pad meets its face at ${time} s`);
+        assert.ok(AutoMovieCoreVector3.distance(surface.point, point) <= AutoMovieCoreFilmTolerance.SITE &&
+            AutoMovieCoreVector3.dot(surface.normal, fixture.axis) * sign < -0.98, `the ${face.id} pad meets its face at ${time} s`);
       }
     }
     assert.ok(vclose(thumbPad(read(1.25)).point, quarter), "the quarter-second pad position replays");
     assert.ok(nclose(driveAt(drive, RETURNED), STROKE), "the released slider stays at its end");
-    const skewed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(across(fixture.axis))(9),
-      AutoMovieEngineVector3.scale(fixture.axis, -1),
+    const skewed: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.prepareAxisAngle(across(fixture.axis))(9),
+      AutoMovieCoreVector3.scale(fixture.axis, -1),
     );
     const slanted: IAutoMovieAffordance = site(
       "index",
@@ -1050,8 +1050,8 @@ describe("hand fasten", () => {
     const fixture: IFastenFixture = await fastenFixture();
     const axis: IAutoMovieVector3 = fixture.axis;
     const sliderAxis: IAutoMovieVector3 = across(axis);
-    const available: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(fixture.wrist.worldPosition, fixture.centre),
+    const available: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(fixture.wrist.worldPosition, fixture.centre),
       axis,
     );
     const centreAtRest: IAutoMovieVector3 = shifted(
@@ -1077,7 +1077,7 @@ describe("hand fasten", () => {
       material: "button",
       transform: {
         position: centreAtRest,
-        rotation: AutoMovieEngineQuaternion.identity(),
+        rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
     const context: IAutoMovieMotionHumanActionContext = withFixture(
@@ -1122,8 +1122,8 @@ describe("hand fasten", () => {
         readHumanObjectArticulation(material, { slider: driveAt(close, time) });
       assert.ok(posed.success);
       const centre: IAutoMovieVector3 = posed.value.shapes![0]!.transform.position;
-      const plane: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(centre, opening.frame.translation),
+      const plane: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(centre, opening.frame.translation),
         sliderAxis,
       );
       assert.ok(nclose(plane, STROKE * (share - 0.5), 1e-10) &&
@@ -1131,7 +1131,7 @@ describe("hand fasten", () => {
       const section: number = Math.sqrt(
         Math.max(0, (WIDTH / 2) ** 2 - plane ** 2),
       );
-      assert.ok(section - opening.radius! <= AutoMovieEngineFilmTolerance.RIGID, `the sphere clears the aperture at ${time} s`);
+      assert.ok(section - opening.radius! <= AutoMovieCoreFilmTolerance.RIGID, `the sphere clears the aperture at ${time} s`);
     }
     assert.deepEqual(refusal(
         AutoMovieMotionHumanHand.fasten(
@@ -1145,7 +1145,7 @@ describe("hand fasten", () => {
           request,
         ),
       ), ["affordance", "fastener.opening"], "a further half millimetre of overlap refuses");
-    const reversed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(axis, -1);
+    const reversed: IAutoMovieVector3 = AutoMovieCoreVector3.scale(axis, -1);
     const away: IAutoMovieAffordance = site(
       "face",
       "surface",
@@ -1223,11 +1223,11 @@ describe("hand fasten", () => {
       },
       centre: shifted(
         index.point,
-        AutoMovieEngineVector3.subtract(thumb.point, index.point),
+        AutoMovieCoreVector3.subtract(thumb.point, index.point),
         0.5,
       ),
-      axis: AutoMovieEngineVector3.normalize(index.normal),
-      wrist: body.poseResolution.prepareBones(["rightHand"]).map(context.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!,
+      axis: AutoMovieCoreVector3.normalize(index.normal),
+      wrist: body.poseResolution.prepareBones(["rightHand"]).map(context.entry.pose)[AutoMovieCoreBoneIndex.rightHand]!,
     };
   }
 
@@ -1244,7 +1244,7 @@ describe("hand fasten", () => {
       ...restSlider,
       frame: {
         ...restSlider.frame,
-        rotation: AutoMovieEngineMath.rotationBetween(X, axis),
+        rotation: AutoMovieCoreMath.rotationBetween(X, axis),
       },
       parts: ["hardware"],
       travel: STROKE,
@@ -1252,7 +1252,7 @@ describe("hand fasten", () => {
     const affordances: readonly IAutoMovieAffordance[] = [slider, ...sites];
     const prop: IAutoMovieMotionHumanProp = {
       subject: FIXTURE,
-      frame: { position: ZERO, rotation: AutoMovieEngineQuaternion.identity() },
+      frame: { position: ZERO, rotation: AutoMovieCoreQuaternion.identity() },
       points: {},
       fixed: true,
       affordances,
@@ -1334,7 +1334,7 @@ describe("hand fasten", () => {
       extent: null,
       frame: {
         translation,
-        rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
+        rotation: AutoMovieCoreMath.rotationBetween(UP, normal),
         scale: { x: 1, y: 1, z: 1 },
       },
       ...(rides === undefined ? {} : { rides }),
@@ -1342,12 +1342,12 @@ describe("hand fasten", () => {
   }
 
   function shifted(point: IAutoMovieVector3, axis: IAutoMovieVector3, distance: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(point, axis, distance);
+    return AutoMovieCoreVector3.addScaled(point, axis, distance);
   }
 
   function across(axis: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineMath.rotationBetween(UP, axis),
+    return AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreMath.rotationBetween(UP, axis),
       X,
     );
   }
@@ -1444,25 +1444,25 @@ describe("hand fasten turning button", () => {
     );
     const thumb: IAutoMovieVector3 = thumbPad(entry.entry.pose).point;
     const index: IAutoMovieMotionHumanHand.IFrame = indexPad(entry.entry.pose);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(thumb, index.point)(
+    const middle: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(thumb, index.point)(
       0.5,
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       index.normal,
     );
-    const rotation = AutoMovieEngineMath.rotationBetween(UP, normal);
-    const through: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const rotation = AutoMovieCoreMath.rotationBetween(UP, normal);
+    const through: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       rotation,
       { x: 0, y: 0, z: 1 },
     );
     const wrist = body.poseResolution.prepareBones(["rightHand"]).map(
       entry.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightHand]!;
-    const room: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(wrist.worldPosition, middle),
+    )[AutoMovieCoreBoneIndex.rightHand]!;
+    const room: number = AutoMovieCoreVector3.dot(
+      AutoMovieCoreVector3.subtract(wrist.worldPosition, middle),
       normal,
     );
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       middle,
       normal,
       Math.min(0, room - 0.01),
@@ -1498,34 +1498,34 @@ describe("hand fasten turning button", () => {
     } as const;
 
     function fixture(height: number, opened: boolean): IAutoMovieMotionHumanActionContext {
-      const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      const across: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         rotation,
         X,
       );
       const slider: IAutoMovieAffordance = {
-        ...site("slide", "slider", centre, AutoMovieEngineMath.rotationBetween(X, through)),
+        ...site("slide", "slider", centre, AutoMovieCoreMath.rotationBetween(X, through)),
         travel: STROKE,
       };
       const turn: IAutoMovieAffordance = {
-        ...site("turn", "hinge", centre, AutoMovieEngineMath.rotationBetween(UP, across)),
+        ...site("turn", "hinge", centre, AutoMovieCoreMath.rotationBetween(UP, across)),
         travel: ANGLE,
         reverse: ANGLE,
         rides: slider.id,
         parts: [box.id],
       };
       const first: IAutoMovieAffordance = {
-        ...site("thumb", "surface", AutoMovieEngineVector3.addScaled(centre, normal, box.halfExtents.y), rotation),
+        ...site("thumb", "surface", AutoMovieCoreVector3.addScaled(centre, normal, box.halfExtents.y), rotation),
         rides: turn.id,
         materialPart: box.id,
       };
       const other: IAutoMovieAffordance = {
-        ...site("index", "surface", AutoMovieEngineVector3.addScaled(centre, normal, -box.halfExtents.y),
-          AutoMovieEngineMath.rotationBetween(UP, AutoMovieEngineVector3.scale(normal, -1))),
+        ...site("index", "surface", AutoMovieCoreVector3.addScaled(centre, normal, -box.halfExtents.y),
+          AutoMovieCoreMath.rotationBetween(UP, AutoMovieCoreVector3.scale(normal, -1))),
         rides: turn.id, materialPart: box.id,
       };
       const opening: IAutoMovieAffordance = {
-        ...site("opening", "aperture", AutoMovieEngineVector3.addScaled(
-          AutoMovieEngineVector3.addScaled(centre, through, STROKE / 2), normal, -height / 2,
+        ...site("opening", "aperture", AutoMovieCoreVector3.addScaled(
+          AutoMovieCoreVector3.addScaled(centre, through, STROKE / 2), normal, -height / 2,
         ), rotation),
         width: 0.024, height, materialPart: "placket",
       };
@@ -1688,18 +1688,18 @@ describe("hand fasten turning button", () => {
           vclose(
             thumbPad(shown).point,
             requireMotionValue(thumbFace(time)).position,
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
         );
         assert.ok(
           vclose(
             indexPad(shown).point,
             requireMotionValue(indexFace(time)).position,
-            AutoMovieEngineFilmTolerance.SITE,
+            AutoMovieCoreFilmTolerance.SITE,
           ),
         );
       }
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
         centre,
         through,
         STROKE * share,
@@ -1713,9 +1713,9 @@ describe("hand fasten turning button", () => {
     const z: number = (STROKE / 4 - box.halfExtents.y * Math.sin(angle)) / Math.cos(angle);
     const y: number = box.halfExtents.y * Math.cos(angle) - z * Math.sin(angle);
     assert.ok(
-      Math.abs(z) < box.halfExtents.z && y - 0.003 > AutoMovieEngineFilmTolerance.RIGID,
+      Math.abs(z) < box.halfExtents.z && y - 0.003 > AutoMovieCoreFilmTolerance.RIGID,
     );
-    assert.ok(box.halfExtents.y - 0.003 < AutoMovieEngineFilmTolerance.RIGID);
+    assert.ok(box.halfExtents.y - 0.003 < AutoMovieCoreFilmTolerance.RIGID);
     const refusal = readMotionFinding(
       AutoMovieMotionHumanHand.fasten(fixture(0.006, true), request),
     );
@@ -2116,12 +2116,12 @@ describe("hand instrument", () => {
     );
     const down: IAutoMovieVector3 = { ...top, y: top.y - TRAVEL };
     const approach: number = (phases.time("start") + at) / 2;
-    assert.ok(AutoMovieEngineVector3.distance(
+    assert.ok(AutoMovieCoreVector3.distance(
         tip(sample(approach)).point,
         { ...top, y: top.y + 0.015 },
       ) <= CONTACT_BOUND, "the displayed tip uses one hover offset at the approach key");
     for (const time of [release, at, at + 0.25, at]) {
-      assert.ok(AutoMovieEngineVector3.distance(tip(sample(time)).point, down) <= CONTACT_BOUND, `the displayed tip is on the down key at ${time}`);
+      assert.ok(AutoMovieCoreVector3.distance(tip(sample(time)).point, down) <= CONTACT_BOUND, `the displayed tip is on the down key at ${time}`);
     }
     assert.ok(part.events.length === 1 && part.events[0]!.name === "note1" &&
       nclose(part.events[0]!.time, at) && part.contacts.length === 1 &&
@@ -2265,7 +2265,7 @@ describe("hand instrument", () => {
       "right",
       "indexTip",
     );
-    assert.ok(AutoMovieEngineVector3.distance(rightTip(displayed(context, phases, open)(at)).point, right) <= CONTACT_BOUND &&
+    assert.ok(AutoMovieCoreVector3.distance(rightTip(displayed(context, phases, open)(at)).point, right) <= CONTACT_BOUND &&
       open.contacts.length === 1 && open.contacts[0]!.start === open.contacts[0]!.end, "the plucking tip touches the harp string on the beat");
     const fret: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanHand.voice(
       context,
@@ -2282,7 +2282,7 @@ describe("hand instrument", () => {
         notes: [{ ...notes[0]!, pitch: 42 }],
       },
     ));
-    assert.ok(AutoMovieEngineVector3.distance(
+    assert.ok(AutoMovieCoreVector3.distance(
         rightTip(displayed(context, phases, fret)(at)).point,
         { ...right, y: right.y - 0.002 },
       ) <= CONTACT_BOUND && fret.contacts[0]!.region === "indexTipRight", "the stopping tip reaches the second fret at string depression");
@@ -2307,7 +2307,7 @@ describe("hand instrument", () => {
           notes: [{ pitch: 40, time: 0, duration: 0.5 }],
         },
       ));
-      assert.ok(AutoMovieEngineVector3.distance(leftTip(displayed(context, phases, part)(at)).point, left) <= CONTACT_BOUND &&
+      assert.ok(AutoMovieCoreVector3.distance(leftTip(displayed(context, phases, part)(at)).point, left) <= CONTACT_BOUND &&
         part.contacts.length === 1 && part.contacts[0]!.region === "indexTipLeft", `the opposite hand's index reaches the open string for ${sound}`);
     }
   }
@@ -2350,9 +2350,9 @@ describe("hand instrument", () => {
           type: "world",
           transform: {
             position: frame.point,
-            rotation: AutoMovieEngineMath.rotationBetween(
+            rotation: AutoMovieCoreMath.rotationBetween(
               UP,
-              AutoMovieEngineVector3.scale(frame.normal, -1),
+              AutoMovieCoreVector3.scale(frame.normal, -1),
             ),
           },
         },
@@ -2379,7 +2379,7 @@ describe("hand instrument", () => {
     );
     const at: number = phases.time("beat");
     const lift: number = phases.time("lift");
-    const restSpread: number = AutoMovieEngineVector3.distance(
+    const restSpread: number = AutoMovieCoreVector3.distance(
       top[0].point,
       top[1].point,
     );
@@ -2397,8 +2397,8 @@ describe("hand instrument", () => {
         second(shown).point,
       ];
       assert.ok(tips.every((tip: IAutoMovieVector3, i: number): boolean =>
-          AutoMovieEngineVector3.distance(tip, AutoMovieEngineVector3.addScaled(top[i]!.point, top[i]!.normal, travel * depth)) <= CONTACT_BOUND,
-        ) && AutoMovieEngineVector3.distance(tips[0]!, tips[1]!) >= restSpread - 2 * travel - 2 * CONTACT_BOUND &&
+          AutoMovieCoreVector3.distance(tip, AutoMovieCoreVector3.addScaled(top[i]!.point, top[i]!.normal, travel * depth)) <= CONTACT_BOUND,
+        ) && AutoMovieCoreVector3.distance(tips[0]!, tips[1]!) >= restSpread - 2 * travel - 2 * CONTACT_BOUND &&
         clear(shown), `the fingertips follow their distinct targets at ${time}`);
     }
     assert.deepEqual(checkedRefusal(
@@ -2432,13 +2432,13 @@ describe("hand instrument", () => {
         segment.bone,
       )?.[1];
       if (digit === undefined) continue;
-      const owner = AutoMovieEngineRigidTransform.prepareCompose({
+      const owner = AutoMovieCoreRigidTransform.prepareCompose({
         position: segment.offset,
         rotation: segment.rotation,
       });
       for (const shape of segment.shapes) {
         if (shape.kind !== "capsule") continue;
-        const frame = AutoMovieEngineRigidTransform.preparePoint(
+        const frame = AutoMovieCoreRigidTransform.preparePoint(
           owner(shape.transform),
         );
         parts.push({
@@ -2458,18 +2458,18 @@ describe("hand instrument", () => {
     return (pose: IAutoMoviePose): boolean => {
       const bones = fk.map(pose);
       const placed: ICapsule[] = parts.map((part: ICapsule): ICapsule => {
-        const bone: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[part.bone]]!;
+        const bone: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex[part.bone]]!;
         const frame: IAutoMovieRigidTransform = {
           position: bone.worldPosition,
           rotation: bone.worldRotation,
         };
-        const point = AutoMovieEngineRigidTransform.preparePoint(frame);
+        const point = AutoMovieCoreRigidTransform.preparePoint(frame);
         return { ...part, first: point(part.first), last: point(part.last) };
       });
       return placed.every((a: ICapsule, index: number): boolean =>
         placed.slice(index + 1).every((b: ICapsule): boolean =>
           a.digit === b.digit ||
-          AutoMovieEngineMath.segmentSegmentDistance(a.first, a.last, b.first, b.last) >= a.radius + b.radius - 1e-6,
+          AutoMovieCoreMath.segmentSegmentDistance(a.first, a.last, b.first, b.last) >= a.radius + b.radius - 1e-6,
         ),
       );
     };
@@ -2558,7 +2558,7 @@ describe("hand instrument", () => {
 
   const WORLD = {
     position: ZERO,
-    rotation: AutoMovieEngineQuaternion.identity(),
+    rotation: AutoMovieCoreQuaternion.identity(),
   };
 
   const TRAVEL: number = 0.004;
@@ -2658,37 +2658,37 @@ describe("hand press", () => {
     const top: IAutoMovieMotionHumanHand.IFrame = tip(context.entry.pose);
     const proximal: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
       context.entry.pose,
-    )[AutoMovieEngineBoneIndex.rightIndexProximal]!;
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    )[AutoMovieCoreBoneIndex.rightIndexProximal]!;
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       proximal.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
-    const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       top.point,
       proximal.worldPosition,
     );
-    const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.cross(axis, arm);
-    const radius: number = AutoMovieEngineVector3.length(tangent);
-    const sign: number = AutoMovieEngineVector3.dot(tangent, top.normal) < 0
+    const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.cross(axis, arm);
+    const radius: number = AutoMovieCoreVector3.length(tangent);
+    const sign: number = AutoMovieCoreVector3.dot(tangent, top.normal) < 0
       ? -1
       : 1;
     const bend: number = sign * (360 / Math.PI) * Math.asin(travel / (2 * radius));
     // The key's straight travel is a chord between two reachable fingertip poses.
-    const pressed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const pressed: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       proximal.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.prepareAxisAngle(axis)(bend),
+      AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(axis)(bend),
         arm,
       ),
     );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(top.point, pressed),
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreVector3.subtract(top.point, pressed),
     );
     const target: IAutoMovieMotionFrameTargetWorld = {
       type: "world",
       transform: {
         position: top.point,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           { x: 0, y: 1, z: 0 },
           normal,
         ),
@@ -2738,8 +2738,8 @@ describe("hand press", () => {
         display(read(seconds, [], undefined, posture)),
       );
       return (
-        AutoMovieEngineVector3.dot(shown.normal, normal) < 0 &&
-        vclose(shown.point, AutoMovieEngineVector3.addScaled(top.point, normal, -depth), 0.001)
+        AutoMovieCoreVector3.dot(shown.normal, normal) < 0 &&
+        vclose(shown.point, AutoMovieCoreVector3.addScaled(top.point, normal, -depth), 0.001)
       );
     }
     assert.ok(below(start, 0), "on the key's top at the start");
@@ -2846,7 +2846,7 @@ describe("hand separating zip", () => {
 
   const FIXTURE: string = "fastener";
 
-  const shifted: typeof AutoMovieEngineVector3.addScaled = AutoMovieEngineVector3.addScaled;
+  const shifted: typeof AutoMovieCoreVector3.addScaled = AutoMovieCoreVector3.addScaled;
 
   interface IPinch {
     center: IAutoMovieVector3;
@@ -2862,8 +2862,8 @@ describe("hand separating zip", () => {
       entry.pose,
     );
     return {
-      center: AutoMovieEngineVector3.prepareLerp(thumb.point, index.point)(0.5),
-      axis: AutoMovieEngineVector3.normalize(index.normal),
+      center: AutoMovieCoreVector3.prepareLerp(thumb.point, index.point)(0.5),
+      axis: AutoMovieCoreVector3.normalize(index.normal),
     };
   }
 
@@ -2880,7 +2880,7 @@ describe("hand separating zip", () => {
         `${slider}Index`,
         "surface",
         shifted(center, axis, -WIDTH / 2),
-        AutoMovieEngineVector3.scale(axis, -1),
+        AutoMovieCoreVector3.scale(axis, -1),
         slider,
       ),
     ];
@@ -2897,7 +2897,7 @@ describe("hand separating zip", () => {
       ...base,
       frame: {
         ...base.frame,
-        rotation: AutoMovieEngineMath.rotationBetween(X, axis),
+        rotation: AutoMovieCoreMath.rotationBetween(X, axis),
       },
       travel,
       parts: [part],
@@ -2910,7 +2910,7 @@ describe("hand separating zip", () => {
       kind: "box",
       material: "metal",
       halfExtents,
-      transform: { position, rotation: AutoMovieEngineQuaternion.identity() },
+      transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
     };
   }
 
@@ -2927,7 +2927,7 @@ describe("hand separating zip", () => {
       extent: null,
       frame: {
         translation,
-        rotation: AutoMovieEngineMath.rotationBetween(UP, normal),
+        rotation: AutoMovieCoreMath.rotationBetween(UP, normal),
         scale: { x: 1, y: 1, z: 1 },
       },
       ...(rides === undefined ? {} : { rides }),
@@ -3019,7 +3019,7 @@ describe("hand separating zip", () => {
         subject: FIXTURE,
         frame: {
           position: { x: 0, y: 0, z: 0 },
-          rotation: AutoMovieEngineQuaternion.identity(),
+          rotation: AutoMovieCoreQuaternion.identity(),
         },
         points: {},
         fixed: true,
@@ -3156,12 +3156,12 @@ describe("hand separating zip", () => {
             const surface: IAutoMovieAffordance = material.value.affordances.find(
               ({ id: site }) => site === id + name,
             )!;
-            const distance: number = AutoMovieEngineVector3.distance(
+            const distance: number = AutoMovieCoreVector3.distance(
               pad[side](pose).point,
               surface.frame.translation,
             );
             assert.ok(
-              distance <= AutoMovieEngineFilmTolerance.SITE,
+              distance <= AutoMovieCoreFilmTolerance.SITE,
               `${direction} ${id}${name} at ${time} s: ${distance} m`,
             );
           }
@@ -3173,7 +3173,7 @@ describe("hand separating zip", () => {
         AutoMovieMotionHumanDressing.separatingZip(
           context(
             "close",
-            radius - AutoMovieEngineFilmTolerance.RIGID - 0.0001,
+            radius - AutoMovieCoreFilmTolerance.RIGID - 0.0001,
             {},
           ),
         ),
@@ -3213,11 +3213,11 @@ describe("hand sequence", () => {
       if (digit === undefined) continue;
       for (const shape of segment.shapes) {
         if (shape.kind !== "capsule") continue;
-        const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose({
+        const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose({
           position: segment.offset,
           rotation: segment.rotation,
         })(shape.transform);
-        const point: (local: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+        const point: (local: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(
           frame,
         );
         capsules.push({
@@ -3236,8 +3236,8 @@ describe("hand sequence", () => {
     return (pose: IAutoMoviePose): number => {
       const frames: IAutoMovieResolvedBones = bones.map(pose);
       const axes: readonly ICapsule[] = capsules.map((part: ICapsule): ICapsule => {
-        const frame: IAutoMovieResolvedBone = frames[AutoMovieEngineBoneIndex[part.bone]]!;
-        const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint({
+        const frame: IAutoMovieResolvedBone = frames[AutoMovieCoreBoneIndex[part.bone]]!;
+        const place: (point: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
           position: frame.worldPosition, rotation: frame.worldRotation,
         });
         return { ...part, from: place(part.from), to: place(part.to) };
@@ -3246,7 +3246,7 @@ describe("hand sequence", () => {
       for (const [i, a] of axes.entries())
         for (const b of axes.slice(i + 1))
           if (a.digit !== b.digit)
-            nearest = Math.min(nearest, AutoMovieEngineMath.segmentSegmentDistance(a.from, a.to, b.from, b.to) - a.radius - b.radius);
+            nearest = Math.min(nearest, AutoMovieCoreMath.segmentSegmentDistance(a.from, a.to, b.from, b.to) - a.radius - b.radius);
       return nearest;
     };
   }
@@ -3298,9 +3298,9 @@ describe("hand sequence", () => {
       type: "world",
       transform: {
         position: entry.point,
-        rotation: AutoMovieEngineMath.rotationBetween(
+        rotation: AutoMovieCoreMath.rotationBetween(
           UP,
-          AutoMovieEngineVector3.scale(entry.normal, -1),
+          AutoMovieCoreVector3.scale(entry.normal, -1),
         ),
       },
     };
@@ -3697,11 +3697,11 @@ describe("instrument guitar chord", () => {
       for (const time of times) {
         const pose: IAutoMoviePose = display(time);
         assert(
-          vclose(index(pose).point, firstStop, AutoMovieEngineFilmTolerance.RIGID),
+          vclose(index(pose).point, firstStop, AutoMovieCoreFilmTolerance.RIGID),
           `${stopping} index at ${time}`,
         );
         assert(
-          vclose(middle(pose).point, lastStop, AutoMovieEngineFilmTolerance.RIGID),
+          vclose(middle(pose).point, lastStop, AutoMovieCoreFilmTolerance.RIGID),
           `${stopping} middle at ${time}`,
         );
         assert(
@@ -3717,7 +3717,7 @@ describe("instrument guitar chord", () => {
         );
       }
       for (const [index, time] of crossings.entries())
-        assert(vclose(strum(display(time)).point, fixture.sound(sites[index]!), AutoMovieEngineFilmTolerance.RIGID),
+        assert(vclose(strum(display(time)).point, fixture.sound(sites[index]!), AutoMovieCoreFilmTolerance.RIGID),
           `${sounding} sounding contact at ${time}`,
         );
       assert.deepEqual(
@@ -3790,20 +3790,20 @@ describe("instrument guitar contact", () => {
       ({ id }) => id === "body",
     )!;
     const center: IAutoMovieVector3 = string.frame.translation;
-    const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       string.frame.rotation,
       X,
     );
-    const stop: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const stop: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       center,
       along,
       (fret.frame.translation.x - center.x) / along.x,
     );
-    const play: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    const play: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       center,
       along,
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(board.frame.translation, center),
+      AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.subtract(board.frame.translation, center),
         along,
       ),
     );
@@ -3818,8 +3818,8 @@ describe("instrument guitar contact", () => {
       { local: play, pitch: 55, stopSide: "left", sound: "pluck", depression: 0 },
     ] as const) {
       const frame: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.subtract(CONTACT, local),
-        rotation: AutoMovieEngineQuaternion.identity(),
+        position: AutoMovieCoreVector3.subtract(CONTACT, local),
+        rotation: AutoMovieCoreQuaternion.identity(),
       };
       const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
         "guitar",
@@ -3895,8 +3895,8 @@ describe("instrument guitar contact", () => {
       const point: IAutoMovieVector3 = tip(
         show(sample(onset, [input], undefined, context.entry.posture)),
       ).point;
-      assert.ok(AutoMovieEngineVector3.distance(point, { ...CONTACT, y: CONTACT.y - depression }) <=
-          AutoMovieEngineFilmTolerance.REFINEMENT, `the displayed ${sound} contact reaches its authored stock location`);
+      assert.ok(AutoMovieCoreVector3.distance(point, { ...CONTACT, y: CONTACT.y - depression }) <=
+          AutoMovieCoreFilmTolerance.REFINEMENT, `the displayed ${sound} contact reaches its authored stock location`);
       assert.deepEqual(part.contacts[0]?.support, { kind: "prop", subject: "guitar", point: "string3" }, "the stroke publishes the selected string");
       if (sound === "none") {
         const chord = AutoMovieMotionHumanHand.measureVoice(context, {
@@ -3970,7 +3970,7 @@ describe("instrument guitar strum envelope", () => {
     const first: IAutoMovieVector3 = fixture.sound("string3");
     const last: IAutoMovieVector3 = fixture.sound("string2");
     const hover: number = 0.015;
-    const bound: number = AutoMovieEngineFilmTolerance.RIGID;
+    const bound: number = AutoMovieCoreFilmTolerance.RIGID;
     for (const [time, point] of [
       [1.125, { ...last, y: last.y + hover }],
       [0.875, first], [1, last],
@@ -4073,7 +4073,7 @@ describe("instrument pedal timing", () => {
       at: {
         x: 0,
         y: body.measure.ankleHeight + body.measure.shank - body.measure.thighRadius,
-        z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
+        z: body.rest[AutoMovieCoreBoneIndex.leftFoot]!.z - 0.1,
       },
       yaw: 0,
       depth: 0.45,
@@ -4099,26 +4099,26 @@ describe("instrument pedal timing", () => {
       ...oldHeel!.point,
       z: oldHeel!.point.z + 0.04,
     };
-    const tilt = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    const tilt = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
       -12,
     );
-    const relative = (point: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieEngineVector3.add(
+    const relative = (point: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieCoreVector3.add(
       heel,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         tilt,
-        AutoMovieEngineVector3.subtract(point, oldHeel!.point),
+        AutoMovieCoreVector3.subtract(point, oldHeel!.point),
       ),
     );
     const restBall: IAutoMovieVector3 = relative(oldBall!.point);
     const rest: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: relative(oldAnkle),
-      rotation: AutoMovieEngineQuaternion.multiply(
+      rotation: AutoMovieCoreQuaternion.multiply(
         tilt,
         seated.entry.feet.right.rotation,
       ),
     };
     const travel: number = 0.008;
-    const rotation = AutoMovieEngineQuaternion.identity();
+    const rotation = AutoMovieCoreQuaternion.identity();
     const plate: IAutoMovieAffordance = {
       id: "plate",
       kind: "pedal",
@@ -4174,7 +4174,7 @@ describe("instrument pedal timing", () => {
       sockets(read(t, [], undefined, context.entry.posture));
     const beforeReads: number = fits;
     assert(beforeReads > 0);
-    const contact: number = AutoMovieEngineFilmTolerance.RIGID;
+    const contact: number = AutoMovieCoreFilmTolerance.RIGID;
     for (const [time, share] of [
       [1.25, 0.25],
       [0.62, 1],
@@ -4288,8 +4288,8 @@ describe("instrument piano contact", () => {
     )!;
     const travel: number = key.travel!;
     const frame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(CONTACT, key.frame.translation),
-      rotation: AutoMovieEngineQuaternion.identity(),
+      position: AutoMovieCoreVector3.subtract(CONTACT, key.frame.translation),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
       "piano",
@@ -4370,8 +4370,8 @@ describe("instrument piano contact", () => {
     const point: IAutoMovieVector3 = tip(
       show(sample(onset, [input], undefined, context.entry.posture)),
     ).point;
-    assert.ok(AutoMovieEngineVector3.distance(point, { ...CONTACT, y: CONTACT.y - travel }) <=
-        AutoMovieEngineFilmTolerance.REFINEMENT, "the displayed index reaches the depressed key");
+    assert.ok(AutoMovieCoreVector3.distance(point, { ...CONTACT, y: CONTACT.y - travel }) <=
+        AutoMovieCoreFilmTolerance.REFINEMENT, "the displayed index reaches the depressed key");
     assert.deepEqual(part.drives[0]?.articulation, "key40", "the command drives the same ordinal key");
   });
 });
@@ -4405,23 +4405,23 @@ describe("instrument voice timing guitar", () => {
       ({ site }): IAutoMovieVector3 => {
         const string: IAutoMovieAffordance = guitar.affordances.find(({ id }) => id === site)!;
         const center: IAutoMovieVector3 = string.frame.translation;
-        const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
           string.frame.rotation,
           { x: 1, y: 0, z: 0 },
         );
-        const offset: number = AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(board.frame.translation, center),
+        const offset: number = AutoMovieCoreVector3.dot(
+          AutoMovieCoreVector3.subtract(board.frame.translation, center),
           along,
         );
-        return AutoMovieEngineVector3.addScaled(center, along, offset);
+        return AutoMovieCoreVector3.addScaled(center, along, offset);
       },
     );
     const frame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(
+      position: AutoMovieCoreVector3.subtract(
         CONTACT,
-        AutoMovieEngineVector3.prepareLerp(points[0]!, points[1]!)(0.5),
+        AutoMovieCoreVector3.prepareLerp(points[0]!, points[1]!)(0.5),
       ),
-      rotation: AutoMovieEngineQuaternion.identity(),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -4506,8 +4506,8 @@ describe("instrument voice timing guitar", () => {
       assert(
         vclose(
           point,
-          AutoMovieEngineVector3.add(frame.position, points[index]!),
-          AutoMovieEngineFilmTolerance.RIGID,
+          AutoMovieCoreVector3.add(frame.position, points[index]!),
+          AutoMovieCoreFilmTolerance.RIGID,
         ),
         `crossing of ${strings[index].site} at ${time}`,
       );
@@ -4562,8 +4562,8 @@ describe("instrument voice timing piano", () => {
     )!;
     const travel: number = key.travel!;
     const frame: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.subtract(CONTACT, key.frame.translation),
-      rotation: AutoMovieEngineQuaternion.identity(),
+      position: AutoMovieCoreVector3.subtract(CONTACT, key.frame.translation),
+      rotation: AutoMovieCoreQuaternion.identity(),
     };
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
@@ -4644,7 +4644,7 @@ describe("instrument voice timing piano", () => {
         vclose(
           point,
           { ...CONTACT, y: CONTACT.y - share * travel },
-          AutoMovieEngineFilmTolerance.RIGID,
+          AutoMovieCoreFilmTolerance.RIGID,
         ),
         `key contact at ${time}`,
       );

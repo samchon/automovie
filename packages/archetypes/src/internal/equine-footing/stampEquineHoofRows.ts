@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
@@ -34,17 +34,17 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
     transferEquineStanceSupport(body, start, cue.limb),
   );
   const place: IAutoMovieVector3 = start.anchors[cue.limb];
-  const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(place, {
+  const raised: IAutoMovieVector3 = AutoMovieCoreVector3.add(place, {
     x: 0,
     y: EQUINE_STAMP,
     z: 0,
   });
   const lifting: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(place, raised);
+    AutoMovieCoreVector3.prepareLerp(place, raised);
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
+    AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,

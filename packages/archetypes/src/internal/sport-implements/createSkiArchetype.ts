@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -53,25 +53,25 @@ export function createSkiArchetype(
   const contactLength: number = 2 * Math.min(SKI_STANCE, half - SKI_STANCE);
   builder.box(
     "forebody",
-    AutoMovieEngineVector3.create(
+    AutoMovieCoreVector3.create(
       (SKI_WIDTH.tip + SKI_WIDTH.waist) / 2,
       thick,
       half,
     ),
-    AutoMovieEngineVector3.create(0, thick / 2, -half / 2),
+    AutoMovieCoreVector3.create(0, thick / 2, -half / 2),
     { color: "#d6202b" },
   );
   builder.box(
     "afterbody",
-    AutoMovieEngineVector3.create(contactWidth, thick, half),
-    AutoMovieEngineVector3.create(0, thick / 2, half / 2),
+    AutoMovieCoreVector3.create(contactWidth, thick, half),
+    AutoMovieCoreVector3.create(0, thick / 2, half / 2),
     { color: "#d6202b" },
   );
   builder.affordance({
     id: "stance",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, SKI_STANCE),
+      AutoMovieCoreVector3.create(0, thick, SKI_STANCE),
     ),
     extent: null,
     width: SKI_WIDTH.waist,
@@ -80,7 +80,7 @@ export function createSkiArchetype(
     id: "base",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, SKI_STANCE),
+      AutoMovieCoreVector3.create(0, 0, SKI_STANCE),
     ),
     extent: null,
     width: contactWidth,
@@ -94,9 +94,9 @@ export function createSkiArchetype(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * contactWidth) / 2, 0, SKI_STANCE),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, -sign),
+        AutoMovieCoreVector3.create((sign * contactWidth) / 2, 0, SKI_STANCE),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, -sign),
       ),
       extent: null,
       length: contactLength,

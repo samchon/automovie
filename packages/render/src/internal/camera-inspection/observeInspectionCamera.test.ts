@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineProductionValidation } from "@automovie/engine";
+import { AutoMovieCoreProductionValidation } from "@automovie/core";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { AutoMovieRenderInspectionCamera } from "../../index";
 import {
@@ -157,7 +157,7 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
     visible: number,
     maxOcclusionRatio: number,
   ): IAutoMovieCameraInspection.IOcclusion {
-    return AutoMovieEngineProductionValidation.classifyAutoMovieCameraInspection(
+    return AutoMovieCoreProductionValidation.classifyAutoMovieCameraInspection(
       {
         framing: "possible",
         maxOcclusionRatio,

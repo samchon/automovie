@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -63,7 +63,7 @@ export function prepareHumanTouchLaidRest(
     from?: IAutoMovieVector3,
     lean?: number,
   ): IAutoMovieHumanLimbGoal => {
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       place.normal,
     );
     const [faced, lying]: [IAutoMovieVector3, IAutoMovieVector3] = lie(
@@ -76,9 +76,9 @@ export function prepareHumanTouchLaidRest(
       lean,
     );
     return goal(
-      AutoMovieEngineVector3.add(
+      AutoMovieCoreVector3.add(
         place.point,
-        AutoMovieEngineVector3.scale(normal, pad),
+        AutoMovieCoreVector3.scale(normal, pad),
       ),
       faced,
       lying,

@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -52,8 +52,8 @@ export function prepareLiftWrist(
   const prior = prepareLayPreparedLimb(body, track);
   const captured: IAutoMovieRigidTransform = hand(prior(opening, [], posture));
   const offset: IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(captured)(route.seated);
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    AutoMovieCoreRigidTransform.prepareRelative(captured)(route.seated);
+  const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     route.raised.position,
     route.seated.position,
   );
@@ -64,7 +64,7 @@ export function prepareLiftWrist(
       {
         type: "stop",
         time: clear,
-        value: AutoMovieEngineVector3.add(captured.position, shift),
+        value: AutoMovieCoreVector3.add(captured.position, shift),
       },
     ],
   });
@@ -145,19 +145,19 @@ export function prepareLiftWrist(
     const lay = prepareLayPreparedLimb(body, candidate);
     return (time: number): number => {
       const shown: IAutoMovieRigidTransform = hand(lay(time, [], posture));
-      const prop: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(shown)(
+      const prop: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(shown)(
         offset,
       );
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         route.seated.position,
-        AutoMovieEngineVector3.subtract(position(time), captured.position),
+        AutoMovieCoreVector3.subtract(position(time), captured.position),
       );
-      const angle: number = AutoMovieEngineQuaternion.angle(
+      const angle: number = AutoMovieCoreQuaternion.angle(
         prop.rotation,
         route.seated.rotation,
       );
-      return (AutoMovieEngineVector3.distance(prop.position, expected) +
-        2 * radius * Math.sin(angle / 2)) / AutoMovieEngineFilmTolerance.REFINEMENT;
+      return (AutoMovieCoreVector3.distance(prop.position, expected) +
+        2 * radius * Math.sin(angle / 2)) / AutoMovieCoreFilmTolerance.REFINEMENT;
     };
   }
   const placed: ReturnType<typeof placeHumanFittedKeys<ILiftKey>> = placeHumanFittedKeys(

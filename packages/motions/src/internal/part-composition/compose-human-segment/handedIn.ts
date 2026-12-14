@@ -1,4 +1,4 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type { IAutoMoviePose } from "@automovie/interface";
 
 import { humanChannelCovers } from "../../action-channels/humanChannelCovers";
@@ -31,7 +31,7 @@ export function handedIn(
         humanChannelCovers(candidate.channels, joint.bone),
       )
     )
-      joints[AutoMovieEngineBoneIndex[joint.bone]] = [
+      joints[AutoMovieCoreBoneIndex[joint.bone]] = [
         joint.flexion ?? 0,
         joint.abduction ?? 0,
         joint.twist ?? 0,

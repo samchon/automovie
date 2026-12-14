@@ -3,9 +3,9 @@ import { test } from "vitest";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
 import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineSkinning,
-} from "@automovie/engine";
+  AutoMovieCoreKinematics,
+  AutoMovieCoreSkinning,
+} from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMesh,
@@ -123,10 +123,10 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
   };
   const built = buildSceneModel(model);
   const apply = prepareApplyPose(built, skeleton);
-  const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton);
+  const resolve = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
   const restBones = resolve({ skeleton: skeleton.id, root: null, joints: [] });
-  const skinInto = AutoMovieEngineSkinning.prepareSkinMeshInto(mesh, restBones);
-  const readMorphs = AutoMovieEngineSkinning.prepareMorphTargetWeights(
+  const skinInto = AutoMovieCoreSkinning.prepareSkinMeshInto(mesh, restBones);
+  const readMorphs = AutoMovieCoreSkinning.prepareMorphTargetWeights(
     mesh.targets!,
   );
 

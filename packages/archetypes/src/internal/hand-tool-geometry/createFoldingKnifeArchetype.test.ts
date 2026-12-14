@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -38,7 +38,7 @@ test("hinges the blade half a turn about +X at the pivot, its point and stud rid
   const knife = createFoldingKnifeArchetype();
   const hinge: IAutoMovieAffordance = knife.affordance("blade");
   near(hinge.frame.translation, { x: 0, y: 0, z: PIVOT });
-  near(AutoMovieEngineQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
+  near(AutoMovieCoreQuaternion.rotateVector(hinge.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
   assert.equal(hinge.kind, "hinge");
   assert.equal(hinge.travel, 180);
   assert.deepEqual(hinge.parts, ["blade"]);

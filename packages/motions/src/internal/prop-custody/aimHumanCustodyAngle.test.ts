@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineGravity } from "@automovie/engine";
+import { AutoMovieCoreGravity } from "@automovie/core";
 import type { IAutoMovieMotionError, IAutoMovieVector3 } from "@automovie/interface";
 
 import { aimHumanCustodyAngle } from "./aimHumanCustodyAngle";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
-const G: number = AutoMovieEngineGravity.STANDARD;
+const G: number = AutoMovieCoreGravity.STANDARD;
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** The height a drag-free flight from the origin reaches over the target. */

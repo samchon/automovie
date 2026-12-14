@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
@@ -14,7 +14,7 @@ import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance: number): boolean {
-  return AutoMovieEngineVector3.distance(a, b) <= tolerance;
+  return AutoMovieCoreVector3.distance(a, b) <= tolerance;
 }
 
 describe("rigQuadrupedBodyArchetype", (): void => {
@@ -93,11 +93,11 @@ describe("rigQuadrupedBodyArchetype", (): void => {
       "dock",
     ];
     for (const key of landmarks)
-      assert.ok(near(double[key], AutoMovieEngineVector3.scale(rig[key], 2), 1e-9), key);
+      assert.ok(near(double[key], AutoMovieCoreVector3.scale(rig[key], 2), 1e-9), key);
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
       rig.limbs[limb].forEach((joint: IAutoMovieVector3, k: number): void => {
         const scaled: IAutoMovieVector3 | undefined = double.limbs[limb][k];
-        assert.ok(scaled !== undefined && near(scaled, AutoMovieEngineVector3.scale(joint, 2), 1e-9), `${limb} ${k}`);
+        assert.ok(scaled !== undefined && near(scaled, AutoMovieCoreVector3.scale(joint, 2), 1e-9), `${limb} ${k}`);
       });
   });
 });

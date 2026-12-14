@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -28,21 +28,21 @@ export function platformBedConstruction(
   const height: number = d.height ?? thick;
   builder.box(
     "mattress",
-    AutoMovieEngineVector3.create(width, thick, length),
-    AutoMovieEngineVector3.create(0, height - thick / 2, 0),
+    AutoMovieCoreVector3.create(width, thick, length),
+    AutoMovieCoreVector3.create(0, height - thick / 2, 0),
     { color: "#e7e3da", density: 0.3 },
   );
   if (kind !== "mattress") {
     builder.box(
       "base",
-      AutoMovieEngineVector3.create(width, height - thick, length),
-      AutoMovieEngineVector3.create(0, (height - thick) / 2, 0),
+      AutoMovieCoreVector3.create(width, height - thick, length),
+      AutoMovieCoreVector3.create(0, (height - thick) / 2, 0),
       { color: "#8a6a4a", density: 0.3 },
     );
     builder.box(
       "headboard",
-      AutoMovieEngineVector3.create(width, height + 0.4, 0.04),
-      AutoMovieEngineVector3.create(0, (height + 0.4) / 2, -length / 2 - 0.02),
+      AutoMovieCoreVector3.create(width, height + 0.4, 0.04),
+      AutoMovieCoreVector3.create(0, (height + 0.4) / 2, -length / 2 - 0.02),
       { color: "#8a6a4a" },
     );
   }
@@ -50,7 +50,7 @@ export function platformBedConstruction(
     id: "surface",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, height, 0),
+      AutoMovieCoreVector3.create(0, height, 0),
     ),
     extent: null,
     width,
@@ -64,9 +64,9 @@ export function platformBedConstruction(
       id,
       kind: "seat",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * width) / 2, height, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, -sign),
+        AutoMovieCoreVector3.create((sign * width) / 2, height, 0),
+        AutoMovieCoreVector3.create(0, 1, 0),
+        AutoMovieCoreVector3.create(0, 0, -sign),
       ),
       extent: null,
       width: length,

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreGravity,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
@@ -35,7 +35,7 @@ describe("planHumanWalk", async () => {
     const still: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, turning));
     const near: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, {
       ...turning,
-      path: [{ ...at, x: at.x + AutoMovieEngineFilmTolerance.SITE / 2 }],
+      path: [{ ...at, x: at.x + AutoMovieCoreFilmTolerance.SITE / 2 }],
     }));
     assert.ok(Math.abs(near.stride) < 1e-12, `turn travelled ${near.stride} m`);
     assert.ok(Math.abs(near.period - still.period) < 1e-12);
@@ -153,7 +153,7 @@ describe("planHumanWalk", async () => {
   test("crosses a short way at the pace's Froude speed", () => {
     // The comfortable pace is Froude 0.25 (Alexander 1984).
     const speed: number = Math.sqrt(
-      0.25 * AutoMovieEngineGravity.STANDARD * body.measure.hipHeight,
+      0.25 * AutoMovieCoreGravity.STANDARD * body.measure.hipHeight,
     );
     const walk: IHumanWalkPlan = plan();
     assert.ok(
@@ -165,12 +165,12 @@ describe("planHumanWalk", async () => {
   test("stops the pelvis over the end of the way", () => {
     const walk: IHumanWalkPlan = plan();
     const last: IHumanWalkStep = walk.steps.at(-1)!;
-    const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const pelvis: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       last.middle,
-      AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.rotateVector(
         humanPostureHeading({ yaw: last.heading, pitch: 0, roll: 0 }),
-        AutoMovieEngineVector3.horizontal(
-          body.rest[AutoMovieEngineBoneIndex.hips]!,
+        AutoMovieCoreVector3.horizontal(
+          body.rest[AutoMovieCoreBoneIndex.hips]!,
         ),
       ),
     );

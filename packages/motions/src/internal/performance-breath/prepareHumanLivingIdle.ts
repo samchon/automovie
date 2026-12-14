@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
@@ -76,22 +76,22 @@ export function prepareHumanLivingIdle(
   if (spans.size === 0 || seed === undefined) return undefined;
   const rate: number = restingRate(seed.stream("rate")) / 60;
   const phase: number = seed.stream("phase").float(0);
-  const across: (time: number) => number = AutoMovieEngineMotionSampling.prepareQuietMotionNoise(
+  const across: (time: number) => number = AutoMovieCoreMotionSampling.prepareQuietMotionNoise(
     seed.stream("swayX"),
     STAND_SWAY_FREQUENCY,
   );
-  const along: (time: number) => number = AutoMovieEngineMotionSampling.prepareQuietMotionNoise(
+  const along: (time: number) => number = AutoMovieCoreMotionSampling.prepareQuietMotionNoise(
     seed.stream("swayZ"),
     STAND_SWAY_FREQUENCY,
   );
   // Reuse the stand's quiet displacement over this body's spine-to-head lever.
   // The spine carries the upper body; the feet and the seat keep their frame.
-  const lever: number = AutoMovieEngineVector3.distance(
-    body.rest[AutoMovieEngineBoneIndex.spine]!,
-    body.rest[AutoMovieEngineBoneIndex.head]!,
+  const lever: number = AutoMovieCoreVector3.distance(
+    body.rest[AutoMovieCoreBoneIndex.spine]!,
+    body.rest[AutoMovieCoreBoneIndex.head]!,
   );
   const amplitude: number = Math.atan2(STAND_SWAY, lever) * DEGREES / 2;
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // A fifth of a tidal cycle keeps the default breath subtle.
   const tidalScale: number = 0.2;
   const fade: number = 0.4;

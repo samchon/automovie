@@ -1,7 +1,7 @@
 import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -38,18 +38,18 @@ export function prepareHumanRegripShift(
     context.body,
     side,
   )(grasp.value.at(frame));
-  const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const back: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     wrist.rotation,
   );
   const value: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineVector3.subtract(
-      AutoMovieEngineQuaternion.rotateVector(
+    position: AutoMovieCoreVector3.subtract(
+      AutoMovieCoreQuaternion.rotateVector(
         back,
-        AutoMovieEngineVector3.subtract(frame.position, wrist.point),
+        AutoMovieCoreVector3.subtract(frame.position, wrist.point),
       ),
       socket,
     ),
-    rotation: AutoMovieEngineQuaternion.multiply(back, frame.rotation),
+    rotation: AutoMovieCoreQuaternion.multiply(back, frame.rotation),
   };
   return { ...grasp, value };
 }

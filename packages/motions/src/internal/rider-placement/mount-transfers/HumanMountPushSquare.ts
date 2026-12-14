@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
@@ -8,11 +8,11 @@ export function HumanMountPushSquare(
   v: IAutoMovieVector3,
   axis: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     v,
-    AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(axis, v)),
+    AutoMovieCoreVector3.scale(axis, AutoMovieCoreVector3.dot(axis, v)),
   );
-  return AutoMovieEngineVector3.length(across) < 1e-9
+  return AutoMovieCoreVector3.length(across) < 1e-9
     ? null
-    : AutoMovieEngineVector3.normalize(across);
+    : AutoMovieCoreVector3.normalize(across);
 }

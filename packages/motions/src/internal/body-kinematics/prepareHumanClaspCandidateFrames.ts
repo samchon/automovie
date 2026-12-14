@@ -1,8 +1,8 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKeyframeSearch,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -44,14 +44,14 @@ export function prepareHumanClaspCandidateFrames(
     `${side}UpperArm`,
     `${side}LowerArm`,
   ]);
-  const lowerArm: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
-  const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const lowerArm: number = AutoMovieCoreBoneIndex[`${side}LowerArm`];
+  const upperArm: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
   const readContact: IHumanPoseBones = preparePoseBones(
     body,
     humanClaspClearanceBones(side),
   );
   const bandAt: (raised: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
       bands.length,
       (index: number): number => bands[index]!,
     );
@@ -68,7 +68,7 @@ export function prepareHumanClaspCandidateFrames(
     if (within.length !== 0) {
       const band: number[] = within.map((index: number): number => {
       const frames: IAutoMovieResolvedBones = readBand(reaches[index]!.pose);
-      const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const upper: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         frames[lowerArm]!.worldPosition,
         frames[upperArm]!.worldPosition,
       );
@@ -76,7 +76,7 @@ export function prepareHumanClaspCandidateFrames(
         (Math.acos(
           Math.max(
             -1,
-            Math.min(1, -upper.y / AutoMovieEngineVector3.length(upper)),
+            Math.min(1, -upper.y / AutoMovieCoreVector3.length(upper)),
           ),
         ) *
           180) /

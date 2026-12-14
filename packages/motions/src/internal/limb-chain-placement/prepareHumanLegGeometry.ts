@@ -1,4 +1,4 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHingedChainGeometry,
@@ -34,7 +34,7 @@ export function prepareHumanLegGeometry(
   ): IAutoMovieHingedChainGeometry => ({
     upper: {
       worldPosition: hip,
-      worldRotation: AutoMovieEngineQuaternion.multiply(
+      worldRotation: AutoMovieCoreQuaternion.multiply(
         pelvis,
         rest.upperRotation,
       ),

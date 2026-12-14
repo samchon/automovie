@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  type AutoMovieCoreMotionKeyCurve,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedTrack,
@@ -35,13 +35,13 @@ export function root(
   frame: IAutoMovieRigidTransform | undefined,
 ): IAutoMovieMotionHumanPreparedTrack {
   const across: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+    AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       context.random("swayX"),
       end,
       STAND_SWAY_FREQUENCY,
     );
   const along: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+    AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       context.random("swayZ"),
       end,
       STAND_SWAY_FREQUENCY,
@@ -64,11 +64,11 @@ export function root(
   const local: ((point: IAutoMovieVector3) => IAutoMovieVector3) | undefined =
     frame === undefined
       ? undefined
-      : AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
+      : AutoMovieCoreRigidTransform.prepareLocalPoint(frame);
   return prepareHumanRootTrack({
     ...window,
     position: times.map(
-      (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+      (time: number, i: number): AutoMovieCoreMotionKeyCurve.IVectorKey => {
         const place: IAutoMovieVector3 = pose(
           share(time / settle),
           sway(across(time / end), along(time / end)),
@@ -87,8 +87,8 @@ export function root(
         value:
           frame === undefined
             ? turn
-            : AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.inverse(frame.rotation),
+            : AutoMovieCoreQuaternion.multiply(
+                AutoMovieCoreQuaternion.inverse(frame.rotation),
                 turn,
               ),
       },

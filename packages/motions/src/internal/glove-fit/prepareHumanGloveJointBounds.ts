@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineSwingTwistRange,
-} from "@automovie/engine";
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreMath,
+  AutoMovieCoreSwingTwistRange,
+} from "@automovie/core";
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
@@ -32,8 +32,8 @@ export function prepareHumanGloveJointBounds(
   tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
 ): (start: number, end: number) => boolean {
   const checks = tracks.map(({ bone, angles }) => {
-    const own = body.bones[AutoMovieEngineBoneIndex[bone]]!;
-    const constraint = AutoMovieEngineKinematics.getConstraint(
+    const own = body.bones[AutoMovieCoreBoneIndex[bone]]!;
+    const constraint = AutoMovieCoreKinematics.getConstraint(
       bone,
       own.constraint,
     );
@@ -62,15 +62,15 @@ export function prepareHumanGloveJointBounds(
             }
         return true;
       };
-    const axes = AutoMovieEngineSwingTwistRange.fromAxes(
+    const axes = AutoMovieCoreSwingTwistRange.fromAxes(
       bone,
       body.poseResolution.jointAxes[bone],
     );
     if (axes === undefined) return (): boolean => false;
-    const frame = AutoMovieEngineSwingTwistRange.prepare(bone, axes, constraint);
-    const swing = AutoMovieEngineSwingTwistRange.prepareRead(frame);
+    const frame = AutoMovieCoreSwingTwistRange.prepare(bone, axes, constraint);
+    const swing = AutoMovieCoreSwingTwistRange.prepareRead(frame);
     const radius = prepareRadiusAround(frame);
-    const alias = AutoMovieEngineMath.prepareNearestAngleAlias(limits.twist);
+    const alias = AutoMovieCoreMath.prepareNearestAngleAlias(limits.twist);
     return (start: number, end: number): boolean => {
       const first: IAutoMovieVector3 = read(start);
       if (!keeps(first) || !keeps(read(end))) return false;

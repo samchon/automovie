@@ -2,11 +2,11 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+  AutoMovieCoreMath,
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieResult,
   IAutoMovieAffordance,
@@ -30,7 +30,7 @@ interface IHelmetCase {
 }
 
 type SegmentDistance = ReturnType<
-  ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>
+  ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>
 >;
 
 const HELMETS: readonly IHelmetCase[] = [
@@ -44,13 +44,13 @@ const HELMETS: readonly IHelmetCase[] = [
     params: { width: 0.22, depth: 0.28, height: 0.16, mass: 0.3 },
   },
 ];
-const DOWN: IAutoMovieVector3 = AutoMovieEngineVector3.scale(UP, -1);
+const DOWN: IAutoMovieVector3 = AutoMovieCoreVector3.scale(UP, -1);
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 const RED: IAutoMovieColor =
-  AutoMovieEngineMath.srgbHexToLinearColor("#d33f2f");
+  AutoMovieCoreMath.srgbHexToLinearColor("#d33f2f");
 const MOUTH_POINTS: readonly IAutoMovieVector3[] = [
   { x: 0, y: 0, z: 0 },
   { x: -0.018, y: 0, z: 0 },
@@ -137,7 +137,7 @@ describe("createCyclingHelmetArchetype", (): void => {
 
       const clearances: readonly SegmentDistance[] = shapes.map(
         (shape: IAutoMoviePhysicalShape): SegmentDistance =>
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
             IDENTITY,
           ),
       );
@@ -176,7 +176,7 @@ describe("createCyclingHelmetArchetype", (): void => {
       assert.ok(vclose(wear.frame.translation, { x: 0, y: roof, z: 0 }));
       assert.ok(
         vclose(
-          AutoMovieEngineQuaternion.rotateVector(wear.frame.rotation, UP),
+          AutoMovieCoreQuaternion.rotateVector(wear.frame.rotation, UP),
           DOWN,
         ),
       );
@@ -202,11 +202,11 @@ function assertSideGrip(
   clearances: readonly SegmentDistance[],
 ): void {
   const marker: IAutoMovieVector3 = site.frame.translation;
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.frame.rotation,
     UP,
   );
-  const fingers: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const fingers: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     site.frame.rotation,
     { x: 1, y: 0, z: 0 },
   );
@@ -221,13 +221,13 @@ function assertSideGrip(
   assert.ok(fingers.y > 0 && -sign * fingers.x > 0);
   assert.ok(nclose(separation(clearances, marker), 0));
   const outside: IAutoMovieVector3 =
-    AutoMovieEngineVector3.addScaled(marker, normal, 0.001);
+    AutoMovieCoreVector3.addScaled(marker, normal, 0.001);
   assert.ok(separation(clearances, outside) > 0);
 
   // The side grip lies on the seam at z = 0. Step off that seam to sample
   // the material a millimetre inside the wall.
   const inside: IAutoMovieVector3 =
-    AutoMovieEngineVector3.addScaled(marker, normal, -0.001);
+    AutoMovieCoreVector3.addScaled(marker, normal, -0.001);
   assert.ok(separation(clearances, { ...inside, z: inside.z + 0.002 }) < 0);
 }
 
@@ -251,7 +251,7 @@ function assertClosedSeams(
       for (const neighbor of [next, above])
         assert.ok(
           nclose(
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(wall, neighbor)(
+            AutoMovieCorePhysics.preparePhysicalShapePairDistance(wall, neighbor)(
               IDENTITY,
               IDENTITY,
             ),
