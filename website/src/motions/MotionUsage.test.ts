@@ -11,6 +11,7 @@ for (const [name, entry] of [
   ["floating", "swim"],
   ["treadWater", "swim"],
   ["pnfHamstring", "lieDown"],
+  ["seatedHold", "sitOnFloor"],
 ] as const)
   test(`the ${name} trial plays through its ${entry} entry`, (): void => {
     const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);

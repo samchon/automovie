@@ -90,6 +90,10 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
       raise: 1.2, acquire: 2.5, contract: 6, deepen: 0.8, hold: 1.8, release: 1.4,
     }),
   ]],
+  ["seatedHold", [
+    act("sitOnFloor", {}),
+    act("seatedHold", { rise: 0.45, hold: 0.8, fall: 0.45, yaw: 12, tilt: 6 }),
+  ]],
   ["seatedFold", [
     act("sitOnFloor", {}),
     act("seatedFold", { enter: 1.1, hold: 1.5, release: 1.1, bend: [28, 15, 12] }),
