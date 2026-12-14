@@ -24,6 +24,8 @@ import {
   GOLF_DRIVE,
   GOLF_PUTT,
   GREEN_TOP,
+  GROUND_CATCH,
+  GROUND_CATCH_TIME,
   PITCH_AIR_TIME,
   PUTT_BALL,
 } from "./sportImpact";
@@ -384,13 +386,15 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("cat", "f2", 0, 0, 0, [
         act("catcherCrouch", { hold: 4, glove: CATCHER_GLOVE }),
       ]),
-      person("fie", "f1", -2.36, 10.86, 190, [
+      // Face back along the drive. Leave the glove ahead of the crouch
+      // and to the fielder's left on the first hop.
+      person("fie", "f1", GROUND_CATCH.x + 0.06, GROUND_CATCH.z + 0.42, 164, [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
           { hold: 1.8, grounder: { ball: "baseball", partner: "hit", glove: "fielder-glove" } },
           {
-            sync: { of: "hit", event: "impact", align: "ready", offset: 0.47 },
+            sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
             catching: { prop: "baseball", hands: ["left"] },
           },
         ),

@@ -380,7 +380,7 @@ const TAILGATE_STANCE: number =
   TAILGATE.z - Math.hypot(TAILGATE_GRIP.y - TAILGATE.y, TAILGATE_GRIP.z - TAILGATE.z) - TAILGATE_CLEAR;
 
 /** Turn the free left shoulder toward the closed grip from the stance. */
-const TAILGATE_HEADING: number = -10;
+const TAILGATE_HEADING: number = -25;
 
 /**
  * The walk the tailgate opener carries the toolbox to the pickup over,
@@ -815,6 +815,14 @@ export const SCENES_PLANNED: readonly IScene[] = [
               at: carGrip("pickup", "tailgateGrip"),
               swing: PICKUP.affordance("tailgate").travel!,
             },
+          }),
+          // Shift the carrying shoulder over the loading line once the left
+          // hand releases the gate. Stay behind the same swept clearance.
+          act("walk", {
+            to: to(TAILGATE_GRIP.x + AT_HAND.side, TAILGATE_STANCE),
+            facing: { type: "yaw", yaw: 0 },
+            face: 0,
+            pace: "slow",
           }),
           act("putDown", {
             prop: "toolbox",
@@ -1347,10 +1355,12 @@ function dinner(): IScene {
     [
       person("ade", "m1", -0.36, -0.63, 0, [
         act("everydaySit", { seat: seat("seatA"), hold: 0.4 }, { anchor: "dinner-seated" }),
-        act("pickUp", { prop: "platter", handle: "rightRim", hand: "right" }),
+        // The inside hands meet opposite rims. The host stays on the -X
+        // edge as the platter moves toward the guest on the +X side.
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left" }),
         act(
           "putDown",
-          { prop: "platter", to: { x: 0, y: table, z: -0.27 }, yaw: 0, hand: "right" },
+          { prop: "platter", to: { x: 0, y: table, z: -0.27 }, yaw: 0, hand: "left" },
           { anchor: "dinner-pass" },
         ),
       ]),
@@ -1361,7 +1371,7 @@ function dinner(): IScene {
           { prop: "platter", handle: "leftRim", hand: "right" },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { prop: "platter", to: { x: 0.29, y: table, z: -0.25 }, yaw: 0, hand: "right" }),
+        act("putDown", { prop: "platter", to: { x: 0.2, y: table, z: -0.27 }, yaw: 0, hand: "right" }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatC"), hold: 0.4 }),
@@ -1395,7 +1405,7 @@ function dinner(): IScene {
       object("seatB", "createSeat", "dining", 0.36, -0.66),
       object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
       object("seatD", "createSeat", "dining", 0.36, 0.66, 180),
-      object("platter", "createTableware", "platter", -0.31, -0.27, 0, table),
+      object("platter", "createTableware", "platter", -0.2, -0.27, 0, table),
       object("plate", "createTableware", "plate", -0.22, 0.22, 0, table),
       {
         ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),

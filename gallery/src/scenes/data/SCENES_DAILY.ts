@@ -520,7 +520,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("tia", "f1", 0, 0, 0, [
         act("cheekKiss", { partner: "val", side: "left" }),
 
-        // Show the cheek, then lower the gaze while Val kisses the forehead.
+        // Roll toward the right shoulder to lift the offered left cheek away
+        // from the neck, then lower the gaze for the forehead kiss.
         // The planted stance holds each offered surface still.
         act(
           "stand",
@@ -529,7 +530,7 @@ export const SCENES_DAILY: readonly IScene[] = [
             over: [
               act(
                 "headTilt",
-                { degrees: -20, duration: 3.6 },
+                { degrees: 20, duration: 3.6 },
                 { anchor: "farewell-cheek" },
               ),
             ],
@@ -573,7 +574,8 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         act("blownKiss"),
         act("blownKissSend"),
-        act("trudge", { to: to(0, -3) }),
+        // Continue down the platform through both shoulder contacts.
+        act("trudge", { to: to(0, -5) }),
       ]),
       // Val is composed before Uli, whose pat waits for her hand on the heart:
       // an action waits only for an anchor composed earlier.
@@ -600,7 +602,9 @@ export const SCENES_DAILY: readonly IScene[] = [
         }),
         act("handOnHeart", {}, { anchor: "farewell-heart" }),
       ]),
-      person("uli", "m1", 0.03, 1.11, 180, [
+      // Stand directly behind Val along her heading. Both palms can approach
+      // their own side without reaching diagonally across her back.
+      person("uli", "m1", -0.04, 1.05, 175, [
         act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Approach after it clears, on the upper part of the same shoulder.

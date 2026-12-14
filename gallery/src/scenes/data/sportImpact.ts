@@ -53,6 +53,19 @@ export const BASEBALL_PITCH: AutoMovieMotionHumanThrowing.IThrow = {
   follow: 0.18,
 };
 
+// Drive the ball into the turf. With a 1.05 m plate crossing and 0.34
+// restitution, it rises to glove height on the first hop.
+const GROUND_DRIVE: IAutoMovieVector3 = { x: -6.1, y: -8.5, z: 20.7 };
+
+/** Seconds from impact to the fielding crouch, just past the first hop's apex. */
+export const GROUND_CATCH_TIME: number = 0.47;
+
+/** The staged ball has no tangential loss, so its horizontal velocity persists. */
+export const GROUND_CATCH: Pick<IAutoMovieVector3, "x" | "z"> = {
+  x: PLATE.x + GROUND_DRIVE.x * GROUND_CATCH_TIME,
+  z: PLATE.z + GROUND_DRIVE.z * GROUND_CATCH_TIME,
+};
+
 /** The batter drives the pitch low through the shortstop's side of the field. */
 export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
   kind: "baseballHit",
@@ -66,7 +79,7 @@ export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
   recovery: 0.55,
   speed: 31,
   follow: BAT_TRAVEL,
-  velocity: { x: -6.1, y: -0.55, z: 20.7 },
+  velocity: GROUND_DRIVE,
   // Load the barrel as far behind contact as it carries through. The long
   // trip from an upright address includes a turn that the hands never travel.
   windup: {
