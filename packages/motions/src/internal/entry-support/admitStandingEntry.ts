@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitExpectedHumanBase } from "./expectHumanBase";
+import { admitExpectedHumanBase } from "./admitExpectedHumanBase";
 
 /** Admit a standing entry or an airborne entry that may land. */
 export function admitStandingEntry(

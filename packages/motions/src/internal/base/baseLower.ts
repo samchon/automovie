@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareBaseLower } from "../action-preparation/prepareBaseLower";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 
 /**
  * Lower from standing so a palm reaches a low point, then stand upright.

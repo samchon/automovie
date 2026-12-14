@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 
 /**
  * Sit down from standing onto a seat.

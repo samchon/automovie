@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 
 /**
  * Whether the context knows an id as a performer.

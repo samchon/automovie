@@ -7,7 +7,7 @@ import type {
   IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import { prepareVehicleOars, type IPreparedVehicleOars } from "./vehicleOars";
 import {
   readVehicleFittedRide,

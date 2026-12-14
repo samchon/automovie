@@ -25,8 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { HELD_PHONE_ARM } from "./HELD_PHONE_ARM";
 import { HELD_PHONE_ROUNDING } from "./HELD_PHONE_ROUNDING";

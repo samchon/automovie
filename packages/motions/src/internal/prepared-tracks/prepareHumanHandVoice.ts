@@ -38,7 +38,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

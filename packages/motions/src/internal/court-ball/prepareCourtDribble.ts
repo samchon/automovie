@@ -23,8 +23,8 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

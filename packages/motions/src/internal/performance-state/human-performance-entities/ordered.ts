@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 
 /**
  * The entities in plan order, by their places in the performance's list: each

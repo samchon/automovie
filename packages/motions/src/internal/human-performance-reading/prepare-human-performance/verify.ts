@@ -10,7 +10,7 @@ import type {
 import { findHumanAnchor } from "../../action-placement";
 import { previewHumanMotion } from "../../action-placement/previewHumanMotion";
 import { composeHumanPerson } from "../../frame-composition/composeHumanPerson";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanMotionFinding } from "../../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import { clearHumanDrivenProps } from "../../object-articulation/clearHumanDrivenProps";

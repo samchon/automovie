@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Drive the zip from its displayed start to the requested physical stop. */

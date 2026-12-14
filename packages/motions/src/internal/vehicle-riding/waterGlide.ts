@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanBase,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../carrier/AutoMovieMotionHumanVehicleRiding";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
 import { gripPair } from "./gripPair";

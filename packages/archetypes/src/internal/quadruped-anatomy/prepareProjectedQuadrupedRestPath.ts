@@ -3,24 +3,15 @@ import {
   AutoMovieCoreKeyframeSearch,
   type AutoMovieCorePlanarSupport,
 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
+import type { IQuadrupedRestPathPlacement } from "./IQuadrupedRestPathPlacement";
 import type { IQuadrupedRestSupportPreference } from "./IQuadrupedRestSupportPreference";
 import type { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
 
-/** Root placement and local lift progress at a normalized rise sample. */
-export interface IQuadrupedRestPathPlacement {
-  readonly root: IAutoMovieVector3;
-  readonly pitch: number;
-  readonly body: number;
-  readonly progress: number;
-}
 /**
  * Prepare an admitted branch of the lifted transfer. An interior closed-form
  * failure requests another prepared waypoint. Sampling only closes the

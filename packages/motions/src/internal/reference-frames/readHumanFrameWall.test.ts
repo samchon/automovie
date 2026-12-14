@@ -19,7 +19,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { readHumanFrameWall } from "./readHumanFrameWall";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 
 const up = { x: 0, y: 1, z: 0 };
 const forward = { x: 0, y: 0, z: 1 };

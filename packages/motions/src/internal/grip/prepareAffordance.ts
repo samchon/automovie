@@ -28,7 +28,7 @@ import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
 import { alongGrip } from "../grasp/alongGrip";
 import { atGripPoint } from "../grasp/atGripPoint";
 import { gripSlide } from "../grasp/gripSlide";
-import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

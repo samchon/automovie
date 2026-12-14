@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 
 /**

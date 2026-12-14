@@ -24,7 +24,7 @@ import type {
 
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";

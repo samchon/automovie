@@ -12,7 +12,7 @@ import { readHumanPropBinding } from "../human-performance-reading/readHumanProp
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { admitDriveOrder } from "./ordered";
+import { admitDriveOrder } from "./admitDriveOrder";
 
 /**
  * A hand gathering a soft prop: the fingers close into the cloth wherever

@@ -56,10 +56,8 @@ import {
   HUMAN_PLACEMENT_BASIS,
   type IHumanPlacementBasisContext,
 } from "../frame-composition/humanPlacementBasis";
-import {
-  isHumanMotionAbort,
-  type IHumanMotionAbortFinding,
-} from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
+import type { IHumanMotionAbortFinding } from "../human-refusal-diagnostics/IHumanMotionAbortFinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

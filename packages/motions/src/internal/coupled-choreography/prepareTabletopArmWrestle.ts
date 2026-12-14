@@ -40,10 +40,8 @@ import { readHumanMaterialContactSnapshot } from "../material-contact/site/readH
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import type {
-  IArmWrestleElbowPlacement,
-  IArmWrestleElbowTrial,
-} from "./IArmWrestleElbowPlacement";
+import type { IArmWrestleElbowPlacement } from "./IArmWrestleElbowPlacement";
+import type { IArmWrestleElbowTrial } from "./IArmWrestleElbowTrial";
 import type { IArmWrestleSurface } from "./IArmWrestleSurface";
 import type { IArmWrestleTabletop } from "./IArmWrestleTabletop";
 

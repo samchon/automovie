@@ -29,7 +29,7 @@ import {
 } from "../arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";

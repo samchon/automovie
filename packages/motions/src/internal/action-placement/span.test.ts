@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { span } from "./span";
-import { createHumanMotionAbort, type HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/HumanMotionAbort";
 
 describe("span", () => {
   // A reach refusal of a 0.4 s duration that needs at least 0.75 s.

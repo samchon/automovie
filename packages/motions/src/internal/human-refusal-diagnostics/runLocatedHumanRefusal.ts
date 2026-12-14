@@ -1,5 +1,5 @@
 import type { IHumanMotionAbortPlace } from "./IHumanMotionAbortPlace";
-import { isHumanMotionAbort } from "./humanMotionAbort";
+import { isHumanMotionAbort } from "./isHumanMotionAbort";
 
 /** Locate only refusals thrown by the step, leaving its value and other errors intact. */
 export function runLocatedHumanRefusal<T>(

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 
 /**
  * A performer the context reads, or none for an id it does not know as one.

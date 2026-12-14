@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { ordered } from "./ordered";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
+import type { HumanMotionAbort } from "../../human-refusal-diagnostics/HumanMotionAbort";
 
 /** The structural refusal `run` throws. */
 function refusal(run: () => unknown): HumanMotionAbort {

@@ -17,7 +17,7 @@ import type {
 } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanObject } from "../../perform";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";

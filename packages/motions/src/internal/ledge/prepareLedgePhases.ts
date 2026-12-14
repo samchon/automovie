@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 
 /** Admit the entry hang and the fixed clock before fitting ledge support. */
 export function prepareLedgePhases<Name extends string>(

@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";

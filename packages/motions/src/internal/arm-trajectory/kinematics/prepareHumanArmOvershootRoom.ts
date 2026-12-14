@@ -8,10 +8,8 @@ import type {
 
 import type { IHumanArmOvershootRoom } from "./IHumanArmOvershootRoom";
 import type { IHumanArmOvershootRoomShape } from "./IHumanArmOvershootRoomShape";
-import {
-  prepareObstacleShape,
-  type prepareHumanArmObstacleShapes,
-} from "./prepareHumanArmObstacleShapes";
+import type { prepareHumanArmObstacleShapes } from "./prepareHumanArmObstacleShapes";
+import { prepareObstacleShape } from "./prepareObstacleShape";
 
 /**
  * The room of a reading's colliders, read by every candidate: the chest, its

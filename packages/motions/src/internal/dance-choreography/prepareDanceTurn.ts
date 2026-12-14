@@ -19,8 +19,8 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 

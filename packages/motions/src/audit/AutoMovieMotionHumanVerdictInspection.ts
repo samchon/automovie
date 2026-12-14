@@ -6,10 +6,8 @@ import type {
 
 import type { IHumanVerdictInspectionPacket as Packet } from "../internal/verdict-inspection/IHumanVerdictInspectionPacket";
 import { inspectHumanVerdictReport } from "../internal/verdict-inspection/inspectHumanVerdictReport";
-import {
-  readHumanVerdictInspection,
-  readPreparedHumanMotion,
-} from "../internal/verdict-inspection/readHumanVerdictInspection";
+import { readHumanVerdictInspection } from "../internal/verdict-inspection/readHumanVerdictInspection";
+import { readPreparedHumanMotion } from "../internal/verdict-inspection/readPreparedHumanMotion";
 
 /**
  * The verdict report of a performance as the shared inspection findings and

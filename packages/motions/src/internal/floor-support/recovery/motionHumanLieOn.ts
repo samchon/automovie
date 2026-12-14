@@ -49,7 +49,7 @@ import {
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
-import { prepareHumanSampledTrajectoryResult } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHumanSampledTrajectoryResult } from "../../posture-curves/sampling/prepareHumanSampledTrajectoryResult";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";

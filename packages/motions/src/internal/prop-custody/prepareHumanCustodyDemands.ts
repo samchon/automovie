@@ -8,7 +8,7 @@ import type {
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { preparePutDownRestingDemand } from "../put-down/preparePutDownRestingDemand";
-import { readPutDownSocketTarget } from "../put-down/preparePutDownSocketTarget";
+import { readPutDownSocketTarget } from "../put-down/readPutDownSocketTarget";
 import { putDownTargetTrack } from "../put-down/putDownTargetTrack";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 

@@ -7,17 +7,15 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { aimVectorFinding } from "../scene-graph/resolve/applyAim";
-import {
-  iterativeIKChainFinding,
-  iterativeIKIterationFinding,
-} from "../scene-graph/resolve/applyIterativeIK";
+import { aimVectorFinding } from "../scene-graph/resolve/aimVectorFinding";
 import { bindProfile } from "../scene-graph/resolve/bindProfile";
-import { orderAuthoredValueDrivers } from "../scene-graph/resolve/orderValueDrivers";
-import { copyInfluenceFinding } from "../scene-graph/resolve/prepareApplyCopy";
-import { drivenDriverFindings } from "../scene-graph/resolve/prepareApplyDriven";
+import { copyInfluenceFinding } from "../scene-graph/resolve/copyInfluenceFinding";
+import { drivenDriverFindings } from "../scene-graph/resolve/drivenDriverFindings";
+import { iterativeIKChainFinding } from "../scene-graph/resolve/iterativeIKChainFinding";
+import { iterativeIKIterationFinding } from "../scene-graph/resolve/iterativeIKIterationFinding";
+import { orderAuthoredValueDrivers } from "../scene-graph/resolve/orderAuthoredValueDrivers";
 import { profileSemanticKeys } from "../scene-graph/resolve/profileSemanticKeys";
-import { worldDriverInfluenceFinding } from "../scene-graph/resolve/validateInfluence";
+import { worldDriverInfluenceFinding } from "../scene-graph/resolve/worldDriverInfluenceFinding";
 import type { IDeclaredNode } from "./IDeclaredNode";
 
 /**

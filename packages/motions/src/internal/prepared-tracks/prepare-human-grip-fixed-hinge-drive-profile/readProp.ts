@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { hingeTarget } from "./hingeTarget";
 
 /** Read only a prop's placed capability. */

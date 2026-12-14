@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { placed } from "../part-composition/compose-human-segment/placed";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

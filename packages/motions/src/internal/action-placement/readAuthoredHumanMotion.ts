@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Read a template's prepared output and publish the findings it supplied. */

@@ -1,5 +1,4 @@
 import {
-  IAutoMovieConstraintError,
   IAutoMovieIKDriver,
   IAutoMovieMatrix4,
   IAutoMovieQuaternion,
@@ -16,6 +15,8 @@ import {
 } from "../../rotation/quaternion";
 import { shortestArcBetween } from "../../rotation/shortestArcBetween";
 import { add, length, normalize, scale, subtract } from "../../vectors/vector3";
+import { iterativeIKChainFinding } from "./iterativeIKChainFinding";
+import { iterativeIKIterationFinding } from "./iterativeIKIterationFinding";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
@@ -90,42 +91,6 @@ const CONVERGENCE_EPSILON: number = 1e-6;
  * hurting determinism.
  */
 const FALLBACK_DIR: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-/** Iterative IK needs at least one link between the root and tip. */
-export function iterativeIKChainFinding(
-  path: string,
-  chain: readonly string[],
-): IAutoMovieConstraintError | null {
-  if (chain.length >= 2) return null;
-  return {
-    domain: "constraint",
-    kind: "range",
-    severity: "error",
-    path,
-    value: chain,
-    expected: "At least two chain nodes",
-    reason: `world driver iterative IK chain needs at least 2 nodes, but had ${chain.length}`,
-    fix: "Supply a root and a tip in the iterative IK chain",
-  };
-}
-
-/** A supplied iteration budget must allow the iterative solver to run. */
-export function iterativeIKIterationFinding(
-  path: string,
-  iterations: number | null,
-): IAutoMovieConstraintError | null {
-  if (iterations === null || !(iterations <= 0)) return null;
-  return {
-    domain: "constraint",
-    kind: "range",
-    severity: "error",
-    path,
-    value: iterations,
-    expected: "A positive iteration budget",
-    reason: `world driver iterative IK iterations must be a positive integer within the safe-integer range, but was ${iterations}`,
-    fix: "Supply a positive iteration budget or use null for the default",
-  };
-}
 
 function readIterations(iterations: number | null): number {
   if (iterations === null) return DEFAULT_ITERATIONS;

@@ -11,7 +11,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { admitExpectedHumanBase } from "../../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../../entry-support/admitExpectedHumanBase";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";

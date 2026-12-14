@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanMotionDrives } from "../../held-stroke/humanMotionDrives";
-import { readHumanOccupiedHand } from "../../law/refuseHumanOccupiedHand";
+import { readHumanOccupiedHand } from "../../law/readHumanOccupiedHand";
 import { gripSecond } from "../../prop-custody/gripSecond";
 import type { IHoldAdmission } from "./IHoldAdmission";
 import type { ITakeover } from "./ITakeover";

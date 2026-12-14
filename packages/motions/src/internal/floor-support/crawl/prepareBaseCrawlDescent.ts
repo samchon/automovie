@@ -15,7 +15,7 @@ import type {
 
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
-import { admitExpectedHumanBase } from "../../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../../entry-support/admitExpectedHumanBase";
 import { prepareStandKeys } from "../../foot-support/prepareStandKeys";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";

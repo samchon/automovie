@@ -21,7 +21,7 @@ import type { IPedal } from "./driveAckermann-operations/IPedal";
 import { prepareLoad } from "./driveAckermann-operations/prepareLoad";
 import { preparePress } from "./driveAckermann-operations/preparePress";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import { admitVehicleLock, admitVehicleSteps } from "./vehicleAdmission";
 import {
   prepareVehicleRideSpring,

@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import { stripConstructionSplitBand } from "./stripConstructionSplitBand";
 
 export function fanConstructionSplitBand(

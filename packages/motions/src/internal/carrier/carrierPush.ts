@@ -15,8 +15,8 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

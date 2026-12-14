@@ -15,8 +15,8 @@ import {
   AutoMovieMotionHumanTrunk,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";

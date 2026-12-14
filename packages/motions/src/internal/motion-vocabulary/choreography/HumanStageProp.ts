@@ -23,8 +23,8 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
-import { readHumanHeldPoint } from "../../held-prop/prepareHumanHeldPoint";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
+import { readHumanHeldPoint } from "../../held-prop/readHumanHeldPoint";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";

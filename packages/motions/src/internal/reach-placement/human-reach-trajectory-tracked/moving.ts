@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { humanReachEntityOf } from "../humanReachEntityOf";
 
 /**

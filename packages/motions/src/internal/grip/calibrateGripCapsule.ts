@@ -12,7 +12,7 @@ import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../grasp/IHumanGripChoiceProps";
 import { atGripPoint } from "../grasp/atGripPoint";
-import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { preparePickUpDigitTrajectory } from "../pickup/preparePickUpDigitTrajectory";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import type { ICalibratedGrip } from "./ICalibratedGrip";

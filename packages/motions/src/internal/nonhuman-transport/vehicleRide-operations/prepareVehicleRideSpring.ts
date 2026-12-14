@@ -6,7 +6,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 
 /**
  * Prepare the sprung body under the chassis's acceleration: along the

@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanExpressive } from "../../expressive/AutoMovieMotionHumanExpressive";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { recoveryCuts } from "./recoveryCuts";
 

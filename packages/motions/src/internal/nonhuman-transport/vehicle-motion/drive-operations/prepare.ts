@@ -7,7 +7,7 @@ import { driveDifferential } from "../../driveDifferential";
 import { driveHull } from "../../driveHull";
 import { driveTracked } from "../../driveTracked";
 import { driveTwoWheel } from "../../driveTwoWheel";
-import type { VehicleDriveRefusal } from "../../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../../VehicleDriveRefusal";
 import { admitVehicleLinks } from "../../vehicleAdmission";
 import { type IVehicleRide } from "../../vehicleRide";
 import { vehicleRoles } from "../../vehicleRoles";

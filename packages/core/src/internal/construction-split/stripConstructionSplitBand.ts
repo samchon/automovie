@@ -18,7 +18,7 @@ import { correspondenceConstructionPortCurve } from "../construction-port/corres
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import type { IConstructionSplitBandStripColumn } from "./IConstructionSplitBandStripColumn";
 import type { IConstructionSplitBandStripPlain } from "./IConstructionSplitBandStripPlain";
 import type { IConstructionSplitBandStripPublished } from "./IConstructionSplitBandStripPublished";

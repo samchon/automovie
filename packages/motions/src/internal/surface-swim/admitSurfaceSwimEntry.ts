@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 
 /** Admit the immersed base and both free hands needed for a stroke. */
 export function admitSurfaceSwimEntry(

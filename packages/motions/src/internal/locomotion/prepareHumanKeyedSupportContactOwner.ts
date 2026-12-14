@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 
 export function prepareHumanKeyedSupportContactOwner(
   context: IAutoMovieMotionHumanActionContext,

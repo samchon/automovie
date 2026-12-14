@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../../human-performance-reading/isHumanMissing";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 

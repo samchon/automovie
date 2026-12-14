@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { track } from "./track";
 
 /**

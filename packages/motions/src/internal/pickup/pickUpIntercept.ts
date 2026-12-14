@@ -16,9 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 
 /**
@@ -227,28 +228,6 @@ export function pickUpIntercept(
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-}
-
-/**
- * The record of `IPickUpInterceptResult`'s site.
- */
-export interface IPickUpInterceptResult {
-  /**
-   * The grasp, including colliders, at closure.
-   */
-  target: IAutoMovieMotionHumanGrasp.ITarget;
-  /**
-   * The prop's displayed world frame at closure.
-   */
-  frame: IAutoMovieRigidTransform;
-  /**
-   * Seconds from action time zero to closure.
-   */
-  time: number;
-  /**
-   * The support's horizontal velocity in world metres per second.
-   */
-  velocity: IAutoMovieVector3;
 }
 
 /**

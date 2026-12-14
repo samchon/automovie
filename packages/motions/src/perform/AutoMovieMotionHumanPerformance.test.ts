@@ -161,7 +161,9 @@ import {
 } from "../internal/stair-contact/prepareBearPreparedToes";
 import { preparedCurve } from "../internal/test/motions/preparedCurve";
 import { assertDeepClose } from "../internal/test/motions/assertDeepClose";
-import { createHumanMotionAbort, isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../internal/human-refusal-diagnostics/createHumanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/isHumanMotionAbort";
+import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/HumanMotionAbort";
 import { runLocatedHumanRefusal } from "../internal/human-refusal-diagnostics/runLocatedHumanRefusal";
 
 /**

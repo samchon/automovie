@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 import type { IGiven } from "./IGiven";
 

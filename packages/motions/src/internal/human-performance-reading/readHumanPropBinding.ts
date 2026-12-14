@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { isHumanMissing } from "./refuseHumanMissing";
+import { isHumanMissing } from "./isHumanMissing";
 
 /**
  * Bind an authored prop at its first use, preserving structural reader errors.

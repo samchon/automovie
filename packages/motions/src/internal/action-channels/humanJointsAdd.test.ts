@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanJointsAdd } from "./humanJointsAdd";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 
 const POSE: IAutoMovieMotionHumanPosture = {
   root: { x: 0, y: 0, z: 0 },

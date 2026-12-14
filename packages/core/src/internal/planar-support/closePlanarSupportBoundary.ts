@@ -3,9 +3,6 @@ import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";
 import type { preparePlanarSupportCandidate } from "./preparePlanarSupportCandidate";
 import { readPlanarSupportRadialExtent } from "./readPlanarSupportRadialExtent";
 
-/** Four proximal joint corners, five terminal headings and two middle-link directions. */
-export const PLANAR_SUPPORT_BOUNDARY_TRIALS: number = 4 * 5 * 2;
-
 /** Try exact contact on proximal angular bounds when midpoint trials cannot find a pose. */
 export function closePlanarSupportBoundary(
   props: AutoMovieCorePlanarSupport.IProps,

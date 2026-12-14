@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
-import type { ISoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
+import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 
 /**
  * Analyze the exact limited stereo master and measure mixed peaks near expected

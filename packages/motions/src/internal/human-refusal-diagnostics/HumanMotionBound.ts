@@ -5,7 +5,7 @@ import { admitHumanRefusalAlternative } from "./admitHumanRefusalAlternative";
 import { admitHumanRefusalBand } from "./admitHumanRefusalBand";
 import { admitHumanRefusalInteger } from "./admitHumanRefusalInteger";
 import { admitHumanRefusalReach } from "./admitHumanRefusalReach";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 import { roundHumanRefusalCount } from "./roundHumanRefusalCount";
 
 /** Read the admissible authored parameter while preparing a motion stage. */

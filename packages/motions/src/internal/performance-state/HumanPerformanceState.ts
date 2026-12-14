@@ -56,10 +56,8 @@ import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
 import { refuseMissingHumanPerformer } from "../human-performance-reading/refuseMissingHumanPerformer";
-import {
-  createHumanMotionAbort,
-  isHumanMotionAbort,
-} from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";

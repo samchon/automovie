@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
-import type { ISplitRailVertices } from "./prepareSplitRailVertices";
+import type { ISplitRailVertices } from "./ISplitRailVertices";
 import type { IAutoMovieConstructionBandEdge, IAutoMovieLoftChain, IAutoMovieSolidSurface } from "@automovie/interface";
 
 

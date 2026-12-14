@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../internal/human-refusal-diagnostics/isHumanMotionAbort";
 import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

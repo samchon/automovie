@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";

@@ -24,9 +24,9 @@ import {
   AutoMovieMotionHumanStep,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../carrier/AutoMovieMotionHumanCarrier";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";

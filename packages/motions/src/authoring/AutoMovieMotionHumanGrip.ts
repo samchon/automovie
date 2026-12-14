@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGripDrive } from "../internal/grip/gripDrive";
+import { prepareGripDrive } from "../internal/grip/prepareGripDrive";
 import { gripDriveTool } from "../internal/grip/gripDriveTool";
 import { gripDuration } from "../internal/grip/gripDuration";
 import { gripFreedom } from "../internal/grip/gripFreedom";
 import { gripHandBack } from "../internal/grip/gripHandBack";
 import { gripMeasureSlide } from "../internal/grip/gripMeasureSlide";
 import { gripOn } from "../internal/grip/gripOn";
-import { prepareGripOperate } from "../internal/grip/gripOperate";
-import { prepareGripAt } from "../internal/grip/gripPrepareAt";
+import { prepareGripOperate } from "../internal/grip/prepareGripOperate";
+import { prepareGripAt } from "../internal/grip/prepareGripAt";
 import { gripPrepareCylinder } from "../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../internal/grip/gripSoft";
 import { gripTogether } from "../internal/grip/gripTogether";

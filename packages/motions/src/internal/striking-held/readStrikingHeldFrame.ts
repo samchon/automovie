@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IReadEdged } from "./read-striking-held-frame/IReadEdged";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { modifiers } from "./modifiers";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 
 test("a neutral or absent Effort leaves every law unchanged", () => {
   const neutral: IAutoMovieMotionHumanEffort.IModifiers = {

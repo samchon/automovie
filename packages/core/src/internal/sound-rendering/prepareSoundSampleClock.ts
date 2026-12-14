@@ -5,6 +5,7 @@ import type {
 
 import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
+import type { ISoundSampleClock } from "./ISoundSampleClock";
 
 /**
  * Prepare the fixed rational sample clock for every consumer of a sound plan.
@@ -32,11 +33,4 @@ export function prepareSoundSampleClock(plan: IAutoMovieProductionSoundPlan): IS
       return Number(tick);
     },
   };
-}
-
-export interface ISoundSampleClock {
-  readonly frameRate: IAutoMovieProductionFrameRate;
-  readonly numerator: bigint;
-  readonly denominator: bigint;
-  at(frame: number): number;
 }

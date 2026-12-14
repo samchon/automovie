@@ -1,19 +1,12 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
-
-/** The writable rail vertices and the original chart coordinates at each column. */
-export interface ISplitRailVertices {
-  indices: number[];
-  chart: IAutoMovieSolidCycle.ICycle["chart"];
-  closing: IAutoMovieSolidCycle.ICycle["chart"][number];
-}
+import type { ISplitRailVertices } from "./ISplitRailVertices";
 
 /** Sample and publish one rail inside its enclosing split transaction. */
 export function prepareSplitRailVertices(

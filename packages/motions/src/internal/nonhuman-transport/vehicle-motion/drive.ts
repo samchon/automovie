@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import { readVehicleRideRate, type IVehicleRide } from "../vehicleRide";
 import { prepare } from "./drive-operations/prepare";
 

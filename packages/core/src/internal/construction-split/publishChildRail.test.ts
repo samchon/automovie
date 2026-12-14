@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { ISplitRailVertices } from "./prepareSplitRailVertices";
+import type { ISplitRailVertices } from "./ISplitRailVertices";
 import type {
   IAutoMovieConstructionState,
   IAutoMovieLoftChain,

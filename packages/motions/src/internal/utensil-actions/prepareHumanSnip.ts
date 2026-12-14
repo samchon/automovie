@@ -12,7 +12,7 @@ import {
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
-import { prepareCustodyCarry } from "../custody/custodyCarry";
+import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
 /** Stage the scissors' open, close and repeat grip. */

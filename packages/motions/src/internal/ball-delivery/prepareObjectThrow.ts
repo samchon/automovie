@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHeldThrow } from "./IHeldThrow";

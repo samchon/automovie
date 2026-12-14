@@ -31,7 +31,7 @@ import { DIGIT_SURFACES as HUMAN_HAND_DIGIT_SURFACES } from "../hand-placement/h
 import { halfBreadth as humanHandHalfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";

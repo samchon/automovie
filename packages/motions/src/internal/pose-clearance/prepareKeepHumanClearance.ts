@@ -29,7 +29,7 @@ import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
 import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture-curves/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnotsResult } from "../posture-curves/prepareHumanAdaptiveKnots";
+import { prepareHumanAdaptiveKnotsResult } from "../posture-curves/prepareHumanAdaptiveKnotsResult";
 import { humanSampledKnotLimit } from "../posture-curves/sampling/humanSampledKnotLimit";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";

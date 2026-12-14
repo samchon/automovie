@@ -15,7 +15,7 @@ import {
   AutoMovieMotionHumanFlight,
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**

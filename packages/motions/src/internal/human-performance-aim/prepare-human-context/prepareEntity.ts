@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareHumanFrameScope } from "../../reference-frames/prepareHumanFrameScope";
 

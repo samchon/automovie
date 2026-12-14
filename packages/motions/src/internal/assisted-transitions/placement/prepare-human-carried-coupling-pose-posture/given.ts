@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanCarriedCouplingPose,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../../human-refusal-diagnostics/createHumanMotionAbort";
 
 /**
  * The bearer of a role, refused when it is not given.

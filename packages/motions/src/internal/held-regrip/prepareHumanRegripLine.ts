@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanRegripLine } from "./IHumanRegripLine";
-import { readHumanRegripSite } from "./humanRegripSite";
+import { readHumanRegripSite } from "./readHumanRegripSite";
 
 /**
  * The site's +X line in the world. Any point on the line gives the same turn;

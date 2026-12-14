@@ -16,7 +16,7 @@ import type {
 import { CADENCE } from "./driveTwoWheel-operations/CADENCE";
 import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
 import { prepareLean } from "./driveTwoWheel-operations/prepareLean";
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import {
   admitVehicleCoasts,
   admitVehicleForward,

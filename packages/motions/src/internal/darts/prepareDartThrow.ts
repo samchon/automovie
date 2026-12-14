@@ -14,11 +14,11 @@ import {
 import type {
   AutoMovieMotionHumanDarts,
 } from "../../sport/AutoMovieMotionHumanDarts";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { poseKeysResult } from "../pose/poseKeys";
+import { poseKeysResult } from "../pose/poseKeysResult";
 import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import { DARTS_CUTS } from "./prepare-dart-throw/DARTS_CUTS";
 

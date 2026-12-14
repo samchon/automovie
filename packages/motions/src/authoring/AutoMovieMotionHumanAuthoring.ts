@@ -7,7 +7,7 @@ import type {
 import { extendHumanAuthoringContext } from "../internal/part-composition/extendHumanAuthoringContext";
 import {
   prepareHumanAuthoringResult,
-} from "../internal/part-composition/prepareHumanAuthoring";
+} from "../internal/part-composition/prepareHumanAuthoringResult";
 
 /**
  * The entry for writing an action template: one function that combines the

@@ -7,7 +7,7 @@ import {
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import { accumulateMixSample } from "./accumulateMixSample";
 import { noiseStream } from "./noiseStream";
-import type { ISoundSampleClock } from "./prepareSoundSampleClock";
+import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { seededNoise } from "./seededNoise";
 
 /**

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanContactWindow,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -12,11 +11,4 @@ export interface IArmWrestleElbowPlacement {
   support: IAutoMovieRigidTransform;
   pitch: number;
   bearing: IArmWrestleBearing;
-}
-
-/** Trial pose with a measured material bearing. */
-export interface IArmWrestleElbowTrial {
-  pose: IAutoMoviePose;
-  pitch: number;
-  bearing: IAutoMovieMotionHumanContactWindow.IMaterial;
 }

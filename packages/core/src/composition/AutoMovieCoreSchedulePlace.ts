@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { prepareScheduleCut } from "../internal/schedule-placement/prepareScheduleCut";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
-import { ScheduleCutPreparation } from "./AutoMovieCoreScheduleCut";
 import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
 
 /**
@@ -48,8 +48,8 @@ export namespace AutoMovieCoreSchedulePlace {
         subject: intent.subject,
         capability: intent.capability,
       };
-    const cutOf: ReturnType<typeof ScheduleCutPreparation.prepareOf> =
-      ScheduleCutPreparation.prepareOf(walk, intent);
+    const cutOf: ReturnType<typeof prepareScheduleCut> =
+      prepareScheduleCut(walk, intent);
     function checkAvailableAnchor(): IAutoMovieResult.IFailure<null, IAutoMovieScheduleError> | undefined {
       if (
         intent.anchor === undefined ||

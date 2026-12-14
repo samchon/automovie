@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";

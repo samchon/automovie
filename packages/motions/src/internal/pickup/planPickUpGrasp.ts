@@ -64,7 +64,7 @@ import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance"
 import { prepareReachable } from "./pick-up-posture/prepareReachable";
 import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
 import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
-import type { IPickUpInterceptResult } from "./pickUpIntercept";
+import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";

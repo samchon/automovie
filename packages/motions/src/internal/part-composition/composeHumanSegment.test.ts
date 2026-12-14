@@ -26,7 +26,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { composeHumanSegment } from "./composeHumanSegment";
 import type { IPerson, IPerson as IComposeHumanSegmentPerson } from "./compose-human-segment/IPerson";
 import type { ISegment, ISegment as IComposeHumanSegmentSegment } from "./compose-human-segment/ISegment";
-import { prepareHumanAuthoringResult } from "./prepareHumanAuthoring";
+import { prepareHumanAuthoringResult } from "./prepareHumanAuthoringResult";
 
 import {
   preparePosedHumanFrame,

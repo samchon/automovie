@@ -29,6 +29,7 @@ import { UP } from "../world-axes/UP";
 import { ZERO } from "../world-axes/ZERO";
 import type { IQuadrupedRestBodyStation } from "./IQuadrupedRestBodyStation";
 import type { IQuadrupedRestGoal } from "./IQuadrupedRestGoal";
+import type { IQuadrupedRestPathPlacement } from "./IQuadrupedRestPathPlacement";
 import type { IQuadrupedRestPlacedPart } from "./IQuadrupedRestPlacedPart";
 import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";
 import type { IQuadrupedTailBar } from "./IQuadrupedTailBar";
@@ -41,10 +42,7 @@ import { drapeQuadrupedTail } from "./drapeQuadrupedTail";
 import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
 import { prepareProgressQuadrupedRest } from "./prepareProgressQuadrupedRest";
 import { prepareProjectedQuadrupedRestLimb } from "./prepareProjectedQuadrupedRestLimb";
-import {
-  prepareProjectedQuadrupedRestPath,
-  type IQuadrupedRestPathPlacement,
-} from "./prepareProjectedQuadrupedRestPath";
+import { prepareProjectedQuadrupedRestPath } from "./prepareProjectedQuadrupedRestPath";
 import { readQuadrupedJoints } from "./readQuadrupedJoints";
 import { readQuadrupedTailBars } from "./readQuadrupedTailBars";
 import { solveQuadrupedRestLimb } from "./solveQuadrupedRestLimb";

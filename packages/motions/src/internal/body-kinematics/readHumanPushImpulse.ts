@@ -20,7 +20,7 @@ import type {
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import {

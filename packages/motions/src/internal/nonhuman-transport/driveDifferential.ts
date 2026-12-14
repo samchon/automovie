@@ -5,7 +5,7 @@ import type {
   IAutoMovieVehicleDifferential,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "./refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import { admitVehicleRadius } from "./vehicleAdmission";
 import type { IVehicleRide } from "./vehicleRide";
 import {

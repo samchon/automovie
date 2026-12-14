@@ -10,7 +10,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { readHumanOccupiedHand } from "../law/refuseHumanOccupiedHand";
+import { readHumanOccupiedHand } from "../law/readHumanOccupiedHand";
 import type { IPickUpLift } from "./IPickUpLift";
 
 /** Admit the lift for the hand taking the grip, before choosing a grasp. */

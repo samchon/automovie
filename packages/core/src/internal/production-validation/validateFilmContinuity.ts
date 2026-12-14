@@ -6,7 +6,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { prepareBeatSnapshot } from "../beat-snapshot/resolveBeatSnapshot";
+import { prepareBeatSnapshot } from "../beat-snapshot/prepareBeatSnapshot";
 import { compareContinuityBoundary } from "../motion-validation/compareContinuityBoundary";
 import { readContinuityTolerances } from "../motion-validation/readContinuityTolerances";
 import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoMovieCoreViolationCollector";

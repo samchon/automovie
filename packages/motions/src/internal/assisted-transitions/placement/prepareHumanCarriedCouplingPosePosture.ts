@@ -19,7 +19,7 @@ import type {
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type {
   ICling,
 } from "./prepare-human-carried-coupling-pose-posture/ICling";

@@ -1,7 +1,7 @@
 import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Report an unreachable length with the interval measured from the body. */
 export function admitHumanRefusalReach(

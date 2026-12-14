@@ -93,7 +93,7 @@ import {
 import { preparedMotion } from "../internal/test/motions/preparedMotion";
 import { stockCourtBall } from "../internal/test/motions/stockCourtBall";
 import { testAffordance } from "../internal/test/motions/testAffordance";
-import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/HumanMotionAbort";
 
 /**
  * A hinged pole bends without changing the length of its links.

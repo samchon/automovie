@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import type { IHammerTurnHeldPlan } from "./IHammerTurnHeldPlan";
 
 /** Bind the supporting hand and an optional release onto the turn clock. */

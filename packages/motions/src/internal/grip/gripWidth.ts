@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { WIDTHS } from "./WIDTHS";
 import { defaulted } from "./defaulted";

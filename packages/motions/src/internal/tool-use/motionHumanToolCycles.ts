@@ -30,7 +30,7 @@ import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTarg
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
 import {
   prepareHumanHandAlignment,
@@ -41,7 +41,7 @@ import {
 } from "../hand-placement/preparePlaceHumanHandSurface";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

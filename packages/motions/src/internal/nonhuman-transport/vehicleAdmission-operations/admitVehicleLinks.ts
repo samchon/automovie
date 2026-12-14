@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import type { IVehicleRole } from "./IVehicleRole";
 
 /*

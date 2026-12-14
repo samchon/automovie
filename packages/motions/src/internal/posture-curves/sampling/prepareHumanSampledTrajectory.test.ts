@@ -4,7 +4,8 @@ import { test } from "vitest";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
-import { prepareHumanSampledTrajectory, prepareHumanSampledTrajectoryResult } from "./prepareHumanSampledTrajectory";
+import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";
+import { prepareHumanSampledTrajectoryResult } from "./prepareHumanSampledTrajectoryResult";
 
 /** A smooth two-component value. */
 function sample(t: number): number[] {

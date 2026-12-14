@@ -13,7 +13,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { personContactSupport } from "../../law/personContactSupport";
 import type { IAtContext as IHumanSupportFrameAtContext } from "./IAtContext";

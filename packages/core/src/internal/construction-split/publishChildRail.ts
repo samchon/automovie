@@ -6,7 +6,7 @@ import type {
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
-import type { ISplitRailVertices } from "./prepareSplitRailVertices";
+import type { ISplitRailVertices } from "./ISplitRailVertices";
 
 /*
  * Publish the child's rail cycle in increasing child phase, each edge

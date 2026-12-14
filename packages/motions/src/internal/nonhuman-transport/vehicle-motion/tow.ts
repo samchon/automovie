@@ -17,10 +17,8 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import {
-  refuseVehicleDriveError,
-  type VehicleDriveRefusal,
-} from "../refuseVehicleDrive";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import { admitVehicleLinks } from "../vehicleAdmission";
 import {
   prepareVehicleWheelTravel,

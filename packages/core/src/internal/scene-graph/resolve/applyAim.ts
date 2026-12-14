@@ -1,6 +1,5 @@
 import {
   IAutoMovieAimDriver,
-  IAutoMovieConstraintError,
   IAutoMovieMatrix4,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
@@ -23,6 +22,7 @@ import {
   scale,
   subtract,
 } from "../../vectors/vector3";
+import { aimVectorFinding } from "./aimVectorFinding";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
@@ -63,25 +63,6 @@ export function applyAim(
   )(d.influence);
   world.set(d.owner, compose(dec.position, blended, dec.scale));
   recompose(d.owner, world, localById, childrenById);
-}
-
-/** Aim vectors must define a direction before they can drive a frame. */
-export function aimVectorFinding(
-  label: "aimAxis" | "upAxis" | "worldUp",
-  path: string,
-  value: IAutoMovieVector3,
-): IAutoMovieConstraintError | null {
-  if (length(value) !== 0) return null;
-  return {
-    domain: "constraint",
-    kind: "range",
-    severity: "error",
-    path,
-    value,
-    expected: "A non-zero direction vector",
-    reason: `world driver aim ${label} must be non-zero`,
-    fix: `Supply a non-zero vector for ${label}`,
-  };
 }
 
 function validateAimVector(
