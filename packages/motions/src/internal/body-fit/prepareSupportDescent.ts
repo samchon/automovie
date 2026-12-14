@@ -107,6 +107,7 @@ export function prepareSupportDescent(
         step: AutoMovieEngineRomTolerance,
         tolerance: (): number => stopBand,
         stopAtTolerance: true,
+        skipFinalJacobian: true,
         maxIterations: 50,
         functionTolerance: 1e-6,
         admitted: (_x: readonly number[], reading: IAutoMovieFitDigitDescent.IReading): boolean => {

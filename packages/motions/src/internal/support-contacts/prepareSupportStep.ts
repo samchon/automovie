@@ -23,6 +23,7 @@ import { prepareShankTilt } from "../foot-support/prepareShankTilt";
 import type { ISupportStepKey } from "../locomotion/ISupportStepKey";
 import type { ISupportStepped } from "../locomotion/ISupportStepped";
 import { SUPPORT_STEP_DORSAL_MARGIN } from "../locomotion/SUPPORT_STEP_DORSAL_MARGIN";
+import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { ICrossing } from "./ICrossing";
 import type { IFoot } from "./IFoot";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -73,9 +74,19 @@ export function prepareSupportStep(
   const leftFoot: IFoot = footOf(body, "left");
   const rightFoot: IFoot = footOf(body, "right");
   const tilt: ReturnType<typeof prepareShankTilt> = prepareShankTilt(body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+  const legBones = prepareStrikingTrunkBones(body, [
+    "hips",
+    "leftUpperLeg",
+    "leftLowerLeg",
+    "leftFoot",
+    "leftToes",
+    "rightUpperLeg",
+    "rightLowerLeg",
+    "rightFoot",
+    "rightToes",
+  ]);
+  let fullBones: ReturnType<typeof preparePoseBones> | undefined;
+  let fullResolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
   return (props: ISupportStepProps): IStepResult => {
     const { kept, added, stance } = props;
     // The floor places so far, which the places of the key before and of the
@@ -335,10 +346,22 @@ export function prepareSupportStep(
           cleared.map(({ contact }: ICrossing): ISupportContactPoint => ({ contact, at: null })),
         )(set.value).map(up);
       }
-      const edge: IAutoMovieResolvedBones | undefined =
+      const edgePosture: IAutoMovieMotionHumanPosture | undefined =
         cleared.length === 0 || (l !== 0 && landed === undefined)
           ? undefined
-          : bonesOf(resolve(l === 0 ? start : landed!).pose);
+          : l === 0
+            ? start
+            : landed!;
+      const edge: IAutoMovieResolvedBones | undefined =
+        edgePosture === undefined
+          ? undefined
+          : edgePosture.limbs.leftLeg === undefined &&
+              edgePosture.limbs.rightLeg === undefined
+            ? legBones(edgePosture)
+            : (fullBones ??= preparePoseBones(body))(
+                (fullResolve ??= prepareResolveHumanPosture(body))(edgePosture)
+                  .pose,
+              );
       let n: number = 0;
       const swings: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
       for (let p: number = 0; p < crossings.length; ++p) {
