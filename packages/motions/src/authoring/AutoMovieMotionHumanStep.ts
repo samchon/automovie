@@ -495,8 +495,10 @@ export namespace AutoMovieMotionHumanStep {
    * after it lifts (axis `to`); a follow that does not end after it starts
    * (axis `follow.to`); a trailing step that lifts before the first foot lands
    * or a drag that starts before the first foot lifts (axis `follow.from`); a
-   * count that is not a whole number of at least 1, or steps that outlast the
-   * phases (axis `count`).
+   * count that is not a whole number of at least 1, steps that outlast the
+   * phases, or more steps than one track stores a heading segment for (axis
+   * `count`); steps whose turns need more heading segments, one per 90
+   * degrees of each step, than one track stores (axis `turn`).
    *
    * Variation: none of its own; the phases time the windows.
    *

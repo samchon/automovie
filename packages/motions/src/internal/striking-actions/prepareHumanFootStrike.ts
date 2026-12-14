@@ -128,9 +128,25 @@ export function prepareHumanFootStrike(
     context,
     { phases },
   );
+  const turning: ReturnType<typeof AutoMovieMotionHumanStep.shuffle> | undefined = turn === 0
+    ? undefined
+    : AutoMovieMotionHumanStep.shuffle(context, {
+        phases,
+        travel: { x: 0, y: 0, z: 0 },
+        pivot: kicking === "left" ? "right" : "left",
+        free: true,
+        turn,
+        start: "start",
+        end: "impact",
+      });
+  // The flight carries the body the stance turns beneath it, so the arc
+  // reads its attitude through the turn.
   const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined
     ? undefined
-    : AutoMovieMotionHumanFlight.arc(context, {
+    : AutoMovieMotionHumanFlight.arc(AutoMovieMotionHumanAuthoring.over(context, [
+        base,
+        ...(turning?.value === undefined || turning.value === null ? [] : [turning.value]),
+      ]), {
         phases,
         start: "hop",
         end: "land",
@@ -198,19 +214,7 @@ export function prepareHumanFootStrike(
           },
         },
       }),
-      ...(turn === 0
-        ? []
-        : [
-            AutoMovieMotionHumanStep.shuffle(context, {
-              phases,
-              travel: { x: 0, y: 0, z: 0 },
-              pivot: kicking === "left" ? "right" : "left",
-              free: true,
-              turn,
-              start: "start",
-              end: "impact",
-            }),
-          ]),
+      ...(turning === undefined ? [] : [turning]),
       ...(travelled === undefined ? [] : [travelled]),
     ],
     decisive: "impact",

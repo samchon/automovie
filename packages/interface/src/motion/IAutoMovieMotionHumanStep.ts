@@ -153,7 +153,7 @@ export namespace IAutoMovieMotionHumanStep {
      * The stance's turn about world +Y per step, degrees, positive toward the
      * performer's left; 0 when absent. The stance turns about `pivot`'s ball,
      * or about the middle of the two ankles when absent, and the root's
-     * heading turns with it.
+     * heading turns with it, through every whole turn asked.
      */
     turn?: number;
 

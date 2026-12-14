@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreGravity } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
@@ -67,10 +67,11 @@ describe("striking target refusal", () => {
  * Scenarios:
  *
  * 1. A spun hook kick reaches its impact a whole delivery later than the same
- *    take's plain hook, as a spin adds as much again.
+ *    take's plain hook, as a spin adds as much again, and its root turns a
+ *    whole turn more on the way.
  * 2. A jumped side kick keeps the plain kick's impact instant, with the root
- *    at the flight's apex, a quarter of the leg over its takeoff, and the
- *    support foot off the floor.
+ *    at the flight's apex, a quarter of the leg over its takeoff, the
+ *    support foot off the floor, and the plain kick's heading throughout.
  */
 describe("foot strike spin and jump", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -82,6 +83,7 @@ describe("foot strike spin and jump", async () => {
     impact: number;
     bones: (t: number) => IAutoMovieResolvedBones;
     height: (t: number) => number;
+    yaw: (t: number) => number;
   } {
     const context = motionActionContext(body, { ...params, at: trunk }, { seed: "foot-strike-options" });
     const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.footStrike(context));
@@ -94,6 +96,7 @@ describe("foot strike spin and jump", async () => {
       impact,
       bones: (t: number) => display(read(t, [], undefined, context.entry.posture)).bones,
       height: (t: number) => read(t, [], undefined, context.entry.posture).root.y,
+      yaw: (t: number) => read(t, [], undefined, context.entry.posture).yaw,
     };
   }
 
@@ -103,25 +106,84 @@ describe("foot strike spin and jump", async () => {
     return { x, y, z };
   }
 
-  test("a spin adds a whole delivery before the impact", () => {
+  /** The root's unwrapped heading change from the launch to the impact, degrees. */
+  function turned({ impact, yaw }: ReturnType<typeof kick>): number {
+    let total: number = 0;
+    let last: number = yaw(0);
+    for (let i: number = 1; i <= 240; ++i) {
+      const next: number = yaw((impact * i) / 240);
+      total += ((((next - last) % 360) + 540) % 360) - 180;
+      last = next;
+    }
+    return total;
+  }
+
+  test("a spin adds a whole delivery and a whole turn of the root before the impact", () => {
     const plain = kick({ technique: "hook" });
     const spun = kick({ technique: "hook", spin: true });
     assert.ok(Math.abs(spun.impact - 2 * plain.impact) <= 1e-9, `spun ${spun.impact} s, plain ${plain.impact} s`);
+    const extra: number = Math.abs(turned(spun) - turned(plain));
+    assert.ok(Math.abs(extra - 360) <= 1e-6, `the spin turns the root ${extra} degrees more`);
   });
 
   test("a jump lifts the root a quarter leg at the impact and the support foot off the floor", () => {
     const plain = kick({ technique: "side", leg: "lead" });
     const jumped = kick({ technique: "side", leg: "lead", jump: true });
     assert.ok(Math.abs(jumped.impact - plain.impact) <= 1e-9, `jumped ${jumped.impact} s, plain ${plain.impact} s`);
-    // The flight's apex stands over its takeoff, the root where the kick launched.
-    const lift: number = jumped.height(jumped.impact) - jumped.height(0);
+    // The flight's apex stands a quarter leg over its takeoff, which a body
+    // under standard gravity leaves sqrt(2 H / g) seconds before the apex.
     const apex: number = 0.25 * (body.measure.thigh + body.measure.shank);
+    const rising: number = Math.sqrt((2 * apex) / AutoMovieCoreGravity.STANDARD);
+    const lift: number = jumped.height(jumped.impact) - jumped.height(jumped.impact - rising);
     assert.ok(Math.abs(lift - apex) <= 1e-9, `the root rises ${lift} m against the ${apex} m apex`);
     // The support foot is the one the plain kick keeps lower at its impact.
     const planted: IAutoMovieResolvedBones = plain.bones(plain.impact);
     const support: AutoMovieHumanoidBone = at(planted, "leftFoot").y < at(planted, "rightFoot").y ? "leftFoot" : "rightFoot";
     const raised: number = at(jumped.bones(jumped.impact), support).y - at(plain.bones(plain.impact), support).y;
     assert.ok(raised > 0.5 * apex, `the support foot rises ${raised} m at the impact`);
+    // The flight carries the body; it does not turn it. The jumped kick's
+    // heading follows the plain kick's turn at every instant, within the
+    // film's refinement angle.
+    for (let i: number = 0; i <= 120; ++i) {
+      const t: number = (plain.plan.end * i) / 120;
+      const apart: number = Math.abs(((((jumped.yaw(t) - plain.yaw(t)) % 360) + 540) % 360) - 180);
+      assert.ok(apart <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE, `at ${t} s the jumped heading ${jumped.yaw(t)} leaves the plain ${plain.yaw(t)}`);
+    }
+  });
+});
+
+/**
+ * A spinning close strike's whole turn through the public template.
+ *
+ * Scenarios:
+ *
+ * 1. The spinning elbow and backfist turn the root through one whole turn
+ *    from the launch to the impact, and no step of the heading outruns the
+ *    minimum-jerk turn's peak rate, 15/8 of its mean.
+ */
+describe("spinning close strikes", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const face: IAutoMovieMotionTarget = { kind: "point", frame: "world", at: { x: 0, y: 1.6, z: 0.5 } };
+
+  test.each(["spinningElbow", "spinningBackfist"] as const)("the %s turns the root a whole turn, smoothly, before the impact", (technique) => {
+    const context = motionActionContext(body, { technique, arm: "rear" as const, at: face }, { seed: "spinning-close-strike" });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStrike.closeStrike(context));
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+    const yaw = (t: number): number => read(t, [], undefined, context.entry.posture).yaw;
+    const impact: number | undefined = plan.events.find(({ name }) => name === "impact")?.time;
+    assert.ok(impact !== undefined, "the close strike names its impact");
+    const samples: number = 240;
+    const fastest: number = ((15 / 8) * 360) / samples;
+    let total: number = 0;
+    let last: number = yaw(0);
+    for (let i: number = 1; i <= samples; ++i) {
+      const next: number = yaw((impact * i) / samples);
+      const step: number = ((((next - last) % 360) + 540) % 360) - 180;
+      assert.ok(Math.abs(step) <= fastest * (1 + 1e-9), `the heading steps ${step} degrees at sample ${i}, past the ${fastest} degree peak`);
+      total += step;
+      last = next;
+    }
+    assert.ok(Math.abs(Math.abs(total) - 360) <= 1e-6, `the root turns ${total} degrees by the impact`);
   });
 });
 

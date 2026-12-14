@@ -3,10 +3,10 @@ import {
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreKeyframeSearch,
   AutoMovieCoreMath,
+  AutoMovieCoreMotionKeyCurve,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreVector3,
-  type AutoMovieCoreMotionKeyCurve,
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedRoot,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,6 +31,7 @@ import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareR
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { HUMAN_SHUFFLE_SEGMENT_TURN } from "./HUMAN_SHUFFLE_SEGMENT_TURN";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
@@ -89,23 +91,44 @@ export function prepareHumanShuffleRoot(
       };
     },
   );
-  const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
-    type: "rotation",
-    keys: Array.from(
-      { length: shuffle.count + 1 },
-      (
-        _unused: unknown,
-        k: number,
-      ): AutoMovieCoreMotionKeyCurve.IRotationKey => ({
-        type: "stop",
-        time: shuffle.lift + k * shuffle.span,
-        value: humanPostureHeading({
-          ...context.entry.posture,
-          yaw: shuffle.yaw + shuffle.turn * k,
+  // The heading turns on each step's minimum-jerk share as a yaw angle, so a
+  // step of a whole turn or more keeps its angle where its end quaternion
+  // repeats its start. A step splits into equal sub-spans of at most
+  // `HUMAN_SHUFFLE_SEGMENT_TURN` of mean turn; smaller steps keep one span.
+  const yawed: ReturnType<typeof AutoMovieCoreMotionKeyCurve.prepare> =
+    AutoMovieCoreMotionKeyCurve.prepare(
+      Array.from(
+        { length: shuffle.count + 1 },
+        (_unused: unknown, k: number): AutoMovieCoreMotionKeyCurve.IStopKey => ({
+          type: "stop",
+          time: shuffle.lift + k * shuffle.span,
+          value: shuffle.yaw + shuffle.turn * k,
         }),
-      }),
-    ),
-  });
+      ),
+    );
+  if (!yawed.success)
+    throw new Error(`Invalid shuffle heading: ${yawed.errors[0]!.reason}`);
+  const yaw: AutoMovieCoreMotionKeyCurve.IPrepared = yawed.value;
+  const headingAt = (t: number): IAutoMovieQuaternion =>
+    humanPostureHeading({ ...context.entry.posture, yaw: yaw.at(t) });
+  const parts: number = Math.max(1, Math.ceil(Math.abs(shuffle.turn) / HUMAN_SHUFFLE_SEGMENT_TURN));
+  const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve(
+    {
+      type: "rotation",
+      keys: Array.from(
+        { length: shuffle.count * parts + 1 },
+        (_unused: unknown, k: number): AutoMovieCoreMotionKeyCurve.IRotationKey => {
+          const time: number = shuffle.lift + (k * shuffle.span) / parts;
+          return { type: "stop", time, value: headingAt(time) };
+        },
+      ),
+    },
+    false,
+    (t: number): readonly number[] => {
+      const { x, y, z, w }: IAutoMovieQuaternion = headingAt(t);
+      return [x, y, z, w];
+    },
+  );
   const heading: ReturnType<typeof prepareReadPreparedRotation> =
     prepareReadPreparedRotation(rotation);
   const { posture }: IAutoMovieMotionHumanActionContext["entry"] =

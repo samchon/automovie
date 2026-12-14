@@ -137,6 +137,26 @@ describe("AutoMovieMotionHumanFencing", () => {
     assert.ok((await wound("backhand")).wrist > 0, "the backhand cut winds across to the midline's other side");
   });
 
+  test("a descending cut winds above the sword shoulder and a rising one below it", async () => {
+    // The hand's height at its highest or lowest before the stroke ends,
+    // against the sword shoulder's at the start: the chamber sets the forearm
+    // up for a cut from above and down for one rising from below.
+    const wound = async (from?: "belowBackhand"): Promise<{ hand: number; shoulder: number }> => {
+      const context = await fencer({ blade: "sword", target: CHEST, ...(from === undefined ? {} : { from }) });
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFencing.cut(context));
+      const sample = sampler(context, plan);
+      const end: number = plan.events.find(({ name }) => name === "strokeEnd")?.time ?? plan.end;
+      const ys: number[] = Array.from({ length: 41 }, (_, i: number) => joint(sample((end * i) / 40), "rightHand").y);      return {
+        hand: from === undefined ? Math.max(...ys) : Math.min(...ys),
+        shoulder: joint(sample(0), "rightUpperArm").y,
+      };
+    };
+    const above = await wound();
+    assert.ok(above.hand > above.shoulder + 0.1, `the default cut from above winds the hand to ${above.hand}, over ${above.shoulder}`);
+    const rising = await wound("belowBackhand");
+    assert.ok(rising.hand < rising.shoulder - 0.1, `the rising cut winds the hand to ${rising.hand}, under ${rising.shoulder}`);
+  });
+
   test("a feint ends before the full cut", async () => {
     const full = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST })));
     const feint = requireMotionValue(AutoMovieMotionHumanFencing.cut(await fencer({ blade: "sword", target: CHEST, feint: 0.5 })));
