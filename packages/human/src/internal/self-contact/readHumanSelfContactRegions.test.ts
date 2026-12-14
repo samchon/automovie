@@ -4,11 +4,6 @@ import { describe, it } from "vitest";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
 describe("readHumanSelfContactRegions", () => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A helper and its child share their carrying body region.
-   * @evidence contracts/development/testing.md#behavioral-verification Two vertices are bound solely to two different helpers in the same chain.
-   * @evidence contracts/development/testing.md#independent-expectations The only body bone is the head. Neither nested helper may create a new contact region.
-   */
   it("groups a helper chain with the body region that carries it", (): void => {
     const { regions, vertexRegions } = readHumanSelfContactRegions({
       skin: {

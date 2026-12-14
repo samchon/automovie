@@ -26,10 +26,6 @@ describe("instep sockets", () => {
    * 2. Its normal points up and its forward along the foot.
    * 3. The left instep mirrors the right across the median plane within 5 mm,
    *    the stock feet's own hull difference.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the dorsal place, the frame's axes and the mirror.
-   * @evidence contracts/development/testing.md#behavioral-verification The canonical body's resolved sockets are read in the standing pose.
-   * @evidence contracts/development/testing.md#independent-expectations The sole, ball and toe sockets and the ankle bound the dorsum independently of the instep's ray.
    */
   test("places each instep on the top of its foot", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

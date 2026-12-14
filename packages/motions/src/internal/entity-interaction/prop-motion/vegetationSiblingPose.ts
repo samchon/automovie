@@ -17,9 +17,6 @@ import { prepareVegetationPose } from "../prepareVegetationPose";
  * @throws {RangeError} If the entity rig or its rigid placement is malformed.
  * @see vegetationPose
  * @mechanics delegated
- * @evidence contracts/development/common.md#meaningful-documentation Specifies independent link travels, their shared clock and held endpoints.
- * @evidence contracts/development/implementation.md#principled-implementation Requires sibling hinges on a fixed parent and applies each branch's signed world-wind response through its own joint.
- * @evidence contracts/development/implementation.md#efficient-algorithms Reads the required rest frames together and binds every branch to the same prepared wind field.
  */
 export function vegetationSiblingPose<Link extends string>(
   props: AutoMovieMotionProp.IVegetationSiblingPose<Link>,

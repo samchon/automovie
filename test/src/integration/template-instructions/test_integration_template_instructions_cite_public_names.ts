@@ -33,10 +33,6 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
  * 2. References removed by installation still cite the public SDK. Each
  *    member of a dotted path resolves in turn, including nested members.
  * 3. Renaming an owner, member or nested member breaks the corresponding path.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the installed files read, the owner and first-member rules, and the renamed citations that must fail.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the instruction files through the public `AutoMovieTemplateScaffold.create` and reads every package's source files as a production's author meets them.
- * @evidence contracts/development/testing.md#independent-expectations Expects every citation to resolve, each failure named with its file, and a renamed owner and member to be reported.
  */
 export async function test_integration_template_instructions_cite_public_names(): Promise<void> {
   const root: string = repositoryRoot();

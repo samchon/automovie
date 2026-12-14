@@ -44,10 +44,6 @@ describe("AutoMovieCorePhysicalStanceJointTarget.prepareCompute", (): void => {
    * 4. Released: during a hip strategy about x, the hip turns back a pelvis's roll
    *    but leaves its pitch, and asks its own spin along x (design-4017-edge,
    *    E2).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines reference roles for posture, world pelvis and latched foot, including deliberate hip-strategy release.
-   * @evidence contracts/development/testing.md#behavioral-verification Derives stance motor targets for different knee states, a pitched pelvis, a leaning shank and a released hip axis.
-   * @evidence contracts/development/testing.md#independent-expectations Declared posture fixes knee rotation independently of its actual angle. The hip's torque opposes the 0.3 rad pelvis pitch, while the latched foot preserves its world rotation.
    */
   test("a stance joint's motor reference follows its role, not the pose the body happened to have when a foot landed", (): void => {
     const findings: string[] = [];

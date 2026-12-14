@@ -7,10 +7,6 @@ import type { IAutoMovieHumanSkinPoint } from "@automovie/interface";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 describe("prepareLocateHumanSkinPoint", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Count triangle range reads before and across two material queries.
-   * @evidence contracts/development/testing.md#independent-expectations Rendering needs no chart. The immutable triangle range is shared by both attachment points.
-   */
   test("builds the chart once on the first attachment query", (): void => {
     let scans: number = 0;
     const indices: ArrayLike<number> = {

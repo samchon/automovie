@@ -27,10 +27,6 @@ function listed(cues: readonly IAutoMovieScheduleCue[]): string {
  * 3. A beat track past array capacity is refused before it is emitted.
  * 4. A saved section wave without its `type` reads distances on the wave's
  *    clock and seconds as given.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the one-beat meter, the single beat, fractional phase, indexed consumption, the capacity refusal and the untyped saved forms.
- * @evidence contracts/development/testing.md#behavioral-verification Builds beat and section tracks through the public cue entries and reads one through the engine's schedule walk.
- * @evidence contracts/development/testing.md#independent-expectations At 7.5 BPM a beat lasts 8 s, so from −1 s in two the beats fall at −1, 7 and 15 s with downbeats at −1 and 15; a wave from 1 s at 2 m/s reaches 2 m at 2 s.
  */
 describe("AutoMovieMotionHumanCue", () => {
   test("makes every beat a downbeat in one and a lone beat at its second", () => {

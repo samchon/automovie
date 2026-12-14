@@ -31,10 +31,6 @@ describe("AutoMovieCorePlayback.playbackFrameSamples", (): void => {
    *    each shot.
    * 2. A frame rate of 0 is refused with a message naming "sequence fps", "> 0" and
    *    "0".
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the two-shot schedule, native sample count, restarted local times and nonpositive-rate refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls playbackFrameSamples for a hard-cut two-shot sequence and reads every returned sample, then retries with a zero frame rate.
-   * @evidence contracts/development/testing.md#independent-expectations Each one-second shot at four fps contributes exactly four frames at 0, 0.25, 0.5 and 0.75 local seconds. The hard cut starts the second shot at zero. Eight frames and four occurrences of each identity follow from those authored durations.
    */
   test("`playbackFrameSamples` samples a sequence frame by frame, restarting each shot's local clock", (): void => {
     function shot(id: string, duration: number): IAutoMovieShot {
@@ -89,10 +85,6 @@ describe("AutoMovieCorePlayback.resolveSequencePlayback", (): void => {
    * 3. A repeated event follows each play.
    * 4. Default playback retains the legacy record. Invalid rates, nonrepresentable
    *    output spans and overlaps longer than the retimed entry are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios give both rates, per-shot clocks in the dissolve, repeated event timing, legacy compatibility and refused numeric inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification The test cuts and resolves the same source twice at different rates. It reads runtime, output placements, local shot and blend clocks and events, then exercises default and malformed rate cases.
-   * @evidence contracts/development/testing.md#independent-expectations The two-second source takes one output second at 2x and four at 0.5x. A half-second overlap starts the second play at 0.5 s and leaves 4.5 seconds. The same source event must be projected once for each play using its own rate.
    */
   test("retain one source range while changing its output duration and timing", (): void => {
     const handoff: IAutoMovieInteractionEvent = {
@@ -242,10 +234,6 @@ describe("AutoMovieCorePlayback.resolveFromTimeline", (): void => {
    * 1. Admit a two-second continuous performance at four frames per second.
    * 2. Resolve its first, interior and final encoded instants in reverse order.
    * 3. Repeated samples own their records and preserve the authored local clock.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls public cutSequence, sequenceTimeline and resolveFromTimeline, checking admitted runtime, shot identity, local time, absent blend and independently owned samples. The engine-node profile also compiles this real public consumer without browser declarations.
-   * @evidence contracts/development/testing.md#independent-expectations The authored two-second shot at four fps has encoded instants i/4 for i from zero through seven, and an untrimmed continuous shot keeps output time as its local time. Hand-authored instants 0, 0.75 and 1.75 supply the oracle without deriving it from the resolver.
-   * @evidence contracts/development/common.md#meaningful-documentation A finite two-second performance at four frames per second exercises first, interior and final times in reverse order. Repeated reads keep distinct records and the authored clock.
    */
   test("resolve a continuous performance through the public Engine entry point", (): void => {
     const shot: IAutoMovieShot = {
@@ -359,10 +347,6 @@ describe("AutoMovieCorePlayback.classifyAutoMoviePlaybackBoundary", (): void => 
    * 4. A declared break owns the half-open interval ending at its second.
    * 5. Reversed, pre-start and post-runtime instants, including unbounded ones, are
    *    unavailable.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish continuous contiguous playback, cuts and dissolves, retimed clocks, declared breaks and unavailable intervals.
-   * @evidence contracts/development/testing.md#behavioral-verification The test classifies authored pairs after laying out their public sequence timelines, then inspects the relation and both local times with trim, rate and break variants.
-   * @evidence contracts/development/testing.md#independent-expectations Inside one play, two output samples share its source clock. A contiguous hard cut resumes that clock at the stopped source time on the incoming entry. A gap, another shot or overlap changes the edit relation. At rate two a unit output change advances two local units.
    */
   test("classify output-frame pairs of a hand-laid cut and pin each edit relation and both retimed shot clocks", (): void => {
     const shots: IAutoMovieShot[] = [shot("walk", 4), shot("close", 2)];
@@ -505,10 +489,6 @@ describe("AutoMovieCorePlayback.playbackCursor", (): void => {
    * 3. Admit a full-overlap dissolve and preserve incoming authority at equal
    *    starts.
    * 4. Sweep 200 one-second shots at 4 Hz with runtime and visitation checks.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios explain the sequential versus random-access comparison, exact starts, equal-start precedence and the independent long-edit size.
-   * @evidence contracts/development/testing.md#behavioral-verification The test walks the public cursor over real timelines and compares the sample's shot, local time and blend fields with random access. Separate cases start exactly at each entry and traverse a 200-shot edit.
-   * @evidence contracts/development/testing.md#independent-expectations Random access provides an independent traversal of the same admitted clock for cursor equivalence. The authored overlap expects incoming authority at a tie, and 200 one-second entries provide a known runtime and visitation count.
    */
   test("runs the forward cursor across real layouts and compares shot, local clock and blend fields with the stateless resolver, catching skipped starts, incorrect equal-start precedence and stale cursor position across long edits", (): void => {
     // Hand-laid sequence with a trim and a dissolve: entry starts 0 / 3 / 4.5,
@@ -754,10 +734,6 @@ describe("AutoMovieCorePlayback.playbackLayersAt", (): void => {
    *    exactly 1.
    * 7. Every layer's shot and time equal `playbackCursor`'s sample in a 50 Hz sweep,
    *    the live layer the sample's shot and the outgoing layer its blend.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the plain layer, fade quarter and midpoint, dissolve weights and agreement with the playback cursor.
-   * @evidence contracts/development/testing.md#behavioral-verification The test reads playbackLayersAt through the declared transitions, then compares layer names and times with independently traversed cursor samples at 50 Hz.
-   * @evidence contracts/development/testing.md#independent-expectations The authored one-second fade reaches black halfway and uses a single layer on each half. The dissolve's quarter has complementary 0.75 and 0.25 weights and its midpoint has two weights of 0.5. The cursor comparison separately checks placement across the full sweep.
    */
   test("a sequence's layers at an instant follow `IAutoMovieTransition`", (): void => {
     const timeline: IAutoMoviePlaybackTimeline =
@@ -904,10 +880,6 @@ describe("AutoMovieCorePlayback.resolveSequencePlayback", (): void => {
    * 7. Emit a contiguous seam once and retain the shot-final event.
    * 8. Retain a hit exactly at a mid-shot cut-away.
    * 9. Emit a replayed hit at each noncontiguous flashback play.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify starts, trim-local offsets, live and outgoing blend clocks, unavailable times, malformed edits and event ownership at replay and seams.
-   * @evidence contracts/development/testing.md#behavioral-verification The test lays out and samples the authored edit and projects several event layouts through the same owner. It compares result identities, exact schedule boundaries, local-time values and bounded admission failures.
-   * @evidence contracts/development/testing.md#independent-expectations The authored sequence has 7.5 seconds of output. Its second shot starts at film second 3 with a 0.5-second trim, so film second 3.2 reads source 0.7. Half-open bounds exclude the film end and assign a contiguous seam event once without losing a cut-away or replay.
    */
   test("calls source timeline, random-access playback and event placement, asserting independent entry clocks, trim offsets, blend weights, structural refusals and emitted event identities/times", (): void => {
     const timeline: IAutoMoviePlaybackTimeline =
@@ -1212,10 +1184,6 @@ describe("AutoMovieCorePlayback.playbackShownLayer", (): void => {
    *    incoming A of entry 2.
    * 5. Outside a transition, at 1 s, the live shot is shown.
    * 6. No layers is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify fade and dissolve layer weights, incoming tie ownership and empty-layer refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates actual playback layers and calls the shown-layer selector at chosen transition instants.
-   * @evidence contracts/development/testing.md#independent-expectations At 2.25 seconds a fade only draws outgoing A at weight 0.5 and at 2.75 seconds it only draws incoming B. At 5.25 seconds B wins the dissolve by weight and at 5.5 incoming A wins the tie.
    */
   test("every per-frame record follows the shot the picture shows most of", (): void => {
     const timeline: IAutoMoviePlaybackTimeline =

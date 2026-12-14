@@ -76,9 +76,6 @@ function driverWithFace(face: IAutoMovieVector3): IAutoMovieMotionHumanProp {
 
 /**
  * Drive upward into a ceiling while staying on the entered foot plants.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The template is entered with a held screwdriver on two canonical bodies.
- * @evidence contracts/development/testing.md#independent-expectations The tip reaches the authored point with the shaft pointing upward and the entry foot plants intact. An unreachable point reports its height.
  */
 test("useTool drives into a ceiling and refuses an unreachable height", async () => {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -160,9 +157,6 @@ test("useTool drives into a ceiling and refuses an unreachable height", async ()
 
 /**
  * Work into the floor from a kneel and into a workpiece from a seat.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The public kneel, sit and tool templates supply the entered support and the prepared contact.
- * @evidence contracts/development/testing.md#independent-expectations The tool meets the named point and the entered knee, foot and seat carriers keep their displayed positions through the stroke.
  */
 test("useTool retains the kneeling and seated supports through floor and bench contacts", async () => {
   for (const person of ["m-average", "f-small"] as const) {

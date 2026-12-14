@@ -50,13 +50,6 @@ export namespace AutoMovieHumanNativeRadialContact {
 
   /**
    * The seed of a cutter line `line(s)`, s from `from` to `to` in material mm, entering `host`, scanned at `samples` equal steps.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The radial inside function of a star-shaped host about its straight path; the first sign change along the declared seed line is bracketed and refined by the engine's root owner.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan, one root, one chart reading.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A line that never crosses the host, a degenerate path or a host station outside its domain is refused; no stored contact or retry stands in.
-   * @evidence contracts/development/implementation.md#efficient-algorithms samples + 1 inside evaluations plus at most 64 root iterations, each one host point read.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure derivation coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; nothing is retained.
    */
   export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples: number | undefined = undefined): IResult {
     return humanNativeRadialContactSeed(line, from, to, host, samples);

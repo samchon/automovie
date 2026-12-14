@@ -11,13 +11,6 @@ import type { IAutoMovieLight, IAutoMovieQuaternion, IAutoMovieVector3 } from "@
  *
  * @param props Id, intensity, position, travel direction and the kind's fields.
  * @returns The light record.
- * @evidence contracts/development/common.md#meaningful-documentation States the rotation construction, its degenerate case, the white colour and unit scale.
- * @evidence contracts/development/implementation.md#principled-implementation The half-vector quaternion is the standard shortest rotation between two unit vectors; the antiparallel case picks a fixed perpendicular axis.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One builder shared by the meter tests so each scenario states only its geometry.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No expected value is computed here; the tests derive their expectations independently.
- * @evidenceExclude contracts/development/implementation.md#efficient-algorithms Constant work per light.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work Each light is a fresh record.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
  */
 export function aimedLight(props: {
   id: string;

@@ -42,10 +42,6 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
    *    once the hand is gone, each within the film's site tolerance.
    * 3. A draw whose hand does not hold the knife refuses `affordance` on
    *    `prop`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the drawn, aperture and placed cues, the end on the opening, the straight line, the seat and the refusal axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public pickup and draw play in a performance against a sheath staged by the public `AutoMovieMotionProp.sheathe`, and the knife's displayed frame is read by film second.
-   * @evidence contracts/development/testing.md#independent-expectations The seat and entry are the staging's own sockets, and the bound is the engine's film site tolerance.
    */
   test("draws the knife out along the sheath's line, returns it and refuses an empty hand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

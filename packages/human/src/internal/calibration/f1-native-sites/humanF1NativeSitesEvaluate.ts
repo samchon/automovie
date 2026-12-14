@@ -44,13 +44,6 @@ import { humanF1NativeSitesWindows } from "./humanF1NativeSitesWindows";
 
 /**
  * The ANSUR II and ISO 8559-1 sites of the native path read by their definitions on `input` itself.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Each site is its standard's definition on the stored families, frames, datums and loops: path stations nearest joint centres and landmark midpoints, girth extrema in their runs, the lowest station of the mammary landmark loop, the breast's most anterior point and the navel net's pit on the median line.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One evaluation per site, all sharing one run table per path.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No station is a stored material address except the two provisional sites, named as such; an unreadable section is skipped, never zero-filled.
- * @evidence contracts/development/implementation.md#efficient-algorithms Path scans every millimetre, three girth scans over parts of two runs at 360 phases and one 65 by 128 breast scan; no loft or skin is built.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work The reference evaluation is done once at load (`REFERENCE`) and every person is carried from it.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain site records; readers and sources are released with the call.
  */
 export function humanF1NativeSitesEvaluate(input: AutoMovieHumanF1NativeSites.IInput): AutoMovieHumanF1NativeSites.ISites {
   const { trunk, arm, hand, leg, breast } = input.body;

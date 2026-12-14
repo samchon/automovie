@@ -129,10 +129,6 @@ describe("perform human object", () => {
    *    the outward normal and `+X` the handle's axis, with the width it states; a
    *    carrier keeps each one's id. A footrest or hand hold naming an id the
    *    object lacks is refused, listing the object's ids.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The object fixture covers rigid and yaw placement, props and named points, seated material frame, declared footrests and hand holds, and missing seat and affordance referrals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls object frame, prop and seat admission with typed authored models containing affordances. It observes named world points, moving readers, footrest IDs and geometric placement, then checks three concrete seat refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Yaw 90 sends local +Z to +X, so a seat at (0, 0.45, 0.2) relative to (1, 0, 2) lands at (1.2, 0.45, 2). The named treads stand at X ±0.15 m. Yaw 90 sends a declared floor point (0.2, 0.5, 0.6) to (1.6, 0.5, 1.8) and the rim (-0.2, 0.7, 0.5) to (1.5, 0.7, 2.2); the rim's quarter roll sends +Y to -X and +X to +Y, which the yaw turns to +Z and +Y.
    */
   test("`AutoMovieMotionHumanObject` places an object in a performance: `frame` reads a placement, `prop` makes the prop whose named points are its affordances, and `seat` places a seat in the world with its heading, declared fields and footrests", () => {
     const frame = AutoMovieMotionHumanObject.prepareFrame();
@@ -624,10 +620,6 @@ describe("perform prop hold", () => {
    * 8. A collapsed prop-local line retains the blended turn.
    * 9. A worn bone takes precedence over a supplied hand side.
    * 10. Editing a grip frame leaves later reads of either pose intact.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The cases cover alignment, roll, off-center contacts, a degenerate socket line and both grip frame variants.
-   * @evidence contracts/development/testing.md#behavioral-verification Public prepareHeld replays the first hand pose and snapshots its offsets. Public prepareGrip reads sparse canonical slots, including a later pose for the worn attachment.
-   * @evidence contracts/development/testing.md#independent-expectations A quarter roll maps (x,y,z) to (x,-z,y) before adding the bone origin. A worn frame uses the bone's origin and rotation directly. Rotated offsets put the contacts at (0.2,0.2,0) and (1,0.2,0), so their midpoint requires world origin (-0.6,1,-0.2). A negative quarter yaw maps +X to +Z regardless of line length.
    */
   test("Verify the rigid prop fit and the displayed grip frames it consumes", async () => {
     const leftHand: IAutoMovieVector3 = { x: -0.3, y: 1, z: 0 };
@@ -841,10 +833,6 @@ describe("perform read missing", () => {
    * 1. Pose and prop readers bind an unknown id and refuse at any film second.
    * 2. The immediate prop state reader refuses the same id while binding it.
    * 3. Binding a prop from an action parameter uses that parameter's axis.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the performer and prop refusal kinds, axes, alternatives, and the distinction between binding and sampling.
-   * @evidence contracts/development/testing.md#behavioral-verification Binds public display readers by id, samples them at two seconds, then exercises the immediate state binder and the authored template's named prop binder.
-   * @evidence contracts/development/testing.md#independent-expectations Ghost is a missing performer with alternatives a and b. Cup is a missing prop with alternative mug. The explicitly named target.subject parameter supplies the action refusal's axis and that performance has no props to offer.
    */
   test("Missing subjects are refused at the boundary that needs them", async () => {
     const a: IAutoMovieMotionHumanPerformer = {
@@ -1206,10 +1194,6 @@ describe("perform hold ownership", () => {
    * the placed entry. Exercising rollback of an overlay with a 2 s local
    * origin and 2.75 s entry at a 2.5 s cut would require a public custody edit
    * that accepts that placed span and cut time and exposes the restored owner.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names placed entry, grip closure, renewal, cut boundaries, and the occupied-hand refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Places fixed motions through public chains and reads each named prop's possession intervals. It also attempts a conflicting grip through the same public placement boundary.
-   * @evidence contracts/development/testing.md#independent-expectations An overlay of length 2 s placed at 2 s takes the existing hold at share 0.375, or 2.75 s, and renews it at share 0.5, or 3 s. Its other hold starts at 3.75 s outside every cut. Entering a carrier at share 0.375 of its 2 s duration at 2.75 s clips its share 0.25 grip from 2.5 s to entry, so possession has no gap and ends at the cut when renewal is removed.
    */
   test("Public prop custody follows a same-hand takeover and the cut that removes it", async () => {
     const actor: IAutoMovieMotionHumanPerformer = {
@@ -1299,10 +1283,6 @@ describe("perform hold ownership", () => {
 /**
  * Read one articulated site of a model-projected prop without posing the whole
  * model, and let an authored provider decide over the projection.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the projected narrow site, the explicit callback's precedence and the dropped projection.
- * @evidence contracts/development/testing.md#behavioral-verification Builds a stock car's prop record and reads its narrow site adapter with and without authored providers.
- * @evidence contracts/development/testing.md#independent-expectations The projected wheel site matches the car articulated by the same travel through the archetype itself.
  */
 describe("AutoMovieMotionHumanObject.articulateSite", () => {
   test("projects a model's narrow site and yields to authored providers", () => {

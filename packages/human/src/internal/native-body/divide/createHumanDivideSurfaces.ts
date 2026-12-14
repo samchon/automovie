@@ -21,13 +21,6 @@ import type { IHumanDivideReachParams } from "./IHumanDivideReachParams";
  * @param input Joint centres, part labels, end planes, and landmarked surfaces.
  * @param reaches Injectable reach radii (mm) for planar partitions.
  * @returns Ordered list of dividing surfaces for the supplied side.
- * @evidence contracts/development/implementation.md#principled-implementation Each plane is an oriented half-space from joint centres and each landmarked divider uses ball-plus-capsule membership; reach radii are injected rather than hardcoded.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One flat surface list built with shared planar and row-web helpers.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No specimen-specific reach constant is embedded; zero-length normals or non-positive reaches are refused.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work per dividing surface and linear in path segments for capsule distance.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Landmarked port surfaces are reused directly from the caller without recomputation.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Each surface closure retains only its anchor, unit normal, or borrowed landmarked descriptor.
- * @evidence contracts/development/common.md#meaningful-documentation Documents the geometric half-space and capsule-tube partition rules and parameter basis.
  */
 export function createHumanDivideSurfaces(
   input: AutoMovieHumanF1Divide.IInput,

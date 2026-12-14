@@ -18,13 +18,6 @@ import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
 
 /**
  * Every stored net re-expressed on the made wall, in the stored order (the namespace's text).
- *
- * @evidence contracts/development/implementation.md#principled-implementation Each target is the one height that puts the new figure's point on the stored skin (or, for a kept axis, the stored height of the same skin point); the net is the least squares of a tensor spline on a tensor grid, which separates into one solve per direction.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Per net: lay the window, read the targets row by row, solve along the phases and along the stations.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A row without a target is left out and counted; a kept axis on skin that left its section plane is refused; no height is clamped and no residual hidden.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the samples times the nets before, with two dense solves of at most a net's columns.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work A net's two normal matrices are factored once and serve every row and column; each target reads the nets already converted.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources One target grid lives per net; the result holds the nets alone.
  */
 export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicReliefRecentre.IProps): INet[] {
   const samples: number = props.samples ?? 4;

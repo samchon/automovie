@@ -57,10 +57,6 @@ import {
  *    strictly after the opening as feasible.
  * 5. Showing 0.4 of a 0.5-second delivery places shown at 0.2 seconds and ends
  *    at 0.4 seconds. Shares of zero and one are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the limb shapes, timing, ride and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the weapon owner's offer and feint and reads their prepared outputs.
- * @evidence contracts/development/testing.md#independent-expectations The radii and segment lengths come from the body measures. The window and feint seconds follow from the fixed phase lengths and the authored share.
  */
 describe("weapon", () => {
   /** The launch phase and the delivery to the planned contact, seconds. */
@@ -226,10 +222,6 @@ describe("weapon", () => {
  *    it is refused on `outcome` with the outcomes it can reach; a contact not
  *    after the launch is refused on `attack.hit`, a movement of 0 on
  *    `movement`, a telegraph of 2 on `attack.telegraph`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the margins, the bands, the reaction law's values and each refusal's axis.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the owner's defend with fixed streams for the boundary and reaction witnesses and a seeded performer for unforced replay.
- * @evidence contracts/development/testing.md#independent-expectations The band edges are 0 and minus half the movement; the reaction band is the ex-Gaussian's normal quantiles and the exponential's 99 % point, computed here by hand.
  */
 describe("weapon defend", () => {
   /** A random stream reading its floats from a table, by index. */
@@ -380,10 +372,6 @@ describe("weapon defend", () => {
  *    and an impact share of 1.5 (`impact`).
  * 5. The arm posture at three seconds is the same read in forward and
  *    reverse order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the outcome's event, the weapon, the defaults, the record and each refusal's axis.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the strike with authored props per outcome and reads the part's events, weapons, defaults, variations and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The event's share is the contact instant over the duration computed from the phase lengths; the default and the end joint are the documented contract values.
  */
 describe("weapon strike", () => {
   /** A lead straight punch's peak fist speed, novice to elite (Liu et al. 2022). */
@@ -682,10 +670,6 @@ describe("weapon strike", () => {
  * 3. A prop moving within 25 ms of the contact changes only the live path.
  * 4. The correction preserves the exact cue and reads identically in reverse
  *    time order, even though the occurrence starts at film second two.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify each tracking mode, movement window, exact cue and playback order.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the public strike and samples its public prepared evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Predicts the world wrist displacement from the prop's stated translation and the cutoff where no correction can start.
  */
 describe("weapon strike tracking", () => {
   test("A staged strike commits on its local clock and responds only to target motion observed early enough to correct before the contact cue", async () => {

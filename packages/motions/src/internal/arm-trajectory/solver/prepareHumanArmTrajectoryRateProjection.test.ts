@@ -23,10 +23,6 @@ import { assertDeepClose } from "../../test/motions/assertDeepClose";
  *    The same derivative serves the incoming interval.
  * 3. At 3/5 of the swing radius, a perpendicular second control can move 4/5 of
  *    that radius before reaching the circle.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes projected knot derivatives and admissibility of the between-knot curve.
- * @evidence contracts/development/testing.md#behavioral-verification Holds a knot on its bound and projects outgoing and incoming controls at and within their limits.
- * @evidence contracts/development/testing.md#independent-expectations An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
  */
 describe("prepareHumanArmTrajectoryRateProjection", () => {
   test("a stationary interval stays still between moving transports", (): void => {

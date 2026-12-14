@@ -24,11 +24,6 @@ import * as THREE from "three";
  * pass that removes it is observed, and one box, `hero`, five metres down −Z at
  * x = −1 while shot A is placed and x = 1 while shot B is, so a trail or a
  * framing box tells which shot each placement showed.
- *
- * @evidence contracts/development/testing.md#behavioral-verification A double for the draw film tests; it asserts nothing itself.
- * @evidence contracts/development/testing.md#independent-expectations The cut is hand-laid: A from 0 to 2 s on its clock 1 + t, and B from 1 s through the transition or from 2 s at a hard cut, its clock starting at 0.
- * @evidence contracts/development/testing.md#distinguishing-cases The caller chooses the transition, whether `seekShot` and `optics` exist, so a subject that cannot place a shot or has no optics is told apart.
- * @evidence contracts/development/testing.md#execution-ownership In-memory only; no renderer or GPU starts.
  */
 export function createRecordedFilmSubject(props: {
   /** The transition into shot B, or null for a hard cut. */

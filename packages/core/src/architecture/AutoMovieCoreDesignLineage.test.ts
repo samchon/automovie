@@ -23,10 +23,6 @@ describe("AutoMovieCoreDesignLineage alternatives", (): void => {
    * 5. The two-option decision returns its one comparison in ascending option-id order with the expected reversed sides.
    * 6. Recording selection validates, preserves the tested difference list and changes the digest for this authored record pair.
    * 7. Two alternatives on different base revisions are refused rather than compared, and an unknown variant or decision is refused rather than answered as empty.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls designLineageCompare, decision comparisons, validation and digest, observing revision/side ids, complete authored difference/common lists, one decision pair, preserved selected-state differences and refusal fragments. Collapsing two floor aspects, reporting identical plaster as different or discarding a rejected option changes these records; no material or lighting is rendered.
-   * @evidence contracts/development/testing.md#independent-expectations The renovation fixture explicitly changes floor material/pattern, lighting, one-sided layout/window and identical plaster, so differences and untouched common identities are hand-listed; digest assertions compare changed records without a stored hash oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Two alternatives expose changed aspects, one-sided edits, equal edits and the untouched common basis. Decision ordering and selection have separate checks, and incompatible revisions and unknown IDs refuse.
    */
   test("compare shared-revision alternatives and pairwise decisions while retaining rejected schemes after selection", (): void => {
     const lineage: IAutoMovieDesignLineage = renovationLineage();
@@ -166,10 +162,6 @@ describe("AutoMovieCoreDesignLineage.designLineageImpact", (): void => {
    * 5. Two unrelated changes union their impact rather than one shadowing the other.
    * 6. Changing nothing invalidates nothing and leaves every artifact accounted for, which is the boundary that proves the partition is total.
    * 7. An identity no graph declared is refused rather than traced as empty, and an incoherent lineage is refused before any impact is computed.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls designLineageImpact for subject, asset and derived-artifact ids, comparing complete changed/invalidated/unaffected lists and named refusals. A missing transitive dependency, a changed artifact excluded from itself, duplicate ids or collateral invalidation of unrelated artifacts changes these observations; the call computes a graph answer without rebuilding outputs.
-   * @evidence contracts/development/testing.md#independent-expectations Explicit fixture input edges give opening-door's five invalidated and six unaffected artifacts, and oak-texture's four invalidated and seven unaffected artifacts. Literal partitions also cover the changed mesh, union of unrelated ids and empty set. The duplicate-id relation shares the same query, beside these independent lists; neither that relation nor the asset id observes changed disk bytes.
-   * @evidence contracts/development/common.md#meaningful-documentation Opening, texture and derived-artifact changes follow declared dependencies. Duplicate, combined and empty requests exercise the impact partition, while unknown IDs and incoherent input refuse.
    */
   test("trace changed identities through authored derivation edges and account for unaffected artifacts beside invalidated ones", (): void => {
     const lineage: IAutoMovieDesignLineage = renovationLineage();
@@ -313,10 +305,6 @@ describe("AutoMovieCoreDesignLineage digests", (): void => {
    * 7. Two designs whose subject/aspect text concatenates to the same characters
    *    without field boundaries digest differently.
    * 8. An unknown alternative or phase is refused rather than digested.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls whole-lineage and selected-view digest functions, observing replay equality, the listed reversals, distinct authored value/base/variant/phase/asset-digest pairs, one field-boundary pair and unknown-selector throws. Order-dependent serialization or omitted selected facts contradict these relations; no stored expected hash or renderer output is compared.
-   * @evidence contracts/development/testing.md#independent-expectations Repeated and reshuffled records must serialize equivalently; explicit authored value/variant/phase/asset changes and an ab+c versus a+bc field-boundary pair supply relations without a stored digest transcript, which tests serialization distinctions rather than universal hash uniqueness.
-   * @evidence contracts/development/common.md#meaningful-documentation Reordered records and repeated views preserve their digests. Authored values, variants, phases, asset citations and different text field boundaries change the tested digests.
    */
   test("digest complete lineage content and selected views independently of authored array order", (): void => {
     const lineage: IAutoMovieDesignLineage = renovationLineage();
@@ -486,10 +474,6 @@ describe("AutoMovieCoreDesignLineage phase states", (): void => {
    * 7. A lineage with no phases still orders and still answers for the completed
    *    work.
    * 8. A phase the plan does not contain is refused rather than answered.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls phase order/snapshot and generic designLineageProject, comparing the whole strip snapshot, selected shore/structure states, completed state strings and projected ids of four local row shapes. Confusing whole-lifecycle role with current presence, linearizing incomparable branches or dropping untracked stage-camera changes these observations; these rows do not invoke compiled scene, drawing, quantity or render hosts.
-   * @evidence contracts/development/testing.md#independent-expectations The authored diamond with shore and strip as incomparable siblings determines every subject's role and presence; four existing row shapes carry the same explicit ids, so expected projection is hand-listed rather than produced by another snapshot query.
-   * @evidence contracts/development/common.md#meaningful-documentation Prerequisites and ID ties order phases. Retained, demolished, new and temporary subjects change state by phase, and four projections, completed work and a no-phase lineage exercise the resulting sets.
    */
   test("query phase prerequisites, lifecycle roles/presence and identity projection at demolition, shoring and completion", (): void => {
     const lineage: IAutoMovieDesignLineage = renovationLineage();
@@ -1015,10 +999,6 @@ describe("AutoMovieCoreDesignLineage.promoteDesignObservations", (): void => {
    *    by zero; this bypasses reference admission, which rejects that frame.
    * 10. An invalid reference and an out-of-range confidence floor both throw instead
    *     of returning a partial promotion.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The ordered assertion part calls promoteDesignObservations, designReferenceWorldPoint and designFrameScale, inspecting promoted ids/outlines/semantic label, withholding reason codes, skipped analysis/status pairs, scale answers and refusal fragments. Releasing ambiguous/unclaimed/text readings or inventing a section scale changes these observations; independent detail-message wording and image recognition accuracy are not asserted.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 0.01 m/unit coordinates map to (1,0,1),(1,0,5),(3,0,5), and scale 2 plus a Y quarter-turn and translation (10,1,-2) maps (500,400) to (18,1,-12) under original vclose limits. Literal gate outcomes distinguish default floor 1, lowered 0.5 and zero; plain-data replay/nonmutation use sameProductData at numeric tolerance zero and share the same product function, beside those independent coordinates and verdicts.
-   * @evidence contracts/development/common.md#meaningful-documentation Candidate certainty, competition, blocking issues and provenance distinguish promoted from withheld readings. A hand-mapped frame checks sheet coordinates, and invalid reference or threshold inputs throw.
    */
   test("promote eligible recorded observations into proposed metric outlines while preserving withheld/skipped reasons and source data", (): void => {
     {

@@ -21,10 +21,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 
 /**
  * The burpee transfers bearing before flight and the press works a real shaft on a real bench.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both weight-bearing configurations and distinct terminal cues.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the two public templates with measured floor stations and constructed equipment.
- * @evidence contracts/development/testing.md#independent-expectations The setup predicts the authored contact and flight seconds independently of the prepared paths.
  */
 test("Burpee and loaded bench movements publish the ordered supports", async () => {
   const body = await humanFixtureBody("m-average");

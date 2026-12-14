@@ -147,10 +147,6 @@ function motionFindingPair(result: IAutoMovieResult<unknown, IAutoMovieMotionErr
  * 6. `settle` preserves its incoming world velocity at the opening, and a
  *    moving platform carries the reached posture without pulling a body at
  *    rest when the window opens.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each held property and each refused entry.
- * @evidence contracts/development/testing.md#behavioral-verification Builds bases on typed synthetic contexts and reads the plans and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Durations come from the phases, the translation from the two stand points, and the accepted base from the command called.
  */
 describe("base", () => {
   test("The base commands hold the base an act was entered on for the act's phases, and refuse an act whose entry is on another base", async () => {
@@ -736,10 +732,6 @@ describe("base brace bearing", () => {
  * 1. A zero rung count is refused before any ladder geometry is read.
  * 2. An access direction that disagrees with the count is refused at binding.
  * 3. A ladder with a single free hand or a rope with no fixed line refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the parameter and affordance refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public course and measurement calls with typed input.
- * @evidence contracts/development/testing.md#independent-expectations Checks each refusal kind and axis from the course contract before geometry is read.
  */
 describe("base climb course admission", () => {
   test("Pin the shared refusal path of the course and its measurement", async () => {
@@ -807,10 +799,6 @@ describe("base climb course admission", () => {
  *    Each transfer leaves three contacts, and both feet settle on the floor.
  * 2. Measurement and placement agree on the minimum seconds. A shorter
  *    window, an extra rung or a missing entered grip refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the grip modes, physical handoff, terminal stance and refusal boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Places two public Base.climb commands in one performance and checks displayed bones, contact windows and public refusals.
- * @evidence contracts/development/testing.md#independent-expectations The ladder's lower foothold has one rung beneath it, the four-beat pattern preserves three contacts, and the floor fixes the terminal sole heights.
  */
 describe("base climb descent", () => {
   /** Place one climb within its measured window and a short terminal hold. */
@@ -1057,10 +1045,6 @@ describe("base climb descent", () => {
  *    the rail route while the same ladder still admits rung grips.
  * 3. A rail-grip climb to a fixed landing keeps both hands on rails through
  *    the transfer and ends standing on that landing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both grip sequences, a missing rail, a landing transfer and replay.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates prepared Base climb plans on physical ladder and landing fixtures.
- * @evidence contracts/development/testing.md#independent-expectations The fixture's material cylinders define the grip axes. A four-beat climb moves one of four limbs at a time after the initial grip, and the rail-only transfer declares no hand grip on a rung.
  */
 describe("base climb grips", () => {
   function cue(motion: IAutoMovieMotionHumanPrepared, name: string): number {
@@ -1531,10 +1515,6 @@ describe("base climb hands", () => {
  * 1. The grip sockets advance by the signed rise and the lock finishes around the line.
  * 2. Each fixed grip spans the other moving hand's release from the line.
  * 3. The same contacts admit a signed descent back to the opening stations.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the transfer and terminal support contracts.
- * @evidence contracts/development/testing.md#behavioral-verification Reads public Base, Authoring and Evaluator results from a typed fixed line and posed entry.
- * @evidence contracts/development/testing.md#independent-expectations Compares the path and terminal sockets to a fixed authored line and checks the unchanged hand throughout the other's measured release.
  */
 describe("base climb rope bilateral", () => {
   test("Two hands change vertical stations with a continuous bearing grip", async () => {
@@ -1574,10 +1554,6 @@ describe("base climb rope bilateral", () => {
  *    displayed hand sockets and the opposite sides of the foot lock.
  * 2. A short move in either direction fails at the line's orientation in
  *    both measurement and placement, even with room at each end.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the support state, geometry and rejection boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Stages the displayed hanging entry through Base and reads the same refusal from the public measuring and placing commands.
- * @evidence contracts/development/testing.md#independent-expectations Rotates the fixture's centreline and the displayed entry by a known angle, then measures actual socket positions, the foot straddle and the requested end stations against that line.
  */
 describe("base climb rope refuses incline", () => {
   test("A straight, fixed incline is outside the vertical rope course", async () => {
@@ -1711,10 +1687,6 @@ describe("base climb rope refuses incline", () => {
  * Scenarios:
  * 1. The right hand ascends and descends while the feet bear on its release.
  * 2. A hanging entry cannot lower the lock past the bottom of the fixture.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the single-hand transfer, terminal support and bottom refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public placement and actual posed grips and feet in both directions.
- * @evidence contracts/development/testing.md#independent-expectations Uses fixed authored line geometry, signed travel and simultaneous measured foot plants during a grip gap.
  */
 describe("base climb rope single", () => {
   test("A solo hand changes signed rope stations on a stationary foot lock", async () => {
@@ -1763,10 +1735,6 @@ describe("base climb rope single", () => {
  * Scenarios:
  * 1. A short ascent ends with both displayed grips on the fixed line and the feet above the floor.
  * 2. The next action inherits the hanging base on the same pose boundary.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the displayed support and the chained entry.
- * @evidence contracts/development/testing.md#behavioral-verification Places the rope template and its continuation through public Chain and Performance.
- * @evidence contracts/development/testing.md#independent-expectations Compares posed hand sockets and elevated feet to the fixture before inspecting the consumed entry base.
  */
 describe("base climb rope template entry", () => {
   test("A placed upright rope ascent supplies a hanging entry to the next action", async () => {
@@ -1821,10 +1789,6 @@ describe("base climb rope template entry", () => {
  *    stretched one-hand course and its held tail, including the hand's regrip.
  * 2. An opaque moving bar or a floor entry cannot certify the carried course.
  * 3. A zero rise has no course, and a non-horizontal velocity cannot define an anchor.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the moving support and admission boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Places a new climb after a prepared hanging pose and reads actual bones and prop placement from public Performance.
- * @evidence contracts/development/testing.md#independent-expectations Calculates the material sockets from the declared world speed and actual film offset, across held and released intervals.
  */
 describe("base climb rope translation", () => {
   test("A climber that enters on a translating vertical bar keeps its material support", async () => {
@@ -2038,10 +2002,6 @@ describe("base climb rope translation", () => {
  *    then ends on the floor.
  * 2. Different branches, a non-branch site on the oak, and a different tree
  *    refuse descent through the public course measurement.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the handoff, the floor outcome and three invalid support identities.
- * @evidence contracts/development/testing.md#behavioral-verification Places consecutive public base courses in one performance, reads the four displayed limb contacts at the descent's folded transfer, and tests changed branches of its actual descent entry with the public measurement.
- * @evidence contracts/development/testing.md#independent-expectations The fixture fixes the branch crown and grip axis in world space. The folded descent holds each displayed toe at its entry placement and meets the separate grip stations on the branch axis within the film contact tolerance.
  */
 describe("base climb tree round trip", () => {
   /** Compose one fixed window around the public climb base. */
@@ -2246,12 +2206,6 @@ describe("base climb tree round trip", () => {
 /**
  * A fixed rail catches the left palm on the incoming drift, brakes the body
  * about the rail and holds the palm through the end.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Uses the
- * public Base command and evaluator on an in-memory airborne body and rail.
- * @evidence contracts/development/testing.md#independent-expectations Reads
- * root position from a linear approach and an analytic circular brake, and
- * separates off-site, non-tangential, moving-rail and invalid-clock refusals.
  */
 describe("base coast rail", () => {
   function checkRefusal(
@@ -2500,10 +2454,6 @@ describe("base dip", () => {
  *    remains separated from the station.
  * 2. A target without a finite face, a moving fixture, a replacement heel
  *    placement and an inherited heel with incorrect attitude each refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the retained heel, opposite floor plant and unsupported targets.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public stance entry, composes its prepared part and measures the displayed anatomical socket, normal and toe bone.
- * @evidence contracts/development/testing.md#independent-expectations A separately posed ankle defines a reachable nonhorizontal face. Scene geometry, the ground foot's entry point and the engine film tolerances give the expectations.
  */
 describe("base elevated heel", () => {
   test("Fit and retain a displayed heel on a tilted, fixed face above the floor", async () => {
@@ -3310,10 +3260,6 @@ describe("base glide", () => {
  * 6. A stance with no hold is refused on `stances[0].holds`.
  * 7. A hold on the performer's own body is refused on
  *    `stances[0].holds[0].target`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stance clock, the windows and every refusal axis.
- * @evidence contracts/development/testing.md#behavioral-verification Plans hangs through the base owner on a typed ladder prop and reads the plan's duration and windows.
- * @evidence contracts/development/testing.md#independent-expectations The duration is the phases' own, the windows' shares are the stance instants over that duration, and each refusal axis is the props path at fault.
  */
 describe("base hang", () => {
   test("A hang carries the body from stance to stance on the act's clock: each stance's holds bear from its instant, the last stance holds until the phases' end, and malformed stances are refused before any solve", async () => {
@@ -3552,10 +3498,6 @@ describe("base hang", () => {
  * 2. With a friction of 0.1 (a cone of 5.7 degrees) it is refused as a `base`
  *    refusal on `stances[1].holds[0].friction`, feasible from the lean's
  *    tangent up. The floor holds state no friction and are not checked.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the staged wall, the cone each friction gives and the refusal axis.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the hang through the base owner on a typed wall prop and reads its refusal.
- * @evidence contracts/development/testing.md#independent-expectations The cones are atan of the stated frictions, and the wall step's lean exceeds the narrow cone and lies inside the wide one by the staging's geometry.
  */
 describe("base hang friction", () => {
   test("A hold that states a friction bears only inside its friction cone: while it carries the body before any grip, the line from its effector to the hips may lean off the hold's outward normal by at most `atan(friction)`", async () => {
@@ -3671,10 +3613,6 @@ describe("base hang friction", () => {
  *    `on` and at the end. The right toes stay over their floor point.
  * 3. The plate is fixed: the left toes stand at the same place at `on` and at the
  *    end within the same centimetre.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the plate, the windows and the placement bound.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the hang through the public base owner and reads its contact windows and posed toes.
- * @evidence contracts/development/testing.md#independent-expectations The expected places are the plate frame's origin and the floor point, and the windows' shares are the stance instant over the phases' duration.
  */
 describe("base hang surface", () => {
   test("A hang's hold may bear on a frame offset from the floor under a point: an inclined plate above the floor, such as a starting block's face when no block is staged", async () => {
@@ -4229,9 +4167,6 @@ describe("base kneel", () => {
  * 1. Land both knees, then hinge and land one palm on its finite floor face.
  * 2. The displayed palm keeps its material place and attitude through the hold.
  * 3. An early arrival, point-only or raised site, and unsupported half kneel refuse.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The in-memory stage drives public Base, Authoring and displayed pose readers.
- * @evidence contracts/development/testing.md#independent-expectations The named world face, authored times and independently displayed supports bound the event order, pad contact and retained plants.
  */
 describe("base kneel floor palm", () => {
   test("Verify an independently authored floor palm on a two-knee descent", async () => {
@@ -4449,10 +4384,6 @@ describe("base kneel floor palm", () => {
  * 2. A kneeling dwell keeps the pose and bearings and can lead into the rise.
  * 3. The standing entry, wrong knee, missing knee bearing, shifted pose,
  *    moving entry and moving carrier refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name the knee release, retained supports and refused entries.
- * @evidence contracts/development/testing.md#behavioral-verification Prepare the descent, dwell and rise with the public base and authoring commands and observe displayed poses with the evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Compare release and settlement to the authored clock, the opening to the displayed entry and the exit to the original standing pose within film tolerance.
  */
 describe("base kneel rise", () => {
   function descend(context: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared {
@@ -4686,10 +4617,6 @@ describe("base kneel rise", () => {
  * 3. An empty route and one that ends in a posture on the way (`kneel`) are
  *    refused on `route`.
  * 4. The plan's postures read forward and shuffled are identical.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the route, the floor rest, the ending base, the refusals and the read order.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the base through the owner and reads its duration, base, displayed colliders and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The duration is the phases' sum, the floor is y = 0 measured on the posed colliders, and the ending base follows from the last posture's kind.
  */
 describe("base lie down", () => {
   test("The floor transition carries a standing body down through its route's floor postures onto the floor and declares the base it ends on", async () => {
@@ -5718,10 +5645,6 @@ describe("base neutral", () => {
  * 7. A seated ride refuses two foot sites.
  * 8. An omitted share applies and reports the default and reads the
  *    acceleration stencil in chronological order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the motion, contacts, sampling and refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares and evaluates the public ride command against in-memory moving sites.
- * @evidence contracts/development/testing.md#independent-expectations Derives root displacement, pitch and acceleration lean from the carrier curves and records the exact seconds passed to each site reader.
  */
 describe("base ride", () => {
   /*
@@ -6389,10 +6312,6 @@ describe("base seat transitions", () => {
  * 2. After a nonzero film offset, the seat moves on film seconds and the knees
  *    alternate around action-local turn cues.
  * 3. A seat without a published cycle refuses a pump.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Covers the two clocks, the displayed seat and floor contacts, and the missing-cycle refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the seated entry, ride and pump with the public base commands, then reads the stock body's displayed seat, knees and feet.
- * @evidence contracts/development/testing.md#independent-expectations The seat face and level floor set the entry supports. The authored cosine and placed film turn instants set the expected ride and pump.
  */
 describe("base seated carrier", () => {
   test("Pin the seated contact under a moving carrier and the pump's turn timing", async () => {
@@ -6743,10 +6662,6 @@ describe("base seated carrier", () => {
  *    accepted.
  * 10. Sample order: samples read forward, backward and shuffled are
  *     identical.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the agreement, the holds, the invariances, the arrival, the contact windows, the pace order, the facing, the refusals and sample order.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public route and travel owners and reads only the plans' postures, events, contact windows and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Expectations are the route's own measure, exact time-shift and translation relations, the target frame's heading and position, and the documented pace order, never stored outputs.
  */
 describe("base travel", () => {
   /** A grip without its prop cannot certify a walk or its custody windows. */
@@ -7488,10 +7403,6 @@ describe("base travel pass", () => {
  *    entry position.
  * 2. The prepared act records steady as its decisive event and keeps both
  *    plant contacts.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the midpoint root, decisive event and two plant contacts of a base-only act.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a steady act with the entered base and no parts, reads its posture through the evaluator and inspects the act's events and contact windows.
- * @evidence contracts/development/testing.md#independent-expectations The initial standing posture supplies the unchanged root, checked within one micrometre. The phase name and the two standing foot plants determine the expected metadata.
  */
 describe("prepared base", () => {
   test("A prepared act with only an entered base holds the entry root and its plants", async () => {
@@ -7534,10 +7445,6 @@ describe("prepared base", () => {
  *    bilateral geometry. Each downbeat lowers both feet. The closing cue
  *    returns the hands to their entry positions.
  * 3. The next representable tempo above 1 is refused by measure and prepare.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the published timing case, bilateral geometry, water plane and tempo boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Times and prepares through Base, samples through the evaluator and reads the clamped bones.
- * @evidence contracts/development/testing.md#independent-expectations Computes seconds from the published V50 cadence and arm-to-leg offsets. Derives pitch from the SWUM pelvis angles and hip height from the declared water plane and half the chest depth. Checks reflection, downward kicks and the closing seam on resolved bones.
  */
 describe("swim butterfly", () => {
   /** Read a resolved bone's world position by its canonical index. */
@@ -7691,10 +7598,6 @@ describe("swim butterfly", () => {
  * 1. Measure and play the actual V50 cycle through both named waypoints.
  * 2. Keep the published cue times and reject points off the stroke heading.
  * 3. Refuse a pace adjacent to the single measured case.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the measured pace, water-relative waypoint placement and refusal domains.
- * @evidence contracts/development/testing.md#behavioral-verification Measures and prepares the public Base swim, then reads its displayed hip at shuffled times.
- * @evidence contracts/development/testing.md#independent-expectations Chollet et al. (2006), Table 1's V50 mean is 1.73 m/s at 53.3 cycles per minute. At each second the hip moves through the corresponding distance on that line.
  */
 describe("swim butterfly path", () => {
   test("Travel one surface butterfly cycle along two water-relative waypoints", async () => {
@@ -7953,10 +7856,6 @@ describe("exercise beat footwork plan", () => {
  * 1. Enter from a placed mount and observe the body and all four contacts on shuffled film samples.
  * 2. The slide keeps bearing without fixed grip custody and ends above the floor with a held successor.
  * 3. Missing or infeasible distance, zero speed and an unsupported entry are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the admitted pose, sliding support, rate cap and refused boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Places the mount, typed slide and successor through public Chain and Performance and reads the displayed root, grip sockets and feet.
- * @evidence contracts/development/testing.md#independent-expectations Uses a fixed vertical world line and the closed-form stop-to-stop displacement, with an independently measured midpoint rate and terminal pose.
  */
 describe("rope fast slide", () => {
   test("Both palms and the foot lock travel together on a fixed bar at a capped speed", async () => {
@@ -8128,10 +8027,6 @@ describe("rope fast slide", () => {
  * 2. The grip stays on its material station until both floor plants take over.
  * 3. The following action enters standing with the same displayed feet.
  * 4. A zero lowering speed or using the single-hand entry for a fast-rope slide is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the entry, material grip and standing handoff.
- * @evidence contracts/development/testing.md#behavioral-verification Places real mounting and rope actions through Chain and Performance and reads the displayed sockets and ground contacts.
- * @evidence contracts/development/testing.md#independent-expectations Uses an authored line and horizontal floor, the actual entering station and measured floor bearing at the next action.
  */
 describe("rope rappel terminal descent", () => {
   test("A held braking grip carries a simulated rope descent into a floor landing", async () => {
@@ -8424,10 +8319,6 @@ describe("rope swing", () => {
  *    endpoint. Tread stands upright and breathes, crawl reaches its breath
  *    clearance, and crawl and backstroke roll into each other at the surface.
  * 3. Two consecutive crawl cycles agree with one continuous two-cycle swim.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines surface stroke clocks, continuity, upright breathing and split-cycle consistency.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares isolated swim commands on a stored rig and feeds each preceding endpoint into the next command. Reads resolved bones at fixed seconds around cuts and cues.
- * @evidence contracts/development/testing.md#independent-expectations Reported drawn periods and authored periods fix neutral cadence. The water plane is 0.8 m, with mouth clearance of 50 mm in tread and 20 mm at the crawl cue. Split and continuous cycles must agree to 2 mm at sampled bones.
  */
 describe("sport swim modes", () => {
   const WATER: number = 0.8;
@@ -8700,10 +8591,6 @@ describe("sport swim modes", () => {
  * 2. At both sequencing endpoints, the left entry uses the propulsive
  *    phase minus the measured coordination index.
  * 3. Three tread cycles place the third cue two periods in and end at three.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the crawl coordination endpoints, breathing cue and tread clock.
- * @evidence contracts/development/testing.md#behavioral-verification Measures and prepares the two-cycle crawls and three-cycle tread through the public base commands.
- * @evidence contracts/development/testing.md#independent-expectations Each cue is a literal share of the reported period: breathing share 0.8 (1.12 s at the nominal 1.4 s), the 0.465 propulsive share minus the coordination index for the left entry, whole periods for entries, tread cycles and relaxation. The measure must equal the cycles times that period.
  */
 describe("sport swim strokes", () => {
   function check(

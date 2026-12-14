@@ -70,10 +70,6 @@ describe("AutoMovieCoreArchitectureAssembly junctions", (): void => {
    * 8. A role spent over several layers is spanned and summed as one role rather
    *    than reduced to its first layer.
    * 9. A tolerance that is not a finite non-negative number is refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls real layer resolution, opening reveal and junction matching, observing finished dimensions, reachable lining ids, role hulls, signed overlaps, alignment and located Error causes. It catches doubled lining, unreachable wrapping and reduction of repeated roles to their first layer.
-   * @evidence contracts/development/testing.md#independent-expectations The authored 0.0325 metre lining gives 1.2 - 2 * 0.0325 = 1.135 and 2.1 - 2 * 0.0325 = 2.035; manually offset span endpoints determine overlap and role membership. The common-axis/origin premise is supplied by the fixtures, not verified by the matcher, and these conventional layers supply no measured physical property oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Wrapped liners change the opening by hand-computed widths, and stopped or one-sided layers give distinct results. The junction compares shared role positions, including repeated roles and invalid tolerances.
    */
   test("measure finished opening dimensions and compare role spans across two resolved build-ups", (): void => {
     const resolved: IAutoMovieResolvedAssembly = resolve(wet());

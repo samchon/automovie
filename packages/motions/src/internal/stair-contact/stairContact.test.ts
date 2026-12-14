@@ -44,10 +44,6 @@ import { assertDeepClose } from "../test/motions/assertDeepClose";
  *   between its swings:
  * - `climb_stairs_toes`: `prepareClimbStairsToes` trajectories a stair climb's toe extension:
  * - `climb_stairs_flight`: The flight and crutch clock share the rounded count.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines stair pelvis, planted phases, toe articulation, hand rail and coordinated flight-scale timing.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the individual stair law helpers on a fixed flight, both limb plants, an authored rail and matching crutch and stair phase records.
- * @evidence contracts/development/testing.md#independent-expectations Fixed riser and tread coordinates supply pelvis and plant reference positions. Toe pivot keeps its ball, the rail samples match its given knots and the two clocks reach the same whole-tread count.
  */
 describe("stair climb solver", () => {
   describe("prepareClimbStairsPelvis", () => {

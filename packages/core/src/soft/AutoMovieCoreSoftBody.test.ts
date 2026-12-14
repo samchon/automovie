@@ -305,10 +305,6 @@ describe("AutoMovieCoreSoftBody wearable boundaries", (): void => {
    *    non-finite, blank, foreign and zero-radius records.
    * 9. A particle coincident with a point, horizontal or diagonal capsule returns
    *    finite positions.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual domain admission, wearable boundary resolution and static/moving solvers, observing anchor/capsule geometry, structural projection, exact replay/rest records, budget counts and the original refusals; directly invokes extracted original Scenarios 7, 8 and 9 in order.
-   * @evidence contracts/development/testing.md#independent-expectations Literal bone/node targets, .25 capsule radius and two-step boundary counts determine expectations; the .5 rest link from moved anchor(1,1) independently implies free x=1-1/sqrt(5). Existing tolerances stay unchanged and formerly exact numeric/JSON records use the existing shape-preserving zero-tolerance comparator.
-   * @evidence contracts/development/common.md#meaningful-documentation Bone- and node-bound anchors, capsules, stiffness and a static twin exercise placement. Malformed bindings, missing frames, budgets and degenerate contacts exercise distinct refusal and finite fallback cases.
    */
   test("moving attachments and shared capsules follow one fixed-step pose snapshot", (): void => {
     const simulate = AutoMovieCoreSoftBody.prepareSimulateAutoMovieWearableSoftBody(

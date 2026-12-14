@@ -195,10 +195,6 @@ describe("prepareStandingExercise", () => {
  *    opening dip and the closing rise; each flight keeps its own 0.18 s pace.
  *    The plan prepares only if every bounce sinks deep enough to meet its
  *    flights' rates, which the support's declared flights refuse otherwise.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each kind's cues, the feet's support windows and the default paces.
- * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanWorkout.exercise from a standing entry and reads only the published cues and contact windows.
- * @evidence contracts/development/testing.md#independent-expectations The window counts follow from the feet each kind lifts per repetition, the step-up's cue order from its documented stances, and the paces from the kinds' documented spans within two 10 % spreads of the performer's timing.
  */
 describe("AutoMovieMotionHumanWorkout.exercise kinds", () => {
   function plan(

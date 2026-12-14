@@ -92,11 +92,6 @@ function createView(
   };
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Full-strength comparison footage is indexed by the original camera sequence.
- * @evidence contracts/development/testing.md#behavioral-verification Compare the public instants with the original frame selector and seek from a full opening through a half opening to rest.
- * @evidence contracts/development/testing.md#independent-expectations A unit jaw rotation has twice the angular extent of a half-weight input. Returning to rest recovers the original rotation from either camera.
- */
 test("expression sweeps retain the original cameras and place partial channels", async (): Promise<void> => {
   const { matrix, instance, prepared, seek }: IActionView = createView("expression-matrix");
   try {
@@ -127,11 +122,6 @@ test("expression sweeps retain the original cameras and place partial channels",
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Looking down with closed lids must leave the actor's smile in place.
- * @evidence contracts/development/testing.md#behavioral-verification Seek the combined face and return to neutral. Read the eye bone, named expression and independent channel influences on the rendered geometry.
- * @evidence contracts/development/testing.md#independent-expectations The gaze must rotate the eye without losing any morph. Neutral must restore the resting orientation and clear all three weights. Allow one microradian or one part per million for rotation and influence rounding.
- */
 test("the viewer holds the smile and blink while turning the eyes", async (): Promise<void> => {
   const { matrix, instance, seek }: IActionView = createView("expression-matrix");
   try {
@@ -159,11 +149,6 @@ test("the viewer holds the smile and blink while turning the eyes", async (): Pr
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Jaw openings are requested in millimetres and must survive a change of camera.
- * @evidence contracts/development/testing.md#behavioral-verification Read the rendered hinge rotation at two excursions and after a return to the closed mouth.
- * @evidence contracts/development/testing.md#independent-expectations Rotate a radius vector at the prepared incisor reach and measure the distance between its endpoints. One micrometre allows numeric rounding in the rotation.
- */
 test("mouth views realize the incisor excursions on the prepared jaw", async (): Promise<void> => {
   const { matrix, instance, prepared, seek }: IActionView = createView("mouth-matrix");
   try {
@@ -183,11 +168,6 @@ test("mouth views realize the incisor excursions on the prepared jaw", async ():
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Moving an arm overhead must preserve the full speech timeline.
- * @evidence contracts/development/testing.md#behavioral-verification Seek both reaches through the front face camera and compare the local jaw trajectory and wrist height.
- * @evidence contracts/development/testing.md#independent-expectations The two-second line at 24 fps has 48 consecutive samples per camera. Its jaw moves through the same angles in either reach. The overhead wrist clears the head. Across the chest, the right index finger reaches the actor's left side, toward positive world X.
- */
 test("both reaches speak the same line without an intervening camera cut", async (): Promise<void> => {
   const { matrix, instance }: IActionView = createView("combined-matrix");
   try {
@@ -220,11 +200,6 @@ test("both reaches speak the same line without an intervening camera cut", async
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A narrow field used for a regional comparison can crop the next face or body view.
- * @evidence contracts/development/testing.md#behavioral-verification Visit the two armpit folds, returning to a speech portrait and a whole-body shot after zooming in.
- * @evidence contracts/development/testing.md#independent-expectations The portrait and full figure use the original 35 degree field. A marker at half that angle on the camera's right must project onto its right edge. A regional view must magnify the same marker beyond the edge.
- */
 test("combined views reset the projection after each regional zoom", async (): Promise<void> => {
   const { matrix, seek }: IActionView = createView("combined-matrix");
   const { camera }: IHumanCaptureActionScene = matrix;
@@ -246,11 +221,6 @@ test("combined views reset the projection after each regional zoom", async (): P
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A joint comparison must retain every requested angle in both the whole figure and the face close-up.
- * @evidence contracts/development/testing.md#behavioral-verification Visit every isolated head, eye and jaw frame, comparing the rendered local bone with its neutral orientation. Return to the first such frame after the complete sweep.
- * @evidence contracts/development/testing.md#independent-expectations A turn on a single clinical axis changes the local orientation by the magnitude of the angle, independently of the axis convention. Allow one microradian for quaternion round-off.
- */
 test.each(["matrix", "closeups"] as const)(
   "the %s viewer preserves isolated head, jaw and eye angles",
   async (kind: "matrix" | "closeups"): Promise<void> => {
@@ -281,11 +251,6 @@ test.each(["matrix", "closeups"] as const)(
   },
 );
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Forward flexion at the shoulder does not establish that the hand crosses the chest.
- * @evidence contracts/development/testing.md#behavioral-verification Seek the fitted chest reach in the full figure and in the wrist view. Read the fingertip and trunk after applying the pose.
- * @evidence contracts/development/testing.md#independent-expectations On this forward-facing rig the right hand begins on the negative X side. Its index finger must pass the midline toward positive X.
- */
 test.each(["matrix", "closeups"] as const)(
   "the %s viewer takes the right hand across the chest",
   async (kind: "matrix" | "closeups"): Promise<void> => {
@@ -305,11 +270,6 @@ test.each(["matrix", "closeups"] as const)(
   },
 );
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A lip seal can oppose a rotating mandible.
- * @evidence contracts/development/testing.md#behavioral-verification Seek the same aperture with different closure weights. Read the hinge and rendered lip influence after each seek.
- * @evidence contracts/development/testing.md#independent-expectations Holding the jaw control fixed preserves its angle. Only the lip influence grows at the second full opening. Returning to rest resets both.
- */
 test("the mouth viewer keeps lip closure independent of jaw rotation", async (): Promise<void> => {
   const { matrix, instance, seek }: IActionView = createView("mouth-matrix");
   try {
@@ -345,11 +305,6 @@ test("the mouth viewer keeps lip closure independent of jaw rotation", async ():
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A close-up's field at the joint and the lens position are independent.
- * @evidence contracts/development/testing.md#behavioral-verification Seek axial and oblique close-ups on both sides, then return to a lateral view. Project the same marker on the focus plane and at the front of the drawn tube.
- * @evidence contracts/development/testing.md#independent-expectations A camera above the foot cannot cut the calf. A camera below the shoulder cannot enter the trunk. The ankle and toe joints span the foot. A focus-plane marker halfway to the original image edge must stay at half width, including after the lens moves. At the foremost surface of these tubes it must still lie inside the frame.
- */
 test("the close-up viewer keeps the lens outside the posed surface at constant focal scale", async (): Promise<void> => {
   const { matrix, instance, seek }: IActionView = createView("closeups");
   const { camera }: IHumanCaptureActionScene = matrix;
@@ -401,11 +356,6 @@ test("the close-up viewer keeps the lens outside the posed surface at constant f
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A wrist-centred close-up can cut off the fingertips while still containing the wrist.
- * @evidence contracts/development/testing.md#behavioral-verification Project every vertex of the independent finger and foot tubes from their four standard viewing directions.
- * @evidence contracts/development/testing.md#independent-expectations A point is inside the camera only when all three normalized coordinates are inside the unit cube. The material chart identifies the complete tube independently of the lens calculation.
- */
 test("terminal limb cameras retain the entire finger and foot surfaces", async (): Promise<void> => {
   const { matrix, instance, prepared, seek }: IActionView = createView("closeups");
   const point: THREE.Vector3 = new THREE.Vector3();

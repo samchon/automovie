@@ -29,14 +29,6 @@ import { humanFootPlacesDorsum } from "../internal/foot/foot-places/humanFootPla
  * joint centre; applying its offset to that joint is a placement assumption.
  * Reusing body-X ratios as rotated along-axis ratios is another assumption,
  * not an exact frame conversion recovered by these aggregates.
- *
- * @evidence contracts/common.md#principled-implementation Publishes the existing skin observations with their distinct body-X and heel-to-foremost normalizers, separating them from bone-joint measurements and exact frame conversions.
- * @evidence contracts/common.md#clear-and-simple-design Keeps placement data and its two scalar helpers together; consumers own breadth normalization and skeletal placement.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no observation, person branch or new coefficient; existing four-person estimates retain their stated limits.
- * @evidence contracts/common.md#meaningful-documentation Gives readers, sample counts, axes, normalizers, uncertainty and the distinction between skin reaches and bony joints.
- * @evidence contracts/performance.md#efficient-algorithms Two scalar helpers use constant arithmetic or scan four fixed dorsum rows; the data performs no geometry work.
- * @evidence contracts/performance.md#reuse-equivalent-work Consumers share one fixed data set; no output-dependent or effectful work is cached.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Only fixed module tables persist; helper results are numbers and retain no figure or reference data.
  */
 export namespace AutoMovieHumanFootPlaces {
   /**
@@ -61,14 +53,6 @@ export namespace AutoMovieHumanFootPlaces {
    *
    * @param footLength The foot's length, mm.
    * @returns Estimated offset from the heel, mm, in the caller's chosen basis.
-   *
-   * @evidence contracts/common.md#principled-implementation Multiplies the retained dimensionless body-X ratio by supplied length; a skeletal-joint or rotated-basis interpretation remains a caller assumption.
-   * @evidence contracts/common.md#clear-and-simple-design Scales one ratio without pretending to reconstruct the missing two-dimensional frame translation.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts No clamp, fitted correction or person branch is present.
-   * @evidence contracts/common.md#meaningful-documentation Names the observed datum, millimetres and heel origin.
-   * @evidence contracts/performance.md#efficient-algorithms One multiplication has constant time and space.
-   * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar conversion has no equivalent cross-request work to share.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Retains no call state and returns one number.
    */
   export function ankle(footLength: number): number {
     return humanFootPlacesAnkle(footLength);
@@ -82,14 +66,6 @@ export namespace AutoMovieHumanFootPlaces {
    * @param footLength The foot's length, mm.
    * @param share Source projected-span share from the heel, 0.6 to 0.9.
    * @returns Height above the floor, mm.
-   *
-   * @evidence contracts/common.md#principled-implementation Linearly interpolates the observed body-X-normalized heights and holds endpoint values, then scales by supplied length with any basis transfer left explicit.
-   * @evidence contracts/common.md#clear-and-simple-design Reads the one source table directly without a duplicate spline or builder.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Makes no unsupported curvature, body-specific correction or newly observed row.
-   * @evidence contracts/common.md#meaningful-documentation States station shares, floor datum, linear interpolation and endpoint holding.
-   * @evidence contracts/performance.md#efficient-algorithms Scans at most four fixed rows with constant local storage and no allocation.
-   * @evidence contracts/performance.md#reuse-equivalent-work Reads the shared immutable-by-type table directly; no geometry or result cache is created.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Locals retain only the module table during the call; the returned scalar owns no resource.
    */
   export function dorsum(footLength: number, share: number): number {
     return humanFootPlacesDorsum(footLength, share);

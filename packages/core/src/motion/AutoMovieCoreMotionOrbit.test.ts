@@ -43,10 +43,6 @@ describe("AutoMovieCoreMotionOrbit.ascend", (): void => {
    *    craft's position and velocity. The outside reads hold at rest.
    * 3. The nose follows the pitched thrust and later the flight direction.
    * 4. Stage and pitch admission refuse invalid inputs and return to the pad.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the staged event clock, the two thrust regimes and the refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the engine package's public ascent entry and observes the timed root, thrust, mass and event readers.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the closed-form variable-mass vertical burn and ballistic coast as oracles, and compares the nose axes to the declared thrust and prograde directions.
    */
   test("flies staged burns, coasts and pitch from a raised pad", (): void => {
     const g: number = 9.80665;
@@ -199,10 +195,6 @@ describe("AutoMovieCoreMotionOrbit.land", (): void => {
    *    a non-increasing burn window refuse on the corresponding axes.
    * 4. An early graze refuses, and a positive lift preserves terminal contact.
    * 5. Finite inputs that overflow position or thrust coefficients refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public landing planner, its timed frame and its thrust reader, including preparation refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The accepted position is pad plus (2, 8, 0) times the cube of remaining half-seconds. The thrust refusal adds 6u(1-u) to gravity. The grazing height is u(2u-1)^2(4u+1), with u the seconds remaining.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the trajectory, frame, interval bounds and independent fixture law.
    */
   test("lands on a cubic approach and refuses unsafe burns", (): void => {
     const props: AutoMovieCoreMotionOrbit.ILanding = {
@@ -397,10 +389,6 @@ describe("AutoMovieCoreMotionOrbit.dock", (): void => {
    * 3. A singular half-orbit coast and a reversing cubic are refused.
    * 4. A zero-rate coast can pass the port before corridor entry. The caller
    *    owns the clearance check for that leg.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Observes the public docking plan on both legs and at their shared boundary.
-   * @evidence contracts/development/testing.md#independent-expectations A cross-track displacement oscillates as 4 cos(nt). A zero-rate handoff and prescribed closing rate determine the corridor's midpoint.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the orbital mode, contact rate and infeasible transfers.
    */
   test("coasts to a corridor entry and closes down the port axis", (): void => {
     const props: AutoMovieCoreMotionOrbit.IDocking = {

@@ -336,10 +336,6 @@ export namespace AutoMovieMotionHumanReach {
    * @returns The limb and grip tracks, custody changes and passage events.
    * @throws {Error} For incompatible garment sites,
    *   entry custody or support, unreachable targets, or an unordered clock.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains the phases, garment sites and film clock for rigid and material sleeves.
-   * @evidence contracts/development/implementation.md#principled-implementation Fits the arm at the passage cues and bounds radial clearance across adjacent material observations.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Projects the material at its keys during preparation and interpolates the prepared centre while playing.
    */
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -358,10 +354,6 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The limb, garment, opening, direction and optional holder.
    * @returns The recommended instants from the action's start.
    * @throws {Error} For infeasible passage geometry.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains the rigid inputs and the recommended action-clock instants.
-   * @evidence contracts/development/implementation.md#principled-implementation Dispatches the limb to its wardrobe geometry and takes the timing from that pass.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Measures the staged geometry without building the final playback tracks.
    */
   export function measureThread(
     context: IAutoMovieMotionHumanActionContext,
@@ -379,10 +371,6 @@ export namespace AutoMovieMotionHumanReach {
    * @param rim World positions in cyclic material order, last joined to first.
    * @returns The centre, winding normal and centred disk clearance.
    * @throws {Error} When the rim has no usable planar opening.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the cyclic material positions and the projected opening result.
-   * @evidence contracts/development/implementation.md#principled-implementation Admits a simple planar projection and uses the closest boundary edge to size the centroid's disk.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Reads a single posed boundary and spends quadratic time only on the crossing-edge check.
    */
   export function measureThreadOpening(
     rim: readonly IAutoMovieVector3[],
@@ -416,10 +404,6 @@ export namespace AutoMovieMotionHumanReach {
    *   `clasp.pump.count`), an amplitude not above 0, or a raised or lowered
    *   palm beyond reach (axis `clasp.pump.amplitude`), or a pump and release
    *   outside the open-palm hold (axis `clasp.pump.timing`).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the world palm target, arrival and departure, and the returned tracks.
-   * @evidence contracts/development/implementation.md#principled-implementation The one arm fits the palm at arrival and retraces its clearance poses on return.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Shares the prepared transit poses between the approach and return and reads only the joint curves in playback.
    */
   export function openPalmReturn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

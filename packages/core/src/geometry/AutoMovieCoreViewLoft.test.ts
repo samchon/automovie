@@ -50,10 +50,6 @@ describe("AutoMovieCoreViewLoft.create", (): void => {
    * 4. At the four joints, stations 30, 40, 60 and 70 mm, its first and second station derivatives read from either side agree:
    *    the blend is C2 there.
    * 5. A span whose inside law has no taper is refused where it is read.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Each scenario reads the public chain reader (`AutoMovieCoreLoftPoint.point`) on lofted chains against the two families' own chains, independently lofted.
-   * @evidence contracts/development/testing.md#independent-expectations The core and the outside are the two families exactly; the taper's middle is their mean by the quintic's symmetry; continuity is read by one-sided differences on each side, which a linear or a cubic weight fails at the second derivative.
-   * @evidence contracts/development/common.md#meaningful-documentation The comment states the contract, the fixture and each scenario's expectation.
    */
   test("a mixed span blends two view laws (`IAutoMovieLoftSectionConnectSpanMixed` with view sources on both sides)", (): void => {
     function family(name: string, front: (s: number) => number, side: (s: number) => number): IAutoMovieLoftChain {

@@ -23,10 +23,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  * 1. Both rails at x = ±0.6 sample half amplitude on a 3.6 m wave.
  * 2. Half a period later they drop equally, and a replay recovers the crest.
  * 3. Preparation copies the hull points once. Each fit reads one height per point.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the crest, trough, replay and fixed contact reads.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public drive with an authored water surface and observable fixed contacts.
- * @evidence contracts/development/testing.md#independent-expectations The wave equation gives the contrasting heights. Four supports give four coordinate reads during preparation and four height reads per placement.
  */
 describe("entity vehicle hull wave", () => {
   test("float the four hull supports on a travelling beam sea", () => {

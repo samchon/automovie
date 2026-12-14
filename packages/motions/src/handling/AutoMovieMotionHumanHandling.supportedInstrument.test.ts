@@ -44,10 +44,6 @@ import { testAffordance } from "../internal/test/motions/testAffordance";
  *    the score before either hand is fitted.
  * 3. A distinct finite lower-rim face admits the seated thigh beneath it
  *    and refuses a gap between the thigh and the guitar.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names two body supports, externally measured points and the physical refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls public Handling.play with an attached instrument and samples the two digital chains. Checks finite lap bearing at its owning admission.
- * @evidence contracts/development/testing.md#independent-expectations Computes fret and soundboard targets from the stock string geometry and stages the strap and lap from convex collider support points.
  */
 test("A supported guitar keeps its mount while both hands play actual strings", async () => {
   const body = await humanFixtureBody("m-average");

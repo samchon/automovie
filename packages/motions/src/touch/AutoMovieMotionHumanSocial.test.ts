@@ -20,10 +20,6 @@ describe("AutoMovieMotionHumanSocial", () => {
    * 1. The record's name and roles, in placement order.
    * 2. Each role's action key and parameters: the partner is the opposite
    *    role's subject, and the shared parameters reach the role unchanged.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States what a mutual record decides and what a wrong cast breaks.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls each public record's `act` for every role of one cast.
-   * @evidence contracts/development/testing.md#independent-expectations Each expected act is written out from the record's documented roles and actions, not read back from the record.
    */
   test("casts every role of each mutual record to its action", () => {
     interface IRow {

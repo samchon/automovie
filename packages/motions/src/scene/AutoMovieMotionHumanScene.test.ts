@@ -192,10 +192,6 @@ describe("AutoMovieMotionHumanScene recipes", () => {
    *    The tape's later line can still start an authored still response with
    *    planted feet and retained custody.
    * 3. Timing queries and held poses replay when read in reverse order.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the cue choices, exact and early cut outcomes and retained prop.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the public response recipe against an actual stand action or an authored cue track. Reads the placed segments, entered hand custody, ground support and prop frame.
-   * @evidence contracts/development/testing.md#independent-expectations The one-second stand settles at its fixed half-second split. The replacement starts at the tape's 0.2 s mark and ends the first stand there. The line is authored at 0.7 s. The offset adds 0.05 s and a held rigid prop keeps its position relative to the displayed grip.
    */
   test("Pin the standing listener's authored answer to the cue that plays", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -309,10 +305,6 @@ describe("AutoMovieMotionHumanScene recipes", () => {
    *    keeps it through the approach, then releases it for the next action.
    * 2. A named receptacle without the requested socket refuses the alternate
    *    destination.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the placement event, the subsequent custody and the missing destination case.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the public household recipe on a stored body and a reachable rigid vessel. Reads its played cues, the outgoing hand and the displayed prop.
-   * @evidence contracts/development/testing.md#independent-expectations The prop's origin must reach the authored mark within the public 10 mm placement bound, remain there after release, and the hand finishes opening 0.2 s after placement.
    */
   test("Pin the household recipe's disposal and the next act's free hand", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -408,10 +400,6 @@ describe("AutoMovieMotionHumanScene recipes", () => {
    * 1. A planted look emits a gaze event when cued.
    * 2. A walking glance layers the head on gait without taking its footfalls.
    * 3. A willed look directly behind the performer refuses without a stimulus.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both body choices and the rear-target refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Places the public look-back recipe and inspects the base action and head overlay on the film clock.
-   * @evidence contracts/development/testing.md#independent-expectations The cue adds its stated offset. The eyes find the target and the gait independently keeps its footfalls. Directly behind is outside the sixty-degree willed field.
    */
   test("Pin the planted look and travelling glance to the same authored cue", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -474,10 +462,6 @@ describe("AutoMovieMotionHumanScene recipes", () => {
    *
    * 1. The handler approaches the stock dog's fitted lead at the tape cue.
    * 2. The same beat refuses a bare dog with the site absent.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the approach-only choice and missing tack.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the recipe with fitted and bare instances of the stock dog.
-   * @evidence contracts/development/testing.md#independent-expectations The tape mark and offset determine the approach start. The dog producer declares a lead only when the collar is fitted.
    */
   test("Pin the canine partner recipe's cue and its fitted lead requirement", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

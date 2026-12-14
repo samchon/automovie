@@ -26,8 +26,6 @@ describe("AutoMovieCoreChain", (): void => {
   /**
    * `AutoMovieCoreChain` immutably appends with `next` or `with`, flattening
    * only groups of the same kind and returning a chain of the caller's class.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations Literal intent, sequence and parallel trees fix order and grouping. Reading the original reach after extension detects mutation, and applying turn twice makes both subclass calls observable in the final tree.
    */
   test("next flattens a sequence head and leaves the first chain alone", (): void => {
     const first: IAutoMovieChain = AutoMovieCoreChain.of(act("reach"));

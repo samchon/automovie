@@ -44,9 +44,6 @@ describe("AutoMovieCoreMotionWing.prepare", (): void => {
    * 2. The quarter-period and half-period positions of a 2 Hz harmonic stroke.
    * 3. A horizontal hover stroke and an extended glide at rest.
    * 4. A full beat followed by a pause, sampled across two cycles out of order.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public wing preparation and its returned readers with in-memory inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Uses measured pigeon dimensions and checks cosine extrema, quarter beats and the authored duty ratio.
    */
   test("pins wingbeat estimates, stroke timing, and held poses through the engine SDK", (): void => {
     const pigeon: AutoMovieCoreMotionWing.IProps = {
@@ -116,9 +113,6 @@ describe("AutoMovieCoreMotionWing.prepare", (): void => {
    * 1. A nonpositive size, rate, gravity, density, amplitude or duty refuses.
    * 2. A duty of 1 and amplitude of 180 are admitted at their upper boundaries.
    * 3. Bounding holds the wings folded between beats. Soaring holds spread wings.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public wing preparation for each admission domain.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the declared open and closed bounds and checks the refusal's offending axis.
    */
   test("pins wing input admission through the engine SDK", (): void => {
     const props: AutoMovieCoreMotionWing.IProps = {

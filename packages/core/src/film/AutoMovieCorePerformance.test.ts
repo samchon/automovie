@@ -327,10 +327,6 @@ describe("AutoMovieCorePerformance.compileLaunch", (): void => {
    *    at `0.5 + hitTime`, not where it stood `hitTime` after the shot began.
    * 9. A nodeless aim without onHit keeps its flight/contact; requesting a recoil
    *    with a null targetNode is refused rather than silently omitted.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the baked path, reaction start, travel direction, arc variants, unreachable and zero-velocity controls and moving-target timing.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles authored test-scene launches and samples their emitted clip endpoints and reaction records. It varies arc, target movement, reaction request and the presence of a target identity.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture supplies source speed, target path and launch delay independently. The reaction must use authored start plus computed contact and point along the sampled incoming path. A high arc is compared against a direct arc to the same position, and a delayed moving target is evaluated at that same full shot time.
    */
   test("`compileLaunch`", (): void => {
     const origin: IAutoMovieVector3 = { x: 0, y: 1.6, z: 0 };
@@ -632,10 +628,6 @@ describe("AutoMovieCorePerformance.makeActorSynthesizer", (): void => {
    * 2. Delayed gaze reads the moving observer. A rigidly moved preliminary root
    *    carries its staged heading.
    * 3. A missing actor or gait omits the clip; duplicate gait names refuse lookup.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Examines generated channels, world frame and gaze. The two actor records separate actor-only travel, world and actor-relative gaze, and missing or duplicate gait inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Five metres at unit speed gives five seconds, and a quarter turn transforms local Z to world X.
-   * @evidence contracts/development/common.md#meaningful-documentation Specifies the timing and coordinate observations.
    */
   test("actor-local synthesis resolves its gait, target and live frame before compiling owned channels", (): void => {
     const rig: IAutoMovieActorContext = {
@@ -770,10 +762,6 @@ describe("AutoMovieCorePerformance.makeActorSynthesizer", (): void => {
    *    limits.
    * 2. Mirrored signals produce opposite head displacements. A missing rig emits no
    *    clip.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads generated clips, validation and resolved head positions. The supplied skeleton gives timing, amplitude and mirror cases, and the absent-rig case exercises the separate admission path.
-   * @evidence contracts/development/testing.md#independent-expectations A reflected source must reflect displacement across the sagittal plane.
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the sampled response and directional twin.
    */
   test("a generated balance response depends on the signal's amplitude, direction and rig", (): void => {
     const rig = createSkeleton();
@@ -859,10 +847,6 @@ describe("AutoMovieCorePerformance.compilePerformance", (): void => {
    *    boundary.
    * 2. A null actor result is omitted. Prototype-spelled actor ids are ordinary own
    *    keys.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads clip identities, complete key times and omissions. The same short synthesized clip supplies separately placed actions, with a unison placement and an omitted branch.
-   * @evidence contracts/development/testing.md#independent-expectations Two one-second cycles end at two; the last placement covers seconds three to four.
-   * @evidence contracts/development/common.md#meaningful-documentation Describes time and key ownership.
    */
   test("each addressed actor owns a clip assembled from its nonempty synthesized cycles", (): void => {
     const part = makeMotion(
@@ -914,10 +898,6 @@ describe("AutoMovieCorePerformance.compilePerformance", (): void => {
    *    the composite expression.
    * 2. A lower-body clip drops an arm and expression, while a root on an upper-body
    *    clip is separately reported.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the returned masked records and the remaining pose and expression. The unit compiles short in-memory clips with each channel alone and with overlapping pose, expression and root channels.
-   * @evidence contracts/development/testing.md#independent-expectations Face, arm, leg and root have explicitly different owners.
-   * @evidence contracts/development/common.md#meaningful-documentation States both sides of the mask.
    */
   test("assigned regions determine which authored channels survive and which are reported as lost", (): void => {
     function action(
@@ -984,10 +964,6 @@ describe("AutoMovieCorePerformance.compilePerformance", (): void => {
    * Scenarios:
    * 1. A gap after walking holds its destination, with neither the departing leg nor incoming head.
    * 2. A later face and head enter together, leaving the lead-in empty when no earlier body clip exists.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples both the interior of an interval and the authored boundary. The three short synthetic clips give separate observation points for root carry and for release of limb and facial channels.
-   * @evidence contracts/development/testing.md#independent-expectations The actions occupy seconds zero to one and three to four.
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies held and released channels.
    */
   test("a content layer owns its joints and expression only during its active window", (): void => {
     const actor = "hero",
@@ -1147,10 +1123,6 @@ describe("AutoMovieCorePerformance.makeActorSynthesizer", (): void => {
    *   head axis.
    * - An exhausted neck leaves an observable violation; absent and disconnected
    *   necks cannot carry the residual.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads each joint and the independent public pose validator. The same skeleton topology supplies both signed ranges, saturation with excess gaze and a missing cervical parent. The test reads the compiled clinical axes and the public pose validator.
-   * @evidence contracts/development/testing.md#independent-expectations Arc tangent yields the requested angle; subtracting the available head range gives the neck share.
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies angular and anatomy boundaries.
    */
   test("allocates the requested eye angle to the head, then its actual parent neck", (): void => {
     const rig = rigWith(S06),
@@ -1298,10 +1270,6 @@ describe("AutoMovieCorePerformance.makeActorSynthesizer", (): void => {
    *   ground level.
    * - Zero-height actors, cameras and props have literal placement targets. A
    *   direction or missing node has no position.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples the synthesized head and checks exact clip equivalence where lifting is identity. The same guard is addressed once by its staged node and once by an explicit ground location in metres.
-   * @evidence contracts/development/testing.md#independent-expectations Elevation is the negative arc tangent of height difference over horizontal separation.
-   * @evidence contracts/development/common.md#meaningful-documentation Separates point resolution from joint-range allocation.
    */
   test("resolves an actor's eye point before the head angle is synthesized", (): void => {
     function elevation(target: IAutoMovieActionTarget, dy: number, z: number) {
@@ -1388,10 +1356,6 @@ describe("AutoMovieCorePerformance.compilePerformance", (): void => {
    * - A crouch retains both knees and the spine; the upper-body projection only
    *   retains the spine.
    * - A facial overlay preserves the jump's vertical root at its apex.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples real compiled gesture keyframes. The same crouch uses full and restricted regions. Synthetic face keys exercise overlapping limb and root motion on the same actor.
-   * @evidence contracts/development/testing.md#independent-expectations Authored stops give the joint angles and the jump height in metres.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the mask and the surviving channels.
    */
   test("the composite projects only the requested bones and keeps authored root motion", (): void => {
     function at(actions: IAutoMovieActionCall[], t: number) {
@@ -1505,10 +1469,6 @@ describe("AutoMovieCorePerformance.compilePerformance", (): void => {
    * 6. The step-in-place arms take the span too: a relative target (no resolvable
    *    point) and a destination the actor already stands on both honour an
    *    explicit duration, and both keep the single natural cycle under `"auto"`.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Synthesizes long/auto/quick/natural-duration walks, compiles the offset long walk and observes final span, destination Z and cycle periods; relative and already-there targets must also honor explicit versus auto duration.
-   * @evidence contracts/development/testing.md#independent-expectations Three metres at 1 m/s gives natural duration 3, scaling to 7.5 gives period 2.5 and scaling to 1.5 gives period 0.5. Literal destinations, 2.5+7.5=10 and in-place periods independently bound outputs. Existing test12ValuesClose keeps exact plain-field/finite numeric equivalence for the natural-duration twin with eps0 and no prototype/NaN/signed-zero claim.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The reproduction: `start: 2.5`, `duration: 7.5`, a target 3.0 s away at the).
    */
   test("observe explicit locomotion duration controlling synthesized and compiled seconds without changing the authored destination", (): void => {
     function walk(

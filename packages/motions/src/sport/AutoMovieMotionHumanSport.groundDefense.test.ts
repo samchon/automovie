@@ -23,10 +23,6 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 
 /**
  * Keeper dives and tackles hand measured flights to a grounded slide.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The fixture distinguishes a rightward keeper dive and a forward left-hip tackle.
- * @evidence contracts/development/testing.md#behavioral-verification Both templates pass their named arrival and the prepared approach into the ground slide command.
- * @evidence contracts/development/testing.md#independent-expectations The authored push and measured flight join at 0.75 s, and ground support owns the ending base.
  */
 test("assigns the correct side arrival to a keeper dive and hip arrival to a tackle", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

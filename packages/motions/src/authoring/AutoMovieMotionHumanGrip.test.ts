@@ -133,10 +133,6 @@ describe("AutoMovieMotionHumanGrip.on", () => {
  *
  * 1. The left and right hands each close all five digits on the `hold` wall.
  * 2. The left and right hands each close all five digits on the `brace` wall.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both hands, both walls and the required closure of all five digits.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public grip on each stock helmet affordance for each hand.
- * @evidence contracts/development/testing.md#independent-expectations Contact with the shell requires a zero gap without penetration for each digit, within 1 micrometre of zero.
  */
 describe("cycling helmet grip", () => {
   test("a rigid grip follows the moving helmet without rebuilding the fingers", async (): Promise<void> => {
@@ -222,10 +218,6 @@ describe("cycling helmet grip", () => {
  * 2. A translated handle turned onto world Y admits an interior shoulder
  *    projection and clamps projections past either end.
  * 3. Reading the first pose again gives the same placement and its own socket.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines how the handle moves and where its finite bar should stop a sliding grip.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the package entry point and reconstructs the world contact and roll axis from its limb target.
- * @evidence contracts/development/testing.md#independent-expectations The expected world axis and contact positions come from the authored geometry and explicit projections.
  */
 describe("grip cylinder", () => {
   test("Place a hand on a moving round handle through the public authoring SDK", async () => {
@@ -308,10 +300,6 @@ describe("grip cylinder", () => {
  * 5. `width` of a carton's handle is the grasp's own aperture at the
  *    action's start (`at`), and a world frame refuses with `parameter` on
  *    `target`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drive's part, its events, the timing, the width and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the parts and reads the values through the public owner on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Event seconds are the named phases' instants, each duration uses its own defaults key, and the width equals the aperture read by `prepareAt`.
  */
 describe("grip drive", () => {
   function refusal(result: ReturnType<typeof AutoMovieMotionHumanGrip.drive>): readonly [string, string] {
@@ -437,10 +425,6 @@ describe("grip drive", () => {
  * 1. The right hand takes a hinged bar after 0.6 seconds, swings it until
  *    1.1 seconds and returns by 1.5. The contact names the bar, the drive
  *    names the hinge, and the prop stays independent of the hand's custody.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the articulation, material site, contact clock and custody.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public Grip.drive command on a stored body and an articulated rail and reads its prepared contact and drive.
- * @evidence contracts/development/testing.md#independent-expectations The 0.6 and 1.1 second bounds come from the authored 0.6 s approach, 0.5 s hold and 0.4 s release. The rail fixture declares the handle and its hinge as separate sites.
  */
 describe("grip drive contact", () => {
   test("A hand driving a hinge declares contact on the handle riding that hinge", async () => {
@@ -501,10 +485,6 @@ describe("grip drive contact", () => {
  * 1. The hand closes a partly open rail. The hinge stays within its range
  *    through release, and the handle returns to its rest position.
  * 2. A stroke that requests a quarter degree below the lower stop refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the held lower stop and the out-of-range command.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the articulation and handle through public Grip.drive and film playback.
- * @evidence contracts/development/testing.md#independent-expectations A six-degree closing stroke from six degrees passes through three degrees and seats the handle at its authored rest position.
  */
 describe("grip drive hinge stop", () => {
   test("Close a driven hinge to its lower stop in the displayed action", async () => {
@@ -613,10 +593,6 @@ describe("grip drive hinge stop", () => {
  * 2. Closing to the lower stop keeps the live hinge in range up to the stop.
  * 3. Strokes outside the hinge's range, one before contact, a damped stroke
  *    and the same handle on a portable prop are refused on their owning axes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the joint's entering travel, contact clock, held angle and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Grip.drive on a stored body and displays its output against a fixed hinge that checks the range on every read.
- * @evidence contracts/development/testing.md#independent-expectations Computes the joint displacement and rate with the minimum-jerk polynomial and rotates the entering held wrist about the fixed hinge with planar trigonometry.
  */
 describe("grip fixed hinge drive profile", () => {
   test("Drive a fixed cupboard handle through a profiled swing from a partly open hinge", async () => {
@@ -789,10 +765,6 @@ describe("grip fixed hinge drive profile", () => {
  *
  * 1. The admitted displacement from 0.03 to 0.30 degrees fits and holds
  *    at the exact hinge stop throughout its release.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the entered angle, mechanical stop and replay requirement.
- * @evidence contracts/development/testing.md#behavioral-verification Poses the handle at the final angle through Grip.drive on a fixed joint with strict travel admission.
- * @evidence contracts/development/testing.md#independent-expectations Reads the emitted drive at the stroke end and after release and compares it with the fixture's absolute limit.
  */
 describe("grip fixed hinge upper stop", () => {
   test("Drive a fixed hinge to a fractional upper stop from a partly open state", async () => {
@@ -859,10 +831,6 @@ describe("grip fixed hinge upper stop", () => {
  *    is free the whole way round.
  * 5. A site that names no prop, and an affordance the prop does not declare,
  *    are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States each affordance and grip the owner reads and every refusal it makes.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on a recorded body's two hands and an authored prop with collider shapes, at two prop poses.
- * @evidence contracts/development/testing.md#independent-expectations The slide is bounded by the declared length, the pose invariance by comparing two prop frames, the hook's bound by the cited 45 degrees, and the variants by the affordance kinds alone.
  */
 describe("grip freedom", () => {
   test("`AutoMovieMotionHumanGrip.freedom` reads the freedom a gripping hand has from the affordance alone, in the hand's rest frame", async () => {
@@ -1054,10 +1022,6 @@ describe("grip freedom", () => {
  *    site (`parameter`, `take`) and a return with no release (`parameter`,
  *    `back`); a hand entering with another prop is not refused, since the act
  *    may let that prop go before the closure.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names every field of the part the grip states, the take rule and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the parts through the public owner on a stored body and a stock carton.
- * @evidence contracts/development/testing.md#independent-expectations Event and claim times use the phases' seconds. Contact windows divide those seconds by the duration. The preshape peaks at the `grip.preshapePeak` default's share of the approach.
  */
 describe("grip on", () => {
   /* The reach's phases on a context. */
@@ -1525,10 +1489,6 @@ describe("grip on capsule", () => {
  *    motion refuse a moving grip on arrive.
  * 3. The same mount turning through the straight fixture's closure pose
  *    refuses even though it still translates.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the translating handoff, braking endpoint and rejected sites.
- * @evidence contracts/development/testing.md#behavioral-verification A single placed grip exposes the displayed wrist and prop across the custody change.
- * @evidence contracts/development/testing.md#independent-expectations The carrier sets the incoming velocity, and uniform braking gives the endpoint travel independently of the wrist and prop readers.
  */
 describe("grip on moving", () => {
   test("A translating grasp meets the site's velocity and brings the hand to rest", async () => {
@@ -1839,10 +1799,6 @@ describe("grip on rail digits", () => {
  *    each stroke is the mechanism's nominal pace divided by the reported
  *    `operate.rate` draw.
  * 2. A hinge without a line is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the timed mechanisms and the hinge refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads mechanism clocks and grip windows from the prepared authoring command.
- * @evidence contracts/development/testing.md#independent-expectations Derives stroke durations from the stated paces and the reported rate and checks the grip from stroke start to relaxation.
  */
 describe("grip operate", () => {
   interface ICase {
@@ -1926,10 +1882,6 @@ describe("grip operate", () => {
  * Scenarios:
  *
  * 1. A slider already 120 mm open moves another 80 mm during the stroke.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the articulation's prior state, travel and clock.
- * @evidence contracts/development/testing.md#behavioral-verification Inspects the prepared drive returned by the operation on a single articulated prop.
- * @evidence contracts/development/testing.md#independent-expectations Derives the start, midpoint and end travel from the prior state and requested displacement.
  */
 describe("grip operate drive", () => {
   test("Drive a slider on the hand's stroke clock from its existing joint state", async () => {
@@ -2024,10 +1976,6 @@ describe("grip operate drive", () => {
  * Scenarios:
  *
  * 1. Read the end, start, midpoint and end of a 40 mm stroke in that order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the fixed slider and out-of-order samples.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the grip socket from the prepared operation's displayed posture.
- * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's world origin and its straight +Z travel to derive the grip at each sample.
  */
 describe("grip operate fixed slider", () => {
   test("Keep the displayed hand on the fixed slider throughout its stroke", async () => {
@@ -2090,10 +2038,6 @@ describe("grip operate fixed slider", () => {
  * 4. Three ungripped bearing surfaces permit turns about the palm normal.
  * 5. A precision grip, a non-round handle and a button keep the frame fixed.
  * 6. A missing affordance gives the authored site in a typed refusal.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the affordance branches, axes and slide and turn bounds.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public grip-freedom command with one rigid prop and the two hands of a recorded body.
- * @evidence contracts/development/testing.md#independent-expectations A sphere centered at each palm has known breadth 8 cm. Public hand frames give the local anatomical axes.
  */
 describe("compose contact freedom derived", () => {
   const ROUNDING: number = 1e-9;

@@ -68,12 +68,6 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  * overhanging the hallux), the narrowed rings that deepened with their area
  * and sank the sole below the floor, and the measure that read the toed-out
  * foot's lateral box (about 40 mm over its input).
- *
- * @evidence contracts/development/testing.md#behavioral-verification Prepares real bodies from typed parameters, reads the drawn polygon's position buffers, the profile's foot and toe hulls, the engine's measure and surfaces of that rig and profile, and intersects rays with the drawn head mesh.
- * @evidence contracts/development/testing.md#independent-expectations Compares with the typed input lengths and breadths projected on the declared foot prior's own axes, with the joint positions of the jaw, eyes and head, and with the profile's ear station. Lengths allow single-precision vertices; breadths allow the polygon method's 2.5 percent, toe roots at joint centres inside the skin with round-girth radii.
- * @evidence contracts/development/testing.md#behavioral-verification Poses the real drawing with and without a chest compression and reads its bound groups; observes the drawn meshes, with and without the prepared profile, through render's placed-scene collision check.
- * @evidence contracts/development/testing.md#independent-expectations The chest's depth is its ring's diameter from the rest bones, so a scale about the joint plus a shift of half the compression keeps the back at `x - D / 2` and puts the front at `x + D / 2 - c`. The profile's 10 mm give bounds the confirmed depth, and closest points on the drawn triangles check the witness independently of the signed query.
- * @evidence contracts/development/common.md#meaningful-documentation Lists the stock and changed bodies, the geometry observed for each and the defects the foot readings guard.
  */
 describe("AutoMovieHumanCanonicalBody", (): void => {
   test("a drawn and solid foot spans its input length and breadth and rests above the floor", (): void => {

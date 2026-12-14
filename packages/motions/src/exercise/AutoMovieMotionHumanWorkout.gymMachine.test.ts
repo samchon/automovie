@@ -31,10 +31,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
  * 2. The rower drives with the legs, pulls the handle further, sends the hands
  *    away and returns both parts to catch.
  * 3. The shorter slider refuses a travel larger than its physical range.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the gear, material contacts and ordered stroke.
- * @evidence contracts/development/testing.md#behavioral-verification Uses public seated transfers and production workout templates on stock geometry.
- * @evidence contracts/development/testing.md#independent-expectations Uses an independently specified whole crank turn and compares seat and handle travel at the four named stroke moments.
  */
 test("The equipment plan shares one travel with the five material contacts", async () => {
   const body = await humanFixtureBody("m-average");

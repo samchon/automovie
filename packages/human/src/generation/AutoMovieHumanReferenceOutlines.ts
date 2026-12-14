@@ -39,14 +39,6 @@ import { humanReferenceOutlinesAt } from "../internal/body-anatomy/reference-out
  * Scaling: the private tables contain shares of the person's own measures;
  * stations are shares between landmarks. SHIN_UPPER_LID instead retains its
  * published photo-scale millimetres and pupil datum for an explicit mapping.
- *
- * @evidence contracts/common.md#principled-implementation Separates observed normalized outlines from published upper-lid control points and states every datum and missing-cell rule.
- * @evidence contracts/common.md#clear-and-simple-design One namespace publishes fixed data and one linear reader; builders own their geometric mapping.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No generated output or individual reference coordinates enter; the public lid data has no person branch or fitted compensation.
- * @evidence contracts/common.md#meaningful-documentation Names provenance, units, normalization, consumers and the incomplete observations.
- * @evidence contracts/performance.md#efficient-algorithms For c columns and n rows the reader checks column membership, filters rows and scans retained rows, O(c+n) time and O(n) temporary space; fixed data performs no geometry work.
- * @evidence contracts/performance.md#reuse-equivalent-work Consumers share the same module tables and public control record, without an output-dependent cache or copied coefficients.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Each module instance owns fixed table literals; the reader's filtered row references are call-local, and neither data nor functions retain a figure or source pack.
  */
 export namespace AutoMovieHumanReferenceOutlines {
   /**
@@ -140,13 +132,6 @@ export namespace AutoMovieHumanReferenceOutlines {
    * @returns The value at the share.
    * @throws When the table's rows wait for their reading's run, the column is
    *   not the table's, or no row keeps it.
-   * @evidence contracts/common.md#principled-implementation Filters retained cells, holds the first/last value outside their range and uses affine interpolation between finite, strictly ordered station rows.
-   * @evidence contracts/common.md#clear-and-simple-design One scalar reader serves all tables and reports absent tables, undeclared columns and columns with no observations.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Fills no source cell and has no person, fixture, curve-fit or expected-output branch; interpolation remains a derived value.
-   * @evidence contracts/common.md#meaningful-documentation States interpolation, endpoint holding, numeric premises and the three unavailable-data errors.
-   * @evidence contracts/performance.md#efficient-algorithms For c declared columns and n rows, membership plus filtering and a retained-row scan cost O(c+n) time and O(n) temporary references; small literal tables need no index or persistent cache.
-   * @evidence contracts/performance.md#reuse-equivalent-work All callers read the same module tables, while each column/share lookup is call-local; no cache assumes equivalent tables or hides mutable input changes.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources The filtered array and row references live only during this call; a scalar result retains no table, figure or source pack.
    */
   export function at(
     table: IAutoMovieHumanReferenceOutlineTypes.ITable,

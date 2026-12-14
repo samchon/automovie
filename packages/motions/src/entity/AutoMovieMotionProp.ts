@@ -81,10 +81,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * A convex prop hull and the sites that partition it in model metres.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Both inputs use the source entity's model origin and metre scale.
-   * @evidence contracts/development/design.md#principled-representation The Engine admits positive-volume hulls and distinct sites in their closed interior.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The two arrays are the existing convex fracture kernel's geometry inputs.
    */
   export interface IFractureGeometry {
     /** Points defining the closed convex source hull. */
@@ -96,10 +92,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * A rigid source, the authored film cue and its model-space partition.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The prepared source supplies the model placement at the authored film cue.
-   * @evidence contracts/development/design.md#principled-representation Preparation checks one fixed root and an in-range cue before partitioning.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The public entity plan supplies the pose and its clock without a separate carrier callback.
    */
   export interface IFracture<Link extends string> {
     /** The placed prop's existing entity plan, with one fixed root link. */
@@ -114,10 +106,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * Rigid shard meshes under one frozen world placement.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Local piece meshes share the source's cue-time world frame.
-   * @evidence contracts/development/design.md#principled-representation Engine shards retain the corresponding site ordinal and stay in the convex hull frame.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One placement suffices because all shards use the same model frame.
    */
   export interface IFracturePlacement {
     /** The world placement captured from the source at the fracture cue. */
@@ -129,10 +117,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * An authored replacement read on the film clock.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The authored cue belongs to the pieces, which hold their placement thereafter.
-   * @evidence contracts/development/design.md#principled-representation The nullable sample lets the caller retain the intact source until the cue.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The cue uses the existing entity instant and the sample adds only the replacement geometry and its placement.
    */
   export interface IFracturePlan {
     /** The `fracture` cue in film seconds. */
@@ -144,10 +128,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * A prepared fracture released from rest above a level floor.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Uses a film-second end and world-metre floor height.
-   * @evidence contracts/development/design.md#principled-representation Preparation requires a placed source and a forward finite span. Each command admits only the floor contacts it can display.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The prepared fracture supplies the cue and geometry. Gravity and orientation need no separate input.
    */
   export interface IFractureFall {
     /** The captured pieces and their pose at the fracture cue. */
@@ -162,10 +142,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * The unchanged local shards at their falling world pose and velocity.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The one world-space rate accompanies the common rigid placement.
-   * @evidence contracts/development/design.md#principled-representation Fixed attitude and common translation preserve the captured local shard frame.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The placement reuses the existing frame and mesh record and adds one rate.
    */
   export interface IFractureFallPlacement extends IFracturePlacement {
     /** Shared translation rate in world metres per second. */
@@ -174,10 +150,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * The film-readable fall of an already partitioned prop.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The endpoints and read use film seconds. Before release there is no replacement.
-   * @evidence contracts/development/design.md#principled-representation The closing instant retains its incoming rate. Later reads hold the closing pose at rest.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One interval and one sample place all the existing shards.
    */
   export interface IFractureFallPlan {
     /** The fracture and release cue on the film clock. */
@@ -238,9 +210,6 @@ export namespace AutoMovieMotionProp {
    * @param props The rigid entity plan, the cue and the ordered local sites.
    * @returns The placed replacement or a typed cue, entity or geometry refusal.
    * @see AutoMovieCoreConvexFracture.partition
-   * @evidence contracts/development/common.md#meaningful-documentation The signature and cue document the source frame, time and intact boundary.
-   * @evidence contracts/development/implementation.md#principled-implementation The Engine partitions the convex hull in model metres; its site order and pieces are unchanged by one rigid world transform.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation partitions once and samples the source once. The time reader only selects the captured replacement.
    */
   export function fracture<Link extends string>(
     props: IFracture<Link>,
@@ -261,9 +230,6 @@ export namespace AutoMovieMotionProp {
    * @returns The fall reader or a typed source, span, floor or Engine refusal.
    * @see AutoMovieCoreMotionBallistic.prepareFlight
    * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
-   * @evidence contracts/development/common.md#meaningful-documentation Names the film clock, from-rest release, fixed orientation, floor and endpoint behavior.
-   * @evidence contracts/development/implementation.md#principled-implementation Common vertical translation preserves geometry and its lowest rotated offset. The Engine's half-open plane query certifies the interval.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads one capture, reduces its vertices once and prepares one leg; sampling only reads that leg and returns shared meshes.
    */
   export function fractureFall(
     props: IFractureFall,
@@ -436,10 +402,6 @@ export namespace AutoMovieMotionProp {
    * The beam properties and rig link of a rigid branch growing along link +X,
    * the way an archetype's hinge frame lays its moving part; a lowered hinge
    * turns about the link's +Y.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the local direction and the link's ownership of the beam's rest frame.
-   * @evidence contracts/development/design.md#principled-representation A rig link identifies the hinge and its world rest frame. The Engine admits the remaining beam properties.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the Engine beam properties without separately authoring the rig's origin or direction.
    */
   export interface IVegetationHinge<Link extends string> {
     /** The uncoupled branch hinge, with no interlock. */
@@ -451,10 +413,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * A placed entity with one hinge carrying a branch along the link's +X.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the fixed placement, branch material and the film window in seconds.
-   * @evidence contracts/development/design.md#principled-representation The posed hinge supplies the beam's rest origin and direction.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Derives world placement from the rig without a separate branch transform.
    */
   export interface IVegetationPose<
     Link extends string,
@@ -489,9 +447,6 @@ export namespace AutoMovieMotionProp {
    * @throws {RangeError} If the entity rig or its rigid placement is malformed.
    * @see AutoMovieCoreWind.sway
    * @mechanics delegated
-   * @evidence contracts/development/common.md#meaningful-documentation Names the angular fit, fixed root, boundary ownership and the rigid link's tip-tangent representation.
-   * @evidence contracts/development/implementation.md#principled-implementation Projects the free beam tangent into the admitted hinge's plane of rotation.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Binds the rest frame, axis projection, wind response and held ends once.
    */
   export function vegetationPose<Link extends string>(
     props: IVegetationPose<Link>,
@@ -501,10 +456,6 @@ export namespace AutoMovieMotionProp {
 
   /**
    * A fixed entity with two or more independent branches on one film window.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the shared wind, world placement and film window, and the required common parent.
-   * @evidence contracts/development/design.md#principled-representation The tuple requires two or more requests. Preparation verifies distinct hinges with one parent and fixed remaining joints.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the single-branch geometry, wind, placement and clock contracts.
    */
   export interface IVegetationSiblingPose<
     Link extends string,
@@ -531,9 +482,6 @@ export namespace AutoMovieMotionProp {
    * @throws {RangeError} If the entity rig or its rigid placement is malformed.
    * @see vegetationPose
    * @mechanics delegated
-   * @evidence contracts/development/common.md#meaningful-documentation Specifies independent link travels, their shared clock and held endpoints.
-   * @evidence contracts/development/implementation.md#principled-implementation Requires sibling hinges on a fixed parent and applies each branch's signed world-wind response through its own joint.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Reads the required rest frames together and binds every branch to the same prepared wind field.
    */
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,

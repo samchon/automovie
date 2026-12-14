@@ -22,10 +22,6 @@ import {
  * 5. A socket grip closing at the second carries there only when asked.
  * 6. A wearable leaves the hand for the head at the exact stroke. Once on the head
  *    it keeps its carrier after the hand withdraws.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The custody cases distinguish an exact closure, a steadying hand, a new performer, the last release, and socket and wear ownership at their boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Sorted typed spans feed `prepareSelectHumanCustody`. Its reader takes exact seconds and the socket admission flag. The checks compare returned identities and the earlier closure instant.
- * @evidence contracts/development/testing.md#independent-expectations An opening hand at exact closure leaves the previous released carrier current for the query. A second hand by the same performer steadies, but a later performer replaces the carrier. The head takes the wearable exactly at 2 s and keeps it at 3 s.
  */
 describe("prepareSelectHumanCustody", () => {
   test("reads the carrier, steadying hand, last releaser and last closure from grip spans", () => {
@@ -132,10 +128,6 @@ describe("prepareSelectHumanCustody", () => {
  *    releases ending together are read before, at and after their boundaries,
  *    with both socket settings.
  * 2. Each read gives a fresh record.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The spans exercise worn, held, steadying and mounted custody at closures and releases. The reader returns a fresh record on repeat reads.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares one custody reader on typed spans and checks its returned identities, indices and prior closure at shuffled times.
- * @evidence contracts/development/testing.md#independent-expectations At 3 s the ending hand still holds unless the socket is admitted, and the socket's closure does not advance the earlier closure time. After the tied releases at 5 s the later span supplies the rest.
  */
 describe("prepareSelectHumanCustody boundaries", () => {
   test("selects carriers at and between grip boundaries in shuffled and repeated reads", () => {

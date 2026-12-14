@@ -103,10 +103,6 @@ describe("AutoMovieMotionHumanVariation.strike", () => {
  * 5. A phase of a declared range in seconds lasts the range's value at the
  *    skill and reports it; a free-space phase lasts the performer's
  *    transport time; both appear in the phases' `uses`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the weight, the chance, determinism, the refusals and the ranged and free-space lengths.
- * @evidence contracts/development/testing.md#behavioral-verification Weighs a probe fault part through performers' contexts and builds phases with ranged and transported lengths.
- * @evidence contracts/development/testing.md#independent-expectations The weight bounds and the chance are the declared ranges' values; the ranged phase's seconds are the range read without scatter.
  */
 describe("variation fault", () => {
   /** A boxer's dropped guard: full for a novice, absent for an elite. */
@@ -271,10 +267,6 @@ describe("variation fault", () => {
  * 7. Refusals: a negative distance, a zero duration and a chain of 0
  *    segments are refused on `distance`, `duration` and `segments`, the same
  *    for two seeds.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each mechanism's monotone direction, its bounds, the discipline override and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads each mechanism through performers' contexts at the two ends of skill and over seeds.
- * @evidence contracts/development/testing.md#independent-expectations The coordination and anticipation values are the generic ranges' ends; the aimed time is Fitts's formula evaluated by hand on the reported intercept and slope; jerk cost is integrated by finite differences on the returned progress.
  */
 describe("variation mechanisms", () => {
   /** The seeds the skill contrast is read over. */
@@ -450,10 +442,6 @@ describe("variation mechanisms", () => {
  * 3. The same seed gives the same offset; a deviation of 0 gives zeros.
  * 4. A negative deviation is refused on `deviation`, a negative bound on
  *    `bound`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the bound, the spread, determinism, the zero case and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Draws offsets through performers' contexts over seeds and reads their sizes and spread.
- * @evidence contracts/development/testing.md#independent-expectations The bound is the input; the truncated normal's retained deviation is its known share near 0.88.
  */
 describe("variation offset", () => {
   /** The seeds the offset is read over. */
@@ -837,10 +825,6 @@ describe("variation profile", () => {
  * 4. Repeat and stimulus change the instance draw. Style alone stays fixed.
  * 5. A discipline overrides visual delay at its two specified skill endpoints.
  * 6. The report carries the measured delay and the touch band's citation.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the skill independence, distribution, seed and instance behavior, discipline override and report.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public reaction result for each sense, over skill endpoints, seeds and occurrences.
- * @evidence contracts/development/testing.md#independent-expectations Derives the means from the cited studies and the bound from the coefficient of variation, style share and truncation. The test supplies the discipline's endpoint delays.
  */
 describe("variation reaction", () => {
   /** The senses with a generic reaction band. */

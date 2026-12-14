@@ -33,10 +33,6 @@ describe("AutoMovieMotionHumanExchange.handshake shake", () => {
    *    meeting's 25 mm amplitude and peaks once per pump: three peaks for
    *    `count: 3`, the first low under the envelope's rise.
    * 4. Each hand ends within 5 mm of where it entered.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shared cues, the clasp, the pump count and the return.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template plays both partners in a performance and the displayed bones are read by film second.
-   * @evidence contracts/development/testing.md#independent-expectations The pump count is the authored one; the amplitude is the handshake meeting's published 25 mm.
    */
   test("clasps, pumps and releases on one clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

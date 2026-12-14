@@ -113,10 +113,6 @@ describe("everyday conversation gaze plan", () => {
  * 4. A final cue with no release supplies the face time after its onset.
  * 5. The look command and the conversation reader refuse nonfinite
  *    endpoints and an end at or before the start.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify active predecessors, releases, ties, and quiet gaps.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public attention share across a short ordered list of face and point targets.
- * @evidence contracts/development/testing.md#independent-expectations The face seconds are counted directly from the authored start and release instants.
  */
 describe("everyday conversation share range", () => {
   test("A narrow attention window includes its active predecessor, clipped by its release or the next target", () => {

@@ -59,10 +59,6 @@ function getIn(
  *    the wheel, that hand moves less than 2 m/s over every 1/96 s step within
  *    50 ms of the reach's key (`leadIn`); pinned there at once, it jumped 145
  *    mm in one step.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stock sedan's opening, the duck's joints and range, and the reach key the hand leaves from.
- * @evidence contracts/development/testing.md#behavioral-verification Places the shipped getIn law in a performance at the stock car and reads its admission, its refusal and the displayed hand.
- * @evidence contracts/development/testing.md#independent-expectations The stock opening is below the 1.116 m a spine-only duck needed, a 0.30 m opening is below any seated crown, and 2 m/s exceeds a reaching hand's peak speed while a 145 mm frame step is 14 m/s.
  */
 describe("humanTravelCarGetIn", () => {
   test("ducks through the stock opening and leaves the reach key without a hand jump", async () => {

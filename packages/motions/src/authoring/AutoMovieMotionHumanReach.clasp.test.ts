@@ -57,10 +57,6 @@ describe("AutoMovieMotionHumanReach.openPalmReturn clasp", () => {
    *    not.
    * 4. A fractional or zero count, a zero amplitude and an amplitude beyond
    *    the arm refuse on `clasp.pump.count` and `clasp.pump.amplitude`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the arrival, the pump's peaks, the closed digits and each refusal axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public command prepares a standing arm toward a shared meeting and is read through the public evaluator.
-   * @evidence contracts/development/testing.md#independent-expectations The peak heights follow from the documented envelope at the key ratios; the digit angles are the given ones.
    */
   test("closes the hand on the target and pumps it about the target", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

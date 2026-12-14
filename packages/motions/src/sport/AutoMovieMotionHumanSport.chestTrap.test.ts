@@ -29,10 +29,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 
 /**
  * The chest trap takes over the loose ball at the authored contact second.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The plan describes an incoming ball at chest height and the case where it has no flight.
- * @evidence contracts/development/testing.md#behavioral-verification The public template publishes the contact cue and one outgoing launch while preserving the feet's support.
- * @evidence contracts/development/testing.md#independent-expectations A launch starts at the authored trap instant and a ball at rest cannot be received as an incoming ball.
  */
 test("hands an incoming ball off at the chest trap cue while the feet stay planted", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");

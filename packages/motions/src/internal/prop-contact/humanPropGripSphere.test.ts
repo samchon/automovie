@@ -81,10 +81,6 @@ function apple(
  * 3. A site that is not a round power handle exactly spanning the sphere at
  *    its centre has none.
  * 4. A lone sphere, two spheres, no sphere or a malformed radius has none.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each admitted and refused prop.
- * @evidence contracts/development/testing.md#behavioral-verification Each case calls the reader on a whole prop and reads only its result.
- * @evidence contracts/development/testing.md#independent-expectations The sphere is the flesh the test declares; each refusal changes one declared field from it.
  */
 describe("humanPropGripSphere", () => {
   test("names the one sphere a round power grip spans exactly among the prop's rigid colliders", () => {

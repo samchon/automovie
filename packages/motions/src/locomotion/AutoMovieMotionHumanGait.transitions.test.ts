@@ -36,9 +36,6 @@ interface ISuccessor {
 
 /**
  * Verify handling, seating and gestures on the same last-footfall boundary.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Compose each successor via public actions and verify the resulting display for both travel gaits.
- * @evidence contracts/development/testing.md#independent-expectations The closing footfall fixes the next entry second. Both soles must bear there and the film audit must keep the existing motion bounds across the cut. Quiet continuation keeps the seat and feet fixed while moving the head less than one centimetre.
  */
 test.each(["walk", "run"] as const)("%s hands off to seated, expressive and handling actions at the last footfall", async (gait: "walk" | "run") => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -136,10 +133,6 @@ test.each(["walk", "run"] as const)("%s hands off to seated, expressive and hand
   }
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Compose a trunk-tracking look over the public walk and approach entries and inspect their displayed bones.
- * @evidence contracts/development/testing.md#independent-expectations The lateral target turns the chest. With the same travel and seed, the added trunk track leaves both displayed feet identical at each sampled second.
- */
 test("walk and approach yield the trunk while retaining their stepping feet", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const subject: string = "walker";

@@ -90,10 +90,6 @@ describe("sport canopy descent plan", () => {
    *    A later placement and a new seed keep the local cues.
    * 2. Touchdown is decisive and the plan creates no ground contacts.
    * 3. A supported entry and a canopy trigger too close to the ground refuse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cue order, airborne endpoint, seed replay and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares an in-memory airborne performer and retains typed refusal axes.
-   * @evidence contracts/development/testing.md#independent-expectations The authored inflation duration fixes the cue separation. The landing frame binds once at the film exit. Airborne recovery and placement explain the empty contacts and local cue clock.
    */
   test("Preserve the canopy descent's action clock and airborne handoff", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

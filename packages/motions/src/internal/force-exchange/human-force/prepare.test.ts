@@ -20,10 +20,6 @@ import { prepareAt as humanForcePrepareAt } from "./prepareAt";
  *    at the sternum region.
  * 2. A bare rule at a bone-local point is called at film second 2, once and only
  *    inside its interval, and keeps its point.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the saved region site, the bone-local site and the film-clock rule admission.
- * @evidence contracts/development/testing.md#behavioral-verification Admits a JSON-parsed sustained force and a counted bare rule and reads both through the prepared sustained reader.
- * @evidence contracts/development/testing.md#independent-expectations The saved push is the authored 5 N along X; the rule doubles film second 2 to 4 N, is never called outside [2, 3), and records exactly one call.
  */
 describe("prepare", () => {
   test("admits a saved region push and a bone-local rule on the film clock", () => {

@@ -25,10 +25,6 @@ describe("AutoMovieCoreSound", (): void => {
    *    largest step inside either bed, and the mix is never silent across the
    *    boundary.
    * 4. Overlapping beds are refused by name.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Equal and changed seeds exercise replay and variation. RMS and crossfade measure the rendered room tone, while overlapping beds are refused.
-   * @evidence contracts/development/testing.md#behavioral-verification Mixes plans whose only sources are beds through `renderProductionSound` and measures the output: RMS and sample steps. A generator that misses the level, restarts at the boundary or cuts without a crossfade fails one of the checks.
-   * @evidence contracts/development/testing.md#independent-expectations The level is the authored value; the step bound is the requirement of #4056.
    */
   test("Room-tone beds are seeded, continuous noise floors at an authored level", (): void => {
     const rate: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
@@ -536,10 +532,6 @@ describe("AutoMovieCoreSound production density", (): void => {
    *    standing 20 m across and 20 m in front of a hundred-strong crowd emits
    *    from `(20/101, -3010/101)`. The subject-count mean `(10, -20)` would place
    *    it roughly ten metres from that weighted centre on either axis.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios state the adopted box and count model, the controlled count ratio, and the separately derived emitter centroid.
-   * @evidence contracts/development/testing.md#behavioral-verification The test passes authored formations, instances and a node through planning. It observes count, spread, attenuation and emitter position, then mixes controlled events and compares their actual sample levels.
-   * @evidence contracts/development/testing.md#independent-expectations Equal placement and footprint cancel distance in the controlled pair. Sixty-four times the source count gives eight times the model's amplitude. Uniform-box variance supplies the RMS term, and weighting a hero at (20, -10) and 100 members at (0, -30) gives x = 20/101 and z = -3010/101.
    */
   test("count scaling and the adopted uniform-box spread model affect planned and mixed sound", (): void => {
     const plan: IAutoMovieProductionSoundPlan = lowered();
@@ -906,10 +898,6 @@ describe("AutoMovieCoreSound production spread", (): void => {
    *    counts as clipped samples, and its master holds the true peak at or under
    *    the limiter ceiling with nothing clipped, while the same plan without it
    *    mixes below full scale.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios separate spacing-only bounds changes, displaced emitter variance and the measurable clipping and master-limiter outcomes.
-   * @evidence contracts/development/testing.md#behavioral-verification The test plans the same formation before and after its spacing cue and observes spread and center. It adds a displaced source, then renders near and ordinary cases and checks unlimited and mastered levels.
-   * @evidence contracts/development/testing.md#independent-expectations A five-member rank at four-metre spacing has half-width 8 m. A uniform interval gives RMS spread 8/sqrt(3), with half the spread when spacing halves. The independent count-weighted variance adds squared distances from each source center, so an implementation that only averages source variances cannot pass.
    */
   test("the adopted extended-source approximation combines uniform-box variance with displacement between subject centres", (): void => {
     const plan: IAutoMovieProductionSoundPlan = lowered();

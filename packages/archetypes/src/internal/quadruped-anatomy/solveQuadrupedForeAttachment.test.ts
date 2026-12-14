@@ -11,10 +11,6 @@ import { solveQuadrupedSupportPlane } from "../quadruped-footing/solveQuadrupedS
 /**
  * A rearward foot forces a shoulder turn even though the rest shoulder
  * reaches. The selected angle keeps the upper joint at its flexion limit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Reach from the rest shoulder remains possible while the upper joint's limit requires the blade to move.
- * @evidence contracts/development/testing.md#behavioral-verification The constrained attachment receives an exact two-link reference fit on its fore branch.
- * @evidence contracts/development/testing.md#independent-expectations The analytic circle intersection of two unit links at five degrees supplies the independent flexion limit and the retained endpoint.
  */
 test.each([
   { case: "ordinary flexion", lower: 0 },
@@ -81,9 +77,6 @@ test.each([
 
 /**
  * An ankle outside the sagittal plane reaches without moving its sole.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The shoulder protects flexion on both mirrored spatial paths.
- * @evidence contracts/development/testing.md#independent-expectations Two unit links in the plane of the root and ankle put the projected humerus at 53.975579925530695 degrees with the blade five degrees forward.
  */
 test.each([0.2, -0.2])("retains a lateral ankle at x = %f within flexion", (x: number): void => {
   const maximum: number = 53.975579925530695;

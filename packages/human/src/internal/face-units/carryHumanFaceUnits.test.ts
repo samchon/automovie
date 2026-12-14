@@ -75,10 +75,6 @@ const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
 };
 
 describe("carryHumanFaceUnits", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Sample the same donor motion on a cheek, the eyelid strip and its pocket. Coincident copies on the pocket seam have to stay together.
-   * @evidence contracts/development/testing.md#independent-expectations The fixed strip takes no donor displacement, while a 3/4 bound host keeps one quarter. Without a binding the midpoint keeps half the exterior shift.
-   */
   test.each([false, true])("a donor moves only the free part of the orbit (bound %s)", (bound: boolean): void => {
     const { faceLandmarks }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const owners: string[] = ["trunk", humanEyelidPortBand("eye.pocket"), "eye.pocket"];

@@ -94,10 +94,6 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  * 4. A give ending at the meeting is refused with `parameter` on `until`, and a
  *    hand with no goal at the meeting is refused with `parameter` on `sides[0]`
  *    when the act prepares.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the slow and fast balls, the depth bound, the turning point and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public give part's position curve and events on a posture whose arm holds a goal.
- * @evidence contracts/development/testing.md#independent-expectations The displacement and turning point are the underdamped oscillator's closed form with the frequency, damping and depth read from the defaults table; the depth bound follows from linearity in the initial rate.
  */
 describe("intercept give", () => {
   /** The meeting second, since the action's start. */
@@ -312,10 +308,6 @@ describe("intercept give", () => {
  *    the same pinned meeting with the same hand travel.
  * 6. An anchor whose action publishes no launch of the ball is refused with
  *    `participant` on `anchor`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the parabola, the reach and timing bounds, the pinned and refused seconds and the partner.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public intercept owner on a context whose ball reader is a closed-form flight, and checks the meeting with the reach and variation owners it composes.
- * @evidence contracts/development/testing.md#independent-expectations The path and its velocity are written from the parabola; the reach bound is the spec's oracle (the reach owner's slack at the meeting); the timing bound is Fitts's skill-timed aim; mirror and refusal cases follow from the geometry.
  */
 describe("intercept solve", () => {
   /** Standard gravity, metres per second squared. */
@@ -561,10 +553,6 @@ describe("intercept solve", () => {
  * agree at closure, even if a different origin and rotation put the same
  * sphere centre there. A millisecond timing error, an occupied hand, and a
  * flight whose grip frame changed give separate typed refusals.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the clock, the launch and displayed pose witness, and the adjacent refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Calls solve and take through the public SDK, joins the part via Authoring and checks the displayed hand using the public evaluator and HandFrame.
- * @evidence contracts/development/testing.md#independent-expectations Uses a ballistic parabola and its analytic derivative, a sphere's radius against the palm and the closed-form turning time of an underdamped oscillator. Exact launch identity and a shifted origin with the same centre distinguish capture from centre-only placement.
  */
 describe("intercept take", () => {
   type Instant = "approach" | "intercept" | "start" | "end";
@@ -853,10 +841,6 @@ describe("intercept take", () => {
  * 2. At the previous 48 Hz sample neither hand intersects the sphere. At
  *    interception both posed hands are tangent to the material ball.
  * 3. The authoring command publishes the same clock and both captured holds.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the flight, the two-hand reservation and the geometric contact it requires.
- * @evidence contracts/development/testing.md#behavioral-verification Plans one catch against a prepared ball flight and reads the two hold claims and the displayed hand colliders.
- * @evidence contracts/development/testing.md#independent-expectations The source releases at 0.4 s and arrives 0.4 s later by the gravity equation; the stock sphere's measured radius bounds each posed hand.
  */
 describe("sport stock court receive", () => {
   function handSegment(

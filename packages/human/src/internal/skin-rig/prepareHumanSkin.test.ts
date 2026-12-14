@@ -169,11 +169,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
   }
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A trim may drop every triangle at a construction point. That point has no material address on the surviving surface.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepare identical triangles with and without an unused point inserted between two seam copies. Verify the indexed surface, material coordinates and deformed positions after a jaw turn.
-   * @evidence contracts/development/testing.md#independent-expectations The upper lip ends the trunk chart at station one. Allow 1e-12 in normalized station or radians for arithmetic rounding and one nanometre for an attachment on the posed skin.
-   */
   test("trimming away a vertex preserves the surface and its attachment chart", (): void => {
     const source: ReturnType<typeof syntheticMesh> = syntheticMesh();
     const trimmed: ReturnType<typeof syntheticMesh> = syntheticMesh();
@@ -217,11 +212,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       b.dispose();
     }
   });
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A contact-free preparation reports each completed stage in order, independently of the observer.
-   * @evidence contracts/development/testing.md#behavioral-verification Compare stage notifications with the prepared record while changing the observer's local copies.
-   * @evidence contracts/development/testing.md#independent-expectations The skeleton comes first, assembly last, and a disabled contact bake takes no lap.
-   */
   test("stage progress preserves the measured times and reports only executed stages", (): void => {
     const events: IAutoMovieHumanSkinPreparationStage[] = [];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
@@ -246,11 +236,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A partial skin can supply an isolated rigid eye without a mirrored piece.
-   * @evidence contracts/development/testing.md#behavioral-verification A lone globe survives preparation and rigid placement at rest.
-   * @evidence contracts/development/testing.md#independent-expectations The unmirrored eye belongs to the right bone and stays on its input coordinates at rest.
-   */
   test("prepares a single right globe without a left piece", (): void => {
     const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
@@ -481,11 +466,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A gaze turns the eye and a silent viseme leaves the unrelated smile expression intact.
-   * @evidence contracts/development/testing.md#behavioral-verification The posed bone and effective morph weights are read through the skin instance.
-   * @evidence contracts/development/testing.md#independent-expectations Bone gaze consumes its channel before rendering, even when a carried shape has the same name.
-   */
   test("bone gaze consumes its channel without also driving the carried gaze shape", (): void => {
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       syntheticMesh(),
@@ -680,11 +660,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     b.dispose();
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Tests helper scale through updates, snapshots, restore and refused patches.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the public instance on a synthetic rig with a declared tongue helper.
-   * @evidence contracts/development/testing.md#independent-expectations A copied pose retains its scale when the input changes. A zero axis violates the positive scale contract.
-   */
   test("copies helper scale and refuses a collapsed axis without changing the pose", (): void => {
     const instance: IAutoMovieHumanSkinInstance = prepareSyntheticSkin().instantiate();
     const helper: IAutoMovieHelperPose = {
@@ -854,11 +829,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   for (const method of ["linear", "dual-quaternion"] as const)
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation Checks every vertex under combined pose and expression for both supported blends.
-     * @evidence contracts/development/testing.md#behavioral-verification Locates each vertex in a synthetic surface chart and reads its posed attachment through the instance.
-     * @evidence contracts/development/testing.md#independent-expectations At a triangle corner the barycentric interpolation must match the directly skinned vertex within one nanometre.
-     */
     test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
       // The default preparation skins by dual quaternions.
       const prepared: IAutoMovieHumanPreparedSkin =
@@ -907,11 +877,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       instance.dispose();
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed helper station on open tubes and replaces roll slots on a closed box using 8-slot linear blend skinning.
-   * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm with and without contact, resolve every joint index and compare the posed surface before and after decoding.
-   * @evidence contracts/development/testing.md#independent-expectations A normalized 8-slot linear binding stays inside its final palette without body strain reconstruction, preserves MetaHuman drivers across encode/decode, and moves the arm sample under helper posing.
-   */
   test.each([false, true])("the driven body uses 8-slot linear helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
@@ -1016,11 +981,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check the dense tube's geometry, physical aliases, bindings and morph deltas independently.
-   * @evidence contracts/development/testing.md#behavioral-verification The real preparation runs on fixed tubes, frames and face landmarks with contact enabled.
-   * @evidence contracts/development/testing.md#independent-expectations The input tubes give the rest coordinates. The central incisor and the resolved jaw pivot determine the opening radius. SHA-256 values pin the remaining outputs at the documented quantization.
-   */
   test("dense tube preparation reproduces its pinned outputs", (): void => {
     // Normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone

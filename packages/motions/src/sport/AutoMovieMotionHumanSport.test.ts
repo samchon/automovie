@@ -94,10 +94,6 @@ describe("AutoMovieMotionHumanSport", () => {
 
   /**
    * A step vault uses the named fixture and preserves the support order.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The supported vault and the skewed approach are distinguished by their fixture frame and expected cues.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares a raised top and exposes its authored support window, exit and rejection.
-   * @evidence contracts/development/testing.md#independent-expectations A grounded step vault goes from palm to opposite foot to crossing foot to the standing exit, and a skewed top cannot supply that plan.
    */
   test("step-vaults a level top with the selected palm and refuses a skewed top", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
@@ -174,10 +170,6 @@ describe("AutoMovieMotionHumanSport", () => {
 
   /**
    * The two feet leave together and establish the promised wider stance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The durations and lateral sole displacements express a single small hop.
-   * @evidence contracts/development/testing.md#behavioral-verification The public split-step row prepares a two-foot takeoff and wider landing.
-   * @evidence contracts/development/testing.md#independent-expectations The two authored clocks fix takeoff at 0.5 s and reception at 0.68 s.
    */
   test("opens the stance on a two-foot hop before receiving weight", async () => {
     const performer = await fixture();
@@ -222,10 +214,6 @@ describe("AutoMovieMotionHumanSport", () => {
 
   /**
    * The public ready, address and batting templates play an authored stance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The examples name the three public setups and the stance and hand cues they share.
-   * @evidence contracts/development/testing.md#behavioral-verification Each caller prepares its action using the same input soles and paired hand targets.
-   * @evidence contracts/development/testing.md#independent-expectations The authored second placement fixes the ready cue and the hold fixes the relaxation cue.
    */
   test("times rehearsed racket, golf and batting addresses from the authored footfalls", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
@@ -371,10 +359,6 @@ describe("AutoMovieMotionHumanSport", () => {
    * 2. Each refusal beside an admitted neighbour: a zero `impact`, `recovery`
    *    or `speed`, a lift without speed or below zero, a ball without a
    *    sphere, and a target over the ball, carried as the refusal's value.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock and each refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry and its events are read.
-   * @evidence contracts/development/testing.md#independent-expectations The beats are the authored lengths.
    */
   test("heads a ball at the authored second and refuses each documented input", async (): Promise<void> => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
@@ -460,10 +444,6 @@ describe("AutoMovieMotionHumanSport", () => {
    *    length, a zero `recovery` or `speed`, a lift without speed or below
    *    zero, a ball without a sphere, a racket the hand does not hold, and a
    *    target over the ball, carried as the refusal's value.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the launch and each refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry holding the racket, and its events and launch are read.
-   * @evidence contracts/development/testing.md#independent-expectations The beats are the cited swing's and the authored lengths, and the launch heading is computed in the test from the ball and the target.
    */
   test("returns a live ball with the held racket at the authored second around the cited swing", async (): Promise<void> => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
@@ -602,10 +582,6 @@ describe("AutoMovieMotionHumanSport", () => {
    * 1. A body made with the person's sex sets.
    * 2. The same rig made with no sex is refused on `sex`, since no measured
    *    stratum applies.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the stratum's source and the refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public athletics template on two bodies of one rig.
-   * @evidence contracts/development/testing.md#independent-expectations The refusal's kind and axis are the documented ones; the admitted body differs only by its sex.
    */
   test("reads the set's centre-of-mass stratum from the body's sex", async (): Promise<void> => {
     const sexed: IAutoMovieMotionHumanBody = await fixture();
@@ -656,10 +632,6 @@ describe("AutoMovieMotionHumanSport", () => {
    *    sets them: the set's contacts and measured offsets do not scale.
    * 2. At block exit, half the intensity carries the hips and the recovering
    *    rear foot half as far off their set places as the neutral start does.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names what the intensity sizes and what it keeps.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public athletics template with and without a manner on one seed and reads the displayed bones.
-   * @evidence contracts/development/testing.md#independent-expectations Each half-intensity travel is compared with half the neutral start's own travel, not with the law's shares.
    */
   test("sizes the drive off the set by the manner's intensity and keeps the set", async () => {
     const performer: IAutoMovieMotionHumanBody = await fixture();
@@ -728,10 +700,6 @@ describe("AutoMovieMotionHumanSport", () => {
  * 3. A worn baton, an outgoing role with no palm and a pass before the arm can
  *    reach it are refused on their axes, the early pass with its earliest
  *    second, beside the admitted mimed pass.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each role's timing, the decisive pass and each documented refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public relay template on fixture contexts and reads the plan's events, end and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The pass second is the authored film second less the context's offset; the reach and return times are read from the public reach measure and free-movement time, and the hold from the public defaults.
  */
 describe("relay pass", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -972,10 +940,6 @@ describe("relay pass", async () => {
  * 2. The batting stance, a catcher's crouch with no glove and a negative hold
  *    are refused on their axes, beside the admitted zero hold and the grounder,
  *    which takes no glove.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each position's phrase, the decisive instant and each documented refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public baseball template on fixture contexts and reads the plan's events, end and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The hold is the authored seconds, the rise equals the descent, and the descents' ratio is the cited square root of the knee travels.
  */
 describe("baseball", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -1049,10 +1013,6 @@ describe("baseball", async () => {
  *    the same at every skill (Kida, Oda and Matsumura 2005).
  * 4. At a novice's, a trained and an elite skill each drawn crouch lies within
  *    the declared crouch at that skill and its scatter there.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn crouch and reaction, the replay, the seed and skill dependence and the declared band.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public athletics template on seeded contexts and reads the plan's events and reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the declared figures written here, not from the plan.
  */
 describe("athletics variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

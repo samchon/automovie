@@ -117,10 +117,6 @@ describe("act", async () => {
  * 1. A palm rub on a point before the body, `hand: "left"`, entered with the
  *    right hand holding a hammer, drives the left hand and no right channel or
  *    contact.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the occupancy rule, the authored hand and the held prop.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public touch on a context whose entry holds the prop, and reads the prepared motion with the performance's own occupancy rule.
- * @evidence contracts/development/testing.md#independent-expectations The authored hand alone may move; the held hand's channels and contacts must be absent.
  */
 test("a left-hand touch drives nothing of the right hand that holds a prop", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
@@ -180,10 +176,6 @@ describe("act clear", async () => {
  * 3. Over the same six seeds a novice's draws vary more, relative to their
  *    mean, than an elite's.
  * 4. An authored hold is kept and not drawn.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn measures, the replay, the seed and skill dependence and the authored hold.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public touch template on seeded contexts and reads the plan's reported variations and end.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
  */
 describe("act variation", async () => {
   const body = await humanFixtureBody("m-average");

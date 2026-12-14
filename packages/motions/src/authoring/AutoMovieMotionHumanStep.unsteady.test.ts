@@ -97,10 +97,6 @@ function refused(
  * 4. A limp share of 0 or past the clock's hold, a width below 0 and a
  *    negative unevenness are each refused on their axis, beside an admitted
  *    share at the hold, width 0 and unevenness 0.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each option, the shares and the hold they are measured against.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public `Step.prepareWalk` and reads its heel strikes and refusals, and prepares `Gait.walk` once to read its own displayed ankles through `AutoMovieMotionHumanEvaluator`, without a whole take.
- * @evidence contracts/development/testing.md#independent-expectations The limp ratios are 1 minus and plus the share (Perry and Burnfield's antalgic gait), unevenness scales the same seeded deviation linearly, and the width is the stated share of the body's hip height.
  */
 describe("AutoMovieMotionHumanStep.prepareWalk unsteady options", () => {
   test("a limp shortens the spared leg's steps by its share", async () => {

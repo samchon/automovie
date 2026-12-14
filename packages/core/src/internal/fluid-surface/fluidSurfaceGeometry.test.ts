@@ -171,11 +171,6 @@ describe("pools of half-metre cells at origin (2, 1, -3)", () => {
   });
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Covers both singleton orientations and a square control.
- * @evidence contracts/development/testing.md#behavioral-verification Reads an admitted domain and fixed solved state through the free-surface owner.
- * @evidence contracts/development/testing.md#independent-expectations The domain origin and cell widths determine its bounds and each wet cell contributes two upward triangles.
- */
 test("covers every wet cell to its outer edges, including singleton axes", (): void => {
   for (const [columns, rows] of [[1, 1], [2, 1], [1, 3], [3, 3]] as const) {
     const cells: number = columns * rows;

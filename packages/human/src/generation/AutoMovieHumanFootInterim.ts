@@ -66,14 +66,6 @@ export namespace AutoMovieHumanFootInterim {
    * scale it is not a newly measured fraction of the group's final extrema.
    *
    * @throws {Error} If a required source, affine/chart premise or positive group breadth is unavailable. This is a construction failure, not proof that a supplied anatomical measurement is invalid; no normalized definition or substituted shape is returned.
-   *
-   * @evidence contracts/common.md#principled-implementation Builds the actual foot input once, then derives each skin root and distal proxy in that input's heel/axis/support datum.
-   * @evidence contracts/common.md#clear-and-simple-design A single result supplies the production foot and five digit builders with the same source objects.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no measured joint claim, person correction, old-frame registration, skin readback or root clamp.
-   * @evidence contracts/common.md#meaningful-documentation States retained global head-u transfer and separates source skin points from skeletal landmarks and final support acceptance.
-   * @evidence contracts/performance.md#efficient-algorithms Prepares a fixed-size unit-across source family, reads its shared continuous-source critical candidates once, then constructs that family's final scale without running a loft.
-   * @evidence contracts/performance.md#reuse-equivalent-work Shares one frame, station plan and retained host-support preparation between the unit and final source definitions; all toes then share the final host record.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Returns call-owned records without a cache, sampler or realized skin reference.
    */
   export function prepare(
     name: "left" | "right",

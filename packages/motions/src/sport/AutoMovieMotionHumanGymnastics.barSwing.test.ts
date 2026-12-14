@@ -25,10 +25,6 @@ import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics
 
 /**
  * A bar routine keeps two held sites and times whole cycles after its draw.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The test names two distinct holds offset along the one bar and the fixed draw into two cycles.
- * @evidence contracts/development/testing.md#behavioral-verification The action's plan reports the turn cue, the four bottom cues and the two unbroken grip windows.
- * @evidence contracts/development/testing.md#independent-expectations Each cycle passes below the bar twice, with adjacent passages a half-period apart.
  */
 test("draws off a dead hang on two offset grips and times complete bar cycles", async () => {
   const body = await humanFixtureBody("m-average");

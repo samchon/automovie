@@ -7,14 +7,6 @@ import type {
 
 /**
  * Generate a skin-owned proximal path and its C2 handoff to the independent bone path.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The endpoint-flat quintic chooses skin through rail and bone past release; analytic product rules supply physical2. The two sources must declare the same oriented section planes; other plane rotations are refused rather than linearly blending a nonorthonormal basis.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One weight reader serves at and jet; existing AxisJet.parameter converts the resulting physical jet.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Inputs are original axis definitions, not completed child curves, projected extremes or a final mesh; missing physical2 stays null and incompatible section bases are refused.
- * @evidence contracts/development/common.md#meaningful-documentation Names physical mm, the root/rail/release ordering and the parallel-plane scope.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant arithmetic per axis read and one bounded closure at creation.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Identical skin/bone owners return that exact axis; otherwise both readers are borrowed.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The caller owns the weight/axis closure and its two borrowed definitions, without a global cache.
  */
 export function humanNativeControlLawRoot(
   skin: IAutoMovieViewAxis.IAxis,

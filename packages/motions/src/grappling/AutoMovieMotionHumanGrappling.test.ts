@@ -215,10 +215,6 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 3. A hair pull plans as one squeeze of the fingertips on the crown.
  * 4. A headlock plans as the clinch's headlock grip on the partner.
  * 5. A restraint plans as the clinch on the partner kept three seconds.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanGrappling rows", () => {
   const squeeze = { effector: "palm", kind: "squeeze", count: 1 } as const;
@@ -277,10 +273,6 @@ describe("AutoMovieMotionHumanGrappling rows", () => {
  *    both versions keep their accent in sync with the initiator.
  * 2. Director-authored role cues select the terminal posture for other beats.
  * 3. An occurrence without a distinct cast partner is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Each scenario identifies its cast and the action plan it expects.
- * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared from each occurrence and its clock, terminal support, contact and force declarations are read.
- * @evidence contracts/development/testing.md#independent-expectations A four-second scene puts the accent at one second and the settled pose at three and a half seconds. A denied role stays off the floor regardless of cast.
  */
 describe("AutoMovieMotionHumanGrappling.grapple", () => {
   test("both roles share the accent while the outcome changes the receiver's support", async () => {

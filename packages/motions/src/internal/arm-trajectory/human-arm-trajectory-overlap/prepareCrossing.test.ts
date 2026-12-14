@@ -32,10 +32,6 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  *
  * The two corners of a modelled cluster share one solid clearance query
  * unless both have a declared rest, when only their exact corner gaps matter.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines signed obstruction per directed part pair, related-pair omission and directional grasp allowances.
- * @evidence contracts/development/testing.md#behavioral-verification Queries both directions of a fixture whose probe and corner depths differ, then tests allowed and unbounded grasp directions.
- * @evidence contracts/development/testing.md#independent-expectations Independent sphere depths and declared allowance subtraction give different directed results. An unbounded allowance excuses only its own direction.
  */
 describe("prepareCrossing", () => {
   test("keeps one signed depth per directed pair, less each direction's allowances", async () => {

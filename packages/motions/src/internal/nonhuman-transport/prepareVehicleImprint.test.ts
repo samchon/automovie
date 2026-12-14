@@ -279,10 +279,6 @@ describe("prepareVehicleImprint", () => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Supplies an unknown wheel and a negative load in separate valid time windows.
-   * @evidence contracts/development/testing.md#independent-expectations Locates both constraints by their original contact row and exposes no imprint reader.
-   */
   test("reports independent wheel and load defects across the authored contacts", () => {
     const result = prepareVehicleImprint({
       ...PROPS,

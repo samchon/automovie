@@ -47,10 +47,6 @@ const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 /**
  * Place the knockdown's floor contact at the authored seating event.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The case relates the seat's first bearing and both feet's pivot windows to the named event.
- * @evidence contracts/development/testing.md#behavioral-verification The test reads the contact and event records from the public reaction template on a standing entry.
- * @evidence contracts/development/testing.md#independent-expectations The declared `seated` event ends the feet's pivots and starts the seat's instantaneous support. The final pose remains lying for the given hold.
  */
 test("records both feet and the seat's witness at the knockdown landing", async () => {
   const body: IAutoMovieMotionHumanBody = await BODY;
@@ -83,10 +79,6 @@ test("records both feet and the seat's witness at the knockdown landing", async 
 /**
  * Display a knockdown for the small and tall sweep bodies. Read the lowest
  * seat collider and each foot separately at the published seating second.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Each body uses the same public knockdown and grounded standing entry.
- * @evidence contracts/development/testing.md#behavioral-verification The test places the public template in the performance and measures the displayed bones at the placed landing event.
- * @evidence contracts/development/testing.md#independent-expectations The acceptance bound is 10 mm from the ground plane for each of the three regions, including penetration.
  */
 test.each(["f-small", "m-tall"] as const)(
   "%s reaches the floor with the seat and both feet at the knockdown landing",
@@ -211,10 +203,6 @@ describe("sport balance recovery plan", () => {
  *    both planted feet, which keep their two plants.
  * 2. Asking that push for a fall refuses `parameter` on `outcome` with the
  *    impulse range that falls.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the outcome and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification The public row is called on an in-memory standing entry whose forces carry one impulse, and its plan or refusal is read.
- * @evidence contracts/development/testing.md#independent-expectations The impulse is written in the test; the plants and the refusal axis are the contract's.
  */
 describe("reaction perturbation plan", () => {
   test("A small push is absorbed over the planted feet, and a fall it cannot produce refuses", async () => {
@@ -261,10 +249,6 @@ describe("reaction perturbation plan", () => {
  * 4. A hand holding a sword keeps its grip: only the free hand covers the
  *    face, while both hands cover when neither holds anything.
  * 5. Being borne off may cut the flinch at any time.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the peak, the unchanged clock, the refused intensities, the held hand and the cut.
- * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry, bare-handed or holding a sword, and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations The peak follows the start, the half-intensity plan is compared with the full one on the same seed, and the armed plan with the bare-handed one.
  */
 describe("AutoMovieMotionHumanReaction.flinch", () => {
   test("Flinch on the startle's clock", async () => {
@@ -405,10 +389,6 @@ test("a targetless trunk give carries the chest forward toward and back away", a
  * 5. `duck` is the partial crouch held 0.3 s, and `diveForCover` the prone
  *    lie-down held 3 s.
  * 6. `shoved` is the stagger away from the hand at 0.8 m/s.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanReaction rows", () => {
   test("The stage fight's reactions and evasions are rows of the give, the touch, the flinch, the guard step, the crouch, the lie-down and the stagger", async () => {
@@ -517,9 +497,6 @@ describe("AutoMovieMotionHumanReaction rows", () => {
  *    for a step.
  * 2. A 6 m/s push is refused on its speed, the refusal naming the fastest push
  *    the body catches, and a push at that speed is caught.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry facing a standing partner and its plan's events and contacts are read.
- * @evidence contracts/development/testing.md#independent-expectations The caught speed and the refused speed are written in the test; the bound is read from the refusal and played back.
  */
 describe("AutoMovieMotionHumanReaction.stagger", () => {
   test("Catch a stated push with recovery steps, and refuse one no steps catch", async () => {

@@ -10,14 +10,6 @@ import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUn
  *
  * @param template The feature.
  * @param normal The host wall's normal at the point; needed only by a host-standing template.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The two meanings of `stands`, unit length.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A host-standing template without a nonzero normal is refused; nothing substitutes the frame's.
- * @evidence contracts/development/common.md#meaningful-documentation States which direction each choice gives.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanFeatureTemplateDirection(template: AutoMovieHumanFeatureTemplate.ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   if (template.stands !== "host") return humanLimbFrameUnit(AutoMovieCoreSolidVector.cross(template.along, template.across));

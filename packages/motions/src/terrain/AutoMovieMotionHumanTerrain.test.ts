@@ -67,10 +67,6 @@ import { AutoMovieArchetypeTable } from "@automovie/archetypes";
  *    the calm schedule; level ice keeps it.
  * 4. Depth immediately outside the body bounds and a specified friction
  *    coefficient return the named refusals.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names every medium, the local cue and terminal contacts, displayed root and wind lean, deterministic reads and refusal boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public terrain template with a stored body on one level route, then inspects the two planted contacts and samples the prepared posture.
- * @evidence contracts/development/testing.md#independent-expectations The authored mark fixes the horizontal midpoint of the final ankle plants. A wind with no wading or ground resistance keeps the clock and adds atan(drag/weight) of forward tilt, where NASA Glenn's flat-plate coefficient is 1.28.
  */
 describe("terrain medium walk plan", () => {
   /** One medium at a fixed pace and destination. */

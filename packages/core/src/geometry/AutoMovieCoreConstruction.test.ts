@@ -106,10 +106,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    trunk's size.
    * 2. The same comparison against the trunk's middle (station 50 mm) does find a
    *    difference, so the equality above is not vacuous.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names continuation at the host end, equality through the second station derivative and an interior-ring control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the trunk and continuation, then compares their returned radius, slope and curvature at 64 phases on the joined ends.
-   * @evidence contracts/development/testing.md#independent-expectations C2 continuation requires equal value, first and second station derivatives at the same ring. Reading the host's middle supplies a separate geometric section that must differ.
    */
   test("a `continue` node realizes its part's end on its host's end", (): void => {
     const host: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
@@ -161,10 +157,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 2. A fill whose point stands 0.1 m off the skin records exactly one diagnostic
    *    of contract `fill` and leaves the skin as the plain assembly's.
    * 3. A realized face address fairs the same disc as its world point.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the in-memory assembly, radius and three fill decisions.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the public construction realizer with world and face-addressed fills.
-   * @evidence contracts/development/testing.md#independent-expectations The mesh indices must be preserved, an off-skin datum must leave all positions fixed, and two descriptions of one physical datum must produce identical positions.
    */
   test("a construction's fills fair the drawn skin about their datum points", (): void => {
     function realize(
@@ -256,10 +248,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 6. Chord and station widths are tagged successes in millimetres, and a host
    *    station width is the first refused premise.
    * 7. A declared contact port preserves this admitted merge exactly.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the cylinder geometry, chords and optional contact-port path.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the public realization of the same analytic construction with and without contact-port clearance.
-   * @evidence contracts/development/testing.md#independent-expectations The radii, prescribed chords and unchanged mesh distinguish a merge from a replacement of an already admitted joint.
    */
   test("a merge join traced by the curve's own arclength puts its traced points on both surfaces at uniform arclength, with its rails standing at their chords", (): void => {
     const unused: IAutoMovieSolidSurface = {
@@ -448,11 +436,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 3. Neighbouring chords differ by a sixth of the largest at most, so the width
    *    runs down smoothly.
    * 4. A 1 mm chord, which fits everywhere, is the same with and without the clamp.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the unrolled curve, its radius and each expected chord.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the realized rails' distances from the curve.
-   * @evidence contracts/development/testing.md#independent-expectations The valley's radius of curvature follows from the two radii alone.
-   * @evidence contracts/development/testing.md#distinguishing-cases The unclamped join, the crests and a fitting chord separate a local shrink from none and from a whole one.
    */
   test("a clamped join shrinks its chords where they do not fit and keeps them elsewhere, as a bevel's clamped overlap does", (): void => {
     const R: number = 0.0155;
@@ -575,10 +558,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 2. Every skin vertex the host owns stands outside the cutter within that bound.
    * 3. With one host vertex moved to the cutter's centre the same check reports a
    *    vertex inside, so it is not vacuous.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the difference seam, host-vertex exclusion and a deliberate surface corruption control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a spherical subtractive join, observes seam and surviving host positions, then puts one measured host vertex at the cutter centre to exercise the checker.
-   * @evidence contracts/development/testing.md#independent-expectations Subtracting the two sphere equations gives their common plane. Surviving host vertices must lie at least one cutter radius from its centre within the spline bound.
    */
   test("a diff join realizes the part cut from the host", (): void => {
     type V3 = [number, number, number];
@@ -705,10 +684,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    seam as the named point seed.
    * 4. The same merge seeded by a search along the post's station line at phase pi /
    *    2 traces the same seam on both cylinders.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the seam, rail lengths, G1 and G2 tests, wrong-reference controls and alternative seeds.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a merge through named, serialized and searched seeds and reads its returned seam, rail points, blend normals and cross-rail curvature.
-   * @evidence contracts/development/testing.md#independent-expectations The independent cylinder equations and authored 6 mm offsets constrain seam and rails. At each rail the receiving cylinder determines its normal and normal curvature.
    */
   test("a merge join realizes the union of two parts", (): void => {
     type V3 = [number, number, number];
@@ -1015,10 +990,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    name, lands on its own position within 3e-11 (1e-9 of the beam's radius).
    * 2. The right-grouped assembly at 1.001 times the size does not read as the
    *    left-grouped one, so the agreement above is not vacuous.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names equivalent merge trees, bidirectional surface agreement and the scaled negative control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes left- and right-grouped assemblies and evaluates each side's owned vertices on the corresponding surface of the other.
-   * @evidence contracts/development/testing.md#independent-expectations The two join trees describe the same beam, post, finger and nail at the same scale. Every sampled point must agree in the owner's chart. Scaling one tree by 1.001 breaks that correspondence.
    */
   test("a construction nested to depth three realizes the same solid however its joins are grouped", (): void => {
     function realize(
@@ -1073,10 +1044,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    the beam's chain alone, and skin owners, positions and indices identical
    *    to the beam's realized alone.
    * 2. The post at y0 = 0 meets the beam and its skin's indices differ.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the rejected join's diagnostic, host preservation, subtree omission and successful-join contrast.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the beam alone and with separated or intersecting posts, then compares diagnostic IDs, chains, positions, owners and indices.
-   * @evidence contracts/development/testing.md#independent-expectations The offset post is disjoint from the beam, so its failed join adds only a diagnostic. An intersecting post changes the host's skin topology.
    */
   test("a join that breaks a premise leaves its part's whole subtree out and its host exactly as the host realizes alone (`IAutoMovieConstructionDiagnostic`)", (): void => {
     function beam(): IAutoMovieConstructionView {
@@ -1192,10 +1159,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    = +0.0105) is refused with the loop's turn.
    * 9. Reading the arc against the host's station 0 instead does not agree, so the
    *    check of scenario 2 is not vacuous.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes split-loop geometry, station jets, aliased seam identities, free-end topology and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the host and two children, samples band ends and seam rulings, and checks the actual cycles, edge incidence and three rejected input classes.
-   * @evidence contracts/development/testing.md#independent-expectations The host and child radius laws determine their rails at 30 mm. The chord is linear with zero second derivative. Shared chord corners coincide by identity and a closed interior edge has two incident triangles.
    */
   test("a `split` node realizes one open end of its host as two children's loops along a shared seam chord, each spanned to its child's rail by a band that copies both sides' 2-jets, the whole skin watertight", (): void => {
     type V3 = [number, number, number];
@@ -1495,10 +1458,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    within 1e-12, and the surface at every station and 64 phases stands the
    *    radius from the axis within the bound.
    * 2. At shoulder 0.6 some point departs from the circle past the bound.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names layer shoulders, the circular radius check and a noncircular positive shoulder control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the same view tube at the ellipse shoulder and at 0.6, then reads each layer and sampled surface radius.
-   * @evidence contracts/development/testing.md#independent-expectations Liming's conic for a square box with shoulder √2−1 is a circle of the box radius. The independent periodic spline limit bounds the read error.
    */
   test("a part whose fullness is its top view (`IAutoMovieConstructionTop`) draws each quarter at that view's shoulder", (): void => {
     const r: number = 0.02;
@@ -1583,10 +1542,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 1. No diagnostic; the loop at each knot evaluates on the cylinder to the
    *    landmark's foot within the limit.
    * 2. The feet shifted 1 mm along the cylinder miss the loop.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names trim-loop landmarks, their radial feet and the shifted negative control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a cylinder trim and evaluates the returned chart loop's knots on the surface against the independently constructed landmark feet.
-   * @evidence contracts/development/testing.md#independent-expectations At the chosen knot phases the circular spline lies on its source circle and has a radial normal. The foot is radius times the phase unit vector at the landmark's own station.
    */
   test("a trim realizes its opening as a loop in its face's chart whose knots are its landmarks' feet", (): void => {
     const r: number = 0.02;
@@ -1680,10 +1635,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 1. No diagnostic; at every station the tape is the girth within its tolerance,
    *    and the section at 64 phases stands on the ellipse within the bound.
    * 2. The tape read against a girth three tolerances larger misses it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the authored tape length, elliptical station checks, independent sampling error and an oversized comparison.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the tape-driven part and measures its sections with a separately sampled convex perimeter and ellipse check.
-   * @evidence contracts/development/testing.md#independent-expectations The AGM ellipse perimeter fixes the required tape. Convex hull chord sampling and the periodic section error give the stated tolerance. A length three tolerances larger cannot agree.
    */
   test("a view part whose fullness is its tape girth (`IAutoMovieConstructionGirth`) realizes sections whose taut tape is that girth", (): void => {
     const [a, b]: [number, number] = [0.03, 0.02];
@@ -1791,10 +1742,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    phases are exactly those, which differ from the uniform ones at 14 of 16.
    * 3. The clustered list reversed, and one short: a diagnostic naming the "ring
    *    phases".
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names default phase columns, explicit clustered columns and refused reversed or short lists.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a swept tube with absent, clustered and malformed phase sequences, then reads skin vertex phases or diagnostics.
-   * @evidence contracts/development/testing.md#independent-expectations The undeclared phases are 2πk/16. Authored columns are the listed distinct increasing phases themselves. Reversal and missing entries violate order or count.
    */
   test("a view part's declared ring phases (`IAutoMovieViewPart.phases`) are the realized face's grid columns", (): void => {
     function outline(sign: number): IAutoMovieViewPart.IOutline {
@@ -1917,10 +1864,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    *    of the skin has its reverse.
    * 2. The vertices pushed 1 mm outward read past the bound, and the skin with one
    *    triangle dropped has an open edge.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the ellipsoid sampling, closed directed edges and the displaced-vertex and dropped-face controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a polar view part and checks populated skin positions against the ellipsoid and paired directed edges around its closed surface.
-   * @evidence contracts/development/testing.md#independent-expectations The ellipsoid's implicit equation and independently bounded pole and periodic spline errors constrain positions. Every directed edge of a closed surface must have its reverse.
    */
   test("a view part closed at both ends realizes a closed G2 dome at each pole", (): void => {
     const frame: ConstructionShapes.IFrame = ConstructionShapes.DOWN;
@@ -1995,10 +1938,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 2. No diagnostic; at stations 10, 35, 50, 65 and 90 and phases -0.5, 0, 0.3, 2
    *    and 4, inside and outside the window, the realized point equals the
    *    composed chain's within 1e-9 mm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the declared relief window, lifted centre, outside-window samples and source leaf comparison.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the view leaf and samples its positions against an independently assembled loft chain with the same authored relief.
-   * @evidence contracts/development/testing.md#independent-expectations The composed chain is an explicit routing benchmark. Its centre rises more than 1 mm relative to the bare chain, so silently dropping the relief fails the comparison.
    */
   test("a view part's reliefs reach the face a construction tree realizes from it as a source leaf", (): void => {
     const relief: IAutoMovieLoftRelief = {
@@ -2099,10 +2038,6 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 1. No diagnostic, and every knot station's guide points stand on the box sides
    *    square to their guides (`ConstructionChecks.touch`), at both sizes.
    * 2. The ellipsoid's surface read 20 degrees round its axis misses its box.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes knot-guide contact for cylinder and ellipsoid at two scales, and the rotated negative control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes both view outlines and checks point positions and angular slopes at the four guides of every knot station.
-   * @evidence contracts/development/testing.md#independent-expectations The closed shapes supply the expected half extents. At the axial spline knots the surface touches the corresponding side with zero angular slope. A 20-degree turn misaligns the ellipsoid.
    */
   test("a view part's section touches its outline box at every knot station on the four guides (polar angles 0, pi / 2, pi and 3 pi / 2) with zero angular slope", (): void => {
     const frame: ConstructionShapes.IFrame = ConstructionShapes.DOWN;
@@ -2189,10 +2124,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    * 3. With child `f.0` hung 4 mm aside (y = 0.004), its band's loop and rail
    *    points, each about its own centroid and read in the rail's plane, turn by
    *    less than 3 degrees on average.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names arclength correspondence, the headed seam plane and the displaced child turning check.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the fan with headed and displaced configurations, then measures seam positions and the loop-to-rail turn.
-   * @evidence contracts/development/testing.md#independent-expectations The prescribed heading and chord determine normal (−0.8,0,−0.6). Points leave the simpler x = 8 plane, and the selected closest arclength match limits average twist.
    */
   test("a fan split's curved seam follows its heading, and correspondence by length starts where the loop and the rail stand closest", (): void => {
     const n: number = F.COLUMNS;
@@ -2304,10 +2235,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    *    for the band on the side x grows and (-1, 0, 0) for the other, within
    *    1e-9.
    * 4. Without its further seam the same tree has two bands, not three.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names host arcs, the two shared chords, their oriented departures and the two-band control.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes both seam populations and classifies each emitted band origin or derivative relative to the host chart.
-   * @evidence contracts/development/testing.md#independent-expectations The known end circle and fixed x = ±8 chords define every start point. The neighbouring bands depart on opposite x directions. A single seam partitions two loops.
    */
   test("a split with further seams (`outer`) realizes one open end of its host as three children's loops side by side, each spanned to its child's rail by a band, every seam shared by the two bands beside it", (): void => {
     const n: number = F.COLUMNS;
@@ -2375,10 +2302,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    *    1/40 of each band's span where a normal flips from its neighbour's, has
    *    folds at the whole ribbon length; with the ribbons kept at a quarter at
    *    each fork there are fewer than a quarter as many.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the common sampling population and reduction in normal flips at shortened forks.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes the same headed fan at full and quarter reach and samples neighbouring surface normals on a fixed dense grid.
-   * @evidence contracts/development/testing.md#independent-expectations Keeping the angular and station sampling unchanged isolates the reach change. The quarter-of-baseline threshold distinguishes actual fold relief from an unchanged surface.
    */
   test("a profile's `reach` shortens the ribbons at each fork and so the folds the curved seam makes", (): void => {
     function folds(r: IAutoMovieConstructionRealization.IRealization): number {
@@ -2500,10 +2423,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    * 2. Every band's mesh has a row of its own vertices no farther from its loop,
    *    along its station, than the loop's columns stand apart on average, and
    *    short of a quarter of its span.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names free ends, mesh edge incidence and required row spacing near each band loop.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes a meshed three-child fan, counts edge use and measures the actual bands' closest rows.
-   * @evidence contracts/development/testing.md#independent-expectations Only the four named open ends can have unmatched edges. Average adjacent loop spacing and a quarter of its span set independent upper bounds on the first row.
    */
   test("the fan split's skin is watertight, and its rows are as fine as its columns at the loop", (): void => {
     const n: number = F.COLUMNS;
@@ -2578,10 +2497,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    *    ring's tangent exceeds 0.02 somewhere (0.046).
    * 2. With `square`, every such column leaves square to the ring (cosine at most
    *    1e-6).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the shrinking ellipse, protected arc range and leaning versus orthogonal departure.
-   * @evidence contracts/development/testing.md#behavioral-verification Realizes both square settings and computes dot products between band start direction and host ring tangent on the same arc columns.
-   * @evidence contracts/development/testing.md#independent-expectations An orthogonal departure has zero tangent projection outside the corner turn. The leaning baseline supplies a nonzero measured control.
    */
   test("a profile's `square` makes the outer bands leave the host's ring square to it", (): void => {
     const n: number = F.COLUMNS;
@@ -2639,12 +2554,6 @@ describe("AutoMovieCoreConstruction.split", (): void => {
    * A top-end arch leaves both forks on the straight cut's ends and rises into
    * the host between them. The band uses the actual curved boundary, with a
    * continuous tangent plane through the interior of each outgoing fork line.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the top-end station direction and both fork invariants.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the split realization and reads its actual band between emitted columns.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's host stations increase down the world z axis. Removing 2 mm along that axis moves the arc up by 2 mm at its centre and by 0 mm at either fork.
-   * @evidence contracts/development/testing.md#distinguishing-cases Compares a cut arch with the existing open station ring at both forks and the outer arc midpoint.
-   * @evidence contracts/development/testing.md#execution-ownership Uses the local analytic fixture without tessellating or reading assets.
    */
   test("a top-end arch leaves both forks on the straight cut's ends and rises into the host between them", (): void => {
     const start = -Math.PI / 2;

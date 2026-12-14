@@ -127,9 +127,6 @@ function ankles(bones: IAutoMovieResolvedBones): number {
  *    the shoulders with the elbows square.
  * 5. Supported knee raises bring the knees level in the support.
  * 6. A count that is not a positive whole number is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each set's cues and the postures reached at them.
- * @evidence contracts/development/testing.md#behavioral-verification Each set is prepared through the public template, and its poses are sampled at the cues and compared with the staged bars' own geometry.
  */
 describe("AutoMovieMotionHumanBar", () => {
   test("pull-ups take the bar, lift the chin to it and come back down", async () => {

@@ -22,10 +22,6 @@ describe("AutoMovieCoreMotionHydrodynamics.prepareResolve", (): void => {
    * 5. Nonpositive volume or density fails at preparation.
    * 6. Finite buoyancy survives intermediate overflow and underflow, including
    *    when a half-submerged reading brings the force into range.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared force with live centres and velocities, sums public collider volumes, and checks invalid preparation inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the cap fractions 5/32 and 1/2, water weight at ordinary and extreme scales, quadratic drag, elementary solid volumes and the tetrahedron determinant.
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes displaced volume, buoyancy, relative-velocity drag and collision geometry.
    */
   test("pin buoyancy and drag of the equivalent sphere and its collider volume", (): void => {
     const volume: number = (4 * Math.PI) / 3;

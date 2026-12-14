@@ -107,10 +107,6 @@ describe("AutoMovieCoreMotionAirborneRotation.prepareHistory", (): void => {
    *    second-order differencing when its analytic rate is absent.
    * 7. A fixed spherical hip of moment 2 and momentum 2 X turns by one radian
    *    over [2, 3] with two logical boundaries. A missing hip is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names endpoint and interior momentum stencils, continuity across stencil boundaries, composite ring inertia, repeatability, and clipping to flight time.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the airborne history reader on typed synthetic bone poses and checks both the returned physics and repeated reads out of order. The bounded and unbounded histories distinguish motion before take-off and after landing.
-   * @evidence contracts/development/testing.md#independent-expectations A unit mass at (0, 1, t³) and one at the origin give (1.5t², 0, 0) relative momentum. The second-order stencil budget accounts for truncation and floating-point rounding. Two opposite rings give principal moments (4, 4, 4) and (1, 0, 0) spin momentum by parallel axes.
    */
   test("reads the shape history's inertia and relative momentum", (): void => {
     rings();
@@ -763,10 +759,6 @@ describe("AutoMovieCoreMotionAirborneRotation.prepareIntegrate", (): void => {
    * 8. A rigid body of moments (1, 2, 3) with momentum 0.01 rad off the intermediate
    *    axis flips past 90 degrees before 2 ln(4 / eps) / lambda, returns within
    *    20 degrees and keeps its world momentum within 1e-3 (Yeadon 1993 Part I).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names constant and shape-dependent inertia, relative spin, fixed and adaptive stepping, conserved momentum, sensitivities, and intermediate-axis instability.
-   * @evidence contracts/development/testing.md#behavioral-verification Feeds synthetic inertia and momentum histories to the airborne integrator and reads orientation, angular rate, spin sensitivities, and conservation. It also tracks history reads after completion and compares fixed and adaptive playback across equivalent inertia frames.
-   * @evidence contracts/development/testing.md#independent-expectations The gyrostat admits Rx(0.01t)Ry(t), and its body rate restores 0.01 X world momentum. Isotropic and principal-axis cases follow rate L/I with analytic sensitivity and inverse inertia scaling. The tuck checks inverse-inertia speedup. The intermediate-axis case uses the instability bound and conservation limits described above.
    */
   test("turns a body by its conserved momentum and shape history", (): void => {
     const spin: IAutoMovieIntegrateAirborneRotation.IInstant = {
@@ -1060,10 +1052,6 @@ describe("AutoMovieCoreMotionAirborneRotation.prepareTabulated", (): void => {
    *    seconds and a turn beyond the table's capacity.
    * 6. A span that does not increase, and a step that is not positive, are refused
    *    at construction.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names eager construction, repeated reads, interpolation, flight agreement and grid refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the public tabulated history from moving ring poses and records reads and returned moments. It compares downstream orientation with a stencil-history flight and separately exercises malformed grids and capacity limits.
-   * @evidence contracts/development/testing.md#independent-expectations Parallel axes give diagonal moments (4, 2 + 2r², 2 + 2r²) and ring spin gives (1 + 0.8t) X. Off-knot budgets of 1e-5 for moments and 1e-6 for momentum distinguish nearest-knot reads. A 0.1 s span divided into intervals of at most 0.03 s requires five knots.
    */
   test("tabulates a shape history once on uniform knots", (): void => {
     tabulatedGrid();

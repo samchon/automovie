@@ -99,10 +99,6 @@ import {
  *    strike and the half-second period.
  * 2. The same station finishing after that strike adds one step and keeps the
  *    same period.
- *
- * @evidence contracts/development/common.md#meaningful-documentation A called walk changes its closing strike by one period when the station crosses that strike's time.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares both walks through Step.gait on a stored body and reads their closing events.
- * @evidence contracts/development/testing.md#independent-expectations Standing initiation takes 0.25 s and the first swing takes 0.4 s. Three and four additional half-second periods give the two expected closing seconds.
  */
 describe("actions walk called station end", () => {
   test("Called steps close on the first heel strike after the station arrives", async () => {
@@ -177,10 +173,6 @@ describe("actions walk called station end", () => {
  *    The root-only and complete readers agree in forward and shuffled reads.
  * 3. An opening just wider than the walker's chest admits the plan, and making
  *    it just narrower reports the actual reach refusal and feasible breadth.
- *
- * @evidence contracts/development/common.md#meaningful-documentation A called gait uses the same film clock for cue placement, a planted opening and travelling along its station.
- * @evidence contracts/development/testing.md#behavioral-verification Plans one gait with a stored body, a linear station and a beat cue. Resolves its displayed plant by forward kinematics, checks both posture readers and queries a slightly narrower doorway through the same gait entry.
- * @evidence contracts/development/testing.md#independent-expectations The station's declared speed fixes the travel difference. The ground fixes the lowest displayed sole socket's height, and the opening plant fixes the allowed drift of its tracked point. The measured chest breadth fixes the doorway boundary.
  */
 describe("actions walk opening turn", () => {
   test("A called gait keeps its plant through the opening of a turn and then follows a moving station in film time while its strikes follow the cue", async () => {
@@ -378,10 +370,6 @@ describe("actions walk opening turn", () => {
  *    exactly the step `Reach.measure` says it needs; the candidates' order
  *    decides (`step` first wins even when `stay` would hold); a goal no
  *    candidate covers is refused with `reach` (axis `goals`).
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each member's decision, its timing, its geometry and its refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes each Step part over the entered base through the public act and reads postures, events, defaults and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The authored wait fixes the first instant and the target fixes the route. The measurement and locomotion commands independently expose the same schedule and placed gait. Capture timing follows the documented step period.
  */
 describe("step", () => {
   /** Compare the four swinging joints to the posture beneath the walk. */
@@ -782,10 +770,6 @@ describe("step", () => {
  *    beyond the entry refuses the required step distance.
  * 3. Entering after action time zero preserves both ankle positions at the
  *    supplied entry second on a moving departure deck.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the contact clock, carrier speed and refusal inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluate the board part against live deck frames and resolve the committed ankles from the resulting pose.
- * @evidence contracts/development/testing.md#independent-expectations The deck's constant translation gives the expected touchdown velocity and subsequent displacement directly.
  */
 describe("step board", () => {
   /** Read the pelvis and ankles from the joints written by the evaluator. */
@@ -987,10 +971,6 @@ describe("step board", () => {
  *    same step times.
  * 6. A 0.4 hip-height riser is refused on `riser` under either seed.
  *    A shallow tread adds its own finding. A missing rail leaves no climb.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the flight, the closed-form timing and the bounds with their sources.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the climb through the public Step and Authoring owners and reads the composed plan's events, contacts and postures.
- * @evidence contracts/development/testing.md#independent-expectations Step counts follow from the patterns, seconds from the cited cadence and the hip height, and the landed height from the authored risers.
  */
 describe("step climb", () => {
   /** Rounding of a few products of seconds, seconds. */
@@ -1308,10 +1288,6 @@ describe("step cross", () => {
  * 2. A stationary anchored partner leaves the follower's entry in place.
  * 3. A subject alone, another subject's anchor and an interrupted walk refuse
  *    during preparation.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared clock, held stance, and three anchor refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Step.follow on the public Step.locomote result and reads both displayed stances through the evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Rigid translation preserves the supplied spacing and the named footfalls occur at the same film second by construction.
  */
 describe("step follow", () => {
   test("Follow keeps a placed native walk's displacement and contact clock", async () => {
@@ -1471,10 +1447,6 @@ describe("step follow", () => {
  * 5. A prepared spring shifts both displayed walking roots reciprocally
  *    without changing the delayed footfalls, foot paths or joined hands.
  * 6. A compliant hold cannot release before those footfalls finish.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two clocks, retained hand contact and incompatible release.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the linked part through public authoring and compares displayed palm and root positions in shuffled order.
- * @evidence contracts/development/testing.md#independent-expectations The authored delay fixes the event offset, the opening marks fix the stance displacement, and the leader's present palm fixes the retained contact. The cosine rule at 30 degrees of elbow flexion sets the wrist limit.
  */
 describe("step follow timed link", () => {
   test("Pins a linked follower's delayed foot plants and current hand contact", async () => {
@@ -1972,10 +1944,6 @@ describe("step follow timed link", () => {
  *    came. Landing names remain unique. Both turns bear weight and pass audit.
  * 4. A backpedal run travels opposite its held heading with a flight interval.
  * 5. A fixed-facing walk has the same measured and placed footfall clock.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe the staged turn, route reversal, backpedal and fixed-facing schedule.
- * @evidence contracts/development/testing.md#behavioral-verification Read prepared events and displayed bones from public Step and Performance operations.
- * @evidence contracts/development/testing.md#independent-expectations The target bearing, ankle midpoint, signed travel and film continuity limits define the result independently of the gait solver.
  */
 describe("step locomote", () => {
   async function turn(): Promise<void> {
@@ -2301,10 +2269,6 @@ describe("step locomote", () => {
  *    never queried while sampling the prepared tracks.
  * 2. A terrain callback returning level ground preserves the ordinary walk.
  * 3. Ground friction below the grade's tangent refuses the footprint.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the inclined plants, level equivalence and slipping boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Measures the route and reads the displayed bones of its prepared placement.
- * @evidence contracts/development/testing.md#independent-expectations The analytic height and surface normal independently locate the planted sole points.
  */
 describe("step locomote ground", () => {
   test("Hold displayed sole points on a grade through the native walk's rockers", async () => {
@@ -2399,10 +2363,6 @@ describe("step locomote ground", () => {
  *    align to the grade at the authored yaw and the heel and toe hold.
  * 2. A height callback for a flat floor preserves the fixed-facing walk.
  * 3. A lateral or backward heading, a bend, and a moving entry still refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the independent yaw, support checks and unsupported neighboring routes.
- * @evidence contracts/development/testing.md#behavioral-verification Reads measured landings and placed heel and toe sockets through the public Step and evaluator commands.
- * @evidence contracts/development/testing.md#independent-expectations The planar grade and authored yaw determine the final sole frame, and flat ground must preserve the original tracks within film tolerance.
  */
 describe("step locomote ground fixed facing", () => {
   test("Keep a fixed yaw as the walker travels forward up an inclined route", async () => {
@@ -2517,10 +2477,6 @@ describe("step locomote ground fixed facing", () => {
  *    foot first on a straight route, after a half-second opening hold.
  * 2. The placed landing matches the measured ankle. Repeated reads of the
  *    swing match after reading the landing and opening hold.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both lead choices, the phase placement and the replay.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public Step commands and evaluator with a standing entry.
- * @evidence contracts/development/testing.md#independent-expectations The requested side determines the sole first swing on a straight route. The authored opening hold adds exactly half a second to each measured landing time.
  */
 describe("step locomote lead", () => {
   test("Pin the first swing and displayed landing of an authored running lead", async () => {
@@ -2614,10 +2570,6 @@ describe("step locomote lead", () => {
  *    reaches the new heading.
  * 2. A cut with no ground contact or a first leg opposite the current motion
  *    refuses at the command that owns the gait.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the moving stance, physical continuation and refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Places public Step.locomote and Cut commands in a performance and reads the displayed bones and the product's verdict.
- * @evidence contracts/development/testing.md#independent-expectations The flat stance is selected from a separate display of the source. The ground contact and geometric route endpoint define the expectations.
  */
 describe("step locomote turn", () => {
   /** Select a displayed flat stance between the heel and forefoot rockers. */
@@ -2930,10 +2882,6 @@ describe("step lunge", () => {
  *    The trail sole and pelvis match across the trail-contact join.
  * 3. An overlapping swing and a kerb beyond one leg length refuse at their
  *    authored inputs. A missing prop reports the obstacle's public axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the authored seconds, obstacle contacts and refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a crossing through Step.over and reads its displayed foot sockets at the authored times.
- * @evidence contracts/development/testing.md#independent-expectations The kerb box, published swing margins, phase clock and rigid settling allowance provide separate expected bounds.
  */
 describe("step over", () => {
   function prepareSole(body: IAutoMovieMotionHumanBody, side: AutoMovieHumanSide): (pose: IAutoMoviePose) => IAutoMovieVector3[] {
@@ -3260,10 +3208,6 @@ describe("step profile medium", () => {
  * 4. In the 15 cm walk, the flat-toed sole (`humanFootLowest`, toes held in
  *    line with the foot) never goes 5 mm below the floor. A 7.5 cm step's push
  *    is `asin(sin 55° x 0.011) = 0.5°`, about 0.6 mm at the toe tip.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the walks, the measured points and the bounds with their derivations.
- * @evidence contracts/development/testing.md#behavioral-verification Plans each walk through the public travel owner and reads its displayed bones over time.
- * @evidence contracts/development/testing.md#independent-expectations The bounds come from the inverted pendulum's closed-form excursion and Perry and Burnfield's measured excursion, not from the planner.
  */
 describe("step short", () => {
   /** The sampling step, seconds. */
@@ -3447,10 +3391,6 @@ describe("step short", () => {
  * 7. An unreachable split refuses the travel before playback.
  * 8. An airborne foot lands first at the bearing foot's height, with no prior plant.
  * 9. A step without a follow holds the trailing ankle in place.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the windows, the root, the plants, the repetition, the turn and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the shuffle's part on the entry base and samples the act's posture at the window boundaries and the window's middle.
- * @evidence contracts/development/testing.md#independent-expectations Each expected place is the entry ankle plus the travel times the minimum-jerk share, the rise the parabola's peak at half progress.
  */
 describe("step shuffle", () => {
   test("reports independent shuffle options together", async () => {
@@ -3722,10 +3662,6 @@ describe("step shuffle", () => {
  *    speed through the grade reversal.
  * 8. A planted or stationary predecessor, a missing bearing, a different or
  *    rotated plane, a clock gap and a too-short continuation are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the entry and continuation motions and the friction, pose, plane, clock and drift refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Places both public Step commands in one film, reads the world bones and bearing windows, and exercises the incompatible entries through the same composition.
- * @evidence contracts/development/testing.md#independent-expectations Resolves the straight slide from its constant acceleration and the diagonal path from the analytic spin-free Coulomb integral, comparing world positions, both seam rates, sole attitudes and plane gaps.
  */
 describe("step slip", () => {
   interface IContinuation {
@@ -4449,10 +4385,6 @@ describe("step slip", () => {
  * 3. Each swing keys a 65 mm lift along the deck rectangle's normal.
  *    Preparation reads each moving frame at its keys and each certified
  *    stationary frame once. A missing rectangle refuses on the destination axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios give the placed clock, the split support and the adjacent geometry refusal.
- * @evidence contracts/development/testing.md#behavioral-verification The public command is composed and sampled on the stored body. The public template is checked for its cue names, decisive instant and cuts.
- * @evidence contracts/development/testing.md#independent-expectations Staged stance geometry and analytic carrier translation determine the sole marks. The fixed swing shares, midpoint lift and dock frames determine the read schedule and trajectory keys.
  */
 describe("carrier prepared dock transfer", () => {
   test("Pin the public dock command's timing and both soles in their material frames", async () => {

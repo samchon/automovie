@@ -94,10 +94,6 @@ function shape(prepare: () => ReturnType<typeof AutoMovieMotionHumanFencing.cut>
  * 5. A bare-hand swing mimes the same cut as the bare-hand base command.
  *
  * Each admitted melee row produces a plan, including the bare-hand swing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each row is prepared through its public entry and compared with the public Fencing command it fixes.
- * @evidence contracts/development/testing.md#independent-expectations The expected plan is the base command's own for the row's documented parameters, not a recorded number.
  */
 describe("AutoMovieMotionHumanMelee", () => {
   test("the club rows are the staged cut on their line with the club's strike place", async () => {

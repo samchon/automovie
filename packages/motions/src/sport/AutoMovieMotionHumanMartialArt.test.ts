@@ -121,10 +121,6 @@ describe("AutoMovieMotionHumanMartialArt", () => {
  *    (provisional band until a measured kiba-dachi sink by skill).
  * 4. At a novice's, a trained and an elite skill each draw lies within the
  *    declared sink at that skill and its scatter there.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn sink, the replay, the seed and skill dependence and the declared band.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public martialArt template on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the declared figures written here, not from the plan.
  */
 describe("martialArt variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

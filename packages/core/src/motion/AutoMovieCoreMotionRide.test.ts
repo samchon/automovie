@@ -32,10 +32,6 @@ describe("AutoMovieCoreMotionRide.prepareBase", (): void => {
    *    Vertical acceleration leaves the angle unchanged.
    * 3. Half share halves the angle. Zero share, vertical-only acceleration
    *    and zero acceleration give identity lean.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the seat and world frames, the orientation order and the lean cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Reuses prepared readers with literal site frames and world accelerations.
-   * @evidence contracts/development/testing.md#independent-expectations Right-angle basis turns give the carried position and axes. The balance triangle for a/g = 1/2 gives the expected tip and angle.
    */
   test("inherits the seat and leans against its acceleration", (): void => {
     const quarter: number = Math.SQRT1_2;

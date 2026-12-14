@@ -59,10 +59,6 @@ test("respondFilmColor adapts the Planckian white of the stated temperature to t
  *    identity, so time and aperture position are not correlated.
  * 4. Every eye offset lies within the aperture radius 12 mm / tan(fovY / 2) /
  *    fNumber / 2.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify lens-only and shutter-only sampling, the deterministic combined permutation and the physically derived aperture bound.
- * @evidence contracts/development/testing.md#behavioral-verification The test calls the film-response sample planner with each optics combination and observes point indices, time offsets, eye vectors and repeatability.
- * @evidence contracts/development/testing.md#independent-expectations The independent radius is 12 mm divided by tan(fovY/2), f-number and two. Eye offsets must lie inside that circle. The index population is fixed at 0 through N minus one, so a repeatable nonidentity permutation must preserve every lens point.
  */
 test("planFilmSamples gives each frame's samples a lens point and eye offset when the optics hold a lens, and a time spread when they hold a shutter", (): void => {
   const lens: IAutoMovieFilmOptics.ILens = { fNumber: 2.8, focusDistance: 3 };

@@ -340,10 +340,6 @@ describe("AutoMovieCoreMotionSampling.prepareInertialRotation", (): void => {
    *    amounts of the position and rate offsets.
    * 2. Repeated and reverse reads give the same result. The decay ends at the
    *    live target's own rotation, keeping its quaternion sign.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the noncommuting carried and live rotations, the cut and decay boundaries, and order-independent reads.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares one public angular continuation from typed rotations and samples it repeatedly, including before the cut and at the end.
-   * @evidence contracts/development/testing.md#independent-expectations Derives the two half-decay components from the quintic and composes their exponential with the live Z rotation component by component, preserving its sign.
    */
   test("carry a cut's angular offset across a second axis of motion", (): void => {
     const duration: number = 0.3;
@@ -423,10 +419,6 @@ describe("AutoMovieCoreMotionSampling.prepareBlendPoses", (): void => {
    * 6. With no owning layer the root is the last non-null one (a null-root first
    *    layer does not clear it).
    * 7. An empty layer list is rejected.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls blending for identity, equal/biased means, disjoint axes/joints and root-authority twins, then observes scalar/null results, first bone/count/skeleton and root X; an empty list must refuse.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 20/60 values average to 40 or (3*20+60)/4=30, while per-axis missing values must not dilute 20/40. Literal root X values 5/2/7, first bone and skeleton identity are independent expectations; existing tolerances remain and full root object identity is not asserted.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 7 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: A single layer at weight 1 reproduces its own axes exactly; unset axes stay).
    */
   test("observe per-axis weighted means, sparse null semantics, joint population/order and root selection in blendPoses", (): void => {
     const blend = AutoMovieCoreMotionSampling.prepareBlendPoses();
@@ -588,10 +580,6 @@ describe("AutoMovieCoreMotionSampling.prepareMergePoses", (): void => {
    * 2. A repeated spine produces one joint with later flexion 50 rather than 10.
    * 3. Later non-null root X 9 replaces X 2; the final empty-input assertion
    *    requires the documented error.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs actual mergePoses on disjoint, colliding and rooted input lists and observes populations, selected flexions/root X, skeleton id and empty-input refusal. Concatenating collisions, averaging joints or clearing a root with null contradicts these assertions.
-   * @evidence contracts/development/testing.md#independent-expectations Literal counts, skeleton-1 and selected 20/30/50/5/9 values follow ordered last-writer composition; nclose retains its original tolerance and the empty error text is literal. Inputs share a skeleton id, so the skeleton assertion does not distinguish first versus later skeleton selection; other joint axes and root rotation/scale are not compared.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Disjoint leg 20/arm 30 produce two joints, keep root X 5 through a later null root and retain skeleton-1.).
    */
   test("observe ordered pose composition through mergePoses", (): void => {
     const merge = AutoMovieCoreMotionSampling.prepareMergePoses();
@@ -695,10 +683,6 @@ describe("AutoMovieCoreMotionSampling.prepareCarriedAcceleration", (): void => {
    * 6. A long finite carry gives finite displacement near the cut and at its
    *    midpoint, and zero at and after the end.
    * 7. An infinite carry extends the unit initial acceleration indefinitely.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the unit-acceleration basis, its interior and out-of-window values, the peak, its initial derivatives, deferred refusal, the long finite carry and the infinite limit.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares `prepareCarriedAcceleration` once per duration. Samples across the curve and around the peak, checks the peak helper and refusal on sampling, and exercises the finite and infinite duration extremes.
-   * @evidence contracts/development/testing.md#independent-expectations Evaluating the quintic at rational times gives the three interior constants and the peak 54D²/3125 at u = 2/5. The small-time ratios approach unit acceleration and zero slope. The long finite midpoint is D²/64, while its early read is within 1e-12 of the infinite limit, t²/2.
    */
   test("`carriedAcceleration` is the quintic Hermite basis of a unit initial acceleration over a duration `D`", (): void => {
     const read: (t: number) => number =
@@ -809,10 +793,6 @@ describe("AutoMovieCoreMotionSampling.prepareCarriedRate", (): void => {
    * 6. A long finite carry preserves a tiny elapsed time and the cubic taper
    *    one representable time before the end.
    * 7. An infinite carry extends the unit initial slope indefinitely.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the initial-velocity basis, its peak and endpoint slopes, deferred refusal, the long finite carry and the infinite limit.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares `prepareCarriedRate` once per duration and reads it at elapsed seconds. Samples test shape and peak, both slopes, refusal on sampling and the finite and infinite duration extremes.
-   * @evidence contracts/development/testing.md#independent-expectations Evaluating the quintic at rational times gives the three interior constants and the peak 16D/81 at u = 1/3. One-sided slope errors are below 1e-9. At the long finite probes the starting linear term and the ending cubic term have relative errors below 1e-14. The infinite limit is elapsed seconds after the cut.
    */
   test("`carriedRate` is the quintic Hermite basis of a unit initial velocity over a duration `D`", (): void => {
     const read: (t: number) => number =
@@ -920,10 +900,6 @@ describe("AutoMovieCoreMotionSampling.prepareInertializeOffset", (): void => {
    *    decay and returns to zero.
    * 5. Before the cut the offset is its value at the cut.
    * 6. A decay time of 0 is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the quintic continuation, shorter no-cross decay, bounded pass-through, rate-only lobe, and invalid decay.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares each offset once and reads it at the cut, selected interior times, before the cut, and at or after decay. The same closing offset tests both crossing policies.
-   * @evidence contracts/development/testing.md#independent-expectations The hand-derived half-decay quintic gives 0.075 for the moving-away case. The no-cross clamp is 0.05/24 s. Pass-through overshoot is bounded by the excess closing rate times 256D/3125, the same quintic's peak rate-only factor at elapsed D/5.
    */
   test("`prepareInertializeOffset` decays a transition offset on Bollo's quintic (GDC 2018)", (): void => {
     // 1. Moving away: the whole decay time.
@@ -1026,10 +1002,6 @@ describe("AutoMovieCoreMotionSampling.prepareMinimumJerk", (): void => {
    *    acceleration carry, each changing by no more than its next derivative's
    *    peak over the step.
    * 5. A unit of no duration is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names clamped rest-to-rest easing, fresh output with no units, consecutive and overlapping units, and zero duration refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the scalar basis directly and the trajectory superposition with typed displacement units. Values and derivatives are checked at interior times and across the start and end of concurrent units.
-   * @evidence contracts/development/testing.md#independent-expectations The polynomial u³(10 - 15u + 6u²) and its derivatives give the selected shares and rates. The overlapping Y unit contributes -53/512 m at 0.5 s. Near each seam, the next derivative's peak bounds the change in position, velocity, and acceleration.
    */
   test("`prepareMinimumJerk` prepares Flash and Hogan's (1985) normalised rest-to-rest movement, `s(u) = u³ (10 − 15 u + 6 u²)` with rate `30 u² (1 − u)²`, held at its ends", (): void => {
     // 1. The normalised unit.
@@ -1197,10 +1169,6 @@ describe("AutoMovieCoreMotionSampling.prepareSamplePoseVelocity", (): void => {
    * 3. The kinked root: before 0 s it moves at (0, 0, 1) turning at 0, after it at
    *    (1, 0, 1) turning at 2 rad/s (the quaternion's half angle), at 0.5 s at
    *    (2, 0, 1); centred at the kink it reads the mean, 0.5 and 1.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names continuation-based rates, the rounding budget, rejected zero parameters, and one-sided and centered readings at a kink.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public sampler with a rounded pose source and an exact continuation, then without the continuation and on a piecewise-linear root. The tolerance helper receives valid and zero parameters directly.
-   * @evidence contracts/development/testing.md#independent-expectations A linear knee continuation gives 33.7 degrees per second despite a hundredth-degree display quantization. The stated quintic budget gives the expected tolerance at a 0.001 s step and 0.4 s decay. The centered difference at the kink averages its two translational and rotational rates.
    */
   test("reads a shown pose and its rates by a difference over a step", (): void => {
     // 1. A continuation.
@@ -1376,10 +1344,6 @@ describe("AutoMovieCoreMotionSampling.prepareInertializePose", (): void => {
    * 4. A root 0.01 m off closing at 24 m/s stops at the target within its clamped
    *    decay, and passes through it when asked to, by the quintic over the whole
    *    decay.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the knee's carry from the cut, moving target once settled, zero initial angle offset, and the root's clamp and pass-through variants.
-   * @evidence contracts/development/testing.md#behavioral-verification Creates synthetic pose and rate records, builds `inertializePose` continuations, and reads their knee articulation and root position during and after transition.
-   * @evidence contracts/development/testing.md#independent-expectations A 30-degree zero-rate knee offset leaves 3/16 of its size halfway through, above a 10-degree target at 15.625 degrees. The root continuation starts 0.2 m away at 1.5 m/s. A scalar Bollo quintic supplies comparisons for the root's carried offset and allowed crossing.
    */
   test("decays the source's offset from the target on Bollo's quintic", (): void => {
     const codec = AutoMovieCoreKinematics.preparePoseJointCodec();

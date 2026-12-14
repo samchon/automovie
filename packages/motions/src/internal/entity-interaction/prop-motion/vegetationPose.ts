@@ -17,9 +17,6 @@ import { prepareVegetationPose } from "../prepareVegetationPose";
  * @throws {RangeError} If the entity rig or its rigid placement is malformed.
  * @see AutoMovieCoreWind.sway
  * @mechanics delegated
- * @evidence contracts/development/common.md#meaningful-documentation Names the angular fit, fixed root, boundary ownership and the rigid link's tip-tangent representation.
- * @evidence contracts/development/implementation.md#principled-implementation Maps the Engine's signed tip turn to the admitted hinge axis in the displayed rig.
- * @evidence contracts/development/implementation.md#efficient-algorithms Binds the rest frame, axis sign, wind response and held ends once.
  */
 export function vegetationPose<Link extends string>(
   props: AutoMovieMotionProp.IVegetationPose<Link>,

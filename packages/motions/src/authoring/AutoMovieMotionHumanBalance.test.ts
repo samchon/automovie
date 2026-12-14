@@ -106,10 +106,6 @@ test("keeps the same planted balance correction through the final interval", asy
  *    for a lateral force, its sign flipped by the mirrored force.
  * 8. `leanInto` refuses a force whose lean exceeds 0.4 m by 1 µm with `base`
  *    (axis `force`) and accepts one 1 µm inside it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the support, the centre, the margin, the poise, the keep, the lean and their refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the Balance readers on postures and composes keep and leanInto over the entered base through the public act.
- * @evidence contracts/development/testing.md#independent-expectations Omega and the extrapolation are recomputed from the support, the lean is the static moment balance computed in the test, and the poise is checked through the public centre reader.
  */
 describe("balance", () => {
   /** The shift range of `keep` and `leanInto`, metres (`HumanBalance.RANGE`, documented on both members). */

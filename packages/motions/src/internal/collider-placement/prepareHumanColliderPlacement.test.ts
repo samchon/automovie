@@ -13,9 +13,6 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
  * Put the opposite hand on the real held pull while the foot goes into the
  * shoe. The forearm stays outside the moving shank and thigh at the opening,
  * the toe transition and the heel seat.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Resolve the prepared insertion poses and check their native collider pairs.
- * @evidence contracts/development/testing.md#independent-expectations The body's signed shape-pair distances witness the room beside the working leg.
  */
 describe("prepareHumanColliderPlacement", () => {
   test("keeps the pulling forearm outside the moving leg while the foot enters the shoe", async () => {

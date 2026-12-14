@@ -49,10 +49,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 3. With zero resistance and no settle, the moving carrier reaches its
  *    stop and releases at the same instant. The seed replays its cues.
  * 4. A force of -0.01 N refuses beside the admitted zero-resistance leg.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe the carrier's travel and exit, including the immediate release and resistance boundary.
- * @evidence contracts/development/testing.md#behavioral-verification The cart row and the general push and pull template prepare a loaded carrier through their public entry points.
- * @evidence contracts/development/testing.md#independent-expectations The fixture checks displayed entry contacts against the authored material sites and supplies its own settle, retention and resistance expectations.
  */
 describe("carrier loaded push plan", () => {
   /** Read the named event in action seconds. */
@@ -118,11 +114,6 @@ describe("carrier loaded push plan", () => {
     };
   }
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A successful approach plants both feet before closing on two different sites; duplicate handles refuse.
-   * @evidence contracts/development/testing.md#behavioral-verification The public approach prepares a standing occurrence with a named rigid bar and two measured handle sites.
-   * @evidence contracts/development/testing.md#independent-expectations A grasp starts at the final handle event, without making either hand move the stationary cart.
-   */
   test("approaches the two handle sites from a planted stance", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const prop: IAutoMovieMotionHumanProp = gripBar(body);

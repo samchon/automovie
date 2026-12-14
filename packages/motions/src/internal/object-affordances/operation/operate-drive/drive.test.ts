@@ -167,10 +167,6 @@ function nested(): void {
  *    kind of joint through the same chain.
  * 3. Read a latch grip below a hinged ancestor at the current second, even after
  *    the latch reaches its own final travel.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases specify the joint, stroke values and film-time ownership of carried contact.
- * @evidence contracts/development/testing.md#behavioral-verification The real operated-part and drive readers consume typed articulated hierarchies with exact joint and frame callbacks.
- * @evidence contracts/development/testing.md#independent-expectations The slide uses the specified fraction of 0.5 m. The nested expected point follows the authored ancestor transform independently.
  */
 describe("drive", (): void => {
   test("drives both displayed contact and authored motion from the operated joint coordinate", (): void => {

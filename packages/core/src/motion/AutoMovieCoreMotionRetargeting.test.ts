@@ -122,10 +122,6 @@ describe("AutoMovieCoreMotionRetargeting.retargetHumanoidMotion", (): void => {
    * 4. Enabled contacts reject negative tolerance and reversed or out-of-clip hand
    *    windows by their own paths; disabled contacts ignore unused policy and
    *    zero tolerance/single-frame windows remain valid.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls public retarget admission and checks returned motion identity or null plus field-located source ROM, clock and contact-policy errors; invalid tolerance/window values cannot silently remove stance.
-   * @evidence contracts/development/testing.md#independent-expectations Source flexion bound 30 admits20 and refuses60 despite target bound180; duration1 admits inclusive [0,1] contact bounds and zero tolerance, while reversed/outside/nonfinite values have no valid source-clock meaning.
-   * @evidence contracts/development/common.md#meaningful-documentation An admissible source converts, while source range and clock defects refuse before target fitting. Enabled contact rules also exercise invalid tolerances, ground and intervals.
    */
   test("retargeting admits only motion already valid in its declared source rig", (): void => {
     const source: IAutoMovieSkeleton = skeleton("source-rig", 30);
@@ -245,10 +241,6 @@ describe("AutoMovieCoreMotionRetargeting.retargetHumanoidMotion", (): void => {
    *    bound the native keyframe list reads before the target refusal.
    * 3. A later call with neither the last joint nor the explicit requirements can
    *    retarget onto the same target rig.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public retarget operation with a typed sparse source, counts reads of its stable keyframe list, and observes ordered target findings and successful conversion on a subsequent clip.
-   * @evidence contracts/development/testing.md#independent-expectations The target only contains hips and spine. Head and right hand are explicit requirements, and only the last source key contains the left upper arm. Source clock validation reads the list twice and twice per adjacent pair, leaving one list read for collecting the required bones.
-   * @evidence contracts/development/common.md#meaningful-documentation Specifies the sparse joint, explicit requirements, expected public refusal order and an independent call without the requirements.
    */
   test("retarget admission collects sparse articulated keys and explicit requirements", (): void => {
     const source: IAutoMovieSkeleton = skeleton("source-rig", 30);

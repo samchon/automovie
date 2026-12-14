@@ -36,8 +36,6 @@ function changeSample(sample: IAutoMovieMotionFrameSample): void {
 describe("AutoMovieCoreMotionFrame.attach", (): void => {
   /**
    * Two parents pick up the same child at x=3 and travel in opposite directions.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads rigid endpoints, a continuous handoff, and the free child's frame.
-   * @evidence contracts/development/testing.md#independent-expectations The candidate positions are 3+t and 3-t. With weights 1-t and t their mean is 3+t-2t².
    */
   test("two parents pick up the same child at x=3 and travel in opposite directions", (): void => {
     const frame = (x: number) => ({
@@ -91,10 +89,6 @@ describe("AutoMovieCoreMotionFrame.attach", (): void => {
    *    travel and turn.
    * 2. Orthogonal parent quaternions with unequal weights select the heavier
    *    rotation. A tie retains a unit maximizer in the parents' span.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the quaternion-sign and half-turn cases, common motion and tie.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public weighted attachment and reads its transform and rates.
-   * @evidence contracts/development/testing.md#independent-expectations Equal weights give the midpoint of the shorter arc; for orthogonal quaternions the parents' weights are eigenvalues.
    */
   test("read the same weighted attachment with either sign of a parent quaternion", (): void => {
     const fixed: IAutoMovieRigidTransform = frame(0, 0);
@@ -185,10 +179,6 @@ describe("AutoMovieCoreMotionFrame.prepareSample", (): void => {
    *    fixed inputs. A coincident turn axis refuses at read.
    * 6. Timed mirrored and turned frames use the requested seconds and share
    *    one entity bind. Varying angle and plane values affect the stencil.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify ownership, derivative selection and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads fixed and timed targets through the public prepared sampler.
-   * @evidence contracts/development/testing.md#independent-expectations Uses zero rates, the source's vectors, finite differences of a cubic and parabola, and closed-form quarter turns and coordinate reflections.
    */
   test("frame samples own their pose and rates", (): void => {
     const source: IAutoMovieMotionFrameSample = {
@@ -573,10 +563,6 @@ describe("AutoMovieCoreMotionFrame.prepareSample", (): void => {
    * 4. A fixed point seen in a mirror that rides the circling, turning cart has
    *    the velocity −2(ḋn + dṅ), with d = (p − c)·n, ṅ = ω × n and
    *    ḋ = −v_c·n + (p − c)·ṅ, within the central differences' bound.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reflected frame, the exact and differenced rates and the moving mirror.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the public frame evaluator on mirror targets over a circling entity.
-   * @evidence contracts/development/testing.md#independent-expectations Expected frames and rates are the reflection formula applied by hand to the circle's closed-form frame and derivatives.
    */
   test("reads a target's reflection in a mirror with its motion", (): void => {
     const h: number = AutoMovieCoreMotionFrame.STEP;

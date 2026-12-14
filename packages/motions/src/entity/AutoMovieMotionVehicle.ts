@@ -156,10 +156,6 @@ export namespace AutoMovieMotionVehicle {
 
   /**
    * One fixed section of a tyre track over a half-open film interval.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the spin link, film interval, load unit and world outline.
-   * @evidence contracts/development/design.md#principled-representation The section start binds a posed tyre contact and its half-open interval sets the period under load.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Extends the shared film interval with only the wheel, load and authored outline.
    */
   export interface IImprintContact<
     Link extends string,
@@ -176,10 +172,6 @@ export namespace AutoMovieMotionVehicle {
 
   /**
    * An existing road-car drive and its authored tyre-track sections.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the placed drive, its matching sheet, original road and contact ordering.
-   * @evidence contracts/development/design.md#principled-representation The drive fixes the entity pose and film window. The matching sheet names the wheels and their rolling radii.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the existing vehicle plan and Engine imprint ground and material contracts.
    */
   export interface IImprint<
     Link extends string,
@@ -208,9 +200,6 @@ export namespace AutoMovieMotionVehicle {
    * @returns Prepared ground history or null with the contact findings,
    *   followed by the ground model's findings at the original contact indices.
    * @see AutoMovieCoreGroundImprint.prepare
-   * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
-   * @evidence contracts/development/implementation.md#principled-implementation Uses the lowest point of the posed circular tread, and delegates ground deformation to the Engine.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected wheels once and shares one placed link read per loaded start second.
    */
   export function imprint<Link extends string>(
     props: IImprint<Link>,

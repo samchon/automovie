@@ -13,9 +13,6 @@ import { motionActionContext } from "../internal/test/motions/motionActionContex
 
 /**
  * Tiptoe uses the gait's footfall clock and finishes in its forefoot support.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Calls the shipped tiptoe action with a route, then with an inadmissible carriage control.
- * @evidence contracts/development/testing.md#independent-expectations Every forefoot landing opens its own numbered stance, the last support persists to arrival, and the public gait limit still refuses out-of-range elbows.
  */
 test("tiptoe plans alternating forefoot strikes and retains both arrival contacts", async () => {
   const body = await humanFixtureBody("m-average");

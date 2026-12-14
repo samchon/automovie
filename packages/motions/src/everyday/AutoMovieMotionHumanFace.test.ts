@@ -386,37 +386,26 @@ describe("everyday hand to face", () => {
 
   /**
    * Hand-to-face rows preserve their cues, dwell and displayed contact.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations The specified dwell and contact sites constrain the cues and displayed poses.
    */
   test("Hand-to-face rows preserve their cues, dwell and displayed contact", checkSelfContact);
 
   /**
    * Drinking and phone acts keep prop custody and their authored clocks.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations The measured clocks and custody boundaries constrain the held acts.
    */
   test("Drinking and phone acts keep prop custody and their authored clocks", checkHeldActs);
 
   /**
    * Unusable hands and contact intervals are refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The refusals are read through the public hand-to-face template.
    */
   test("Unusable hands and contact intervals are refused", checkRefusals);
 
   /**
    * Mimed cup and phone acts preserve the cues without creating prop custody.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The case distinguishes mimed acts from held ones.
    */
   test("Mimed cup and phone acts preserve the cues without creating prop custody", checkMimedActs);
 
   /**
    * A custom hold row can name the shared contact cue as decisive.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The canonical task row and its zero stroke enter the public face template.
-   * @evidence contracts/development/testing.md#independent-expectations The authored left palm and 0.8 s dwell constrain the prepared contact and release.
    */
   test("An authored contact cue and dwell play through the canonical face task", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -451,9 +440,6 @@ describe("everyday hand to face", () => {
 
   /**
    * Phone, camera and grooming rows distinguish the cued presentation and the virtual lighter target.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Public Face entries start from the same free-hand fixture, while the viewfinder action requires custody.
-   * @evidence contracts/development/testing.md#independent-expectations The viewing and grooming rows have distinct decisive cues, and the lighter reaches an implied object without declaring a body contact.
    */
   test("Daily face actions keep their viewing and grooming cues", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -485,8 +471,6 @@ describe("everyday hand to face", () => {
 
   /**
    * A selfie reaches farther than reading and a bowed head moves into the tissue.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations An arm's extension and the authored bow distinguish the shown poses from reading and from a stationary head.
    */
   test("A selfie extends the acting arm and a nose wipe bows and returns", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -531,9 +515,6 @@ describe("everyday hand to face", () => {
 
   /**
    * Check the puff's dwell, bilateral face contact, and free-hand fanning.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public daily templates report the puff's clock, the two cheek contacts and the six-beat wave's event sequence.
-   * @evidence contracts/development/testing.md#independent-expectations The puff interval comes from the cited studies and the cheek names come from the staged gesture.
    */
   test("Smoking, cream and fanning preserve their distinct timing and contacts", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

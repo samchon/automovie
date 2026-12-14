@@ -44,10 +44,6 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
  * 2. A contact outside either end has all its slide toward the other end.
  * 3. A moving run turns a quarter turn about +Z, and the slide then follows +Y.
  * 4. Other freedoms pass through. A path cannot be projected before resolution.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the axis, the slide, the clamp at the ends, the turned run and the context's pass-through.
- * @evidence contracts/development/testing.md#behavioral-verification Resolves fixed and moving path freedoms through the same public prepared reader.
- * @evidence contracts/development/testing.md#independent-expectations The slide is the contact's projection on the run against its half-length; a quarter turn about +Y takes +Z to +X, so its inverse takes +X to +Z.
  */
 describe("freedom path", () => {
   test("A path freedom (`IAutoMovieMotionContactFreedomPath`) resolves at a second into the cylinder it is then, in closed form", async () => {
@@ -181,10 +177,6 @@ describe("freedom path", () => {
  *    becomes the world's +Z, which the hand's turn about +Z leaves alone.
  * 3. The reader preserves the spin range and preference without another frame
  *    reference. Direct geometry requires frame resolution first.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the frame, direction, spin and unresolved refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Samples the public prepared resolver with fixed and moving frames and reads the resulting turn axis.
- * @evidence contracts/development/testing.md#independent-expectations The inverse hand quarter turn carries world +Y to +X and keeps world +Z. The moving frame observes the authored film seconds exactly.
  */
 describe("freedom slab of", () => {
   test("Resolve a named slab normal and spin preference in the limb's frame", async () => {
@@ -325,10 +317,6 @@ describe("freedom slab of", () => {
  *    square to each other and to every free axis; `axis` carries a slab's
  *    bounds; mirroring twice is the identity.
  * 10. Determinism: the same inputs give bitwise equal outputs.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States each reader's contract and the identity, bound and mirror cases that pin it.
- * @evidence contracts/development/testing.md#behavioral-verification Builds hands from asked rotations by known swings and twists and reads the prepared public projections, mirror and fit axes.
- * @evidence contracts/development/testing.md#independent-expectations Each expectation is the closed form the hand was built from (the swing's angle, a bound's excess, a rotation about the ball's centre), not a second run of the code.
  */
 describe("posture contact freedom", () => {
   type IMirrorFixture =

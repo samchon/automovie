@@ -8,14 +8,6 @@ import { humanHeadSectionConstraintsRadius } from "./humanHeadSectionConstraints
 /**
  * Lateral extent that puts a named point at its supplied half breadth. The
  * fixed forward coordinate is relative to the actual section origin.
- *
- * @evidence contracts/common.md#principled-implementation Solves the original section radius on the ray through the independent named point, changing only the two equal lateral supports. Bisection requires a continuous residual on its bracket; basic input bounds alone do not certify the engine's representable G2 domain, and every failed evaluation is exposed.
- * @evidence contracts/common.md#clear-and-simple-design Returns one lateral source value before any loft or tree is constructed.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No whole-ring half-width is substituted for the width at another forward datum.
- * @evidence contracts/common.md#meaningful-documentation States local forward coordinate, target half breadth and preserved quarter inputs.
- * @evidence contracts/performance.md#efficient-algorithms Checks the rational conic candidate on the actual G2 source, then uses at most sixty-four bracket expansions and bounded Illinois/binary refinement when required.
- * @evidence contracts/performance.md#reuse-equivalent-work The caller retains the result at its named source station.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Temporary section records are invocation-local.
  */
 export function humanHeadSectionConstraintsLateral(
   extents: IAutoMovieHumanHeadSectionConstraints.Extents,

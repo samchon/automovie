@@ -11,11 +11,6 @@
  * and optional composition offsets. Without `samples`, the file has no audio
  * track. With `aac`, the audio track has an `mp4a` sample entry whose `esds`
  * AudioSpecificConfig declares the given object type, rate and channels.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The delivery CLI reads these boxes from a real file exactly as it reads an encoder's output.
- * @evidence contracts/development/testing.md#independent-expectations Box layouts follow ISO/IEC 14496-12 version 0 fields and ISO/IEC 14496-1 and 14496-3 for `esds`; every value is the caller's literal.
- * @evidence contracts/development/testing.md#distinguishing-cases The caller chooses the clocks, the edits, the colour box, the matrix, the composition offsets and the audio configuration, which separate conforming files from each refused field.
- * @evidence contracts/development/testing.md#execution-ownership Pure byte construction; the caller owns the file it writes.
  */
 export function writeDeliveryMp4Header(props: {
   /** Movie header clock, which the edits' segment durations use. */

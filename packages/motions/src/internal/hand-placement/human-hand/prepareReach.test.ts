@@ -323,10 +323,6 @@ function near(a: IAutoMovieVector3, b: IAutoMovieVector3, limit: number = AutoMo
  * 3. A standing role, a moving support, an unavailable or misplaced finite
  *    face, the wrong hand, a high clasp, and a clasp beyond wrist deviation
  *    refuse. Changing a support or the clasp position changes the identity.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the fixed contacts, role agreement and the independently altered inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the fixed key through Meeting.share and resolves the returned canonical poses on the stock bodies.
- * @evidence contracts/development/testing.md#independent-expectations Reads the clasp from two direct joint poses and each pad from its proximal forearm collider. A swivel about the shoulder-to-wrist axis preserves both arm spans. Opening only the wrist preserves the selected elbow and pad. The displayed solids check pad penetration and cross-performer overlap separately.
  */
 describe("prepareReach tabletop clasp", () => {
   test("keeps both authored elbow supports and palm frames in a seated tabletop clasp", async () => {

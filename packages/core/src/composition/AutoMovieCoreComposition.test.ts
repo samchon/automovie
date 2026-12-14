@@ -29,10 +29,6 @@ describe("AutoMovieCoreComposition", (): void => {
    *    offset, event and occurrence index.
    * 4. Extra intent and alignment fields cannot supply a node or overwrite an
    *    anchor, and `intent` wraps an intent explicitly.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the accepted input forms, stable ordering and explicit or default event alignment fields.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public of, sequence, parallel and at builders with an intent, a composition node and a chain, then compares the returned records.
-   * @evidence contracts/development/testing.md#independent-expectations Literal tagged nodes preserve each fixture part in its declared position. The anchored examples separately require default offset 0 and supplied offset -0.5 with event impact at index 1.
    */
   test("AutoMovieCoreComposition builds composition nodes from parts: an intent is wrapped, a node is kept, and a chain contributes its node", (): void => {
     const act: IAutoMovieIntent = { subject: "a", capability: "reach" };

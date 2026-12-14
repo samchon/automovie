@@ -15,8 +15,6 @@ export namespace AutoMovieHumanJawPose {
    * Turn a jaw pose into the jaw joint's flexion and the jaw channels'
    * weights, to pose a skin instance with.
    *
-   * @evidence contracts/common.md#principled-implementation The opening is the chord the incisors' edge sweeps about the jaw joint, and the channels' weights are the incisal shifts their MetaHuman motions give at weight 1.
-   *
    * @param prepared The prepared skin, whose jaw the pose moves.
    * @param pose The jaw pose, millimetres.
    * @returns The flexion, degrees, and the channel weights.

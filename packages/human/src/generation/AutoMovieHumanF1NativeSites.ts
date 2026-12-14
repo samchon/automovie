@@ -141,13 +141,6 @@ export namespace AutoMovieHumanF1NativeSites {
   /**
    * The run ends of a person's four paths, mm. The trunk's path is straight, so its run ends are the projections of the pelvis's, the
    * thorax's and the head's frame origins on it, between 0 and its length; a limb's are its path's nearest approaches to its centres.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The trunk's runs end at the segment origins whose offsets are the trunk lengths; the limbs' at their path centres, the limb law's joints.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One projection per trunk origin and one `AutoMovieHumanPathRuns.ends` per limb path.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An absent segment frame is refused; non-increasing run ends are refused by the limb reader and by the map that consumes them.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One millimetre scan of each limb path per interior centre.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work `evaluate`, `carry` and `maps` all read their runs here.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns four fresh arrays.
    */
   export function runs(input: IInput): ISites["runs"] {
     return humanF1NativeSitesRuns(input);
@@ -158,13 +151,6 @@ export namespace AutoMovieHumanF1NativeSites {
    * (`AutoMovieHumanPathRuns.smooth`). A limb's are its turns' own half lengths: the stretch of path the joint already bends over.
    * The trunk's path has no turn, so each of its windows is the wall's mean guide reach at that run end (a change of length at a
    * segment origin spreads over about the wall's own radius there), held to half of each neighbouring run so no two windows overlap.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A limb's window is its joint's turn; the trunk's is the section's own size at the segment origin, bounded by the runs it lies between.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure The limbs' halves are borrowed; the trunk takes one section read per origin.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A run end outside the trunk's knots takes no window rather than an extrapolated section.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Three section reads.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Reads the runs once through `runs`.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns four fresh arrays.
    */
   export function windows(input: IInput): ISites["runs"] {
     return humanF1NativeSitesWindows(input);
@@ -176,13 +162,6 @@ export namespace AutoMovieHumanF1NativeSites {
    * (`AutoMovieHumanPathRuns.smooth`, `windows`), so the map and its first two derivatives are continuous and a source function composed
    * with it keeps its own continuity. A station inside a window is carried by the blended map; outside the windows by its run's ratio. A
    * person whose run ends are the reference's numbers gets the shared identity, which returns its input bit for bit.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The limb law's station law (a segment's length moves its run's far end, the run's stations follow and the next run translates), made twice differentiable across each joint's own turn.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One map per path from the two run tables.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Mismatched or non-increasing runs are refused by the map; nothing is clamped.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One run evaluation of the person and four constant-size closures.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The reference's runs are read from its one evaluation.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Each closure retains two run arrays.
    */
   export function maps(reference: ISites, person: IInput): Record<keyof ISites["runs"], AutoMovieHumanPathRuns.IMap> {
     return humanF1NativeSitesMaps(reference, person);
@@ -190,13 +169,6 @@ export namespace AutoMovieHumanF1NativeSites {
 
   /**
    * The ANSUR II and ISO 8559-1 sites of the native path read by their definitions on `input` itself.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each site is its standard's definition on the stored families, frames, datums and loops: path stations nearest joint centres and landmark midpoints, girth extrema in their runs, the lowest station of the mammary landmark loop, the breast's most anterior point and the navel net's pit on the median line.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One evaluation per site, all sharing one run table per path.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No station is a stored material address except the two provisional sites, named as such; an unreadable section is skipped, never zero-filled.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Path scans every millimetre, three girth scans over parts of two runs at 360 phases and one 65 by 128 breast scan; no loft or skin is built.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The reference evaluation is done once at load (`REFERENCE`) and every person is carried from it.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain site records; readers and sources are released with the call.
    */
   export function evaluate(input: IInput): ISites {
     return humanF1NativeSitesEvaluate(input);
@@ -205,13 +177,6 @@ export namespace AutoMovieHumanF1NativeSites {
   /**
    * The reference sites carried to a person by their runs: each keeps its run and tau on the person's path. A person whose run ends are
    * the reference's numbers keeps every station bit for bit.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A site moves with its run (`AutoMovieHumanPathRuns.map`), so a segment length moves its sites and the next run's sites translate.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One material map per path, applied to every site of that path.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Definitions are not re-read on the person's generated wall, which would be circular; mismatched run counts are refused by the map.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One run evaluation per path of the person and one map read per site.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Reuses the reference evaluation and its definitions' text.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh site records only.
    */
   export function carry(reference: ISites, person: IInput): ISites {
     return humanF1NativeSitesCarry(reference, person);
@@ -225,13 +190,6 @@ export namespace AutoMovieHumanF1NativeSites {
 
   /**
    * A person's sites: the reference's carried by the person's runs.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Delegates to `carry` from the one reference evaluation.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One call.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nothing is re-fitted to the person.
-   * @evidence contracts/development/implementation.md#efficient-algorithms As `carry`.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Shares `REFERENCE`.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources As `carry`.
    */
   export function resolve(person: IInput): ISites {
     return humanF1NativeSitesResolve(person);

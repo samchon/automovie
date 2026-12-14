@@ -45,10 +45,6 @@ describe("AutoMovieCoreMotionGroundFit", (): void => {
    * 5. The world frame aligns its up axis to a nonunit normal and keeps heading.
    * 6. The placement reader samples only the level contacts and keeps its live
    *    ground during a nested read with another field.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the plane ranks, signed wheel travel, scaled placement and heading.
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public plane, full fit, placement and orientation with synthetic supports and counted height reads.
-   * @evidence contracts/development/testing.md#independent-expectations The square uses orthogonal columns in the normal equations. The side slope uses the 3-4-5 triangle. Signed residuals use the closed-form fitted plane and placed wheel coordinates.
    */
   test("fits a ground plane under contacts and places a chassis on it", (): void => {
     const wheels: readonly IAutoMovieVector3[] = [
@@ -239,10 +235,6 @@ describe("AutoMovieCoreMotionGroundFit.prepareFit", (): void => {
    * 1. Two positive then two negative extreme X coordinates form a rectangle on a side slope.
    * 2. Three equal maximum local heights become an ordinary world height.
    * 3. One subnormal local height contributes to the mean after scaling it up.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names overflow, the maximum mean and subnormal contributions.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads prepared fits at reciprocal local and live scales.
-   * @evidence contracts/development/testing.md#independent-expectations Symmetry fixes the plan midpoint, the side slope gives a 3-4-5 triangle, and flat ground gives the negated mean height and signed offsets.
    */
   test("keeps extreme and subnormal coordinates representable", (): void => {
     const relative: number = 1e-12;

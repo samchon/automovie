@@ -101,10 +101,6 @@ import {
  *    backward.
  * 9. A rock over a pivot replaces its heading during the rock, and the
  *    ball remains fixed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the placements, the sockets, the windows, the mirror, the refusals and sample order.
- * @evidence contracts/development/testing.md#behavioral-verification Composes each Foot part over the entered base through the public act and reads the act's leg goals, contacts and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Each expectation is the target frame, the base's own leg goal turned by the requested angle about the held socket, or the joint range from the public Limits owner.
  */
 describe("foot", () => {
   /**
@@ -442,10 +438,6 @@ describe("foot", () => {
  * 2. A yawed sole follows a rest-to-rest slide with bearing and plant windows.
  * 3. A hinged damper pedal follows repeated partial presses about a fixed heel.
  * 4. A translating pedal reaches full travel and releases about a fixed ankle.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the four foot actions and the support each case observes.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares each public foot command on a stored human body and reads its displayed sockets, contact windows or refusals.
- * @evidence contracts/development/testing.md#independent-expectations Compares displayed travel with the authored lift, minimum-jerk slide, rotated piano plate and translating plate. Checks the released foot immediately before the track ends and the direct posture beneath it at the half-open boundary.
  */
 describe("foot bounce slide", () => {
   /**

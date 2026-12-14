@@ -36,10 +36,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 1. A held saw reaches the world work point every half second, even when its
  *    contact postures are read in reverse order.
  * 2. A two-hand rake beyond the trailing arm's reach refuses the work point.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stored-body tool scenarios, contact timing and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Samples the saw plan at authored contact times and calls the two-hand owner with an out-of-reach point.
- * @evidence contracts/development/testing.md#independent-expectations Uses the supplied world work point, the half-second saw clock and the reach refusal for a point metres from the hand.
  */
 describe("tool cycles", () => {
   const IDENTITY: IAutoMovieRigidTransform["rotation"] = {

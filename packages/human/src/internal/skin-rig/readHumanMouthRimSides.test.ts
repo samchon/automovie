@@ -4,10 +4,6 @@ import { describe, test } from "vitest";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 
 describe("readHumanMouthRimSides", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations A repeated band clock leaves one column without a partner. The host edges still determine the lips.
-   * @evidence contracts/development/testing.md#behavioral-verification Read the same chart with an incomplete clock cycle and an intact host cycle.
-   */
   test("an incomplete clock cycle cannot drive a crease", (): void => {
     const coordinates: number[] = [
       0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1,

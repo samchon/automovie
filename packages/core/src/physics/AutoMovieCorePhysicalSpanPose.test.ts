@@ -46,10 +46,6 @@ describe("AutoMovieCorePhysicalSpanPose.preparePose", (): void => {
    * 2. Feet: each foot's endpoint lies at the response's place for it within a
    *    millimetre: the swing foot on its curve, the stance foot where it stands.
    * 3. Planted: the stance foot's endpoint does not move through the swing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines reconstructed joint anchors and planned support endpoints during a prepared push response.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a pushed four-support model standing on diagonal feet and checks each sampled joint and support through its swing.
-   * @evidence contracts/development/testing.md#independent-expectations Both transformed joint anchors must meet within 1 mm, and the planned swing and planted goal set the foot coordinates independently of the generated chain.
    */
   test("a body's pose synthesized from its push response (`AutoMovieCorePhysicalSpanPose`) is one rigid body chain standing on the response's feet", (): void => {
     const subject: PhysicalDisturbance.ISubject = PhysicalDisturbance.planted(
@@ -193,10 +189,6 @@ describe("AutoMovieCorePhysicalSpanPose.prepareAdmissible", (): void => {
    * 3. A joint whose child has no pose is skipped.
    * 4. A rotation of the thigh about its own origin carries the knee: the shank left
    *    behind is not admissible, the one moved with it is.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes geometry admission before handoff, including missing child poses and transformed parent anchors.
-   * @evidence contracts/development/testing.md#behavioral-verification Tests a two-link knee with matching or separated anchors and rotates its parent while either carrying the child or leaving it behind.
-   * @evidence contracts/development/testing.md#independent-expectations A 2 mm gap fails the 1 mm limit and passes 3 mm. Rotating about the thigh origin moves its offset knee and requires the actual shank origin to follow.
    */
   test("a body is handed from physics to its push response only when its joints hold together (`AutoMovieCorePhysicalSpanPose.admissible`)", (): void => {
     const knee: IAutoMoviePhysicalJoint = {
@@ -265,10 +257,6 @@ describe("AutoMovieCorePhysicalSpanPose.preparePlay", (): void => {
    * 2. A restore, which clones the state, prepares it once again: a new response on
    *    the first substep after, then that one held, sampling the same values.
    * 3. Before the push and after the response settles, nothing plays.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Documents one prepared response per ownership span, re-preparation after restore and the time window where it plays.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads consecutive substeps of the same binding, restores cloned recovery state and samples before push and after settlement.
-   * @evidence contracts/development/testing.md#independent-expectations Prepared response identity is stable across normal ticks. A restored response has a fresh identity with equal samples, and outside the response window playback is absent.
    */
   test("a disturbance response is prepared once and held by its owner (`AutoMovieCorePhysicalSpanPose.play`)", (): void => {
     const failures: string[] = [];

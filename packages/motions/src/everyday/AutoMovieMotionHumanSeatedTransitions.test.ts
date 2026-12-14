@@ -175,10 +175,6 @@ describe("everyday seated transitions plan", () => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Cut the actual seated and reseated events into the public look and gesture laws.
-   * @evidence contracts/development/testing.md#independent-expectations The cut's cue fixes the successor's entry. The seat and both floor plants retain their bearing through the successor and the existing floor, balance and skate verdicts stay clear.
-   */
   test("grounded seated cuts carry both feet and the seat into expressive successors", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const subject: string = "actor";

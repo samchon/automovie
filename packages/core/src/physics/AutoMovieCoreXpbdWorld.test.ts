@@ -283,10 +283,6 @@ describe("AutoMovieCoreXpbdWorld", (): void => {
    *    on the shoulder alone: `qd = M^-1 (tau h, 0)`.
    * 3. On a free torso, shoulder and elbow motors driving opposite ways keep the
    *    system's linear and angular momentum at zero and both anchors together.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains that a motor drives its whole articulation with a coupled inertia and respects its impulse cap.
-   * @evidence contracts/development/testing.md#behavioral-verification Steps a two-link arm from rest under normal and capped shoulder drives and drives a free torso internally in opposite directions.
-   * @evidence contracts/development/testing.md#independent-expectations The inverse double-pendulum mass matrix gives both angular speeds. A capped impulse is τh and a free internal motor pair must conserve total linear and angular momentum.
    */
   test("joint motors move whole articulations", async (): Promise<void> => {
     const findings: string[] = [];
@@ -495,10 +491,6 @@ describe("AutoMovieCoreXpbdWorld", (): void => {
    *    tenth at every reading.
    * 2. Every joint's anchor gap stays under a micron and no larger at the finer
    *    substep.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains substep convergence for a driven arm and light finger with the actual shoulder chart.
-   * @evidence contracts/development/testing.md#behavioral-verification Reconfigures and steps the arm and three phalanges at 32 and 64 substeps per frame, observing eight matched times.
-   * @evidence contracts/development/testing.md#independent-expectations Phalange speed readings agree within a tenth across resolutions. Every anchor gap stays below a micron and the finer solve does not increase it.
    */
   test("light links under held joint motors converge with the substep", (): void => {
     const coarse: IReading = frame(32);
@@ -539,10 +531,6 @@ describe("AutoMovieCoreXpbdWorld", (): void => {
    *   joint with a swing-twist limit stays inside its cone.
    * - Two runs of the same scene give identical snapshot bytes, and a run restored
    *   from a mid-run snapshot ends bit for bit where the uninterrupted run ends.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes closed-form checks for compliant contact, slope friction, rebound, angular limits and deterministic restore.
-   * @evidence contracts/development/testing.md#behavioral-verification Steps native cube, slope, dropped ball and articulated fixtures, then compares repeat and resumed world bytes.
-   * @evidence contracts/development/testing.md#independent-expectations Settling penetration is contact allowance plus g/ω², sliding acceleration is g(sin 30° − μ cos 30°), and restitution 0.5 yields one quarter of the drop height.
    */
   test("the in-house extended position-based dynamics world (Mueller et al", async (): Promise<void> => {
     const findings: string[] = [];

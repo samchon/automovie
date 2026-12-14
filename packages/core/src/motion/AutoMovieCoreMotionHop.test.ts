@@ -18,10 +18,6 @@ describe("AutoMovieCoreMotionHop.prepare", (): void => {
    * 2. Check that both separate channels and a repeated read agree with the sample.
    * 3. Refuse nonpositive sizes and overflowing derived values before exposing a plan.
    * 4. Read the ground once at preparation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names stance, flight, boundary and support-admission behavior.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public hop with a counted ground reader and checks both sampling channels and typed refusals.
-   * @evidence contracts/development/testing.md#independent-expectations With stiffness per mass equal to gravity and apex of 1/2 metre, quarter-period stance shortens by 2 m and flight halfway to the apex gains 3/8 m by constant acceleration.
    */
   test("the coupled hop sample keeps the displayed body and spring on one clock", (): void => {
     const gravity: number = 9.80665;
@@ -145,10 +141,6 @@ describe("AutoMovieCoreMotionHop.prepare", (): void => {
    * 4. Event states and rest-length flight repeat without more ground reads.
    * 5. Invalid count, travel, mass, stiffness, rest length and apex refuse.
    *    The zero-length spring boundary refuses as collapse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Checks a fixed spring's shortening, force, event times and physical limits.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares two vertical hops through the engine barrel and checks the repeated stance, flight and typed refusals.
-   * @evidence contracts/development/testing.md#independent-expectations At one quarter of a natural spring period, the touchdown solution gives 2 m compression, inward speed sqrt(g) and upward acceleration g. Near touchdown, displacement is initial velocity times elapsed time to the stated tolerance.
    */
   test("the vertical spring stance joins the prescribed ballistic rise twice", (): void => {
     const g: number = 9.80665;

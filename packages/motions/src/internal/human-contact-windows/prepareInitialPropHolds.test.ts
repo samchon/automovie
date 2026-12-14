@@ -52,10 +52,6 @@ function refusal(result: ReturnType<typeof prepareInitialPropHolds>): readonly [
  *    (`affordance`, `props.carton.held.site`), and two props in one hand
  *    (`parameter`, `props.<second>.held`).
  * 5. Resolving twice gives the same records.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the rigid-offset identity, the closure identity, the holder filter and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Resolves the holds on a stored body and a stock carton, then recomposes the carton through the grasp at an unrelated placement.
- * @evidence contracts/development/testing.md#independent-expectations A rigid hold's offset is the inverse of the grip frame in the prop's frame, so the grip frame at any placement composed with it returns that placement; 1e-9 m and 1e-9 of a unit quaternion absorb the composed rotations' binary64 rounding.
  */
 describe("prepareInitialPropHolds", () => {
   test("resolves the props held from the film's start through the gripped affordance's grasp", async () => {

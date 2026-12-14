@@ -86,10 +86,6 @@ import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/pre
 export namespace AutoMovieMotionHumanFrame {
   /**
    * Read a signed distance in metres along an affordance's declared length.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The share lies between minus one half and one half, with zero at the named affordance's centre.
-   * @evidence contracts/development/implementation.md#principled-implementation The affordance's physical length supplies the distance represented by one unit of share.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One prop read and one site lookup supply the scalar.
    */
   export function affordanceDistance(
     context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
@@ -102,10 +98,6 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Verify a displayed hand and a moving target meet on the named cue.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The part verifies the hand's contact on a placed film at the requested action second, with the caller's maximum distance in metres.
-   * @evidence contracts/development/implementation.md#principled-implementation The placed bone and surface define the displayed point.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation fixes the surface, requested bones and film second.
    */
   export function verifyHandContact(
     context: IAutoMovieMotionHumanActionContext,
@@ -116,10 +108,6 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Convert a body-relative distance to metres using the entered performer.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The input is a signed share of stature, hand length or combined upper arm and forearm.
-   * @evidence contracts/development/implementation.md#principled-implementation The selected body measure is expressed in metres.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The operation reads the selected measures and performs fixed arithmetic during preparation.
    */
   export function distance(
     context: IAutoMovieMotionHumanActionContext,
@@ -131,10 +119,6 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Scale an arm-relative landmark, with its X pointing out on each side.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The landmark uses arm lengths.
-   * @evidence contracts/development/implementation.md#principled-implementation Scaling all components by the same limb length preserves the authored proportions.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One arm length supplies all three components.
    */
   export function armOffset(
     context: IAutoMovieMotionHumanActionContext,
@@ -147,10 +131,6 @@ export namespace AutoMovieMotionHumanFrame {
 
   /**
    * Resolve a screenplay point as a moving offset from the performer's root.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation A world point stays in world axes.
-   * @evidence contracts/development/implementation.md#principled-implementation An entered performer’s own sites use the active posture.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The resolver constructs one target and scales only a stature-relative point.
    */
   export function relativePoint(
     context: IAutoMovieMotionHumanActionContext,

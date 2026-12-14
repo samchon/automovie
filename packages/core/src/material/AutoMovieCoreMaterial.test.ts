@@ -103,10 +103,6 @@ describe("AutoMovieCoreMaterial procedural sampling", (): void => {
    * 5. Colour, roughness and height interpolate the pairs by the pattern value: a
    *    sample's colour lies on the segment between the two colours at the value
    *    it reports, and its height is the value times relief.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs `sampleProceduralSurfaceImplementation` and the cellular distances on fixed inputs; a hash that read a clock or a random state, a seed that did not enter the lattice, a ring spacing off by a factor, feature points outside their cubes or a colour not interpolated by the value fails.
-   * @evidence contracts/development/testing.md#independent-expectations Determinism and seed sensitivity follow from the contract; 100 rings is the segment length over the ring spacing; the feature point is recomputed here from the hash words and the cube corner as the contract defines it, and the midpoint's zero follows from the geometry of two equidistant points; interpolation is checked against the stated linear rule. The feature midpoint is tested only where a separate brute-force check excludes a nearer third point.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
    */
   test("the CPU reference of a procedural surface is a fixed function of its seed and sample point, and each kind draws the feature it names at the feature size it states", (): void => {
     const points: IAutoMovieSampleProceduralSurfaceObject["point"][] = Array.from(
@@ -335,10 +331,6 @@ describe("AutoMovieCoreMaterial procedural statistics", (): void => {
    *    lies on top and the value is the warp thread's jittered full height, at
    *    least 0.8; with `i + j` odd the weft is on top, also at least 0.8; at a
    *    corner of a crossing, where both thread profiles vanish, the value is 0.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples every kind and the noise directly; a pattern that saturated, a noise that was not zero on its lattice, a fade that broke continuity or a weave whose top thread did not alternate fails.
-   * @evidence contracts/development/testing.md#independent-expectations Zero at lattice corners and continuity follow from Perlin's construction; the weave's top-thread heights follow from the squared-sine profile and the 0.8 to 1 jitter the contract defines; the value-spread bounds only require a non-degenerate pattern and are far from any tuned value. The even and odd crossings and the gap sample separately check thread order and background.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each naming the input and the behavior it pins.
    */
   test("every procedural kind spreads its pattern value over [0, 1] the way its definition says, and the gradient noise beneath them is zero on the lattice and continuous across it", (): void => {
     // 1. Spread of every kind.
@@ -540,10 +532,6 @@ describe("AutoMovieCoreMaterial procedural pattern sheets", (): void => {
    *    at their centres, and one board samples the same values on every run.
    * 4. A tagged piece sample that also carries a stray object point samples the same
    *    value and height as the plain piece sample.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Lays a running bond and samples authored joint points through the public material sampler. Face and module samples compare continuity and identity. A tagged piece sample with a stray point exercises tag dispatch.
-   * @evidence contracts/development/testing.md#independent-expectations The authored board corners and sizes give each joint UV by (point minus corner) divided by size. Shared face points keep their value and module identity gives a separate offset. A stray point cannot change a piece sample.
-   * @evidence contracts/development/common.md#meaningful-documentation End and long joints exercise face continuity, and renamed IDs distinguish face from module sampling. The stray point shows the tag selects the mode.
    */
   test("A procedural finish on a laid surface pattern samples each piece where the sheet kind says it was cut: one continuous sheet under face, a separately made piece under module", (): void => {
     const field: IAutoMovieSurfacePatternResult =

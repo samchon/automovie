@@ -21,10 +21,6 @@ import { AutoMovieMotionAnimalDraft } from "./AutoMovieMotionAnimalDraft";
 
 /**
  * Pose a yoked ox and its cart on the ox's placed route.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The case names the legged plan, its hitch and the stock cart's coupling, and exercises an absent hitch.
- * @evidence contracts/development/testing.md#behavioral-verification The public draft operator returns both plans on success and preserves the independently prepared animal pose when the hitch is missing.
- * @evidence contracts/development/testing.md#independent-expectations The model's coupling and hitch are the material points that have to coincide on the same film clock.
  */
 test("a draft cart uses the animal's posed hitch and film span", () => {
   const ox = requireArchetypeFixture(AutoMovieArchetypeOx.create({

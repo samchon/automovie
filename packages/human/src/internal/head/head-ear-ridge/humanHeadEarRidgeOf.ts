@@ -18,13 +18,6 @@ import { humanHeadEarRidgeAxisOf } from "../head-ear-ridge-axis/humanHeadEarRidg
  * @param width Positive transverse half extent, calibration mm.
  * @param ports Named own ports or complete original parent ports.
  * @returns Original view together with its coordinate sources.
- * @evidence contracts/common.md#principled-implementation Named path points remain source knots; a borrowed fork supplies whole native support/fullness and available physical scalar2 with its original coordinate2 and section plane.
- * @evidence contracts/common.md#clear-and-simple-design Returns only a view, leaving merge and diff to the head tree.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not turn a failed join into a relocation or a compensating width.
- * @evidence contracts/common.md#meaningful-documentation States units, cap behavior and engine ownership of the loft.
- * @evidence contracts/performance.md#efficient-algorithms Source construction is linear in path points; an unbound minimal axis also prepares its own splines, while bound frame queries retain three admitted-outline lookup costs and fixed vector work.
- * @evidence contracts/performance.md#reuse-equivalent-work One station list supplies all source curves.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Retains only the returned source view and its axis knots.
  */
 export function humanHeadEarRidgeOf(
   name: string,

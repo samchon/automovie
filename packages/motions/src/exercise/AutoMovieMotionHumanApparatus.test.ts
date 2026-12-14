@@ -500,10 +500,6 @@ describe("exercise trampoline template plan", () => {
  * 6. Invalid entries, cuts, a different line, reverse travel and an unsupported bar are refused.
  *
  * The cases share one staged rope and one played take.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the physical hold transfers and terminal pose.
- * @evidence contracts/development/testing.md#behavioral-verification Places a mount, a continuing crawl and a holding successor through Chain and Performance. Checks typed refusals against the standing fixture and the continuation's placed entry.
- * @evidence contracts/development/testing.md#independent-expectations Checks the published stations, displayed grips, toes and ankle frames against the authored axis and film tolerances. Checks the seam's bone centers within a subframe and runs the public continuity verdict over four enclosing film frames.
  */
 describe("rope monkey traverse", () => {
   /** Run an async preparation once and share its result across the cases. */
@@ -1067,10 +1063,6 @@ describe("exercise apparatus swing plan", () => {
    * 2. The displayed hand remains at the staged site. Out-of-order samples
    *    replay, and a different seed and tempo keep the timed cues.
    * 3. A zero window, zero amplitude, standing entry and absent support refuse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the support, clock, replay and adjacent refusal scenarios.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares and samples the public apparatus template on a fixed in-memory grip.
-   * @evidence contracts/development/testing.md#independent-expectations The authored clock and fixture site give the timing and contact expectations.
    */
   test("Pin the fixed apparatus swing to its entered grip and action clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

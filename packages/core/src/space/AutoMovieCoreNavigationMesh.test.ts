@@ -20,10 +20,6 @@ describe("AutoMovieCoreNavigationMesh routes", (): void => {
    * 2. A blocking prism gives the analytic shortest detour and nearest point.
    * 3. A directed link crosses a split mesh and its reverse fails.
    * 4. Mesh and route admission identify the failed input.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Separates direct, detour, discontinuous crossing and refusal behaviors on the admitted horizontal mesh.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the engine export and reads polygons, nearest points, walking clearance, route corners, lengths, links and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations A square of half-width 1 expands the obstacle to [3,7] x [2,8]. Each end leg of the shortest detour has offsets (1,3), and the horizontal leg is 4 m. The two end legs and link on the split route have lengths 1, 4 and 1 m.
    */
   test("routes use a fixed conservative mesh, with separate walking and link costs", (): void => {
     const { point, rectangle } = navigationMeshFixture;
@@ -211,10 +207,6 @@ describe("AutoMovieCoreNavigationMesh shared strip clearance", (): void => {
    * 1. Together the two strips cover a vertical segment in either direction.
    * 2. Moving one representable X value into either strip leaves part blocked.
    * 3. Opposite finite extrema produce an overflowing segment step with no walk.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the shared strip boundary, its neighbors and an overflowing segment step.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public walking clearance query on the seam, its adjacent values and an unwalkable chord.
-   * @evidence contracts/development/testing.md#independent-expectations Radius 1 expands the two obstacles to meet at x = 9 and z = 5. The west strip admits z from 5 to 9 and the east strip admits z from 1 to 5.
    */
   test("walking clearance includes both closed strips along their common X boundary", (): void => {
     const { point, rectangle } = navigationMeshFixture;
@@ -249,10 +241,6 @@ describe("AutoMovieCoreNavigationMesh shared strip clearance", (): void => {
 describe("AutoMovieCoreNavigationMesh numeric admission", (): void => {
   /**
    * Refuse mesh dimensions and input coordinates that cannot describe a route.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the preparation and query admission boundaries in a horizontal mesh.
-   * @evidence contracts/development/testing.md#behavioral-verification Submits invalid body dimensions, a prism, a ring, a crossing, and query positions through the engine exports.
-   * @evidence contracts/development/testing.md#independent-expectations Names each bad input in the refusal and uses the mesh's exact x = 1 inset boundary for the valid unbounded nearest query.
    */
   test("refuse mesh dimensions and input coordinates that cannot describe a route", (): void => {
     const corners: readonly IAutoMovieVector3[] = [
@@ -390,10 +378,6 @@ describe("AutoMovieCoreNavigationMesh staggered walls", (): void => {
    * 2. Departure and arrival can sit on portal planes, including a required turn
    *    at either endpoint. A walk along one portal plane stays direct.
    * 3. A local detour in a long corridor takes only the selected wall's corners.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the corridor, its endpoint planes, and the local detour.
-   * @evidence contracts/development/testing.md#behavioral-verification Queries the public mesh in both directions, tests direct coverage and checks every detour waypoint and length.
-   * @evidence contracts/development/testing.md#independent-expectations Expanded wall edges are exactly one metre from their authored coordinates. The short detour has two diagonal legs with components 1 and 5 and a four-metre middle leg.
    */
   test("walk an alternating passage between two walls that meet opposite boundaries", (): void => {
     const mesh = AutoMovieCoreNavigationMesh.prepare({

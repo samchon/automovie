@@ -8,10 +8,6 @@ import { AutoMovieCoreHumanoidRestFrame } from "../rom/AutoMovieCoreHumanoidRest
 import { AutoMovieCoreKinematics } from "./AutoMovieCoreKinematics";
 
 describe("canonical hip joint axes", () => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Tests each public hip chart and its clinical rotation round trip at a seated key.
-   * @evidence contracts/development/testing.md#independent-expectations The femur's axis must stay put under internal or external rotation, so its rest-axis vector gives a test independent of the angle reader.
-   */
   test.each(["leftUpperLeg", "rightUpperLeg"] as const)("%s twists along the flexed femur", (bone) => {
     const axes = AutoMovieCoreHumanoidJointAxes[bone]!;
     const frame = AutoMovieCoreHumanoidRestFrame[bone];

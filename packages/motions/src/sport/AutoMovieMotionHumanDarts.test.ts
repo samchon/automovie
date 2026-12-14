@@ -30,10 +30,6 @@ describe("sport darts template plan", () => {
    *    during the 0.125 s follow-through even with a long recovery.
    * 2. The same sporting dart outside the throwing hand is refused at entry.
    * 3. A zero flight time is refused beside the admitted positive time.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the delivery clock, custody, authored poses and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification A stored thrower and a dart in a placed hand exercise the public template and evaluator.
-   * @evidence contracts/development/testing.md#independent-expectations Authored phase lengths and elbow angles determine the exact key seconds and values. A zero flight time has no admitted projectile interval.
    */
   test("Release a held sporting dart on its authored delivery cue", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

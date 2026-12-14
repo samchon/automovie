@@ -158,10 +158,6 @@ describe("prepareHumanArmTrajectoryEvaluate", () => {
  *    clearance pairs and task points.
  * 2. Change only the fifth knot's wrist angle. The first interior edge keeps its
  *    endpoint chord, but the material encounter between them clears.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Explains timed hold and task misses, directed clearance masks and certification, and remote-knot material recomputation.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm with and without a clearance mask and certificate, then changes only the distant wrist knot.
- * @evidence contracts/development/testing.md#independent-expectations Independent miss magnitudes determine merit and the forward pair diagnostic. Reverse collision remains after forward certification and the later wrist turn removes only the material encounter.
  */
 describe("prepareHumanArmTrajectoryEvaluate model", () => {
   test("reads a held arm's site and task misses and directed clearance only where asked", async () => {
@@ -454,10 +450,6 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
  * 4. With or without a freedom, the turn is weighed: the objective rises by
  *    `HUMAN_ARM_TRAJECTORY_ROTATION` times the squared turn over the met
  *    site.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States which sites hold their rotation exactly, which only weigh it, and the reading the cases share.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm against the same site without a freedom, fixed and with a slab, and reads the evaluation and the swivel circle's hold.
- * @evidence contracts/development/testing.md#independent-expectations The turn is built into the asked rotation (5 degrees about the hand's own axis), so the failing waypoint, the named angle and the objective's rise follow from that construction.
  */
 describe("prepareHumanArmTrajectoryEvaluate site attitude", () => {
   test("holds a site's rotation exactly only where its goal declares a freedom, and weighs the turn always", async () => {

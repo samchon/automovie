@@ -31,10 +31,6 @@ describe("AutoMovieMotionHumanRitual sign of the cross plan", () => {
    * 2. The Byzantine rite with the left hand: the right shoulder is touched
    *    before the left.
    * 3. Each act publishes its four touches once and no other region.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each rite's order and the signing hand.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares each rite from one standing body and reads only its events and end.
-   * @evidence contracts/development/testing.md#independent-expectations The orders are written from the rites as the contract states them, not read from the template.
    */
   test("touches the forehead, the sternum and the shoulders in the rite's order", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -88,10 +84,6 @@ describe("AutoMovieMotionHumanRitual genuflection plan", () => {
    *    an instant, so it is read from the displayed pose rather than from a
    *    contact window: before the fix the test asked for a window, which an
    *    instant does not open.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the kneel's events, the zero hold, the bearing foot and the knee on the floor.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares one standing body and reads only its events, contact windows and displayed knee.
-   * @evidence contracts/development/testing.md#independent-expectations The order and the zero hold follow from the kneel's documented events and the Missal's "rises at once"; the knee on the floor from its "bending the right knee to the ground" (no. 274); the bearing foot from a right-knee half kneel.
    */
   test("kneels on the right knee and rises at once", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

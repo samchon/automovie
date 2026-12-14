@@ -25,9 +25,6 @@ import { refusePropMotion } from "./refusePropMotion";
  * @returns The fall reader or a typed source, span, floor or Engine refusal.
  * @see AutoMovieCoreMotionBallistic.prepareFlight
  * @see AutoMovieCorePhysicalProjectile.firstPlaneContact
- * @evidence contracts/development/common.md#meaningful-documentation Names the film clock, from-rest release, fixed orientation, floor and endpoint behavior.
- * @evidence contracts/development/implementation.md#principled-implementation Common vertical translation preserves geometry and its lowest rotated offset. The Engine's half-open plane query certifies the interval.
- * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads one capture, reduces its vertices once and prepares one leg; sampling only reads that leg and returns shared meshes.
  */
 export function fractureFall(
   props: AutoMovieMotionProp.IFractureFall,

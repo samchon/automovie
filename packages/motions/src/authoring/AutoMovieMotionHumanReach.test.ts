@@ -163,10 +163,6 @@ test("a reach reports a missing target at the measured second", async (): Promis
  * Scenarios:
  * 1. Begin seated with a displayed grip, then move only the heel seat above
  *    the opening. Refuse before requesting the shoe's entry pose.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identify the incompatible shell geometry and the operation it prevents.
- * @evidence contracts/development/testing.md#behavioral-verification Use the public clock measurement and observe whether it reads the posed shell.
- * @evidence contracts/development/testing.md#independent-expectations Place the heel site above the template shoe's actual opening without changing its grip or support.
  */
 describe("footwear refuses shallow shell", () => {
   test("Refuse a shell whose heel seat does not lie below the opening", async () => {
@@ -417,10 +413,6 @@ describe("reach ankle cross", () => {
  *    collar moves along the neck axis and transfers to the neck at release.
  * 2. A width smaller than the displayed head refuses at preparation.
  * 3. A collider inside an otherwise adequate aperture blocks the pass.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the axial course, grip and wear windows, and the opening and sweep refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public Reach command, its prop course and the displayed wrist on that same course.
- * @evidence contracts/development/testing.md#independent-expectations The neck centre is midway between the displayed throat and nape, and the material handle point is fixed in the prop frame.
  */
 describe("reach closed collar", () => {
   function fixture(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
@@ -740,10 +732,6 @@ describe("reach closed collar", () => {
  * 3. With `forearmLevel`, the elbow is placed at the wrist's height, which
  *    here is the shoulder's too.
  * 4. A leg's knee given a rule is refused with `parameter` on `knee`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each rule and the knee's refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the limb goals the reach trajectory builds for each rule.
- * @evidence contracts/development/testing.md#independent-expectations The level places are fixed by the circle's geometry for a wrist at the shoulder's height.
  */
 describe("reach elbow", () => {
   test("An arm goal's elbow follows its rule", async () => {
@@ -853,10 +841,6 @@ describe("reach elbow", () => {
  *    `fold`.
  * 3. A fold on a leg that moves only its foot is refused with `parameter` on
  *    `fold`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the hanging shank and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the displayed knee and ankle through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations A level thigh's right-angle fold hangs the shank plumb, a shank's length below the knee goal.
  */
 describe("reach leg fold", () => {
   test("A check's raised knee hangs its shank", async () => {
@@ -1471,10 +1455,6 @@ describe("reach face", () => {
  * 3. The kept arm still arrives: its palm at the contact lies within 2 cm of
  *    the plain arm's (the planner's 1 cm on each), so the keep changes the
  *    route, not the reach.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the crossing without keep, the clearance with it and the unchanged arrival.
- * @evidence contracts/development/testing.md#behavioral-verification Plans both arms through Reach.arm and Authoring.act and measures the planned postures with Clearance.query.
- * @evidence contracts/development/testing.md#independent-expectations The bound is the stated clearance less the audit's skin, read from their owners, not a recorded distance.
  */
 describe("reach keep", () => {
   /*
@@ -1800,10 +1780,6 @@ describe("reach leg shift", () => {
  * 6. A glove worn on the right hand with its origin at the wrist adds no
  *    extent to the reach, and its travel runs from the wrist.
  * 7. A leg leans nothing: its step is the whole shortfall.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the distance, the reach, the margin, the travel, the lean, the step and the leg.
- * @evidence contracts/development/testing.md#behavioral-verification Measures world targets placed off the shoulder and the hip through the owner.
- * @evidence contracts/development/testing.md#independent-expectations The reach is the law of cosines by hand, and the lean is checked by rotating the shoulder about the hips.
  */
 describe("reach measure", () => {
   test("A target's distance from a limb's reach, before any posing", async () => {
@@ -2201,10 +2177,6 @@ describe("reach meet", () => {
  *    assistant lets go before seating, while the carrying grip keeps its bar.
  * 2. The ribbon seats at the nape and keeps that position when wear takes over.
  * 3. A loop whose aperture equals the recipient's head radius is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the held passage, the change of carrier and the aperture boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Observe placed bones and prop geometry through the public performance reader.
- * @evidence contracts/development/testing.md#independent-expectations Use the two material bars, displayed head colliders, receiving nape and published film tolerances.
  */
 describe("reach neck loop", () => {
   function atBones(
@@ -2493,10 +2465,6 @@ describe("reach neck loop", () => {
  *    clears the crown, descends and seats.
  * 2. Wearing starts when both grips release at the authored cue.
  * 3. A reversed clock and a missing wear socket refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Pin the two grip windows, the crown clearance and the refusal conditions.
- * @evidence contracts/development/testing.md#behavioral-verification Prepare the public overhead reach, then read the rigid course and the displayed head and hands at its cues and between them.
- * @evidence contracts/development/testing.md#independent-expectations Shell depth sets the crown clearance, the authored cues fix contact and wear, and the shell and grip geometry set the material and attitude bounds.
  */
 describe("reach over head", () => {
   const { stagedWardrobeHelmet } = wardrobeTemplatePlanFixtures;
@@ -2900,10 +2868,6 @@ describe("reach point", () => {
  *    the same goal's reach with `recourse: []`: it judges the posture beneath.
  * 3. `Bearing.bear` on the same thigh at the crouch, with no recourse stated,
  *    climbs no recourse rung: a goal on the performer's own body climbs none.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the standing refusal, the crouched admission and the bear case.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts through the owners and reads whether planning refuses.
- * @evidence contracts/development/testing.md#independent-expectations The knee's place below an upright shoulder exceeds an arm's length, and a 100-degree crouch lowers the shoulder toward it.
  */
 describe("reach posture beneath", () => {
   test("Reach is judged on the posture beneath a goal, not on the entry posture", async () => {
@@ -2983,10 +2947,6 @@ describe("reach posture beneath", () => {
  * 2. The act's root at the contact has sunk by the closed-form drop: with the
  *    target's horizontal offset `h` and height `v_y` from the shoulder and the
  *    reach `R`, `d = -v_y - sqrt(R^2 - h^2)`, within 1 mm.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the recruited crouch and its closed-form depth.
- * @evidence contracts/development/testing.md#behavioral-verification Composes Reach.arm's part into an act and reads the root off the plan's posture.
- * @evidence contracts/development/testing.md#independent-expectations The drop is the circle's closed form on the shoulder, the target and the measured reach, not a recorded value.
  */
 describe("reach recourse lower", () => {
   test("The default recourse ladder lowers the body for a goal below the shoulder and beyond the arm: the least upright crouch that sinks the shoulder within reach, recruited from the reach's start and held to the return", async () => {
@@ -3082,10 +3042,6 @@ describe("reach recourse lower", () => {
  *    reach's 0.55 m/s peak.
  * 5. The part is one `reach`-stage modifier on the right arm named
  *    `reach.redirect rightArm contact`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the onset, the midpoint, the end, the default time and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares and writes the owner's modifier on a posture carrying an arm goal.
- * @evidence contracts/development/testing.md#independent-expectations The step is the new point less the old contact by hand, and the minimum-jerk midpoint is one half by symmetry.
  */
 describe("reach redirect", () => {
   test("A redirect adds a minimum-jerk submovement from the old target to the new to the ongoing reach", async () => {
@@ -3165,10 +3121,6 @@ describe("reach redirect", () => {
  * 2. The displayed wear reader closes at the capture despite the prop's
  *    original wear declaration, and the hand retains custody afterwards.
  * 3. A different displayed wearing bone or an undersized aperture refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the capture boundary, motion and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls public Reach.thread in a scene with a real wear-to-grip transfer and observes the public prop and bone poses.
- * @evidence contracts/development/testing.md#independent-expectations The collar ascends along the displayed neck-to-crown line and preserves the offset measured at capture.
  */
 describe("reach remove closed collar", () => {
   function rigidCollar(frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanProp {
@@ -3462,10 +3414,6 @@ describe("reach remove closed collar", () => {
  * 2. The shell and digits clear, and both grips keep one shell after the
  *    independent course ends.
  * 3. Stale wear, an out-of-order clock, and an obstructed shell refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the two material sites, the wear transition and the retained carry.
- * @evidence contracts/development/testing.md#behavioral-verification Use the public reach in a real film and observe both displayed grips, the prop and the wear history.
- * @evidence contracts/development/testing.md#independent-expectations The authored clock gives one capture instant, the measured seat axis fixes the translation, and displayed solids and retained hand offsets bound the gaps.
  */
 describe("reach remove helmet", () => {
   /** Compare each displayed head or digit collider against the actual shell. */
@@ -3817,10 +3765,6 @@ describe("reach remove helmet", () => {
  *    in the first millisecond of the return.
  * 4. A zero stated speed and an oversized follow-through give typed
  *    parameter refusals on their respective inputs.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the scope of the prepared keys, contact, attitude and refusals and record the open speed-profile obligation.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public reach measurement and strike part on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Derives the tangent and boundary displacements from the requested drive and the travel equations, and places the fist from the rig's socket.
  */
 describe("reach strike", () => {
   function strikeLimb(
@@ -4215,10 +4159,6 @@ describe("reach strike", () => {
  * 1. A rigid sleeve aligns the displayed grip at the cue in either direction.
  * 2. Reversed cues, unknown openings and unsupported footwear entry refuse.
  * 3. A soft sleeve cannot use its rigid rest aperture as a passage target.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the staged passes and the conditions that refuse.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises measurement and preparation through Reach against typed garment fixtures.
- * @evidence contracts/development/testing.md#independent-expectations Reads the displayed grip against the jacket's local opening plane and places the soft rim away from that plane.
  */
 describe("reach thread", () => {
   test("A staged sleeve passes the hand through the aperture in either direction", async () => {
@@ -4451,10 +4391,6 @@ describe("reach thread", () => {
  * 5. An entry hold on another site, or a hand holding another prop, refuses.
  *
  * The cases share one staged entry and one prepared passage.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describe the held entry, independently placed passage and supports that stay planted.
- * @evidence contracts/development/testing.md#behavioral-verification Prepare the timed passage on a seated entry and resolve the displayed bones and shoe displacement.
- * @evidence contracts/development/testing.md#independent-expectations The pull collider checks closure, the clock fixes custody transfer, and the aperture and heel seat define the displayed clearance.
  */
 describe("reach thread footwear", () => {
   /** Resolve a body socket on the bone it rides. */
@@ -4731,10 +4667,6 @@ describe("reach thread footwear", () => {
  *    the digits' posed solids enter the common chamber.
  * 2. The holder keeps its cloth pin and the wearer's two feet stay planted.
  * 3. An otherwise equivalent cuff with too little room refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the cuff cue, material and capture of the hand.
- * @evidence contracts/development/testing.md#behavioral-verification Composes Reach and a separate material solve through Performance, then reads displayed palm, finger solids and cloth.
- * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's known plane and material walls plus posed segment distances without calling Reach's measurements.
  */
 describe("reach thread glove", () => {
   const rotation = { x: 0, y: 0, z: 0, w: 1 };
@@ -5082,10 +5014,6 @@ describe("reach thread glove", () => {
  * 1. Each distal solid settles in its own open-ended passage's closed tip.
  * 2. Substituting another digit's entrance is refused.
  * 3. A cloth wall crossing a settled tip between authored cues is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the actual tip, swapped opening and moving wall outcomes.
- * @evidence contracts/development/testing.md#behavioral-verification Threads through the public action, evaluates the displayed joints and exercises two typed refusals.
- * @evidence contracts/development/testing.md#independent-expectations Known rectangular walls and sphere bounds determine each settled tip's location without reading the passage's measurements.
  */
 describe("reach thread glove stalls", () => {
   type Digit = keyof IAutoMovieMotionHumanReach.IThreadGloveStalls;
@@ -5451,10 +5379,6 @@ describe("reach thread glove stalls", () => {
  *    a held material rim deformed by its moving edge at the off-grid cue.
  * 2. The rim keeps its grip vertex on the holder's displayed hand.
  * 3. A physical rim too narrow for the hand refuses before playback.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the posed passage and its refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Composes Reach through Performance and compares the displayed hand with the simulated hole at the film cue.
- * @evidence contracts/development/testing.md#independent-expectations Uses the fixture's known plane, physical triangles and fixed hand attachment rather than the planner's opening measurement.
  */
 describe("reach thread material", () => {
   /** Read the displayed grip socket independently of the Reach target. */
@@ -5737,10 +5661,6 @@ describe("reach thread material", () => {
  * 5. The pin transfers at the terminal pose and stays in the ankle frame as the holder withdraws.
  * 6. A translated wearer takes the same native pin at the terminal pose, carries it on the exact film cue and clears the displayed cloth at reordered film times.
  * 7. Off-step transfers, acceleration, an incompatible receiving pose and a physical replacement of the wearer refuse preparation.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the supported body, cuff, heel and closed chamber outcomes.
- * @evidence contracts/development/testing.md#behavioral-verification Drives Reach.thread through a prepared Performance and reads its public bones, particles and cuff.
- * @evidence contracts/development/testing.md#independent-expectations Compares measured bone sockets and native shape bounds against the actual placed rim and the sewn fixture's side surfaces.
  */
 describe("reach thread sock", () => {
   /** Prepare the limb's fixed shape geometry before reading displayed poses. */
@@ -6471,10 +6391,6 @@ describe("reach thread sock", () => {
  *    stay in place. The heel and toe cross the two material planes in order.
  * 2. The waistband vertex stays on the assistant's actual gripping hand.
  * 3. The same garment with a cuff narrower than the foot refuses passage.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both physical openings and the retained support.
- * @evidence contracts/development/testing.md#behavioral-verification Reads displayed garment and bones through Performance.
- * @evidence contracts/development/testing.md#independent-expectations Uses the sewn fixture's planes, surface loops and posed sockets without reading the fitted track.
  */
 describe("reach thread trousers", () => {
   function socket(
@@ -6903,10 +6819,6 @@ describe("reach thread trousers", () => {
  *    with `parameter` on `stages[1].end`.
  * 4. A trace with no effector on it and no goal stage before it is refused
  *    with `parameter` on `stages[0].effector`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reported defaults, the path's two ends and the two refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the Reach.arm limb track and typed refusals on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations The ends are the path's own points scaled by the size the part reports, compared with the prepared wrist position composed with the palm socket.
  */
 describe("reach trace", () => {
   /*
@@ -7063,10 +6975,6 @@ describe("reach trace", () => {
  * A resting right palm reaches around a still partner from behind, stays on
  * the chest until release and returns through the same flank. A missing
  * partner and an unsupported clasp give typed input refusals.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the staged hold, withdrawal and refused inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Reach.wrap directly and samples the placed part through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Places the partner's named chest site from its independent entry bones and compares it with the actor's displayed palm.
  */
 describe("reach wrap", () => {
   test("A resting right palm reaches around a still partner from behind, stays on the chest until release and returns through the same flank", async () => {
@@ -7229,10 +7137,6 @@ describe("reach wrap", () => {
  * The body is built whole (`humanFixtureBody`): the arm's plan reads the body's
  * pose rig, limb chains, ROM projection, collider bones and tangle model, and
  * the hand is read by resolving the whole posture.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the timed reach, hold and return along with the shoulder before motion and the prepared hold sample.
- * @evidence contracts/development/testing.md#behavioral-verification Composes a carried arm on the stored body rig, then reads the produced posture and reads the resolved hand at three hold seconds and after preparation.
- * @evidence contracts/development/testing.md#independent-expectations The target is an authored offset of 0.25 m up and 0.25 m forward from the resting hand. The hold must reach that point within the fixture's tolerance, and the earlier shoulder must match the held angles.
  */
 describe("compose arm carried", () => {
   /**
@@ -7434,10 +7338,6 @@ describe("compose arm entry fingers", () => {
  *    posed entry wrist. Preparation reports four key fits.
  * 2. Repeated, reverse and shuffled reads reproduce the displayed elbow and
  *    wrist without another reported fit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the fixed wrist, the key admission and the repeated reads.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares one reach part and observes the displayed arm and the public work observer.
- * @evidence contracts/development/testing.md#independent-expectations The authored wrist and the stored entry pose provide the two endpoint positions independently of the prepared limb track.
  */
 describe("compose bend default replay", () => {
   /** Displayed endpoints of the forearm, world metres. */
@@ -7550,10 +7450,6 @@ describe("compose bend default replay", () => {
  *
  * 1. Prepare a two-palm meeting in front of a standing body.
  * 2. Sample between keys and revisit an earlier instant with no new work.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the operation counted during preparation and the interval sampled during playback.
- * @evidence contracts/development/testing.md#behavioral-verification Builds and reads the meeting through the public authoring and evaluator entries using the action context's work observer.
- * @evidence contracts/development/testing.md#independent-expectations Both arms need a key fit to approach the shared site. Prepared playback reports zero work even when the reader revisits an earlier time.
  */
 describe("posture two arm prepared playback", () => {
   test("Two-arm playback reads prepared keys without reporting any fit or solve", async () => {

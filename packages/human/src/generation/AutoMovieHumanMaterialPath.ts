@@ -40,14 +40,6 @@ export namespace AutoMovieHumanMaterialPath {
    *
    * @param axis The person's path in its own stations, mm of arclength for a jointed path.
    * @param map The material map from the reference's stations to the person's, with its first two derivatives.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Function composition with the chain rule for the 2-jet; no finite difference and no resampling of the path.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One identity branch, one frame read and one jet conversion.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A path without a jet keeps none rather than a made one; a singular base jet stays null; a map whose slope is not positive at the read station is refused, never clamped.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One map read and one base read per query, constant work.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The identity map borrows the given path; the map's jet serves value and derivatives.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned path retains the given path and map only.
-   * @evidence contracts/development/common.md#meaningful-documentation States the composition, its derivatives, the speed's meaning and the identity case.
    */
   export function create(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
     return humanMaterialPathCreate(axis, map);
@@ -60,14 +52,6 @@ export namespace AutoMovieHumanMaterialPath {
    *
    * @param reference The reference path's centres and turn half lengths.
    * @param person The person's path: the same centres through the person's frames, with the turns' half lengths at the person.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A segment's length moves its far joint, its run's stations keep their place within the run and the next run translates (the limb law's station law, #3151 step 2), made twice differentiable across each turn.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Two joint readings handed to the one smooth map.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Unequal centre counts are refused; an inadmissible path and overlapping windows are refused by their owners.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Two path preparations and one tridiagonal solve, linear in the centres.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Equal joints share the identity map.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The map retains two run arrays, the windows and the solved ratios.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the run ends, the windows and the identity case.
    */
   export function map(
     reference: IPath,
@@ -83,11 +67,6 @@ export namespace AutoMovieHumanMaterialPath {
    * skin, a tenth of a metre down a thigh. The host places that rail (a split's end ring, a port's loop), so the run that stretches
    * with the bone starts past it: without this the rail's station is carried by the bone's ratio like any other, and a thigh 0.9 times
    * as long lifts the leg's first ring, 104 mm down the path, by 10.4 mm into the trunk's end.
-   *
-   * @evidence contracts/development/design.md#principled-representation The run end where the host's ownership stops and the half length over which the ratio turns to the bone's.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Two numbers, both read by `map`.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The held stretch is a run with an exact end, not a clamp on the map.
-   * @evidence contracts/development/common.md#meaningful-documentation States what is held, why and the measured case.
    */
   export interface IHold {
     /** The station where the held root ends, mm, inside the first run. */

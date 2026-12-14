@@ -126,9 +126,6 @@ describe("downsampleDrawCanvas", (): void => {
 
   /**
    * Verify that a failed transfer leaves the next renderer call usable.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the downsampler with a refused fence, a failed destination copy and a successful retry.
-   * @evidence contracts/development/testing.md#independent-expectations A refused submission returns no buffer to the pool. Both error paths clear the binding, and the retry reads the fixture's bytes.
    */
   test("retires a refused submission and clears the pack binding on a failed copy", async (): Promise<void> => {
     const events: string[] = [];

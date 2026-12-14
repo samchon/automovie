@@ -153,10 +153,6 @@ describe("readHumanWalkPath", () => {
     assert.ok(vclose(pose(seconds + 0.4).root!.translation, limit, 1e-6));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Stage a public navigated action whose two authored endpoints both miss the fixed mesh.
-   * @evidence contracts/development/testing.md#independent-expectations The mesh runs from zero to ten metres. Neither a negative start nor a fifty-metre destination belongs to it; both findings survive and the original standing performer supplies playback.
-   */
   test("performance reports both rejected endpoints and keeps the standing entry", async () => {
     const body = await humanFixtureBody("m-average");
     const subject: string = "walker";

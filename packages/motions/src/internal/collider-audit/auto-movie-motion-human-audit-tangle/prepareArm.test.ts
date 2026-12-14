@@ -52,11 +52,6 @@ describe("prepareArm", () => {
     assert.equal(prepareArm(body, "right")(tangled), 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Names the pose whose wrist enters the trunk and the untouched control.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the public pointwise inspection for an altered pose and an independent standing pose.
-   * @evidence contracts/development/testing.md#independent-expectations The left forearm and hand are translated by the exact displacement from the wrist to the chest. That makes the two parts share volume.
-   */
   test("reads the moved forearm's overlap at a single pose", () => {
     const read: ReturnType<typeof AutoMovieMotionHumanVerdicts.prepareTangle> =
       AutoMovieMotionHumanVerdicts.prepareTangle(body);

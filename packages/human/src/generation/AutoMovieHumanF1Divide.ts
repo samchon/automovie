@@ -36,11 +36,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * One dividing surface: the parts it parts, and how far a point stands past it toward the far ones.
-   *
-   * @evidence contracts/development/design.md#principled-representation One signed distance and the parts that read it with opposite signs; a region where the surface is meant to divide.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Each member is read by `outside`, by the fit's complement check or by the tree.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts No part owns a surface of its own; a surface names exactly two sides.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state sign and unit.
    */
   export interface ISurface {
     /** The surface's name. */
@@ -77,11 +72,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * A parent's section plane where its children part from it.
-   *
-   * @evidence contracts/development/design.md#principled-representation A point of the parent's path and the path's direction there.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The plane is the parent's own section plane, not a second plane authored beside it.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface IEnd {
     /** The path's point, mm. */
@@ -93,11 +83,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * A digit of a row: its part and the centres of its first two joints.
-   *
-   * @evidence contracts/development/design.md#principled-representation The two centres fix where the digit leaves its parent and which way.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts No digit of a row is special; the thumb is no digit of a row and has its surface.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface IDigit {
     /** The part's name, as the fit and the tree know it. */
@@ -112,11 +97,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * A dividing surface through landmarks of the skin about a centre (`AutoMovieHumanLandmarkSurface`), for a part on a host's side.
-   *
-   * @evidence contracts/development/design.md#principled-representation The surface's measure, the centre it was built about and how far from it the landmarks reach.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The reach is the landmark set's own, stated by whoever reads the landmarks, not a constant shared between joints of different size.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state sign and unit.
    */
   export interface ILandmarked {
     /** Signed distance past the surface, mm, positive on the part's side. */
@@ -140,11 +120,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * What the surfaces are built from.
-   *
-   * @evidence contracts/development/design.md#principled-representation Joint centres, the three parents' section planes and the one landmark surface; nothing read off a fit.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Each member enters one rule of `create`.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The rows are ordered lists, so no rule names a digit.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state units and order.
    */
   export interface IInput {
     /** The armscye's landmark surface about the shoulder joint, with the arm's path. */
@@ -219,14 +194,6 @@ export namespace AutoMovieHumanF1Divide {
 
   /**
    * Every dividing surface of the stored side.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each plane is a point and a normal built from joint centres by the rule its name states; the armscye is the supplied landmark surface.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One list, one entry a surface; one rule serves both rows.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No coordinate is read off a fit or a render and no digit is named; a degenerate direction is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work per surface.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The landmark surface is built once by the caller that also joins by it.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closures retain a point and a normal each.
-   * @evidence contracts/development/common.md#meaningful-documentation The namespace text states each rule.
    */
   export function create(input: IInput): ISurface[] {
     return humanF1DivideCreate(input);
@@ -236,14 +203,6 @@ export namespace AutoMovieHumanF1Divide {
    * How far a point stands outside a part's own skin, mm, positive outside: the greatest of the part's surfaces' distances past them
    * on the neighbour's side, each read inside its region; outside a surface's region its near parts keep the point and its far parts
    * do not. A part no surface names keeps everything.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A part keeps the intersection of its sides; the greatest signed distance to a neighbour's side is positive exactly outside that intersection.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One filter and one maximum.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The same closures serve both neighbours, with opposite signs and no margin.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the surfaces that name the part.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The surfaces are filtered once per part.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure borrows the surfaces.
-   * @evidence contracts/development/common.md#meaningful-documentation States the sign and the unit.
    */
   export function outside(surfaces: readonly ISurface[], name: string): (p: V) => number {
     return humanF1DivideOutside(surfaces, name);

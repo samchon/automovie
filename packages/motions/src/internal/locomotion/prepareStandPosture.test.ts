@@ -59,8 +59,6 @@ describe("prepareStandPosture", () => {
    * A canonical 1.78 m, 76 kg man has both forearms through the spine when
    * hung vertically with the quiet stance's elbow flexion. The resolved
    * stance should show both surfaces on or outside the spine.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations Reads signed distances between the actual forearm and spine solids in the resolved standing pose and in the same pose with vertical upper arms.
    */
   test("keeps both relaxed forearms outside the spine", () => {
     const canonical: IAutoMovieHumanCanonicalBody.IBody =

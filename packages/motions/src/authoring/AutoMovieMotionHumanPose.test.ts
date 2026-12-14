@@ -70,10 +70,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
  * the middle of flight, its original goal and toes stay unchanged.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Swing boundaries inherit the achieved stance foot, while unconstrained flight retains its incoming goal and toes.
- * @evidence contracts/development/testing.md#behavioral-verification Calls swing seam preparation with an out-of-axis leg goal at both endpoints and the middle share.
- * @evidence contracts/development/testing.md#independent-expectations Forward kinematics supplies an independently adjusted ankle and knee for the boundaries. At the middle, the original point, bend, rotation and toes must retain their identity.
  */
 describe("actions walk swing seams", () => {
   test("The free foot inherits the actual contact pose at either swing boundary", () => {
@@ -189,10 +185,6 @@ describe("actions walk swing seams", () => {
  *    elite, no scatter) adds 10 for a novice and 20 for an elite, reports the
  *    one reading, and replays for the same performer. A literal angle reports
  *    an empty variation list.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the key interpolation, the refusals, the additive layer and the root's placement.
- * @evidence contracts/development/testing.md#behavioral-verification Builds pose parts through the owner and reads their writers' postures and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The midpoint values are the keys' means by the minimum-jerk profile's symmetry, and the root's placement is the entry frame composed with the key by hand.
  */
 describe("pose", () => {
   test("The pose owner holds key postures and moves between them by the phases' minimum-jerk path through them, adds angles over the posture before it, and places the root rigidly along keys in the entry's frame", async () => {
@@ -766,10 +758,6 @@ describe("pose exercise", () => {
  *    passes the middle key at a non-zero rate.
  * 7. Keys refuse a lying attitude given in one key and not another, on
  *    `keys[1].lying`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the inverse attitude, the roll, the rest and the pivot.
- * @evidence contracts/development/testing.md#behavioral-verification Builds pose parts through the owner and reads their writers' postures, colliders and bones.
- * @evidence contracts/development/testing.md#independent-expectations The rest is the lowest displayed collider at y = 0 and the pivot the keys' stated place, both measured on the posed bones.
  */
 describe("pose support", () => {
   test("The pose owner's lying attitude, its rest on a support and its pivot", async () => {
@@ -938,10 +926,6 @@ describe("pose support", () => {
  * 2. Pitch 30 alone tips forward to (0, −½, √3/2).
  * 3. Headings (30, 20, −15), (−120, −45, 60) and (179, 10, 5) read back their own
  *    angles.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines normalized yaw, pitch and roll composition and their inverse on the current body frame.
- * @evidence contracts/development/testing.md#behavioral-verification Builds isolated yaw and pitch plus three compound rotations, then uses the heading readback.
- * @evidence contracts/development/testing.md#independent-expectations A 90° yaw maps forward to +X. Pitch 30° gives (0, −1/2, √3/2), and authored angle triples set the inverse references.
  */
 describe("posture heading", () => {
   /** Rounding of three quaternion products and their inverse, degrees. */
@@ -1017,10 +1001,6 @@ describe("posture heading", () => {
  *    compose back to the rotation.
  * 3. Over 64 seeded rotations away from the singularity, the read angles
  *    compose back to the rotation.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the singular pitch, its neighbourhood and the general case.
- * @evidence contracts/development/testing.md#behavioral-verification The checks read rotations through the heading owner and compose the angles back through it.
- * @evidence contracts/development/testing.md#independent-expectations The expected rotation is the one read, compared up to sign; at the singular pitch only the yaw-roll difference is defined, so the roll is expected at zero.
  */
 describe("posture heading gimbal", () => {
   test("Reading a whole-body rotation back as yaw, pitch and roll gives angles that compose to the same rotation, at the chart's singular pitch too", () => {
@@ -1085,10 +1065,6 @@ describe("posture heading gimbal", () => {
  *    degrees, they are the full pose's thigh origins.
  * 3. Moved by (1, 0, -2) and turned 90 degrees, each rest hip turns and
  *    translates with the root.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines reduced hip placement from root and pelvis and its agreement with a full pose.
- * @evidence contracts/development/testing.md#behavioral-verification Reads rest and flexed pelvis hips and applies a known translation and yaw, comparing to full thigh origins.
- * @evidence contracts/development/testing.md#independent-expectations Rest hips mirror across the midline. Explicit rigid translation and quarter-turn rotation give the transformed coordinates independent of the reduced reader.
  */
 describe("posture hip joints", () => {
   /** Rounding of a short forward-kinematics chain, metres. */

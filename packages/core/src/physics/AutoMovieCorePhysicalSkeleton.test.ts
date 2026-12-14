@@ -28,10 +28,6 @@ describe("AutoMovieCorePhysicalSkeleton.prepareMark", (): void => {
    * 2. Two bodies give each body's marks under its own id, body by body.
    * 3. A frame that lacks a segment the profile names is refused naming the body and
    *    the bone.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains how a cached frame becomes body-owned point and bone marks and what a missing segment diagnoses.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds marks from a three-segment chain, repeats with two bodies and removes an expected frame segment.
-   * @evidence contracts/development/testing.md#independent-expectations Three segment origins and two explicit parent edges fix positions, paths and counts. The missing segment refusal identifies its body and bone.
    */
   test("articulated bodies at one cached instant become bone segments between joined segments and joint points at every segment, for any rig", (): void => {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

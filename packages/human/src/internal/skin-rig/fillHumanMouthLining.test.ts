@@ -48,10 +48,6 @@ describe("fillHumanMouthLining", (): void => {
     }
   const count: number = rows * columns;
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Drive a one-row lining with a welded copy of its first sample. The whole lining is fixed by the rim.
-   * @evidence contracts/development/testing.md#independent-expectations The first column lies on the head and the second on the jaw. Every copy of a column must keep its own rim's weight even with no harmonic unknowns.
-   */
   test("the crease and its seam copies follow the rim without a free interior", (): void => {
     const boneIndices: number[] = new Array<number>(20).fill(JAW);
     boneIndices[0] = HEAD;

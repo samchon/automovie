@@ -26,10 +26,6 @@ import { preparePutDownWrist } from "./preparePutDownWrist";
  *    which the entry shoulder reaches only on its own side and the leaning
  *    shoulder only on the opposite side. Refitted on the leaning posture, the
  *    chosen wrist lies within the straight arm of the leaning shoulder.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenario names the two shoulders and the disjoint reaches.
- * @evidence contracts/development/testing.md#behavioral-verification The put down wrist is prepared and refitted through its own entry.
- * @evidence contracts/development/testing.md#independent-expectations Both shoulders come from the displayed bones and the reach from the upper arm and forearm; the geometry asserts that no heading both shoulders reach exists.
  */
 test("refits a free placement's heading from the leaning shoulder", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

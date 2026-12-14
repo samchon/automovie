@@ -99,14 +99,6 @@ export namespace AutoMovieHumanFeatureLaws {
    * @param law The feature's law.
    * @param datums Its landmarks and directions in its segment's frame.
    * @param scale The person's length the law names, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A feature of one landmark is centred on it, long along the segment's direction made square to the outward direction and short along `outward x along`, so its height stands along the outward direction; a feature of two landmarks is `AutoMovieHumanFeatureTemplate.between` of them. Every size is the law's share times the person's length. Premise: `outward` is not along the long direction.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch on the number of landmarks.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No feature is named in the constructor; a nonpositive length, a missing end, a missing long direction and a missing share are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units and where each number of the result comes from.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The span's construction is the template record's own `between`.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function template(law: ILaw, datums: IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
     return humanFeatureLawsTemplate(law, datums, scale);

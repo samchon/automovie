@@ -5,11 +5,6 @@ import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVert
 import type { ISmoothHumanSkinWeightsInput } from "./ISmoothHumanSkinWeightsInput";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The outside of the final head mask can still influence rows inside it.
- * @evidence contracts/development/testing.md#behavioral-verification Diffuse from a fixed source across a split seam while smoothing a disconnected component in the full solve.
- * @evidence contracts/development/testing.md#independent-expectations Four synchronous steps carry the head at most four columns. Competing joints seven columns away affect the fourth column through the opposite side. Rows outside that support will receive an independent body transfer.
- */
 test("body transfer preserves all columns reaching the head mask", (): void => {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -72,10 +67,6 @@ test("body transfer preserves all columns reaching the head mask", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Smooth a joint boundary on surfaces whose owner names contain `ear` only as a substring.
- * @evidence contracts/development/testing.md#independent-expectations Only rigid appendages are pinned. A free surface with two joints meeting along a column blends them on both sides of the boundary.
- */
 test("owner names pin only by their appendage", (): void => {
   for (const owner of ["forearm", "near", "shear"]) {
     const positions: number[] = [];

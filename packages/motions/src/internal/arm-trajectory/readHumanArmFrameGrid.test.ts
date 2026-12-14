@@ -9,9 +9,6 @@ import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
  * The frame grid keeps every given instant and cuts each interval between two
  * of them into equal pieces no longer than a frame, so no piece shrinks toward
  * zero where an instant falls just past a frame.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Reads the grid's instants through its owner.
- * @evidence contracts/development/testing.md#independent-expectations Each interval of length L holds ceil(L / step) equal pieces, by hand.
  */
 describe("readHumanArmFrameGrid", () => {
   test("cuts a span just past whole frames into equal pieces, none shorter than half a frame", () => {

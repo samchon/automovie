@@ -96,10 +96,6 @@ import { pickUpBottle } from "../internal/test/motions/authoring/pickUpBottle";
  * 2. Each published touch meets its differently placed string. The displayed
  *    first pluck replays after a later read. Neither hand takes custody.
  * 3. A neighboring pitch with no string refuses.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Prepare a two-note score through the public harp row and display its pose with the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Check literal freestanding material sites, score offsets, decisive event, custody, replay and adjacent missing-string refusal.
- * @evidence contracts/development/common.md#meaningful-documentation Names the score timing, two hand assignments, displayed contacts, replay and missing-string refusal.
  */
 describe("handling harp plan", () => {
   test("The harp row stages an open-string passage on the author's score clock", async () => {
@@ -229,10 +225,6 @@ describe("handling harp plan", () => {
  * 3. A stopped note keeps the assigned digit. Open plucks and strums use the
  *    opposite hand. A parked hand may keep holding a separate prop.
  * 4. Playing with an occupied hand or a held instrument refuses.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Prepare the public handling template on the instrument hand fixture and the stock hinged pedal fixture.
- * @evidence contracts/development/testing.md#independent-expectations Check authored note and pedal times, material contact identities and windows, both drive endpoints, and refusal kinds and axes.
- * @evidence contracts/development/common.md#meaningful-documentation Covers fixed score timing, pedal timing, fretted and open-string assignments, and instrument and hand custody.
  */
 describe("handling instrument performance plan", () => {
   const EPSILON: number = 1e-9;
@@ -559,10 +551,6 @@ describe("perform carried grasp", () => {
    *    the walk's first.
    * 5. The ball starts at its staged frame and follows the wrist's rigid
    *    displacement after closure. Seeking back and replaying gives the same frame.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the pickup, the held ball, the walk and what the kept grasp must and must not equal.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans the stock pickup and walk in a performance and reads the displayed finger joints, against the walk with nothing held.
-   * @evidence contracts/development/testing.md#independent-expectations A kept grasp is constant while carried, differs from an empty hand's stock curl by more than the 5 degrees a grasp closes it, and joins the pickup's last frame within the half degree a 96 Hz frame allows a held hand.
    */
   test("A prop a hand took hold of and still holds is carried with the grasp the taking action closed on it: the carry captures that action's finger joints (`ICarry.digits`) and the displayed pose of every later action writes them, so the carrying action's own hand does not return under the held prop", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -758,10 +746,6 @@ describe("handling pick up round rail reach", () => {
    *    attitude's tolerance (`HumanArmTrajectoryTerms.TURN`), whatever the
    *    hand's roll about the rail, and the palm lies on the rail's surface (its
    *    radius from the axis) within the contact tolerance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the clamped untilted grasp and the met grasp the pick up must take instead.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans the product's pick up over a stored body, the stock carton and workbench, and reads the displayed hand at the grip's closure.
-   * @evidence contracts/development/testing.md#independent-expectations A power grip lays the wrapped bar on the palm, so the rail's axis is square to the palm's normal, a relation a roll about the rail keeps, and the palm lies the bar's radius (half its 36 mm aperture) from the axis; a joint on its range end is legal, so only the grasp's own attitude and place are read, against the planner's turn tolerance and the 1 mm contact tolerance.
    */
   test("A pick up of a round rail whose untilted grasp the arm can only take with its wrist clamped off the asked attitude takes a grasp the arm meets", () => {
     const { body } = FamilyCaseKit.body("m-average");
@@ -956,10 +940,6 @@ describe("handling pickup digit trajectory", () => {
    *    vertical lift halfway through lift and the full lift at its endpoint.
    * 3. Zero lift takes the grip in place. A negative lift refuses on `lift`.
    * 4. A hand steadying the other hand's prop cannot lift it independently.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the grip, clock, cuts, rigid lift and typed refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public pickup command directly with one stored body and a fixed capsule. Reads the plan, its isolated posture and the public grip frame.
-   * @evidence contracts/development/testing.md#independent-expectations The published loading time is 150 ms and the 100 mm lift uses the timing law's 170 mm floor. The minimum-jerk lift reaches half height at half time, with unchanged bottle attitude. A rigid prop composes its closure offset on the later displayed grip.
    */
   test("Pin the pickup plan's rigid grip, load, lift and carry on one stored body", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -1360,10 +1340,6 @@ describe("handling selective set down", () => {
    * 2. The selected die comes to rest on the table while the pinch opens and
    *    the palm digits retain their grip. An ordinary following placement uses
    *    the keeper with the same hand.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States each item's custody and the difference between the explicit episode and ordinary pickups.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the native episode and its ordinary successor through the performance entry point.
-   * @evidence contracts/development/testing.md#independent-expectations Closure order determines ownership. Displayed entry feet, a material box distance, wrist-local transforms, digit separation, and the authored tabletop plane and mark independently constrain each path.
    */
   test("One hand carries two separate dice and leaves only the named die on a mark", async () => {
     const {
@@ -1623,8 +1599,6 @@ describe("handling selective set down", () => {
   /**
    * A missing or oversized loose item is refused, and an ordinary pickup
    * refuses a second item in the occupied hand.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the denied acquisitions through the performance entry point.
    */
   test("A missing or oversized loose item and a second item in an occupied hand are refused", async () => {
     const { tabletop, selected, retained, base, staged, film } = await stage();
@@ -1668,9 +1642,6 @@ describe("handling selective set down", () => {
    *
    * One prepared pickUp, no whole take: the right hand carries the bottom die
    * with the top die mounted on it, and the left hand takes the top die.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public `Handling.pickUp` on a context whose right hand carries the stack.
-   * @evidence contracts/development/testing.md#independent-expectations The left hand takes the top die in a grip window and keeps it, and the right hand, which holds the bottom die, is not used.
    */
   test("The other hand peels a die from a preassembled stack the first hand holds", async () => {
     const { body, tabletop, selected, retained } = await stage();
@@ -1764,10 +1735,6 @@ describe("handling take from carrier plan", () => {
 /**
  * Pick a side-handled carton up by either rail: the displayed index and middle
  * pads approach clear of the bar and close onto it without entering it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the approach clearance, the closure contact and the hold through loading on each rail.
- * @evidence contracts/development/testing.md#behavioral-verification Plays ordinary pickups of the stock carton's left and right rails by two performers and reads the displayed palm and pads every 5 ms over the last 0.3 s before closure.
- * @evidence contracts/development/testing.md#independent-expectations Each pad's distance to the rail comes from the carton's own capsule collider; the pads are over 7 mm off it 80 ms before closure, nothing enters it by more than 1 mm, and contact is within 3 mm at closure.
  */
 describe("handling side handle rails", () => {
   test("closes the pads onto either carton rail without entering it on the way in", () => {

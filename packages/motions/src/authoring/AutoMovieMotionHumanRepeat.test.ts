@@ -85,10 +85,6 @@ import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
  *    part claims no channel and reports two draws per cycle.
  * 3. A twist of 30 degrees about the palm's normal keeps the palm where the
  *    hold puts it and turns the hand about that normal by the swing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stroke over a hold, its events and claims, and the twist.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts of a held base and the repeat, and reads the posed palm.
- * @evidence contracts/development/testing.md#independent-expectations Derives the cycle lengths and amplitudes from the reported draws, then applies the minimum-jerk formula to the authored palm segment and twist.
  */
 describe("repeat arm", () => {
   /**
@@ -325,10 +321,6 @@ describe("repeat arm", () => {
  *    its goal.
  * 4. A twist's length and start, a pace of 0, and a window that does not move
  *    forward are refused on `stroke`, `speed` and `to`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the nod, its events, the paces, the starts and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes an act with the joint stroke and reads its neck, and calls length and start on stated strokes.
- * @evidence contracts/development/testing.md#independent-expectations The neck is the base plus the stroke's swing times the nod; the lengths are cycles times the excursion out and back over the pace.
  */
 describe("repeat joint", () => {
   /** The nod's neck flexion at each cycle's turn, degrees. */
@@ -626,10 +618,6 @@ describe("repeat joint orbit", () => {
  * 6. Standing partners 0.6 m apart share a 25 mm pump about the joined
  *    contact within both wrist spans, at its bounds and both extremes. A shoulder gap between the reserved and unreserved limits
  *    is refused with the reserved limit reported.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the shared clock, the lift, the events, the start, the length and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares meeting strokes through the generator and the public Repeat members on two performers' contexts. Resolves the handshake through Meeting.share and reads both real wrist goals.
- * @evidence contracts/development/testing.md#independent-expectations Computes the sine lifts, the reserved shoulder gap from the waist plane's intersection with each reach sphere, and the span of each two-link wrist chain.
  */
 describe("repeat meeting", () => {
   /** The window: four pumps from 1 s to 3 s. */

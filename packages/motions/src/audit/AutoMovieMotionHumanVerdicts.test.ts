@@ -53,10 +53,6 @@ describe("audit human verdicts", () => {
    *
    * The body is built whole (`humanFixtureBody`): the checks read its colliders,
    * soles, tangle model and mass model.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names a clean held stance and the resulting slip finding when the same planted stance travels 0.1 m.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs HumanVerdicts on prepared stored-body performances with no displacement and with an authored horizontal slide.
-   * @evidence contracts/development/testing.md#independent-expectations A planted foot travels 0.1 m over the moving fixture's second, exceeding the 0.005 m limit. The literal action id stand fixes the expected location of its slip finding.
    */
   test("`AutoMovieMotionHumanVerdicts` reads every physical bound on a performance: the generic audit's checks, contact, range, spin, statics and timing, each reading past its limit a finding placed at its act", async () => {
     // Runs every check: every collider, the tangle model, the soles and the mass model, a whole-body read.
@@ -232,10 +228,6 @@ describe("audit inclined ground support", () => {
 
   /**
    * A fixed ground plane carries its heel pivot, shape clearance and footprint.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Separates a rotating held heel, tangent drift, normal offset, and the projected bearing outline.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads a fixed ground contact through public performance display and reports support limits through public verdicts.
-   * @evidence contracts/development/testing.md#independent-expectations A rigid plane transform preserves the held heel, tangent translation, and differences of normal collider depth. Rotating the plane with the sole keeps the uphill toe in the bearing outline.
    */
   test("A fixed ground plane carries its heel pivot, shape clearance and footprint", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

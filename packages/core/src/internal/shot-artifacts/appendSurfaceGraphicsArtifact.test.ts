@@ -14,10 +14,6 @@ describe("appendSurfaceGraphicsArtifact", (): void => {
    * 2. Duplicate pair, unstaged node and missing affordance give distinct paths.
    * 3. A moving surface without a matching articulated carrier is refused.
    *    Absent, late or repeated keys fail on their own fields.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers valid surface keys, duplicate or unresolved targets, missing articulation support and precise clock faults.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls appendSurfaceGraphicsArtifact with explicit placement, surface affordance and key records under a one-second shot.
-   * @evidence contracts/development/testing.md#independent-expectations A known fixed surface has keys at zero and one half. A hinged surface without a resolved carrier is invalid. Empty keys, repeated zero and time one lie on distinct missing, strict-order and exclusive-tail decisions.
    */
   test("Graphics tracks resolve one fixed surface per prop and open on its clock", (): void => {
     const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();

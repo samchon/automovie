@@ -187,11 +187,6 @@ function largest(projected: IProjected): number {
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Turning the support box around its axis must not widen the implicit plate.
-   * @evidence contracts/development/testing.md#behavioral-verification Bring a planar field on z = 0.5 m onto two points, rotate its support by 45 degrees and count reads of the first point's x coordinate.
-   * @evidence contracts/development/testing.md#independent-expectations The points project to 85 and 113 mm on a local axis. Only the first lies within the 100 mm half-width. Projection needs one read. The plate has no skinned vertices to compare against a second set of bounds.
-   */
   test("rejects the empty corners of a rotated support box", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const surface: IAutoMovieImplicitRegion = {
@@ -233,11 +228,6 @@ describe("prepareImplicitContact", () => {
     assert.equal(reads, 1);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation An active press must sample the prepared field rather than evaluate its basis at each Newton step.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the fitted coefficients while bringing the capsules into contact after preparation.
-   * @evidence contracts/development/testing.md#independent-expectations Vaillant et al. 2013 use a sampled 3D field. A moving vertex needs only that field after preparation.
-   */
   test("resolves a press without reading radial basis weights at pose time", (): void => {
     let reads: number = 0;
     const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
@@ -269,11 +259,6 @@ describe("prepareImplicitContact", () => {
     assert.equal(project(posed, apart.skin(posed)).vertices.length, 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Skinning can move a surface across the bisector of two disjoint fields without reaching the other skin.
-   * @evidence contracts/development/testing.md#behavioral-verification Move the lower tube seven millimetres toward the upper one without moving its carrier. Repeat after rotating the whole assembly by 45 degrees, where the world boxes overlap.
-   * @evidence contracts/development/testing.md#independent-expectations The gap starts at ten millimetres. Three millimetres remain after skinning, well beyond the requested clearance. A rigid turn preserves that separation.
-   */
   test("keeps a displaced vertex in the free gap between disjoint capsules", (): void => {
     const project: ReturnType<typeof prepareImplicitContact> = apart.prepare();
     for (const angle of [0, Math.PI / 4]) {

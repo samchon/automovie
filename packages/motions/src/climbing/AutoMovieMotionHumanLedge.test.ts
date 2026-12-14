@@ -156,10 +156,6 @@ describe("climbing ledge plan", (): void => {
    * 5. A standing entry and a zero-length hang refuse on their public axes.
    * 6. A drop from the ledge releases both grips, descends, and lands on both
    *    feet. A zero hold releases at entry and a standing entry refuses.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the ledge hold, each transfer and finish, and the descent's cue, contact, displayed and refusal witnesses.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public ledge templates with a fixed rim and a stored performer, then reads their cues, contact windows and prepared posture.
-   * @evidence contracts/development/testing.md#independent-expectations Authored phase lengths fix the grip transfers. The drop's 0.25 s hold and 0.5 s descent give 0.71 s touchdown, leaving 0.04 s on both feet at the authored floor mark.
    */
   test("Pin the ledge templates' support transfers and outcomes at the public entry", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -259,10 +259,6 @@ describe("prepareFitHumanLimb reach", () => {
  * 3. Continue a hand turn no elbow path takes, whose cold fit misses it, with the
  *    hand on its point and the turn giving way, and refuse one another elbow
  *    path takes, whose cold fit meets it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Covers mirrored free-leg continuity and a disconnected wrist branch in single-arm and paired fits.
- * @evidence contracts/development/testing.md#behavioral-verification Fits both ankles across a time interval, compares the cold wrist with the continued refusal, and checks its structured and textual arm labels through both reflection boundaries.
- * @evidence contracts/development/testing.md#independent-expectations Each ankle moves upward at 1 m/s within 1e-6. The cold wrist reaches its goal while the continued wrist refuses. Reflecting the input arm also reflects the refusal's arm label.
  */
 describe("prepareFitHumanLimb continuation", () => {
   /** A shifted hip swivel interval still admits the mirrored free-leg targets. */

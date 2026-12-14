@@ -7,9 +7,6 @@ import path from "node:path";
 /**
  * A production's ESM test and CommonJS consumers see one instance of the SDK.
  * The installed engine computes the distance between the ends of a 3-4-5 triangle.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Reads the same public modules through an installed test's imports and Node's require entry.
- * @evidence contracts/development/testing.md#independent-expectations Checks export identity across the two loaders and an independently known vector length.
  */
 export function test_sdk_module_identity(): void {
   const load: NodeJS.Require = createRequire(path.resolve("package.json"));

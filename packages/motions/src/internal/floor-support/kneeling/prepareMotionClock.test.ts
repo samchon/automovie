@@ -21,10 +21,6 @@ import { prepareMotionClock } from "./prepareMotionClock";
  *    share clamps and the progress follows `u³(10 − 15u + 6u²)`, its velocity
  *    `30u²(1 − u)²` over the window's length.
  * 3. Equal endpoints switch to the closed state at their shared instant.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names fixed and authored timing laws, clamped reverse reads, the progress derivative and a zero-width window.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares windows on a native and an authored clock and queries them at fixed seconds in shuffled order.
- * @evidence contracts/development/testing.md#independent-expectations At a quarter share the quintic gives 53/512, its derivative is 30u²(1-u)² divided by the window length, and equal endpoints select the closed state at the shared second.
  */
 describe("prepareMotionClock", () => {
   const open: number = 2;

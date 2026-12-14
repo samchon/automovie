@@ -17,14 +17,6 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  * @param template The feature.
  * @param p The point in the segment's frame, mm.
  * @param normal The host wall's unit normal at `p`, which a template standing on its host (`stands: "host"`) needs; otherwise unread.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The nearest point of the line is the root of `(C(u) - p) . C'(u)` by Newton's method from the nearest of the line's dense samples, so the distance is measured square to the line.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch on the template's kind.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A host-standing template read without a normal is refused, as is a direction along the line's tangent.
- * @evidence contracts/development/common.md#meaningful-documentation States the two readings and the frame.
- * @evidence contracts/development/implementation.md#efficient-algorithms One pass over the line's samples and a few Newton steps.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate.ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): AutoMovieHumanFeatureTemplate.IReading {
   humanFeatureTemplateAdmit(template);

@@ -43,10 +43,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  *    corner at zero rate.
  * 2. A zero-weight addition preserves every sampled base angle. Reading the
  *    same motion at shuffled and repeated times preserves each result.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name monotonicity, exact ends, identity, continuity, stage order and determinism.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe parts and samples their plans' postures over the action.
- * @evidence contracts/development/testing.md#independent-expectations The exact values are the probes' own numbers at weights 0 and 1; continuity follows from the minimum-jerk ramp's zero rate at both ends; orders are compared against one another.
  */
 describe("act influence", () => {
   test("A prepared pose addition opens and closes smoothly over a held base", async () => {
@@ -126,10 +122,6 @@ describe("act influence", () => {
  * 2. Conflicting modifiers, claims, tools, joint limits, force windows,
  *    subjects, bases, flights, inputs and a missing decisive event identify
  *    the offending field.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each reported field, the law wrapper and each refusal axis.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts of in-memory parts and reads the plans' records and the refusals' fields.
- * @evidence contracts/development/testing.md#independent-expectations The expected records are the parts' own inputs in list order with their tags removed; the refusal axes are the parts' positions.
  */
 describe("act report", () => {
   /*
@@ -538,10 +530,6 @@ test("Authored part outcomes retain diagnostics and the supported display", asyn
  *    arm and a seat contact remain whole. The input contacts remain intact.
  * 3. Phase events and distinct base events retain their order and seconds.
  *    A base event may be decisive, and an explicit arm yield is preserved.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name stage order, weighting, list order, commutation, channel masking, preparation and the channel claims.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts from probe primitives and modifiers and reads their plans' postures, preparation calls and channels.
- * @evidence contracts/development/testing.md#independent-expectations Each expected angle is the probes' arithmetic combined by the influence weights by hand: 1 on a plateau, the peak where it is lower, 0 outside the window.
  */
 describe("act stack", () => {
   test("Prepared parts compose in order within each evaluation stage", async () => {
@@ -662,10 +650,6 @@ describe("act stack", () => {
  * 2. An unknown modifier is refused on `parts[1].weapons[0].rides`. Two
  *    distinct recorded weapons are refused as `affordance` on `weapons`.
  *    Repeated weapon identifiers are refused on the later weapon's `id`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the capsule's bone-local geometry, the strike record and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Composes prepared parts through the public authoring entry and reads its weapon records and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Takes the expected capsule and record values from the authored probes and the refusal axes from the probes' list positions.
  */
 describe("act weapon", () => {
   function refusal(result: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>): IAutoMovieMotionError {

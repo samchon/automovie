@@ -14,11 +14,6 @@ import { createHash } from "node:crypto";
  * cache key follows the receipt's documented formula, also hashed by Node.
  * `edit` changes the receipt after its digests are computed, so a test can
  * break one field at a time.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Admission reads these bytes exactly as it reads a production's files.
- * @evidence contracts/development/testing.md#independent-expectations The PCM digest comes from `node:crypto`, not from the product's digest; the WAVE layout follows the RIFF/WAVE format with a 32-bit float `fmt ` chunk.
- * @evidence contracts/development/testing.md#distinguishing-cases The caller chooses the samples, rate, chunks and the field edit that separates an admitted receipt from each refusal.
- * @evidence contracts/development/testing.md#execution-ownership Pure byte construction; the caller owns every byte returned.
  */
 export function createDialogueReceiptFixture(props: {
   /** Line id. */

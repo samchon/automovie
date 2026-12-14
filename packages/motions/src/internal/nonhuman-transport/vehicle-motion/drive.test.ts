@@ -47,10 +47,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  *    `−(a + R) / 6`, each held in [0, 1]; so cruising holds the accelerator
  *    partly pressed, and both are released at rest.
  * 8. The body and the struts share one ground read per sampled pose.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the car's column, knuckles, wheels and pedals and the seven behaviours: straight, arc, roll, reverse, lock, easement and road load.
- * @evidence contracts/development/testing.md#behavioral-verification Drives real trajectories through `vehicleDrive` and reads only the planned link values and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The Ackermann angles, each wheel's roll about the turn centre, the least radius and the road load come from the car's geometry and SAE J1263; a swapped knuckle, a slipping wheel or a stepped column fails them.
  */
 describe("entity vehicle ackermann", () => {
   test("vehicleDrive steers and rolls an Ackermann car by the", () => {
@@ -349,10 +345,6 @@ describe("entity vehicle ackermann", () => {
  * 5. Through the drive the blade is covered (lift 0) and square wherever the sweep
  *    lies between the catch slip and the release slip; halfway through the
  *    recovery it is clear and feathered flat; at each catch it is square.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the hull's stroke cycle, catches, rhythm, slips and feathering, and its float on a surface.
- * @evidence contracts/development/testing.md#behavioral-verification Rows real trajectories through `vehicleDrive` and reads only the oar link values, the root, the cycle and the instants.
- * @evidence contracts/development/testing.md#independent-expectations The catch at each whole stroke, the drive share `0.0084 r + 0.251` and the surface height come from World Rowing's cycle and Kleshnev's rhythm; a blade out of the water on the drive or square on the recovery fails them.
  */
 describe("entity vehicle hull", () => {
   test("vehicleDrive steers and rolls an Ackermann car by the closed forms of its geometry, refuses what the car cannot follow, and keeps its steering continuous through eased joins (G12)", () => {
@@ -482,10 +474,6 @@ describe("entity vehicle hull", () => {
  * 2. Visiting the same frame out of order returns the same support pose, and
  *    finite reads outside the plan hold its first and final fitted pose.
  * 3. A hull with no supports is refused, and a nonfinite read throws.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the moving wave, pitch reversal, replay and support boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Passes the public ocean ground reader to the public vehicle drive and samples the placed hull root.
- * @evidence contracts/development/testing.md#independent-expectations Deep-water dispersion sets the encounter times. The mean of the analytic bow and stern heights and the direction joining them give the hull translation and pitch.
  */
 describe("entity vehicle hull wave longitudinal", () => {
   test("fit a moving hull to the water at its bow and stern on the film clock", () => {
@@ -597,10 +585,6 @@ describe("entity vehicle hull wave longitudinal", () => {
  *    first start placement to the second.
  * 4. Determinism: two plans from the same input read the same values, bit for bit,
  *    in sequential and in shuffled, repeated order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the three symmetries of a trajectory and the determinism they rest on.
- * @evidence contracts/development/testing.md#behavioral-verification Drives pairs of real trajectories through `vehicleDrive` and compares only their planned poses.
- * @evidence contracts/development/testing.md#independent-expectations Each expectation is the other plan's value under the symmetry, never a value the law computed for itself; a handed rule, a clock read or an order dependence fails them.
  */
 describe("entity vehicle metamorphic", () => {
   test("fit a moving hull to the water at its bow and stern on the film clock", () => {
@@ -797,10 +781,6 @@ describe("entity vehicle metamorphic", () => {
  * 2. The car levels after leaving the rut and on the rigid control road.
  *    Replaying a rut frame leaves the original drive pose read count at one.
  * 3. A later drive with no tyre supports refuses the fit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the prior released contact, later support pose, rigid comparison, replay and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Passes the public imprint history to the public vehicle drive and measures its placed wheels through the entity reader.
- * @evidence contracts/development/testing.md#independent-expectations Pressure over the authored rectangle sets the rut depth. The four support heights independently give the mean root height, across-track axle direction and lowest tread heights.
  */
 describe("entity vehicle settled rut", () => {
   test("a later car bears on a released tyre rut in the earlier drive's history", () => {
@@ -976,10 +956,6 @@ describe("entity vehicle settled rut", () => {
  *    times `v² / (g R)` within 1 %, once settled.
  * 5. A sprung plan never settles exactly, so it ends at infinity, and its root has
  *    no closed-form rate.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the sprung body's pitch under braking and squat, its roll in a turn, the still cruise and the unsettled end.
- * @evidence contracts/development/testing.md#behavioral-verification Drives real trajectories through `vehicleDrive` and reads only the planned root, its rate and the plan's end.
- * @evidence contracts/development/testing.md#independent-expectations The settled pitch `gradient · b / g` and roll `gradient · v² / (g R)` come from the suspension's gradients; a body pitching the wrong way or rolling into the turn fails them.
  */
 describe("entity vehicle suspension", () => {
   test("a later car bears on a released tyre rut in the earlier drive's history", () => {
@@ -1121,10 +1097,6 @@ describe("entity vehicle suspension", () => {
  *    endpoints both belts use the prepared data and the root read alone.
  * 6. A turn tighter than half the belt spacing winds the inside belt backward
  *    while its cycle counts the positive distance covered.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the displayed geometry, track direction, bend distances, seeking and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Drives prepared trajectories through the public vehicle and articulated entity paths.
- * @evidence contracts/development/testing.md#independent-expectations Uses the six-metre loop, a fixed ground point and the separate signed and covered arc lengths as geometric oracles.
  */
 describe("entity vehicle tracked", () => {
   test("drive a small tracked camera carrier through public vehicle and entity", () => {
@@ -1468,10 +1440,6 @@ describe("entity vehicle tracked", () => {
  *     follows the contact path whose roll acceleration is the central
  *     difference of the crown-corrected lean `atan(u) + asin(c sin atan(u))`
  *     read from the trajectory, within 1e-5 degrees.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the single-track vehicle's lean, fork, wheels, crank, coasts, gears, cornering stop and countersteer, and the reverse and lean refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Rides real trajectories through `vehicleDrive` and reads only the planned root, link values, cycles, instants and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The lean `atan(v² / (g R))`, the fork angle, the gear's development, the cadence band and the countersteer's closed form come from single-track dynamics; a fork turning the wrong way at the easement's start or a crank jumping at a shift fails them.
  */
 describe("entity vehicle two wheel", () => {
   test("drive a small tracked camera carrier through public vehicle and entity playback", () => {
@@ -2027,10 +1995,6 @@ describe("entity vehicle two wheel", () => {
  * 2. At partial pieces, a pose reads the root state and five quadrature
  *    states. At knots and held endpoints it reads only the root state.
  *    Repeated seeks repeat the same reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the direction, grade, wheel geometry and clock reads exercised by the sweep.
- * @evidence contracts/development/testing.md#behavioral-verification Wraps a planned trajectory's state reader in the fixture and observes poses and cycles through vehicleDrive.
- * @evidence contracts/development/testing.md#independent-expectations Uses circular turn geometry and constant grade for the four roll ratios, with one shared five-node rule inside each partial piece.
  */
 describe("entity vehicle wheel sampling", () => {
   test("four wheels share the trajectory samples in one pose while keeping their", () => {

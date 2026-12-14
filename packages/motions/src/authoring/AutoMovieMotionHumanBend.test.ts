@@ -35,10 +35,6 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
  *    level with it. Splayed 20 degrees, both hints stay 1 m out, turn outward
  *    and mirror about the heading line. A stated heading, not the posture's
  *    yaw, aims the read, and a 30-degree heading change turns it 30 degrees.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the mirror and frame relations, the turn's cases and the knee's distance, splay and heading.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner's prepareArm, prepareTurn and prepareKnee on the stored body.
- * @evidence contracts/development/testing.md#independent-expectations The mirror and the quarter-turn map are body symmetry and a yaw rotation by hand; the turn's results are axis-aligned points stated by hand; the knee's offsets are a unit distance, the splay's cosine and a mirror about the heading line.
  */
 describe("bend hint", () => {
   /** Rounding of one rotation and one sum in binary64, metres. */

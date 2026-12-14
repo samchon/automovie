@@ -18,14 +18,6 @@ import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostri
 
 /**
  * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
- *
- * @evidence contracts/development/implementation.md#principled-implementation A single original reader supplies complete and tape-only native builders; candidates never prepare the fixed original calipers again.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One closed owner captures originals and calibration, exposing the existing full and narrow source operations.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No global cache, mesh, partial figure, hidden numerical solve or replacement calibration/source pairing exists.
- * @evidence contracts/development/common.md#meaningful-documentation Names borrowed immutable lifetime and reports actual source-read attempts and milliseconds separately from candidate costs.
- * @evidence contracts/development/implementation.md#efficient-algorithms The fixed21 caliper reads and original projection Point0/axis2 attempts are prepared once and reported separately; candidate work remains in the requested builder scope.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Complete assembly and every solver candidate reuse the same prepared original calibration.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The caller-owned closures retain only one bounded original bank/calibration and are released together.
  */
 export function humanF1NativeLawPrepare(
   original: IAutoMovieHumanF1.IAssembly,

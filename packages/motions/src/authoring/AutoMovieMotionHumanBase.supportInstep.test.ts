@@ -59,10 +59,6 @@ describe("AutoMovieMotionHumanBase.support instep", () => {
    *    ball: the support prepares without a refusal.
    * 2. The left foot names the instep, the top of the foot: the support is
    *    refused `parameter` on `contacts[0].effector.point`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the accepted bearing points and the refused instep axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public support command prepares the controls and returns the typed refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The instep is the foot's top surface, so no support bears on it, and the refusal names the first contact's point.
    */
   test("refuses an instep support and keeps the sole and the ball", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

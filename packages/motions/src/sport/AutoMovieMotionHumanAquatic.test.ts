@@ -292,10 +292,6 @@ describe("sport aquatic surface plan", () => {
  *    rate itself even across levels (Kapus et al. 2008; Matsuda et al. 2014).
  * 4. At a novice's, a trained and an elite skill each draw lies within the
  *    cited 1.4 s cycle and its scatter at that skill.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn period, the replay, the seed and skill dependence and the cited band.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public surface row on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the cited figures written here, not from the plan.
  */
 describe("swim variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -499,10 +495,6 @@ describe("sport double scull template plan", () => {
    * 2. Bow and stroke keep different seat, grip and stretcher identities.
    *    The contacts can be read between and outside the cues.
    * 3. The adjacent incomplete stroke refuses on the selected stroke.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the shared film clock, each station's identity and an incomplete stroke.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template consumes a scheduled hull and exposes its cue track and station contact reader.
-   * @evidence contracts/development/testing.md#independent-expectations Explicit native cues, affine film placement, and authored distinct site ids determine the expected plan.
    */
   test("Publish one placed double-scull stroke as a shared cue track", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

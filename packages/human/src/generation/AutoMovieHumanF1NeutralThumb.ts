@@ -41,13 +41,6 @@ export namespace AutoMovieHumanF1NeutralThumb {
    *   spacing, mm.
    * @returns The relative rotation `A_hand^T A_thumb` for the pose.
    * @throws {Error} If the thumb or the hand does not loft to a finite chart.
-   * @evidence contracts/development/implementation.md#principled-implementation Applies the rig's Neutral-0 CMC rule through its shared scan to f1's own thumb and hand sheets, with an exact stationary foot for the inside test.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan owner; this function supplies only f1's skins, its clearance test and the frame conversion.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored angle, widened admission or substituted thumb: an unclear scan keeps the reference direction.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the inputs' pose premise, the root convention and the inside test.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Lofts two families once and stops each candidate at its first inside point.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The rigged skeleton and f1 share `AutoMovieHumanThumbAdduction.line`.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The samples and lofts belong to this call; nothing is retained.
    */
   export function rotation(
     placed: IAutoMovieHumanF1.IAssembly,

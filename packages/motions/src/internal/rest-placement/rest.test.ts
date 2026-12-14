@@ -206,10 +206,6 @@ test("lifts the wrists to either side before folding the arms, clear of each oth
  * Pin parade rest's plan: the hands hang beside the thighs at `lowered`
  * before they are placed behind the back at `placed`, and the rest holds its
  * authored seconds from there, on a small and an average body.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names parade rest's cues and its hold.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the rest template from a standing entry and reads only the published cues and the plan's end.
- * @evidence contracts/development/testing.md#independent-expectations The cue order follows from the documented hanging pass and the hold from the authored seconds.
  */
 test("lets the clasped hands hang at the sides before taking them behind the back", async () => {
   for (const name of ["m-average", "f-small"] as const) {

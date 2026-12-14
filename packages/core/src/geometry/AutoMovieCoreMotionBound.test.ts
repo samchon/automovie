@@ -327,10 +327,6 @@ describe("AutoMovieCoreMotionBound.timeOfImpact", (): void => {
    *    proves clearance before it and retains the uncovered tail of a query.
    * 6. A closing touch is still terminal. A later inside sample leaves the result
    *    unresolved when a loose bound cannot rule out an earlier contact.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Gives the clock, tolerance, geometry and uncertainty cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Observes only public prepared, sampled, first and terminal results.
-   * @evidence contracts/development/testing.md#independent-expectations The sphere cast reduces to radius-sum separation. The affine and rigid passages each have an independent quadratic for entry. The loose default bound advances exactly 2^-10 seconds per evaluation.
    */
   test("locates sphere contact from its world path and certifies occurrence", (): void => {
     const interval = { start: 0, end: 1 };

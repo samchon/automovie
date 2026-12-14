@@ -122,10 +122,6 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
  *
  * A penetration compares within 1e-12 m for composing world frames. The limit
  * compares within 1e-15 m for a third taken as a share or as a quotient.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the penetration, the clamp, the recoil, the untouched posture, the part's shape and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on a stored body and writes its modifier on the entry posture.
- * @evidence contracts/development/testing.md#independent-expectations The compression is the contact's height below a horizontal surface, min(depth, max(0, 0.2 - y)); the limit is the body's measured chest depth over three, the cited share.
  */
 describe("bearing compress", () => {
   /** A compression part and its prepared posture reader. */
@@ -365,10 +361,6 @@ describe("bearing compress", () => {
  *    out of order, a negative extra load, an absent partner, a clasp with no
  *    second helper, a clasp on the hand's own bearer and a hand gripping its
  *    own wrist are each refused on their axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines one solve per cast, the riding borne body, the load-share statics, the bearer's window and the refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Plans both roles of a piggyback on real bodies through the owner and submits each faulty input.
- * @evidence contracts/development/testing.md#independent-expectations Load shares of a body at rest on point supports sum to 1 with none a pull; the resting region is read on the written posture through the engine's surface resolution.
  */
 describe("bearing couple", () => {
   /**
@@ -1277,10 +1269,6 @@ describe("bearing couple", () => {
  *    named hold.
  * 2. The contact load is the measured tangent of the trunk angle times the
  *    fraction of body mass supported above the legs.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stock rig, the support window and the load's physical inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the prepared bearing contact from the public command on a leaned stock performer.
- * @evidence contracts/development/testing.md#independent-expectations Measures the displayed hips-to-chest angle and subtracts leg mass from total mass to derive the expected load.
  */
 describe("interfaces published", () => {
   test("Bearing a leaned trunk assigns its predicted load to the support", async () => {

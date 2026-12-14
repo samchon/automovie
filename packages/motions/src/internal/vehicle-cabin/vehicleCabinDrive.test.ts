@@ -24,10 +24,6 @@ import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot
  *    the operating hand's contact window and claim. The seated root and primary wrist
  *    advance with the carrier after the controls are taken.
  * 3. A lever command 1 degree beyond the hinge stop and a standing entry refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both cabin rows, their cue clock and the boundary refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares each public cabin template with an in-memory seat, grips and independently articulated lever, then reads the prepared pose with its declared live frames.
- * @evidence contracts/development/testing.md#independent-expectations Authored phase lengths, a 4-degree hinge request and the fixture's linear translation determine the expected cues, articulation and displayed motion.
  */
 describe("carrier vehicle cabin plan", () => {
   test("verify a driver or pilot keeps one control while working a separate lever", async () => {

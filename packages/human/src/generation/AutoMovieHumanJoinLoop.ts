@@ -24,11 +24,6 @@ import { humanJoinLoopCreate } from "../internal/attachment/join-loop/humanJoinL
 export namespace AutoMovieHumanJoinLoop {
   /**
    * The generated contact.
-   *
-   * @evidence contracts/development/design.md#principled-representation The loop as the engine admits it, the two chart points a point seed names, and the two readings the join's tolerance and an inspection need.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Each member is read by the figure's join or by the pre-check tool.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The gap is reported, never folded into the loop.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state charts and units.
    */
   export interface IContact {
     /** The loop on the host's chart, `count` shares about its own centre. */
@@ -60,14 +55,6 @@ export namespace AutoMovieHumanJoinLoop {
    * @param domain The part's stations, mm.
    * @param p The point, mm.
    * @param guess The station the search starts at.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The secant method on the signed distance to the section plane, started by one step of that distance; the phase is read in the found station's own frame.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One loop, one frame a step, one reader of the distance.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No straight-path premise and no nearest-sample search; a point the steps do not reach, or one past the part's stations, is refused with the station it stopped at.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One frame a step; one or two steps on a straight path, at most `ADDRESS_STEPS`.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work A caller walking a curve passes the last station as the next guess.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
-   * @evidence contracts/development/common.md#meaningful-documentation States units, the premise of convergence and the refusal.
    */
   export function address(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
     return humanJoinLoopAddress(part, domain, p, guess);
@@ -80,14 +67,6 @@ export namespace AutoMovieHumanJoinLoop {
    * @param part The part's complete source on the stored side (+Z), carried inward past the surface.
    * @param count The join's column count: the loop's shares.
    * @param side The dividing surface, mm: positive on the part's side, zero on it.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each part station line is walked for the one place it passes the surface and bisected; each point is given its address on the host's chart (the station whose section plane holds it, found by stepping along the path by the point's distance ahead of the plane, and its polar angle in that station's frame); the loop's centre and half extents are those addresses' centroid and extents; its shares are the host's own skin cut by the surface along each column's ray (`AutoMovieHumanSkinCutLoop.shares`), so the loop lies on the surface at every column and is interpolated nowhere.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Cut the part, address the host, cut the host.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored loop, landmark or person enters and nothing is faired; a point with no address on the host, a station line that passes the surface more or less than once, a loop that is not star-shaped about its centre and a ray without a crossing are refused with their numbers.
-   * @evidence contracts/development/implementation.md#efficient-algorithms 360 station lines of at most the part's length in half millimetres with 40 bisections, and `count` rays of 256 steps with at most 60 bisections; no loft and no mesh.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Both source readers are prepared once and serve every read.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
-   * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
     return humanJoinLoopCreate(host, part, count, side);

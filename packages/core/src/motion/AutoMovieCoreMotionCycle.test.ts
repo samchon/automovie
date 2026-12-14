@@ -36,10 +36,6 @@ describe("AutoMovieCoreMotionCycle.prepare", (): void => {
    *    triangular peak and a trailing hold preserve their first arrival.
    * 9. A moving distance cycle publishes its outgoing period separately from the
    *    half-open window. An empty or stopped profile has no outgoing cadence.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Builds time, distance and caller cycles through the public owner over real speed profiles and reads turns, phase, count, period and `when`; a wrong integral, a cancellation at small slopes, a jump at a table row, a broken inverse or an order-dependent read is caught.
-   * @evidence contracts/development/testing.md#independent-expectations Constant strides give distance over stride exactly; the affine case uses the textbook logarithmic antiderivative evaluated directly at well-conditioned slopes, independent of the code's cancellation-free form; continuity and inversion are properties of any correct clock.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the clocks, profiles and tables and the closed form each is checked against.
    */
   test("prepared cycles count turns and locate events on their source clock", (): void => {
     const findings: string[] = [];
@@ -318,10 +314,6 @@ describe("AutoMovieCoreMotionCycle.metachronal", (): void => {
    * 4. A pair with no foot is skipped in the output only when the other side is
    *    given; a bare pair, no pairs, a duty of 0 or 1 and a lag or opposition of
    *    1 are refused on their axes.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Builds footfalls through the public owner and compares them to published quadruped tables and to the planted count of a tripod; a wrong wave direction, side offset or duty is caught.
-   * @evidence contracts/development/testing.md#independent-expectations The quadruped offsets are Cheetah-Software's integer tables over ten segments, and the tripod's three planted feet follow from Wilson 1966.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the gaits, the tables and the refusals checked.
    */
   test("a metachronal wave times each foot's touchdown from the hind pair forward", (): void => {
     const findings: string[] = [];

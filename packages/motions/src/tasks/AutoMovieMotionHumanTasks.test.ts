@@ -54,10 +54,6 @@ import {
  *    place the rescuer's hands and read the other performer's press.
  * 4. Invalid timing, unavailable sites or custody, and unsuitable entries
  *    refuse beside their admitted counterparts.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the staged outcomes, published cues and adjacent refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public templates on in-memory props and poses, and samples a held roll through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations The named lengths determine the cue seconds and release; the authored bandage point and holder order determine its endpoint and the one prop publisher.
  */
 describe("tasks work craft plans", () => {
   const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -335,10 +335,6 @@ describe("sport stride ball display", () => {
    *    planted through release, the lead foot lifted mid-stride and planted
    *    through release, the hand's grip on the ball until the release cue.
    * 4. A forward point beyond the supplied speed produces a typed aim refusal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed contacts, custody, launch, planned contact windows, read order and range refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the public stride template through the film and checks resolved bones, ball frames, cue time and the plan's contact windows.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the authored stride and heading, the material offset in the entered wrist, the authored world point and the film contact tolerances.
    */
   test("Display a single-stride sports-ball delivery as played in a film", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -564,10 +560,6 @@ describe("sport styled ball display", () => {
    * 2. The ball stays with the hand through wind-up and moves continuously
    *    into flight. The feet remain planted and reads replay out of order.
    * 3. A target above the overarm release line produces a typed reach refusal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the styled deliveries, displayed contact, read order and refusal covered.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays a spherical ball through the public chain and performance and reads the displayed ball and resolved body bones.
-   * @evidence contracts/development/testing.md#independent-expectations Uses authored world targets, each style's stated angle, time and skill ranges read in closed form at the trained level's smoothstep share, the variation's two-spread truncation and style share, side and shoulder relations, the shared film tolerances and sampled displayed positions.
    */
   test("Read the released sports ball and planted thrower through the film display", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -823,10 +815,6 @@ describe("throwing release drop", () => {
    * 2. The pickup grips the ball and the right-hand grip ends at that cue.
    * 3. The ball begins its only flight 0.15 s into the drop and falls.
    * 4. An actor without custody cannot drop the ball.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the hold, release, flight and custody refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the public household drop after a pickup and reads its cue, displayed contacts and ball frame.
-   * @evidence contracts/development/testing.md#independent-expectations The authored hold fixes the release second, gravity lowers the ball after release and an empty hand must refuse.
    */
   test("A performer picks up a basketball, stands still, then opens the holding hand", async () => {
     const actor: IAutoMovieMotionHumanPerformer = {
@@ -1100,10 +1088,6 @@ describe("sport throwing a held prop", () => {
    * 3. An empty throwing hand refuses `affordance` on `prop`; a rugby pass, an
    *    implement and a flight attitude refuse `parameter` on `style`,
    *    `implement` and `attitude`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the thrown prop, the launch, its angle range and heading, and each refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry holding the bottle and its plan's launch is read.
-   * @evidence contracts/development/testing.md#independent-expectations The angle range is the documented overarm style's, and the heading is computed in the test from the launch point and the target.
    */
   test("Throw a held bottle overarm at a point, and refuse what no planted delivery composes", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;

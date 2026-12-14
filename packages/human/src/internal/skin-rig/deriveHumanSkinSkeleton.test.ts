@@ -15,10 +15,6 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Count the motion samples read while deriving both signed jaw limits. Use a negative extremum on each axis from a different channel.
- * @evidence contracts/development/testing.md#independent-expectations A bilateral limit includes both signs of each largest excursion. Each channel supplies just one excursion on each axis.
- */
 test("both ends of each jaw range use one measurement per channel", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
   const jaw: IHumanJawRig = deriveHumanJawRig(

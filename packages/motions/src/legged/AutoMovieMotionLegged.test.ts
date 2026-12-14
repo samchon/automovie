@@ -41,10 +41,6 @@ describe("legged postures sit", () => {
    * 3. Missing pelvis geometry and equal-time keys refuse at preparation.
    * 4. Terrain with valid paw plants and no height for the pelvis refuses
    *    during preparation and names the unsupported ground query.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the public legged plan through the prepared entity and audits the placed figure.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the stock rig's resting paw positions and the authored level floor as the seated support witnesses.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the paw and pelvis supports, the supported phase and the preparation refusals.
    */
   test("A stock dog's seated supports through the published entity plan", () => {
     const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ cohort: "pet", mass: 22 }, 43));
@@ -171,10 +167,6 @@ describe("legged postures sit", () => {
 /**
  * Plan a walk between two rows that each override one pair's stance: each pair
  * interpolates its own stance, the omitted pair keeping its row's stance.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the partial pair overrides and the refused override's owning axis.
- * @evidence contracts/development/testing.md#behavioral-verification Plans footfalls over a 3 m/s straight on a two-row walk table and reads each footfall's duty, then plans invalid overrides.
- * @evidence contracts/development/testing.md#independent-expectations Halfway between the rows the fore pair interpolates its own 0.25 s override toward the second row's 0.75 s stance, and the hind pair the first row's 0.5 s stance toward its own 1.5 s override; over the interpolated stride time these give fore and hind duties of 5/16 and 5/8.
  */
 describe("AutoMovieMotionLegged.plan pair stances", () => {
   const walk: AutoMovieArchetypeQuadrupedGait.IGait = {

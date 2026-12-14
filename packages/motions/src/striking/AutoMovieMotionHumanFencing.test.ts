@@ -76,10 +76,6 @@ function decisive(plan: IAutoMovieMotionHumanPrepared): number {
  * 3. A feint shown to half its stroke ends sooner than the full cut.
  * 4. A thrust at the chest carries the sword hand forward of its entry by
  *    more than a forearm at its decisive instant.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each guard, line, feint and thrust outcome.
- * @evidence contracts/development/testing.md#behavioral-verification Each beat is prepared through the public Fencing template and sampled with the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Hand heights and sides come from the fencer's own shoulder and entry wrist, and the feint's share from its authored half stroke.
  */
 describe("AutoMovieMotionHumanFencing", () => {
   test("stage travel requires custody and a drop cues release at the end of the hold", async (): Promise<void> => {

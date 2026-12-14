@@ -26,10 +26,6 @@ import { validateLeggedPreparation } from "../internal/nonhuman-locomotion/valid
 export namespace AutoMovieMotionLegged {
   /**
    * One selected stance and its authored bearing patch.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States how to locate the stance and the units and frame of its load and outline.
-   * @evidence contracts/development/design.md#principled-representation One ordered stance index binds to the movement's actual film-clock support window at preparation.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Only the authored load and outline are supplied, since the prepared movement already fixes timing and placement.
    */
   export interface IImprintContact {
     /** Zero-based index into the movement's ordered `footfalls.stances`. */
@@ -44,10 +40,6 @@ export namespace AutoMovieMotionLegged {
 
   /**
    * A legged movement and the footprints to press into its ground.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the original movement, ordering and inherited ground and material contract.
-   * @evidence contracts/development/design.md#principled-representation Accepts only a successful placed movement and binds each selected patch against its displayed touchdown.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the imprint engine's ground and material types instead of redeclaring soil mechanics.
    */
   export interface IImprint<
     Gait extends string,
@@ -243,9 +235,6 @@ export namespace AutoMovieMotionLegged {
    * @returns Prepared ground history or null with the contact findings,
    *   followed by the ground model's findings at the original contact indices.
    * @see AutoMovieCoreGroundImprint.prepare
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the displayed contact, load window, fixed history cut for later moves and unknown normals at impressions.
-   * @evidence contracts/development/implementation.md#principled-implementation Uses the placed effector and the movement's own stance interval, with the original Engine imprint kernel determining material response.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Binds selected stances by index, reads one pose per loaded touchdown second and delegates sampling to the prepared ground history.
    */
   export function imprint<
     Gait extends string,

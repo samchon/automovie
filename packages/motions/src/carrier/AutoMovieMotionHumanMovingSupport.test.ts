@@ -41,10 +41,6 @@ import {
  *
  * 1. Either foot leads the transfer and both plants survive settling.
  * 2. Both soles track a translating and turning deck, with refusals for invalid entries.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases describe the contact handoff and the stance during a ride.
- * @evidence contracts/development/testing.md#behavioral-verification The public moving-support plans expose the contact windows and displayed soles.
- * @evidence contracts/development/testing.md#independent-expectations Authored step seconds and independently transformed deck marks fix the contact and sole expectations.
  */
 describe("carrier moving support ride", () => {
   /**

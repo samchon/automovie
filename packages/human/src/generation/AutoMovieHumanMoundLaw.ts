@@ -59,14 +59,6 @@ export namespace AutoMovieHumanMoundLaw {
    * A mound's volume, mm^3, by Qiao's formula.
    *
    * @param mound The base's radii and the projection, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Qiao, Zhou and Ling 1997 as printed in Kayar et al. 2011 (read in full). Premise: the projection does not exceed two thirds of the radii's sum, past which the formula's volume falls as the projection rises.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One expression.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive lengths and a projection past the formula's rising range are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the units and the formula's range.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function volume(mound: IMound): number {
     return humanMoundLawVolume(mound);
@@ -77,14 +69,6 @@ export namespace AutoMovieHumanMoundLaw {
    *
    * @param target The volume, mm^3.
    * @param radii The base's radii, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The formula's volume rises with the projection from zero to two thirds of the radii's sum (its derivative is `(pi / 3) MP (2 S - 3 MP)`), so bisection on that interval has one answer.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One bracket and one loop.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A volume the base cannot hold at any projection in the formula's range is refused with the largest it can.
-   * @evidence contracts/development/common.md#meaningful-documentation States units and the refusal.
-   * @evidence contracts/development/implementation.md#efficient-algorithms `HALVINGS` evaluations.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure solve coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function projection(target: number, radii: IRadii): number {
     return humanMoundLawProjection(target, radii);
@@ -97,14 +81,6 @@ export namespace AutoMovieHumanMoundLaw {
    * @param target The person's mound volume, mm^3.
    * @param prior A mound of the same form at another volume: the shape prior.
    * @param bounds The largest each base radius may be, mm, from the person's measures; absent members are unbounded.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The base's growth is the published split (the module's comment): a radius is the prior's times `(V / V0)^BASE_EXPONENT`; a bound is the measure's own; the projection is the formula's inverse on that base, which keeps the volume exact and puts the rest of a volume's change into projection, as the tables show.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One ratio, three bounded radii, one inverse.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No radius is fitted to a person; the exponent is a named constant with its source and its provisional mark; a nonpositive bound is refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States units, what the prior is and what an absent bound means.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work and one inverse.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure law coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function mound(target: number, prior: IMound, bounds: Partial<IRadii> | undefined = undefined): IMound {
     return humanMoundLawMound(target, prior, bounds);

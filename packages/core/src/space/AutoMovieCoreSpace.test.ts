@@ -313,10 +313,6 @@ describe("AutoMovieCoreSpace relief height authority", (): void => {
    * - Sample lattice, cell interior, both edges and positions past the edge.
    * - Compare formed slots against the slope; retain anchored floors, ramps and
    *   fallbacks through staging.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads public terrain, formation and staged space APIs.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's known slope times its clamped x coordinate supplies lattice and slot heights. Explicit planes supply the flat and ramp expectations, and the declared fallback covers an off-surface probe.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks terrain and formation height at lattice points, within cells, at clamped edges and past them. Exercises explicit flat and ramp definitions and fallback when staging has no applicable surface.
    */
   test("static formation placement and a staged surface read the same ground height", (): void => {
     const world = terrain(),
@@ -429,10 +425,6 @@ describe("AutoMovieCoreSpace height queries", (): void => {
    * 5. A symmetric bowtie holds no point and fails space validation.
    * 6. A prepared containment reader keeps the original ring after rebinding.
    * 7. A short lattice contributes zero for missing samples and fails validation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes height and walkability selection, a closed hole rim, ties, a degenerate ramp, and malformed footprint and lattice behavior.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples prepared height, surface and walkability readers over shared space geometry. Direct prepared surface readers cover degenerate height, crossing and rebound rings, and the short lattice. Space validation checks the malformed records with matching walkable IDs.
-   * @evidence contracts/development/testing.md#independent-expectations The ramp rises 2 over 4 X units and has no Z slope. Deck height 1 exceeds floor 0, and the hole is open only within the square from 3.25 to 3.75. The bowtie's lobes cancel in signed area. The ten-metre ring contains (5,5) while the unit square excludes it, and the lattice stores 1 at the origin with no sample at the far corner.
    */
   test("prepared space queries select the highest containing surface", (): void => {
     const prepared: IAutoMoviePreparedSpace =
@@ -558,10 +550,6 @@ describe("AutoMovieCoreSpace.affordanceSupportContacts", (): void => {
    *    the same world point as y = 0.
    * 3. A `handle` (point-like) throws: support contacts only come from a stack-top.
    * 4. A stack-top with `extent: null` throws: nothing to rest on.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls affordanceSupportContacts and asserts one transformed point per extent corner, the expected world coordinates, ignored extent Y, and explicit misuse errors for a handle or missing extent.
-   * @evidence contracts/development/testing.md#independent-expectations A positive 90-degree Y rotation sends (x,z) to (z,-x), so parent translation gives (2+z,0.5,1-x). These hand coordinates and error fragments are independent of the returned contacts; tolerance-based vectors permit ordinary quaternion rounding.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks four world-space contacts for a stack-top under translation and yaw, and exercises a nonzero input corner y, a point affordance and a missing extent.
    */
   test("affordanceSupportContacts lifts a stack-top's extent corners through the affordance frame and the parent world transform into the world-space contact points the #601 support judgment consumes", (): void => {
     const top: IAutoMovieAffordance = {
@@ -796,10 +784,6 @@ describe("AutoMovieCoreSpace.surfaceFootprint", (): void => {
    * 15. Validation refuses a crossing ring; its decomposition contains only finite
    *     points and its containment query returns a boolean. These assertions do
    *     not require an empty decomposition or compare repeated readings.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Footprint membership, support/ground outputs, convex-piece area and emitted surface triangles exercise actual region readers and consumers; the dyadic thin L catches both hull-filled notches and dropped positive slabs.
-   * @evidence contracts/development/testing.md#independent-expectations Authored rectangles give plate area 64-16=48 and thin L area three times its binary-exact width. Shoelace sums check the actual decomposition, while downstream membership and emitted triangle probes establish the asserted local void cases rather than universal polygon exactness.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks holed and concave footprints in containment, support, decomposition, tessellation and take-off. Exercises closed rims, degenerate and crossed rings, a thin positive band and relief over a void.
    */
   test("a support patch is the region its own rings describe, notch and void included", (): void => {
     // An admitted dyadic L is three width-by-one rectangles. Normalize its area

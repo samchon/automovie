@@ -175,10 +175,6 @@ export namespace IAutoMovieMotionHumanIntercept {
 
   /**
    * A pinned reception of an anchored launch by one hand.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The selected hand takes the anchored launch at the requested flight second.
-   * @evidence contracts/development/design.md#principled-representation The anchored prop and flight second share the existing paired reception contract.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The input supplies the authored cue durations without exposing the flight search or the reach fitter.
    */
   export interface ISingle extends IPaired {
     /** The hand that receives the ball. */
@@ -193,10 +189,6 @@ export namespace IAutoMovieMotionHumanIntercept {
 
   /**
    * The prepared single-hand reception and its base.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The clock names the anticipation and contact boundaries in action seconds.
-   * @evidence contracts/development/design.md#principled-representation The typed phase names are the ones the prepared take reads.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Ordinary authoring composes the parts directly.
    */
   export interface IPreparedSingle {
     /** The approach, anticipation and contact on one clock. */

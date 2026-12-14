@@ -198,10 +198,6 @@ describe("AutoMovieCoreGrammar.grammarDiagnosticsToReviewNotes", (): void => {
    * 3. Measured size, displacement and entering subjects require their own
    *    framing/re-establishing feedback without duplicate findings.
    * 4. Pacing intent and review-note conversion preserve the analyzer's guidance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify axis and cut findings, readable eyeline alternatives, measured size and displacement and preserved pacing guidance.
-   * @evidence contracts/development/testing.md#behavioral-verification The test submits composed camera and subject observations to the grammar owner, compares each family of diagnostic, and converts current diagnostics into review notes for the authored context.
-   * @evidence contracts/development/testing.md#independent-expectations Independent shot geometry and intent differ one premise at a time. Camera sides and shallow observed cuts trigger distinct findings. Projected screen directions, measured sizes and actor entries supply their own expectations, and the allowed jump-cut intent suppresses only its mapped warning.
    */
   test("camera geometry and authored style intent jointly determine film findings", (): void => {
     const {
@@ -471,10 +467,6 @@ describe("AutoMovieCoreGrammar.readFilmGrammar", (): void => {
    *    fabricated size findings.
    * 3. Duplicate shot/subject ids, invalid thresholds and out-of-range observation
    *    scalar/reference/style fields receive the field's own refusal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify valid thresholds and framing classes, behind-camera behavior and separately malformed geometry, references and style inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification The test reads film grammar and its shot-size classifier for prepared positive extrema and ordinary observations, then submits each malformed observation and compares its field-addressed refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The selected occupancies are the reciprocal adopted full, medium and close visible fractions, and positive finite numeric extrema remain valid. Behind-camera data provides no valid width or height locating a subject. Each malformed ID, scalar or reference is authored at a known source position.
    */
   test("grammar observations reject malformed geometry before projection", (): void => {
     const {
@@ -649,10 +641,6 @@ describe("AutoMovieCoreGrammar.readFilmGrammar", (): void => {
    *    findings.
    * 4. Recovery names the axis-cross intent, which suppresses that finding and is
    *    exercised.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify hidden crossing, visible crossing, a neutral intermediary, rotated axes and the precise allowed intent.
-   * @evidence contracts/development/testing.md#behavioral-verification The test reads grammar from the supplied outgoing and incoming camera observations and compares axis findings across on-screen, hidden and declared variants.
-   * @evidence contracts/development/testing.md#independent-expectations The two sides of the authored opposing plane are known independently from the subjects and cameras. A visible traversal, neutral bridge or changed subject pair alters that premise. Merely reversing collection order does not change the geographic relation.
    */
   test("action-axis continuity uses the actual outgoing/incoming camera boundaries", (): void => {
     const {
@@ -816,10 +804,6 @@ describe("AutoMovieCoreGrammar.reviewVisualRead", (): void => {
    *    the frame do not; a large silhouette radius merges the spread pair; an
    *    actor inside the near plane is a framing note, not a silhouette merge.
    * 9. Precomputed film-grammar diagnostics enter this same visual-note backlog.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify advisory framing, contact and silhouette cases, omitted or invalid metadata and integrated grammar feedback.
-   * @evidence contracts/development/testing.md#behavioral-verification The test invokes the real visual-read reviewer for prepared moving and static views, contact variants and paired actor silhouettes. It compares note counts, tier, relevant subjects and integrated grammar guidance.
-   * @evidence contracts/development/testing.md#independent-expectations The centered subject lies five metres along the camera's forward ray, whereas the explicit outside and behind positions fail their different bounds. Fixture contact points and radii distinguish a real overlap and a miss. Co-projected silhouettes merge while separate visible subjects stay distinct.
    */
   test("`reviewVisualRead` (#1177) computes deterministic visual-read advisory notes (`tier", (): void => {
     assert.equal(framing(camera(), rootMotion("m1", 0, 0, -5)).length, 0, "a centered subject earns no note");

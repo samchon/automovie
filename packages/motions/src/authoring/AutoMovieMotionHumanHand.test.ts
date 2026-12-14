@@ -120,10 +120,6 @@ function checkedRefusal(result: Parameters<typeof readMotionFinding>[0]): readon
  * 3. The digit blends from the entered base at 12 degrees and returns to it
  *    after release, passing through 28.5 degrees halfway along each ramp.
  * 4. A prop with no solid refuses on the target when preparing the part.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each configured angle, the two clocks, the track window and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls public close, prepare and the evaluator with an isolated entry posture and a moving prop.
- * @evidence contracts/development/testing.md#independent-expectations The box encloses the posed wrist and digits at the authored film second, so the index cannot begin curling. The index closes first in a hook and reaches its upper limit in the clear case. Each minimum-jerk ramp passes halfway between that limit and the entered base.
  */
 describe("hand close", () => {
   /** Read one clinical flexion angle from the evaluated posture. */
@@ -524,10 +520,6 @@ describe("hand closed", () => {
  * 1. `AutoMovieMotionHumanGrip.prepareAt` reads without a refusal when either
  *    hand hooks `rim`, `rimLeft` or `rimRight`.
  * 2. Every closing digit ends on or outside the bar: each gap is at least 0.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the bar, the grip kind, both hands and bodies and the gap identity.
- * @evidence contracts/development/testing.md#behavioral-verification Resolves the public grip owner on a stock archetype's affordances.
- * @evidence contracts/development/testing.md#independent-expectations The bar is thinner than the hand's span and the solid's boundary sets the lower gap bound at zero.
  */
 describe("hand closed hook bar", () => {
   /*
@@ -757,10 +749,6 @@ describe("hand fasten", () => {
    * 2. The box's side edges intrude by 1.75 mm at passage, and reversal
    *    withdraws the same material on the same stroke.
    * 3. Narrowing the slot by 1 mm refuses the 2.25 mm intrusion.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation State the faces, direction and boundary that the case checks.
-   * @evidence contracts/development/testing.md#behavioral-verification Call Hand.fasten then read its drives, posed button and displayed pads through public entries.
-   * @evidence contracts/development/testing.md#independent-expectations Use the box's authored half extents, the known slot width and closed-form stroke shares to derive the expectations.
    */
   async function checkFlatPlacket(): Promise<void> {
     const fixture: IFastenFixture = await fastenFixture();
@@ -1376,10 +1364,6 @@ describe("hand fasten", () => {
  *    reaching and holding the exact stops without exceeding either range.
  * 2. Both pads stay on their moving material faces at shuffled instants.
  * 3. The ends and centre clear a smaller slot whose edge is crossed earlier.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two coordinates, pad contact and interior aperture violation.
- * @evidence contracts/development/testing.md#behavioral-verification Places Hand.fasten in a performance and reads its held articulation states, displayed pads and driven material sites.
- * @evidence contracts/development/testing.md#independent-expectations The quintic shares and the local face line give independent travel and clearance expectations.
  */
 describe("hand fasten turning button", () => {
   function site(id: string, kind: IAutoMovieAffordance["kind"], translation: IAutoMovieVector3, rotation: IAutoMovieRigidTransform["rotation"]): IAutoMovieAffordance {
@@ -1749,10 +1733,6 @@ describe("hand fasten turning button", () => {
  *    names its hand and its finger's home key. "the quick brown fox" returns
  *    ordered assignments for both hands. An upper-case key refuses on its
  *    indexed `key`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the table identity, the scale, the mirror, the single note, the touch-typing map and the three refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner and the solver's span rules on stated pitches and keys.
- * @evidence contracts/development/testing.md#independent-expectations Table 2's cells are the paper's printed sums of the Stretch, Small-Span and Large-Span rules; the C major scale's 1-2-3-1-2-3-4-5 is the textbook right-hand fingering; the keyboard's black and white pattern is symmetric about D, so a mirrored line is the same line for the other hand; the typed fingers are the touch-typing chart's columns, written out by hand per key.
  */
 describe("hand fingering", () => {
   /* The refusal's structured feedback to the author. */
@@ -2611,10 +2591,6 @@ describe("hand instrument", () => {
  *    tip's return, its declared travel at `contact`. A drive on a world frame
  *    refuses on `target`; a drive of an articulation the prop lacks refuses
  *    on `drive`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the depth trajectory, the hold default and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds press parts through the owner on a stored body and runs their primitive.
- * @evidence contracts/development/testing.md#independent-expectations The minimum-jerk depth is 0 at its start, 1/2 at its midpoint and 1 at its end, so the tip lies 0, half the travel and the whole travel below the key's top there; the hold is the cited 116.25 ms keypress duration.
  */
 describe("hand press", () => {
   /* The button's declared travel, metres. */
@@ -2830,10 +2806,6 @@ describe("hand press", () => {
  *    two displayed pads on the moving or seated faces.
  * 2. A too-narrow mouth or a closing stroke with the slider away from its
  *    open stop refuses before reaching.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two slider orders, the displayed contacts and the guide and state refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public dressing action and resolves the displayed pads while reading both drive curves independently.
- * @evidence contracts/development/testing.md#independent-expectations YKK's one-way order fixes the two stops. The midpoint of the stop curve gives half travel and the box's diagonal fixes the circular mouth limit.
  */
 describe("hand separating zip", () => {
   const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
@@ -3594,10 +3566,6 @@ describe("hand type base", () => {
  * 2. The other hand reaches four consecutive stock soundboard crossings at the authored
  *    seconds. Reversed string numbering mirrors both hands on the same stock placement.
  * 3. One finger cannot hold both stopped notes. Shuffled playback performs no new fits.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the held material contacts, physical clearance, sounding hand and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Hand.voice and reads both hands through the assembled motion's public evaluator, displayed posture and body surfaces.
- * @evidence contracts/development/testing.md#independent-expectations Solves the expected fret X plane and soundboard's string projection from the stock geometry and compares displayed capsule spine distances with their radii.
  */
 describe("instrument guitar chord", () => {
   test("Show a two-finger stopped chord and the opposite hand sounding its strings", async () => {
@@ -3752,9 +3720,6 @@ describe("instrument guitar chord", () => {
  * 1. A stopped string reaches the crossing of the stock fret bar at onset.
  * 2. An open string is sounded at the stock soundboard projection.
  * 3. Two simultaneous stopped notes claiming the same digit are refused.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The public voice, measurement and display entries expose contact and refusal on the stock guitar.
- * @evidence contracts/development/testing.md#independent-expectations The stock fret X-plane and the soundboard's orthogonal projection determine distinct expected points along the tapered string.
  */
 describe("instrument guitar contact", () => {
   type Instant = "start" | "approach" | "beat" | "return" | "end";
@@ -3923,10 +3888,6 @@ describe("instrument guitar contact", () => {
  *    reverse order at their exact seconds and lifts to the last hover on the authored clock.
  * 2. Reject an envelope with a start on its first crossing, an unplayed chord beat,
  *    and two overlapping envelopes for the same hand.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the distinct sounding and movement times and invalid envelopes.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public command on a fixed stock guitar and reads the shown sounding tip before, during and after its crossings.
- * @evidence contracts/development/testing.md#independent-expectations The stock projection onto each string and the default 15 mm hover determine the four material points independently of the prepared tracks.
  */
 describe("instrument guitar strum envelope", () => {
   test("Place the visible preparation and follow-through independently of sounding times", async () => {
@@ -4040,10 +4001,6 @@ describe("instrument guitar strum envelope", () => {
  * 2. Two differently timed strokes drive the plate and hold the ball on it at exact
  *    event boundaries, ramp midpoints and the fully released gap.
  * 3. Unordered ramps and missing outer transfer keys refuse before fitting.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transfer, physical plate drive and separate refusal scenarios.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Foot.pedal and reads the combined public evaluator, event and curve output with a staged, fixed translating pedal.
- * @evidence contracts/development/testing.md#independent-expectations Uses half the declared travel at each ramp midpoint and the full held share between its exact keys. Checks ground recovery and material contact out of order.
  */
 describe("instrument pedal timing", () => {
   /** Evaluate the exposed scalar polynomial segment in its own seconds. */
@@ -4258,10 +4215,6 @@ describe("instrument pedal timing", () => {
  * 1. The two end pitches and middle C bind keys 1, 88 and 40.
  * 2. A pitch below the stock keyboard refuses instead of naming another site.
  * 3. The displayed fingertip reaches middle C at onset and publishes its key drive.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the keyboard range, the refusal and the displayed onset.
- * @evidence contracts/development/testing.md#behavioral-verification Public measurement and displayed voice playback read a stock instrument placed through the prop command.
- * @evidence contracts/development/testing.md#independent-expectations The endpoints and middle C of the 88-key keybed fix the MIDI map independently of playback, and the button travel fixes the depressed contact.
  */
 describe("instrument piano contact", () => {
   const CONTACT: IAutoMovieVector3 = { x: -0.24, y: 1.02, z: 0.34 };
@@ -4383,10 +4336,6 @@ describe("instrument piano contact", () => {
  * 1. The sounding index reaches the body projection of each explicitly selected string.
  * 2. Contact and note events follow the two crossing times rather than the chord's beat.
  * 3. Simultaneous crossings refuse for one index strum.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the reversed crossings and the same-second refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Places a supported stock guitar and reads the public Hand.voice output on its displayed human body.
- * @evidence contracts/development/testing.md#independent-expectations Projects the guitar body's centre onto each actual string to obtain the two expected contact points independently of the prepared wrist and finger curves.
  */
 describe("instrument voice timing guitar", () => {
   const { zero: ZERO, contact: CONTACT, rest: REST } = instrumentVoiceTimingFixture;
@@ -4546,10 +4495,6 @@ describe("instrument voice timing guitar", () => {
  * 2. The drive and contact span retain the authored physical keys, with the note at peak travel.
  * 3. An authored stroke can turn immediately at its peak. A later attack cannot claim the
  *    same key while it is still returning from the previous stroke.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the physical timing and an overlapping-key refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises Hand.voice and Hand.measureVoice with a stock instrument and reads the displayed fitted fingertip and output keys directly.
- * @evidence contracts/development/testing.md#independent-expectations Uses the piano state's own button translation to locate the expected key at every authored boundary and half travel without reading the command's goal or fit.
  */
 describe("instrument voice timing piano", () => {
   const { zero: ZERO, contact: CONTACT, rest: REST } = instrumentVoiceTimingFixture;
@@ -4687,10 +4632,6 @@ describe("instrument voice timing piano", () => {
  * 3. A bone only the second map names blends from zero; one only the first names
  *    blends to zero.
  * 4. The weight is not clipped: 1.5 extrapolates.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines unclamped linear blending over the union of clinical joint maps with absent axes read from zero.
- * @evidence contracts/development/testing.md#behavioral-verification Blends two typed maps at endpoints, one-quarter and 1.5, including both directions of omitted joints.
- * @evidence contracts/development/testing.md#independent-expectations Direct interpolation yields (10, 15, −10) at one-quarter. Missing joints converge to or from the zero tuple, and 1.5 extrapolates.
  */
 describe("posture prepare human shape blend", () => {
   /** Rounding of one product and sum per angle, degrees. */

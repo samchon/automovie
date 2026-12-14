@@ -8,11 +8,6 @@ import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { motionActionContext } from "../internal/test/motions/motionActionContext";
 import { AutoMovieMotionHumanReaction } from "./AutoMovieMotionHumanReaction";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The checks name the slipping heel, the opposite support and the fixed cue order.
- * @evidence contracts/development/testing.md#behavioral-verification Prepare the public reaction and inspect the placed leg and support windows, then exercise its unsupported and reversed inputs.
- * @evidence contracts/development/testing.md#independent-expectations The authored duration fixes the bearing window; level ground and the other leg's full plant follow from the incident's contact description.
- */
 describe("AutoMovieMotionHumanReaction.slipOnIce", () => {
   const slip: AutoMovieMotionHumanReaction.IIceSlip = {
     side: "right", travel: 0.035, slip: 0.25, recover: 0.5, lean: 5,

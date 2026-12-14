@@ -83,10 +83,6 @@ describe("AutoMovieCoreBeat.resolveBeatSnapshot", (): void => {
    * 3. At one second, two baked props use the full trailing window. A third
    *    begins its performance after the translation changes speed and uses the
    *    shorter window. All three keep their baked shot-clock transforms.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify unique and duplicate motion IDs, and the full and shortened baked velocity windows.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls resolveBeatSnapshot with distinct and duplicate IDs, then reads three independently driven props at one instant and inspects their world transforms, velocities and local clocks.
-   * @evidence contracts/development/testing.md#independent-expectations A duplicate first at index two conflicts with index zero. The first two props move one eighth and one quarter metre over the trailing 1/24 second, producing 3 and 6 m/s. The late prop reads only the moving half of its final segment, with slope 12 m/s.
    */
   test("`resolveBeatSnapshot` admits unique motions and preserves the individual velocity windows of actors driven by one object clip", (): void => {
     const first: IAutoMovieMotion = {
@@ -295,10 +291,6 @@ describe("AutoMovieCoreBeat.resolveBeatEnd", (): void => {
    *    in scene order under the supplied beat and shot ids.
    * 5. A referenced walk missing from the supplied motions throws its named
    *    missing-motion Error.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover each actor motion case, folded root transform, missing clip refusal and stable snapshot order and IDs.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls resolveBeatEnd with performed, held, scene-motion and resting nodes. It checks the resulting transform, pose and clock records, then removes the referenced walk to check the boundary error.
-   * @evidence contracts/development/testing.md#independent-expectations The shot duration and offset set the hero's local time to one second. The authored walk reaches two metres and a 90-degree turn there. The held guard has one authored joint and the crowd clip clamps to its last joint pose at the sampled scene time.
    */
   test("beat-end snapshots sample performed actors at shot end, fold pose root motion into world-space transforms, preserve held actors, and refuse a referenced clip that was not supplied", (): void => {
     const end: IAutoMovieBeatEndState = AutoMovieCoreBeat.resolveBeatEnd({
@@ -399,10 +391,6 @@ describe("AutoMovieCoreBeat.resolveBeatEnd", (): void => {
    *
    * 1. A walk performance and a held performance both target hero; resolution throws
    *    an Error naming the duplicate node and both performance source positions.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenario identifies the duplicate hero performance pair and both source addresses expected in the error.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the public beat-end owner with a walk and a held performance targeting one node and checks the thrown Error and its distinct addresses.
-   * @evidence contracts/development/testing.md#independent-expectations The two declarations have the same hero node but occupy separate known positions in the input list. Both addresses identify the conflict without relying on a chosen motion result.
    */
   test("beat-end resolution refuses duplicate performance nodes instead of choosing between performed and held state by input order", (): void => {
     let thrown: unknown = null;
@@ -615,10 +603,6 @@ describe("AutoMovieCoreBeat.resolveBeatEnd", (): void => {
    *     value playback draws, instead of a unit scale.
    * 11. A nonzero performer startOffset changes the pose clock, while object
    *     transforms and their derived velocities still read the shot clock.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify release, landing and controlled changes to clip order, channel ownership, source clock, scale and velocity.
-   * @evidence contracts/development/testing.md#behavioral-verification The test resolves beat snapshots before and after launch and compares actual stone transforms and carried velocity. It varies producer IDs, input order, missing or partial channels, start time and performer offset.
-   * @evidence contracts/development/testing.md#independent-expectations The hand starts the authored attachment, and the flight ends at (0, 0, 5) after release at 2.2 seconds. The latest started translation wins independent of input order. Clamping after landing and the zero-length window at an exact start each give zero velocity. Staged input supplies the unanimated control.
    */
   test("a beat end reports a driven prop where the shot's own clips leave it", (): void => {
     const offsetShot: IAutoMovieShot = {
@@ -833,10 +817,6 @@ describe("AutoMovieCoreBeat.resolveBeatEnd", (): void => {
    *    zero velocity) instead of dividing by its empty period.
    * 10. A performance that starts exactly at shot end (local time 0) has an empty
    *     velocity window: zero, not NaN.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios state incoming and clamped velocity, active foot-plant boundaries and tie rules, mounted and absent state and duplicate-data refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification The test samples prepared beat-end snapshots with a one-shot clip and supplied simulation data. It inspects velocities, phase, held state, plants and mount records and calls the same owner with malformed duplicate inputs.
-   * @evidence contracts/development/testing.md#independent-expectations A two-metre move over one second gives 2 m/s before and at the cut, then a held zero once time lies beyond its end. Input run endpoints and ordering identify active and later-equal-start plants. A zero-duration cycle or zero-width velocity window supplies no motion interval.
    */
   test("a one-shot snapshot carries velocity until the clip end and selects supplied active plants and rider mounts", (): void => {
     const flight: IAutoMovieBeatEndActorState =
@@ -1072,10 +1052,6 @@ describe("AutoMovieCoreBeat.resolveBeatOpening", (): void => {
    *    0.
    * 2. The same beat's end (duration 0.5) sits at x = 1.0, distinguishing the
    *    opening instant from the closing state.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the starting versus ending sample of the same walk, including the opening clock, clip and gait phase.
-   * @evidence contracts/development/testing.md#behavioral-verification The test resolves the opening and ending through the public beat owners and observes position, local time, motion identity and phase in the returned actor records.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's displacement is x = 2t from the staged origin. The opening at local time zero stays at x = 0 and the half-second ending reaches x = 1, so exchanging those instants fails.
    */
   test("`resolveBeatOpening` is the mirror of `resolveBeatEnd` at the shot's opening instant (t = 0)", (): void => {
     const opening: IAutoMovieBeatEndActorState = AutoMovieCoreBeat.resolveBeatOpening(
@@ -1166,10 +1142,6 @@ describe("AutoMovieCoreBeat.resolveBeatEnd", (): void => {
    * 1. Preserve an in-range phase at zero and one whole period.
    * 2. Wrap the authored .7+.5 time over period .8 to .4.
    * 3. Return null for a zero or negative period.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify phase retention, wrapping of the supplied offset and null result for nonpositive periods.
-   * @evidence contracts/development/testing.md#behavioral-verification The test resolves actual beat-end samples for authored cycles with zero, full-period and shifted elapsed times and for invalid period values.
-   * @evidence contracts/development/testing.md#independent-expectations The supplied carried phase returns after exactly one period. The literal elapsed sum 0.7 + 0.5 modulo 0.8 is 0.4. A path with zero or negative period has no valid phase interval.
    */
   test("a carried cycle determines beat-end phase and invalid cycle scalars return null", (): void => {
     assert.ok(nclose(phaseOf({ period: 1, phaseAt: 0.4 }, 0) ?? Number.NaN, 0.4), "an in-range carried phase is preserved at the opening instant");

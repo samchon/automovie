@@ -12,14 +12,6 @@ import { humanFeatureTemplateUnion } from "../feature-template/humanFeatureTempl
  *
  * @param props The templates, the base and the window.
  * @returns The relief.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Schoenberg's quasi-interpolant at the uniform cubic's Greville abscissae: exact on linear fields, within `h^2 |f''| / 6` a direction otherwise, with no linear system to solve and no overshoot.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One union per interior control.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than seven controls a side, an empty or reversed window and a phase window of a whole turn or more are refused; the outer rings are zero by construction, not clipped.
- * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units, the control abscissae and the error bound.
- * @evidence contracts/development/implementation.md#efficient-algorithms `rows * columns` union readings.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanFeatureNetCreate(props: IProps): IAutoMovieLoftRelief {
   const { rows, columns, stations, phases }: IProps = props;

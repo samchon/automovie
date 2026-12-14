@@ -10,11 +10,6 @@ import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQu
 import { prepareHumanSelfContactSurface } from "./prepareHumanSelfContactSurface";
 
 describe("prepareHumanSelfContactSurface", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The closest edge or vertex of a closed solid has one side regardless of which incident face is visited first.
-   * @evidence contracts/development/testing.md#behavioral-verification Cut a tetrahedron through both faces of its 45-degree wedge. Reverse their storage order with the probe tip opposite the edge and beyond its lower end.
-   * @evidence contracts/development/testing.md#independent-expectations Inside requires 0 <= y <= x. The tip has negative x and the far edge has negative y. Both cuts are strict, yet no probe vertex is inside.
-   */
   it("keeps an exterior tip out of a closed edge and vertex in either face order", (): void => {
     const unit: number = 1 / 256;
     const readings: (IHumanSelfContactPocket | null)[] = [];
@@ -53,11 +48,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.deepEqual(readings, [null, null, null, null]);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Deepening a vertical dent should not make a distant sheet corner a nearest-feature candidate.
-   * @evidence contracts/development/testing.md#behavioral-verification Count the first corner's X reads while moving the centre of a cup below a flat sheet. Keep its rim and all crossings fixed.
-   * @evidence contracts/development/testing.md#independent-expectations The projection stays inside a sheet cell at (4, 6) mm. The opposite corner at (-20, -20) mm is farther away at every depth and needs only the same preparation work.
-   */
   it("keeps a remote corner out of a deep pocket search", (): void => {
     const plane: Omit<IPiece, "region"> = sheet(18, 0.04 / 18, 0, false);
     const surface: IHumanSelfContactSurface = join([
@@ -85,11 +75,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.equal(reads(0.024), reads(0.002));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Lateral overhang beyond an open region is not penetration depth.
-   * @evidence contracts/development/testing.md#behavioral-verification Cross a finite square with a sloping triangle whose low edge extends beyond the square.
-   * @evidence contracts/development/testing.md#independent-expectations The low edge is two millimetres below the sheet. Its near endpoint projects inside the square. The far endpoint lies 25 mm beyond the rim. One picometre covers rounding in closest point projection.
-   */
   it("does not flood a crossing pocket beyond the opposing rim", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -110,11 +95,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.depth - 0.002) < 1e-12, String(pair!.depth));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A projection onto a rim vertex is independent of the order of its incident faces.
-   * @evidence contracts/development/testing.md#behavioral-verification Repeat the two-millimetre crossing at a three-face fan, alternating between an interior and a boundary face first.
-   * @evidence contracts/development/testing.md#independent-expectations The vertex on the rim is 25 mm sideways from the low tip. The other end of its horizontal edge remains two millimetres inside the sheet, to a picometre of rounding.
-   */
   it("recognizes an open fan even through an interior incident face", (): void => {
     for (const order of [
       [0, 2, 3, 0, 1, 2, 0, 3, 4],
@@ -150,11 +130,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The cone pierces a flat sheet at a known depth.
-   * @evidence contracts/development/testing.md#behavioral-verification Bind and measure two named pieces as one surface.
-   * @evidence contracts/development/testing.md#independent-expectations The tip projects inside the sheet. Its six-millimetre drop gives the depth to within a picometre of rounding.
-   */
   it("reads a cone pressed through a sheet as one pair at the tip's depth", (): void => {
     const depth: number = 0.006;
     const surface: IHumanSelfContactSurface = join([
@@ -181,11 +156,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     );
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The deepest part of a pocket can lie away from the crossing triangles.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure a cup with its centre below the first ring.
-   * @evidence contracts/development/testing.md#independent-expectations The centre is nine millimetres below the plane. The six-millimetre ring cannot satisfy the picometre rounding allowance.
-   */
   it("measures the depth of the deepest vertex, not the crossing corners", (): void => {
     // A ring of corners at a shallow depth around a deeper centre.
     const surface: IHumanSelfContactSurface = join([
@@ -199,11 +169,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(measured.pairs[0]!.depth - 0.009) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A single pair can have pockets in both directions, each with its own deepest point.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure two separated cone and sheet crossings with exchanged owners. Reuse the query with just one tip raised.
-   * @evidence contracts/development/testing.md#independent-expectations The first plate has 25 points, the cone has 13 and the next plate has 25. The tips at combined vertices 25 and 63 are respectively six and three millimetres below the plates. Raising the second alone removes only its pocket.
-   */
   it("keeps both deepest vertices in region order through a refit", (): void => {
     const plane: Omit<IPiece, "region"> = sheet(4, 0.01, 0, false);
     const shifted: number[] = plane.positions.map(
@@ -229,11 +194,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.equal(first.pairs[0]!.depth, second.pairs[0]!.depth);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A welded tip can have two seam copies in the penetrating region even when the physical point's first copy belongs to the other region.
-   * @evidence contracts/development/testing.md#behavioral-verification Swap the two tip copies across alternating faces of a cone. Keep their coordinates, labels and physical identity fixed.
-   * @evidence contracts/development/testing.md#independent-expectations The 25 sheet vertices and the first physical copy precede the first cone-owned tip at index 26. Both copies reach six millimetres into the plane. Triangle order cannot change their canonical witness.
-   */
   it("uses the first regional copy of a shared tip in either face order", (): void => {
     const tips: number[] = [];
     for (const reverse of [false, true]) {
@@ -262,11 +222,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.deepEqual(tips, [26, 26]);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A boundary triangle's minority corner belongs to a different skin region.
-   * @evidence contracts/development/testing.md#behavioral-verification Give the piercing cone's tip to the sheet. Its ring and every cone triangle still belong to the other region.
-   * @evidence contracts/development/testing.md#independent-expectations The triangles still cross. Every cone-owned vertex lies above the sheet and every sheet grid point lies outside the cone. Neither direction has a penetrating vertex.
-   */
   it("does not give a region another region's deepest corner", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -280,11 +235,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.deepEqual(measured.pairs[0]!.pockets, [null, null]);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A severe deep penetration must not read as a light surface press.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure a narrow cup whose first ring lies only one millimetre below the sheet.
-   * @evidence contracts/development/testing.md#independent-expectations The centre projects inside the sheet sixty millimetres below its plane, with one picometre allowed for rounding.
-   */
   it("follows a connected pocket beyond the allowed skin compression", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -296,11 +246,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.depth - 0.06) < 1e-12, String(pair!.depth));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Two opposed sheets are near each other and separate.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure square grids half a millimetre apart.
-   * @evidence contracts/development/testing.md#independent-expectations The sheets cover one square of side forty millimetres. The area allowance of 1e-15 square metres covers summation error across both grids.
-   */
   it("counts sheets facing within a millimetre as contact without crossing", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -318,11 +263,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.contactArea - 0.04 * 0.04) < 1e-15);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A gap beyond the contact margin leaves no pair.
-   * @evidence contracts/development/testing.md#behavioral-verification Place facing sheets five millimetres apart.
-   * @evidence contracts/development/testing.md#independent-expectations Parallel planes remain five times the one-millimetre contact distance apart everywhere.
-   */
   it("reports nothing for regions apart", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -334,11 +274,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     );
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation One prepared surface follows the cone into the sheet.
-   * @evidence contracts/development/testing.md#behavioral-verification Reuse the query after lowering only the cone.
-   * @evidence contracts/development/testing.md#independent-expectations Eight millimetres of travel consumes two millimetres of free space and leaves six of penetration, allowing a picometre of roundoff.
-   */
   it("measures posed positions against the rest it was prepared on", (): void => {
     const rest: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(4, 0.01, 0, false) },
@@ -354,11 +289,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.depth - 0.006) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A single region can cross itself.
-   * @evidence contracts/development/testing.md#behavioral-verification Assign both the cone and sheet to the same region.
-   * @evidence contracts/development/testing.md#independent-expectations The tip sits three millimetres behind the sheet, with a picometre allowed for rounding.
-   */
   it("reads a region crossing itself by its deepest crossing corner", (): void => {
     // The cone crosses one sheet triangle, below whose face its tip lies.
     const surface: IHumanSelfContactSurface = join([
@@ -373,11 +303,6 @@ describe("prepareHumanSelfContactSurface", (): void => {
     assert.ok(Math.abs(pair!.depth - 0.003) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Each posed vertex needs one region on the prepared surface.
-   * @evidence contracts/development/testing.md#behavioral-verification Shorten the pose and the region map independently.
-   * @evidence contracts/development/testing.md#independent-expectations A single vertex or label cannot describe all nine vertices of the grid.
-   */
   it("refuses a pose or a region map of another vertex count", (): void => {
     const surface: IHumanSelfContactSurface = join([
       { region: 0, ...sheet(2, 0.01, 0, false) },

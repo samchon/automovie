@@ -30,10 +30,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  *    entry.
  * 3. An empty citation is refused on `overrides[0].citation`, and a key given
  *    twice on `overrides[1].key`, each with one repair.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the override, its scope and each refused axis.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the owner on two contexts of a stored body and reads the part, the readings and the refusals.
- * @evidence contracts/development/testing.md#independent-expectations The overriding value and citation are the test's own, so every reading is compared with what the test declared.
  */
 describe("defaults override", (): void => {
   test("An act overrides a default only with a citation, and the override holds for the context its part is passed beneath alone (`AutoMovieMotionHumanDefaults.override`)", async (): Promise<void> => {

@@ -219,14 +219,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param from The landmark it starts at, in the segment's frame, mm.
    * @param to The landmark it ends at.
    * @param span Its name, class, segment, the outward direction there, its half width and its height.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The feature's long direction is the line of its two landmarks, its centre their midpoint and its half length half their distance; its short direction is square to that line and to the outward direction, so its footprint lies on the skin's side of the bone. Premise: the outward direction is not along the span.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One midpoint, one unit vector and one cross product.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No feature is named in the law; coincident landmarks and an outward direction along the span are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units and what each number of the result is taken from.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
     return humanFeatureTemplateBetween(from, to, span);
@@ -237,14 +229,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    *
    * @param template The feature at the person it was stated on.
    * @param change The person's ratios at its segment.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A feature fixed on a bone moves and stretches with the bone (its centre's components along its two directions take the two skeleton ratios, the third is kept); a bone's or a tendon's prominence is not tissue, so only a pad's height takes the tissue's ratio. The outline's exponent and the plateau's share are shape and are kept.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch on the class.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No feature is named in the law; nonpositive ratios and a template `admit` refuses are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States what each ratio acts on.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function at(template: ITemplate, change: IChange): ITemplate {
     return humanFeatureTemplateAt(template, change);
@@ -255,14 +239,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    *
    * @param template The feature.
    * @param frame Its segment's frame in the figure's frame.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A point and two directions stated in a frame are carried by that frame's rigid map, so the feature keeps its place on the bone at every pose.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Three frame maps and one cross product.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nothing is read from a skin or a chart.
-   * @evidence contracts/development/common.md#meaningful-documentation States the frame and what the normal is.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function place(template: ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
     return humanFeatureTemplatePlace(template, frame);
@@ -274,14 +250,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param x The distance from the centre along `along`, mm.
    * @param y The distance from the centre along `across`, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The footprint's radius is the superellipse's, `(|x / a|^n + |y / b|^n)^(1 / n)`. The bump `h (1 - r^2)^3` is the lowest power of `1 - r^2` whose value, slope and bend vanish on the edge; the plateau's ramp is `1 - (10 t^3 - 15 t^4 + 6 t^5)` in `t = (r - flat) / (1 - flat)`, flat to second order at both ends. So either profile meets its wall C2.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One radius and one of two profiles, zero outside the footprint.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No clamp inside the footprint; a template `admit` refuses is refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the units, the two profiles and the edge's continuity.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function height(template: ITemplate, x: number, y: number): number {
     return humanFeatureTemplateHeight(template, x, y);
@@ -293,14 +261,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    *
    * @param through Three or more landmarks in the segment's frame, mm, in order along the ridge.
    * @param span Its name, class, segment, the outward direction, its half width and its height.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The centre line is the natural C2 cubic through the landmarks by chord length (`line`); every other number of the record is read on that line, so the record and its line cannot disagree.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One line, one middle, one cross product.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than three landmarks, coincident neighbours and an outward direction along the line's middle are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units and what each number of the result is read from.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One spline per coordinate and one arc-length quadrature per interval.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function curve(through: readonly AutoMovieVector3Tuple[], span: ISpan): ITemplate {
     return humanFeatureTemplateCurve(through, span);
@@ -315,14 +275,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, which a template standing on its host (`stands: "host"`) needs; otherwise unread.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The nearest point of the line is the root of `(C(u) - p) . C'(u)` by Newton's method from the nearest of the line's dense samples, so the distance is measured square to the line.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch on the template's kind.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A host-standing template read without a normal is refused, as is a direction along the line's tangent.
-   * @evidence contracts/development/common.md#meaningful-documentation States the two readings and the frame.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One pass over the line's samples and a few Newton steps.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function read(template: ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): IReading {
     return humanFeatureTemplateRead(template, p, normal);
@@ -334,14 +286,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    *
    * @param template The feature.
    * @param normal The host wall's normal at the point; needed only by a host-standing template.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The two meanings of `stands`, unit length.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A host-standing template without a nonzero normal is refused; nothing substitutes the frame's.
-   * @evidence contracts/development/common.md#meaningful-documentation States which direction each choice gives.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function direction(template: ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return humanFeatureTemplateDirection(template, normal);
@@ -357,14 +301,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param templates The features, each branch after the template it joins.
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, for host-standing templates.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The cubic smooth maximum is the C2 union the head's bodies are joined by (generalization.md, Neck and head), and the smoothstep weight is C2 and zero at a zero height, so the union is C2 and exact outside every branch.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One sum and one blend per branch, in the given order.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A branch whose template is not listed before it, or that joins a template of the other sign, is refused; nothing is summed where a junction is declared.
-   * @evidence contracts/development/common.md#meaningful-documentation States the union's formula, its overshoot `k / 6` and its order.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One reading per template.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function union(templates: readonly ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
     return humanFeatureTemplateUnion(templates, p, normal);

@@ -202,10 +202,6 @@ const EPSILON: number = 1e-9;
  * 4. Two faces 3 mm apart give the pads' midpoint and axis and no box.
  * 5. A 70 mm width refuses on `item`; a support face along x refuses on
  *    `support`. Both report the rejected value and a repair.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the pinch's contacts, its mirror and determinism relations and its refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared solver on stored bodies and resolves its joint angles, pad regions and placed hand colliders. A public reader for the box, width-only and support contracts depends on the motions package exposing the solver result.
- * @evidence contracts/development/testing.md#independent-expectations Two pads on parallel faces lie on them and face against their normals; a pad tilted by an angle from its face meets it at the distal radius times the angle's sine from the pad, so the pad itself touches only within the arcsine of the 1 mm contact tolerance over that radius; the mirror of a left pinch is the right one (x negated in the hand's rest frame); a hand above a plane by the tolerance has its lowest collider point that far along the plane's normal.
  */
 describe("prepareSolveHumanPinch", () => {
   test("opposes the pads on the box faces, clears the support and refuses an unpinchable box", async () => {

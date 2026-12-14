@@ -22,10 +22,6 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 
 /**
  * The high jump owns the one-foot departure, bar and back-first mat reception.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The plan fixture names the last foot, bar and material mat and fixes the projected flight length.
- * @evidence contracts/development/testing.md#behavioral-verification Observes the public commands called by the template and the resulting action clock.
- * @evidence contracts/development/testing.md#independent-expectations The reception starts on the measured descent after the authored plant, and its command requires the back as the first part to touch.
  */
 test("composes a one-foot Fosbury takeoff and a checked back landing", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

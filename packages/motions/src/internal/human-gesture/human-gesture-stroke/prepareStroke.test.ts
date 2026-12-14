@@ -15,11 +15,6 @@ import { motionActionContext } from "../../test/motions/motionActionContext";
 
 type Phases = IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The stop palm keeps its stroke and authored hold when bounded hand travel asks for more time.
- * @evidence contracts/development/testing.md#behavioral-verification The public preparation is read with and without manner variation, at two replan scales and two authored efforts.
- * @evidence contracts/development/testing.md#independent-expectations The nominal stroke is seven eighths of a 0.4 s beat. The sudden Effort keeps seven tenths of that span, and the authored hold stays 0.23 s.
- */
 test("retimes the stop-palm transports while preserving its expressive stroke", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const varied: IAutoMovieMotionHumanGesture.IParams = {

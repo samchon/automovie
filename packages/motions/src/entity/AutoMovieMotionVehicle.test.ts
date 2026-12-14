@@ -17,10 +17,6 @@ import type {
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Supplies two incompatible links to the normal vehicle drive entry point.
- * @evidence contracts/development/testing.md#independent-expectations The two wheel roles are separate authored input paths and there is no usable motion plan without them.
- */
 test("reports each unavailable driving link on the public vehicle result", () => {
   const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));
   const vehicle = AutoMovieArchetypeWheelchair.vehicle(chair);
@@ -49,10 +45,6 @@ test("reports each unavailable driving link on the public vehicle result", () =>
 /**
  * Drive a stock wheelchair's differential sheet along a bend: the difference of
  * its rear wheels' rolls is the track times the swept heading.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the differential rule between the rear wheels' rolls and the swept heading.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the archetype's own sheet over its entity along a timed trajectory bending left, read at shuffled and repeated seconds.
- * @evidence contracts/development/testing.md#independent-expectations `rightSpin − leftSpin` equals `w · Δψ · 360 / (π D)` degrees, wrapped into one turn, from the drawn track `w`, wheel diameter `D` and the heading swept since the start.
  */
 test("rolls a wheelchair's rear wheels apart by its track times the swept heading", () => {
   const chair = requireArchetypeFixture(AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled" }));

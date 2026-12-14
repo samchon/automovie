@@ -31,11 +31,6 @@ import type { IPlayer } from "./IPlayer";
 import { prepareApplyPose } from "./prepareApplyPose";
 import { updatePlayer } from "./updatePlayer";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation An articulated tube requests strain correction without a contact pair.
- * @evidence contracts/development/testing.md#behavioral-verification Apply a deep bend and return one prepared instance to rest.
- * @evidence contracts/development/testing.md#independent-expectations The moving middle rings have mixed support. The rigid end rings cannot move under projection and rest requires no corrections.
- */
 test("a template reconstructs a driven skin even without contact regions", (): void => {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
@@ -64,11 +59,6 @@ test("a template reconstructs a driven skin even without contact regions", (): v
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A folded polygon skin moves only the projected pieces of the instance that bends.
- * @evidence contracts/development/testing.md#behavioral-verification The direct model and two template instances each draw a tube with two driven targets, an expression and a viseme. Check the same fold and release manually and through playback, including disposal of a sibling.
- * @evidence contracts/development/testing.md#independent-expectations A full skinning pass followed by direct field evaluation gives independent reference points for every drawn vertex, including duplicates at seams. The one-micrometre bound covers the float32 geometry buffers.
- */
 test("a folded polygon skin projects its driven rings independently and clears on return", (): void => {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;

@@ -160,10 +160,6 @@ describe("AutoMovieCoreEditorial.cutSequence", (): void => {
    *    authored source gap keeps both its adjacent events in their own plays.
    * 9. A numeric sum that rounds past the next trim's 0.3-second source start
    *    partitions at 0.3 when the incoming play is retimed.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name symbolic event bounds, duplicate or missing identities, improper spans, conflicting trim forms and boundary cases on original and retimed clocks.
-   * @evidence contracts/development/testing.md#behavioral-verification The test cuts the supplied shots using symbolic and numeric trims, then projects realized event times through the returned cut. It checks findings by bound path and compares immediately adjacent source events through rate changes and handoff cuts.
-   * @evidence contracts/development/testing.md#independent-expectations Authored source timestamps determine the boundary and rate determines output duration, so the shared anchor belongs once to the incoming play. An adjacent representable event outside an exact trim remains outside. A deliberate source gap owns each of its bounding events separately.
    */
   test("symbolic trim bounds become ordinary source spans before timeline projection", (): void => {
     const start: IAutoMovieInteractionEvent = {
@@ -548,10 +544,6 @@ describe("AutoMovieCoreEditorial.cutSequence", (): void => {
    *    borrow it from the second.
    * 2. The second trim retains the handoff at 1.5 output seconds and passes.
    * 3. Two retained events with the required id in one play are ambiguous and fail.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify one occurrence's lost and retained handoff and the ambiguous duplicate that cannot satisfy a required event.
-   * @evidence contracts/development/testing.md#behavioral-verification The test runs cutSequence with a required event on each occurrence in turn, then projects the admitted timeline. It checks the required occurrence and the duplicate-id rejection using the actual edited shots.
-   * @evidence contracts/development/testing.md#independent-expectations A handoff at the shared source boundary belongs to the second half-open play. The independent fixture puts that occurrence at 1.5 output seconds. Two events with the same ID in one play provide no unique witness for that requirement.
    */
   test("an edit requirement addresses one play of a shot and requires an unambiguous event retained there", (): void => {
     const handoff: IAutoMovieInteractionEvent = {
@@ -646,10 +638,6 @@ describe("AutoMovieCoreEditorial.cutSequence", (): void => {
    * 3. Repeat a one-second trim and then start the same source half a nanosecond
    *    past the trim end, with an equally short overlap on the output clock. The
    *    final ordinary play acquires the seam, while a retimed play does not.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios state the representable decimal boundary, the nearly collapsed retimed span and the expected event ownership across a small overlap.
-   * @evidence contracts/development/testing.md#behavioral-verification The test cuts the authored spans, then checks runtime, event identity and entry ownership on the public event timeline.
-   * @evidence contracts/development/testing.md#independent-expectations Binary64 inputs 0.7 and 0.1 sum below 0.8. A duration divided by the identical rate plays for one output second. The half-nanosecond overlap and source gap both fit the ordinary tolerance of one nanosecond, and a retimed incoming play requires exact source and output coincidence.
    */
   test("retimed numeric boundaries follow the admitted binary64 source span", (): void => {
     const anchor: IAutoMovieInteractionEvent = {
@@ -795,10 +783,6 @@ describe("AutoMovieCoreEditorial.sequenceEditorialMarkerTimeline", (): void => {
    *
    * Every value in the fixture is exactly representable in binary64, including
    * the rate-two divisions and the one-eighth-second overlap.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish seam points, clipped ranges, replay, tie ordering and collapsed source windows on the already computed output clock.
-   * @evidence contracts/development/testing.md#behavioral-verification The test invokes sequenceEditorialMarkerTimeline for its authored layout and compares placement, clipping, original coordinates and sort order. It supplies a separate large-coordinate layout whose represented endpoint collapses.
-   * @evidence contracts/development/testing.md#independent-expectations Exactly representable marker coordinates, rate-two scaling and the one-eighth-second overlap determine the expected placements by interval arithmetic. At 2^54 the one-second source end rounds to its opening, so the authored span still distinguishes the opening point and covering range from the range that ends there.
    */
   test("project editorial markers through an already laid-out output clock", (): void => {
     const reel: IAutoMovieSequenceEntry[] = [
@@ -953,10 +937,6 @@ describe("AutoMovieCoreEditorial.sequenceEditorialMarkerTimeline", (): void => {
    * 4. A retimed span whose source end rounds back to its start keeps the
    *    opening point and projects a covering range across the entire second.
    *    Neighboring points and a range ending at the opening stay excluded.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Assigns each exact source marker to the correct cut or replay occurrence and handles rounded spans.
-   * @evidence contracts/development/testing.md#behavioral-verification Cuts sequences with adjacent decimal markers, a replayed tail and a retimed span with indistinguishable source endpoints, then projects the markers through the cut's prepared playback timeline.
-   * @evidence contracts/development/testing.md#independent-expectations The explicitly adjacent source doubles and output-time divisions determine admissible identities and multiplicity. A covering range spans the full output second of the collapsed source interval.
    */
   test("a cut sequence keeps one owner for each same-shot decimal seam", (): void => {
     const before: number = 0.29999999999999993;

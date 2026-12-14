@@ -35,10 +35,6 @@ describe("AutoMovieCoreCanonicalJson", (): void => {
    * 4. A refused container and a non-finite scalar throw the canonical error class
    *    with distinct categories, while an unrelated `TypeError` is not that
    *    class.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual engine canonicalization/pure hashing, checking exact canonical text, UTF-8 lengths, agreement with Node hashing, omitted/changed members and domain-error classification. The same Node runtime compares the engine and Node hash paths across block boundaries, non-ASCII strings and the named refusal cases.
-   * @evidence contracts/development/testing.md#independent-expectations Three literal standard SHA-256 vectors and thirteen hand-written canonical/byte-length cases provide external expectations; Node crypto independently checks the engine hash over those literal bytes.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 4 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: The pure digest reproduces the FIPS 180-4 example digests for the empty).
    */
   test("Canonical JSON v2 has one implementation and one identity on every runtime", (): void => {
     function nodeDigest(text: string): `sha256:${string}` {

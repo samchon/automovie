@@ -125,10 +125,6 @@ describe("AutoMovieCoreArchitecture.validateBuiltEnvironment population refusals
    *     none of the above passes by refusing everything.
    * 11. The population query refuses an undeclared space id by its existing message
    *     fragment.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The four ordered parts call validateBuiltEnvironment and the population query using this entry's authored builders. Validation kind/path membership, clean ordinary/point baselines, capacity-diagnostic exclusion, owned set count and unknown-id throw distinguish specific malformed placement fields from blanket refusal; paths may have other findings beside the required one.
-   * @evidence contracts/development/testing.md#independent-expectations A hand-authored four-slot grid supplies the coherent baseline; each existing mutation names its literal required kind/path, and NaN columns must not also emit the whole-layout capacity path. Point bounds remain admitted, rotation (0,0,0,2) fails unit norm and a three-slot explicit count with one transform is incomplete. Expected diagnostics do not come from the validator's current output, and the query observes set count rather than complete returned record identity.
-   * @evidence contracts/development/common.md#meaningful-documentation A point-like prototype is admitted. Unknown space, bad identity, inverted bounds, invalid shared fields and malformed grid, lattice and explicit layouts each have located refusals.
    */
   test("validate the building-owned subset of population identity, membership, prototype bounds and placement arithmetic", (): void => {
     {
@@ -578,10 +574,6 @@ describe("AutoMovieCoreArchitecture.validateBuiltEnvironment operating shear", (
    * 2. Removing either alternative leaves an admissible single operation.
    * 3. Moving the work far from the origin cannot hide the same basis defect.
    * 4. A non-finite world composition from finite local scales is refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs validateBuiltEnvironment with two operations on parent and child elements and asserts a combined-state refusal naming the child. Positive controls remove each alternative separately, catching both missed interactions and rejection of all movable hierarchies.
-   * @evidence contracts/development/testing.md#independent-expectations In XY, the parent is diag(2,1)*R90 and the child diag(0.5,1)*R45. Either rotation alone leaves orthogonal world basis columns, while both yield a nonzero column dot product; translation has no role in that calculation. Finite local scales whose product exceeds Number.MAX_VALUE cannot produce finite world TRS.
-   * @evidence contracts/development/common.md#meaningful-documentation Two operations compose to shear when used together, while either alone is admissible. Large translation preserves the defect and a world-scale overflow receives a separate refusal.
    */
   test("named operations on one hierarchy must remain representable together", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
@@ -687,10 +679,6 @@ describe("AutoMovieCoreArchitecture.validateDesignLineage derivations", (): void
    *    differing phase, and accepted once the pair agrees on either.
    * 10. An alternative that changes nothing is accepted: an empty change set is a
    *     scheme that keeps the base, not a malformed record.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateDesignLineage through refusesLineage and accepts, requiring the authored kind/path for each variant, decision, artifact, dependency, stamp, citation or comparison mutation. Accepted paired edits and the empty legacy change list contrast with specific refusals, exposing stale metadata allowed through or coherent updates rejected wholesale.
-   * @evidence contracts/development/testing.md#independent-expectations The coherent renovation fixture and literal mutation paths determine expected admission; selected mutations intentionally edit several fields, such as dropping both imported input/citation or replacing the subject digest together with both quotes. Matching configuration/phase pairs are positive controls, and repeated hexadecimal fixture strings are authored metadata rather than independently hashed files or rebuilt artifacts. Path membership permits additional findings and does not assert diagnostic order or message text.
-   * @evidence contracts/development/common.md#meaningful-documentation Alternative, decision, artifact and asset identity cases exercise malformed references and cycles. Matched fairness inputs, current citations and an unchanged alternative provide admitted neighbours.
    */
   test("validate alternative, decision, artifact-stamp and imported-asset citation integrity against a coherent lineage", (): void => {
     assert.deepEqual(namedFacts([
@@ -1078,10 +1066,6 @@ describe("AutoMovieCoreArchitecture.validateDesignLineage structure", (): void =
    * 6. A lifecycle about an unknown subject, a second lifecycle for one subject, a dangling introducing or removing phase, and a subject with no lifecycle at all are refused.
    * 7. A subject removed in a phase that does not follow the one that installed it is refused, including the incomparable-branch case where neither phase precedes the other.
    * 8. Binding accepts a lineage whose subjects all resolve, refuses one that names an identity nothing published, refuses a derived artifact squatting on a published identity, and does not complain about published identities the lineage simply does not track.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateDesignLineage and host-id binding on the authored fixture, requiring clean controls, targeted type/range path membership and successful admission after adding 20000 revision ancestors. Missing coverage, cyclic references, invalid removal order or artifact/host identity collisions change these Booleans; the deep case has no timing or allocation assertion.
-   * @evidence contracts/development/testing.md#independent-expectations Literal mutation paths and prerequisite relations determine refusals, including removal in the introducing phase or an incomparable sibling. The explicit published list contains all subject ids plus untracked wall-east; removing opening-door or adding artifact id render-lobby fixes the binding expectations. A hand-constructed 20000-ancestor chain demands completion without stack overflow, while path membership permits other findings and does not prove asymptotic performance or inspect host geometry/bytes.
-   * @evidence contracts/development/common.md#meaningful-documentation The coherent lineage and binding are admitted. Schema, typed identity, revision and phase graphs, lifecycle order and unresolved binding subjects exercise structural refusals.
    */
   test("validate lineage identity, revision ancestry, phase/lifecycle relations and binding to published identities", (): void => {
     const published: string[] = [
@@ -1675,10 +1659,6 @@ describe("AutoMovieCoreArchitecture.validateDesignReference", (): void => {
    *     and a primitive kind spelled like an inherited object property, requires
    *     its authored violation path.
    * 11. The untouched fixture produces no violation path at all.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The three ordered parts call validateDesignReference, validateGeneratedAcquisition and validateDesignEvidence, observing clean controls, authored paths, selected warning/violation counts, seed admission, supplied-digest comparison and candidate citation pooling. Lost analysis/frame ownership, inherited-property primitive lookup or blanket rejection changes these observations; the parent provides fresh authored records and the exact mutation table.
-   * @evidence contracts/development/testing.md#independent-expectations The local two-frame pavilion fixes settled/unsettled scales, competing candidates, issue references and analysis ownership; repeated-digit SHA-256-shaped strings are metadata fixtures, with same/different/null supplied digest arguments determining the comparison. Literal paths and warning count one distinguish selected defects, and blank document id alone yields one violation. Citation mutations compare exact path equality, while the malformed-reference table requires path membership; neither reads image bytes or executes a provider.
-   * @evidence contracts/development/common.md#meaningful-documentation An observed pavilion and unsettled readings are admissible. Analysis provenance, generated metadata, safe-integer seeds, current digest checks and source citations exercise valid and invalid boundaries.
    */
   test("validate recorded drawing observations, generated acquisition provenance and design-evidence citations at their authored paths", (): void => {
     {
@@ -2328,10 +2308,6 @@ describe("AutoMovieCoreArchitecture.validateMaterialAssembly", (): void => {
    *    anchored at either face, at both, and at neither is not.
    * 9. A host thickness that is not a positive finite number is refused before the
    *    sum is compared with it.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual assembly validator and observes success, violation kind/path, selected diagnostic causes and isolated finding counts. It detects lost identity, substance, finish, wrap and host-dimension rules while retaining admitted neighbors.
-   * @evidence contracts/development/testing.md#independent-expectations Authored layer order, exposed/concealed faces and finish/wrap flags independently determine the expected corrective location; a membrane alone permits zero thickness, cavity layers carry no material, and supplied substance tables determine reference membership. Hand-authored 0.1 + 0.01 metre layers determine the matching 0.11 metre host rather than validator output.
-   * @evidence contracts/development/common.md#meaningful-documentation The admitted stack and malformed envelope, layers, substances, finishes and jamb wrapping exercise distinct findings. Substance lookup depends on the supplied table, and invalid host thickness fails before matching.
    */
   test("validate layer, finish and host-dimension contradictions beside admitted neighbors", (): void => {
     assert.deepEqual(judge(twoLayer()), {

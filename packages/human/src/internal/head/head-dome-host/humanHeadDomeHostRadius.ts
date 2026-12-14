@@ -19,13 +19,6 @@ import { humanResultReason } from "../../result/humanResultReason";
  * @param host Actual parent source, original station, plane and supplied
  *   query point.
  * @returns Native transverse radius in calibration mm.
- * @evidence contracts/common.md#principled-implementation Prepares the actual parent's four signed original supports, effective fullness and cap laws, then reads native phase derivatives in its actual section frame.
- * @evidence contracts/common.md#clear-and-simple-design The complete parent datum owns station and frame; no child-base coordinate selects them.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No output mesh, size proxy, reflected positive quarter or fabricated derivative supplies this radius; a broken native source throws.
- * @evidence contracts/common.md#meaningful-documentation A local transverse radius is not a whole-footprint containment or principal-curvature certificate.
- * @evidence contracts/performance.md#efficient-algorithms Fixed-count extent/fullness queries retain each already-prepared scalar owner's knot-search cost, followed by fixed-size native-quarter preparation and one phase/curvature reading; no scalar admission occurs here.
- * @evidence contracts/performance.md#reuse-equivalent-work One prepared complete source supplies the selected native section and its phase derivatives.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
  */
 export function humanHeadDomeHostRadius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
   const inputsResult = AutoMovieCoreLoftViewRead.values(

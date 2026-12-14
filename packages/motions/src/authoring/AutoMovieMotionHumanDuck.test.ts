@@ -61,10 +61,6 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
  * 7. `under` with a stated margin, under the low edge of 4, keeps the head the
  *    margin below the edge, to the contact tolerance, at every 1/30 s sample
  *    from the root going under to its coming clear.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the bow, the least share, the drop, the refusal and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on stored bodies and reads the head's placed colliders on the displayed trunk.
- * @evidence contracts/development/testing.md#independent-expectations The crown is the highest point of the head's colliders; a least share is bracketed by the resolution the owner documents (the share moving the head 1 mm); a vertical drop of the hips lowers a crown above them by the same length.
  */
 describe("duck", () => {
   /* The highest point of the head's colliders, world metres. */

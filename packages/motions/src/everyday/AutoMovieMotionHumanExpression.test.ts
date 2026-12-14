@@ -472,10 +472,6 @@ describe("everyday expression plan", () => {
    *
    * 1. Laughter, guards and a covered cry preserve cues, contacts and refusals in the plan.
    * 2. Neck and shoulder rolls stay on their named joints and replay their local cues.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The cases describe expression timing, contact and the named joints in the roll.
-   * @evidence contracts/development/testing.md#behavioral-verification The cases use public expression and self-action plans.
-   * @evidence contracts/development/testing.md#independent-expectations Authored cue seconds, anatomical sites and requested repetitions anchor the expectations.
    */
   test("Check everyday expression cues, self-contact and self-action roll plans", async () => {
     await checkExpression();

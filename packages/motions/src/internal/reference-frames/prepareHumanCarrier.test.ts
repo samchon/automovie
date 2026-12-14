@@ -23,10 +23,6 @@ import { preparedMotion } from "../test/motions/preparedMotion";
  * 3. Repeated reads of the same overlay second read the same prepared posture.
  * 4. A carrier planted only on the ground publishes no material support.
  * 5. A whole-body turn about a pivot moves the root the carrier frame supplies.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the action's identity, clock bounds, material support and turning root frame.
- * @evidence contracts/development/testing.md#behavioral-verification Binds a prepared carrier on a typed placed segment with a recording posture track, then observes its posture and root frame.
- * @evidence contracts/development/testing.md#independent-expectations The overlay starts at 3.5 s on a carrier whose zero is 2 s, so the local second is 1.5 plus the overlay second, bounded by 0 and 3 s. The named box is the first nonground support.
  */
 describe("prepareHumanCarrier", () => {
   test("supplies the carrier's posture, root frame and material support on the overlay clock", async () => {

@@ -28,10 +28,6 @@ describe("executable human population audit", () => {
    * deviation of 0.0431. The upper endpoint passes and a value 0.001 past it
    * fails. The ellipse with 10 mm and 5 mm semi-axes checks the circumference
    * independently of the approximation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the ratio and its adjacent boundary, the presence and absence of paired inputs, the thumb anchor mean and the perimeter approximation.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the stock audit on a synthetic female Human input built from `f-average` and a clone with extremities removed. Reads the reported row and range/relation counts, calls the audit's pass predicate at and past the upper bound, then reads the thumb anchor and ellipse perimeter at their owners.
-   * @evidence contracts/development/testing.md#independent-expectations Divide the synthetic waist (720 mm) by hip (960 mm) and use the survey mean plus and minus three deviations for the row endpoints. The enabled input families specify 34 range and 32 relation rows with extremities, and 24 and 20 without them. The female anchor pool's thumb-to-hand ratios independently give the anchor mean. The complete elliptic integral gives 48.4422411 mm, with a tolerance based on Ramanujan's truncation bound.
    */
   test("Exercise the stock population's measurement audit, bilateral input coverage and the unsurveyed thumb anchor", () => {
     const average: HumanPopulationEnds.IEnd = HumanPopulationEnds.ENDS.find(

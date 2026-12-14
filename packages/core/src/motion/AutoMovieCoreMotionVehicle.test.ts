@@ -54,10 +54,6 @@ describe("AutoMovieCoreMotionVehicle.prepareAckermann", (): void => {
    *    increased by `asin(t sin φ₀ / (h − t))` for a tyre of crown `t`.
    * 6. Fork steer is `atan(L κ cos φ / cos ε)`, the bicycle model's `atan(L κ)` with
    *    no caster and no lean.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names each steering, rate, lean and fork closed form, the refusal and the mirror, reverse, scale and determinism properties checked.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the four owner functions directly on literal geometry, curvature grids and their mirrored, reversed and scaled variants.
-   * @evidence contracts/development/testing.md#independent-expectations Expectations are worked from the turn-centre geometry with `1 / κ` radii, the Ackermann cotangent identity, the 27.0° lean A4 gives for 10 m/s on 20 m, and the cited tyre and fork relations, each to 1e-12 degrees or tighter than any plausible defect.
    */
   test("`AutoMovieCoreMotionVehicle.ackermann`, `rate`, `lean` and `fork` give a vehicle's steering, wheel path rates and two-wheeler lean in closed form", (): void => {
     const DEG: number = 180 / Math.PI;
@@ -252,10 +248,6 @@ describe("AutoMovieCoreMotionVehicle.prepareTow", (): void => {
    *    property); a mirrored curve and start give the negated angle; scaling the
    *    drawbar and distance by `c` and the curvature by `1 / c` keeps the angle;
    *    repeated calls agree bitwise.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the straight tractrix, the steady arc, the three curvature regimes, continuity through ±180°, and the flow, mirror, scale and determinism properties.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `tow` directly on literal drawbars, curvatures, starts and distances, and on chained, mirrored and scaled variants.
-   * @evidence contracts/development/testing.md#independent-expectations The straight case is the textbook tractrix, the steady angle is `asin(κ d)` from the drawbar tangent to the axle's circle, and every regime is checked against the governing equation by a central difference of step 1e-4 m, whose truncation error is far below the 1e-6 bound.
    */
   test("`AutoMovieCoreMotionVehicle.tow` gives a towed axle's hitch angle after its hitch travels a straight or an arc, as the exact solution of the tractrix equation `dγ/ds = κ − sin γ / d`", (): void => {
     const DEG: number = 180 / Math.PI;
@@ -369,10 +361,6 @@ describe("AutoMovieCoreMotionVehicle.prepareTracked", (): void => {
    * 3. Turning in place at 30 °/s with a 2 m track the belts run at ∓π/6 m/s,
    *    opposite, and `yaw` is not read while the hull moves.
    * 4. A slip of 0.2 runs both belts 1.25 times faster than the ground they lay.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads belt speeds through the public owner on a straight, both bends, a turn in place and a slipping run; a wrong side, sign, track factor or slip scale is caught.
-   * @evidence contracts/development/testing.md#independent-expectations Each expectation is worked by hand from the rigid hull's yaw rate and the belts' offsets.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the curves, speeds and slip checked.
    */
   test("`AutoMovieCoreMotionVehicle.prepareTracked` gives each belt the speed of the ground under it, `v ∓ ω track / 2`, scaled by `1 / (1 − slip)`", (): void => {
     const findings: string[] = [];

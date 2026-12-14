@@ -33,14 +33,6 @@ export namespace AutoMovieHumanHeadNeckScalars {
    * trial clock. Side phase comes from this section's AP-plane construction,
    * not a measured clinical phase or a native quarter boundary. Zero height
    * jets remain an explicit smooth authoring choice.
-   *
-   * @evidence contracts/common.md#principled-implementation Uses actual trial phase and public named heights to declare four flat-two-jet quintic spans in the original finite clock.
-   * @evidence contracts/common.md#clear-and-simple-design This control author performs no root search, source evaluation or geometry preparation; its explicit phase comes from the one trial owner.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Contains no fixed anatomical angle, person selector, copied coordinate, target adjustment or sampled refit.
-   * @evidence contracts/common.md#meaningful-documentation States the parameter clock, named heights, authoring jets and distinction from native quarters or measured clinical sites.
-   * @evidence contracts/performance.md#efficient-algorithms Copies exactly five scalar knots after open-half phase admission.
-   * @evidenceExclude contracts/performance.md#reuse-equivalent-work This fixed-size control declaration coordinates no repeated source request or preparation.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Returns a caller-owned numeric knot array and retains no callback, prepared source or process.
    */
   export function height(
     input: IAutoMovieHumanHeadNeckCurves.IInputs,

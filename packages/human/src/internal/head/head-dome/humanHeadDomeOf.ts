@@ -15,13 +15,6 @@ import { humanHeadDomeSagitta } from "./humanHeadDomeSagitta";
  *
  * @param dome Its views.
  * @returns The part, its top a pole at the apex.
- * @evidence contracts/common.md#principled-implementation Preserves the caller's profile exponent and frame, emits a sunk constant footprint followed by declared cap ordinates, and leaves interpolation/joins to their engine owners.
- * @evidence contracts/common.md#clear-and-simple-design Builds one station list, four signed outlines and a shared fullness source.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not steepen shallow caps for a kernel grazing bound. The retained 1e-3 mm minimum rise is a declared construction floor, not a measured dimension.
- * @evidence contracts/common.md#meaningful-documentation Explains embedding, profile preservation, frame directions and source versus final-join scope.
- * @evidence contracts/performance.md#efficient-algorithms Cap construction and returned storage follow STEM+LAYERS+1. An IHost additionally queries its already-admitted scalar owners at their knot-search costs and prepares one fixed-size native curvature reading; numeric/default radii need constant work.
- * @evidence contracts/performance.md#reuse-equivalent-work Four outlines share the identical station list and profile; sagitta and axis placement are computed once.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The returned part owns its bounded knot arrays and small closures; call-local intermediates and no global references survive separately.
  */
 export function humanHeadDomeOf(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovieViewPart {
   const w: [number, number, number] = dome.outward;

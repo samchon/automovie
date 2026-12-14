@@ -67,10 +67,6 @@ function outline(result: Result): unknown {
  *    leg.
  * 5. Each row and its base command name the base command as their family, so
  *    a cut table or a defence that names `punch` reads a jab.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row family and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry and its plan, or its refusal, is read.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanStrike rows", () => {
   test("Each named strike is a row of the punch, the close strike, the foot strike, the kick or the knee", async () => {

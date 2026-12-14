@@ -54,10 +54,6 @@ describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
    *    a pair of skew edges are their nearest features, as boxes and as hulls.
    * 7. A prepared pair retains its original hull after the points are replaced.
    *    Preparing the narrower hull gives the new gap.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes hull construction, mass, signed reads, world bounds, directional span, erosion and pair distance for closed solids.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares readers for cuboid and tetrahedron hulls. Reads placed segments against the cuboid as a hull and a box. Replaces the raw hull points between pair preparations.
-   * @evidence contracts/development/testing.md#independent-expectations Dimensions fix the cuboid volume at 0.08 m³, the tetrahedron volume at 1/6, and the cuboid inradius at 0.1 m. Hand distances cover faces, corners and skew edges.
    */
   test("a convex hull shape is read like the other shape kinds", (): void => {
     const still: IAutoMovieRigidTransform = {

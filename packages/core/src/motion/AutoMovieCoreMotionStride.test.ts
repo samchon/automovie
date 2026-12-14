@@ -304,10 +304,6 @@ describe("AutoMovieCoreMotionStride.preparePlace", (): void => {
    *    about the 0.5 m mount reaches 0.95 m at its touchdown, so it plants 0.15 m
    *    behind the neutral point, just inside the range's 0.8 m end. A range of 0.4
    *    m is shorter than the sweep and leaves the neutral point.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the neutral-point plants over given windows, the stand before the first window, the swing's midpoint, the agreement with `plan` and every refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `place` and `plan` on a literal carrier and a constant-frequency cycle and reads the returned stances and samples.
-   * @evidence contracts/development/testing.md#independent-expectations Plants are the carrier's literal position, 1.5 m/s times the middle second plus the mount's 0.5 m lead; a minimum-jerk share is one half at the swing's middle and `sin(pi / 2)` is 1.
    */
   test("`AutoMovieCoreMotionStride.preparePlace` plants a limb at Raibert's neutral point over stance windows given in film seconds and swings it between them", (): void => {
     const carrier: (t: number) => IAutoMovieTransform = (
@@ -532,10 +528,6 @@ describe("AutoMovieCoreMotionStride.preparePlan", (): void => {
    *    reads swing at that endpoint.
    * 9. A distance cycle reaches its last toe-off turn at the start of a hold.
    *    The next touchdown is unreachable, so the foot keeps its only plant.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the stance windows, the neutral point, the swing's quintic and lift, curved and sloped carriers, the mirror, translation and order properties, a stopped cycle and every refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `plan` on literal carriers, constant-frequency planned cycles and grounds and reads the returned stances and samples directly. Reads `headPitch` at phases chosen independently of the stride plan.
-   * @evidence contracts/development/testing.md#independent-expectations Stance times come from the cycle's literal frequency and start, plants from the hand-written carrier at each middle second, the 0.45 m lead from `v T_s / 2`, and the swing from the minimum-jerk polynomial and `sin(π u)` written out in the test.
    */
   test("`AutoMovieCoreMotionStride.preparePlan` plants a limb at Raibert's neutral point over Hildebrand stance windows and swings it between plants, as a pure function of time", (): void => {
     const support: (turns: number) => number =

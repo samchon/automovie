@@ -20,11 +20,6 @@ import { test } from "vitest";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The elbow folds a two-bone polygon arm through 41 angles, including neutral and maximum flexion.
- * @evidence contracts/development/testing.md#behavioral-verification A mesh of two tubes passes through Human preparation. Skinning consumes the resulting driven targets.
- * @evidence contracts/development/testing.md#independent-expectations Direct field projection after ordinary skinning supplies the reference, independent of the in-between curves. The error budget is half the clearance on each side of the crease.
- */
 test("baked elbow flexion matches the crease and preserves the neutral arm", (): void => {
   const length: number = 0.05;
   const radius: number = 0.006;
@@ -194,11 +189,6 @@ test("baked elbow flexion matches the crease and preserves the neutral arm", ():
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Every stored polygon-body corrective has a significant displacement.
- * @evidence contracts/development/testing.md#behavioral-verification A dense synthetic whole body exercises multiple carriers, both sides and nontrivial bind frames.
- * @evidence contracts/development/testing.md#independent-expectations MPFB2’s significant shift minimum of 0.0001 decimetres gives a ten-micrometre storage threshold in the skin’s metre frame.
- */
 test("baked contact excludes sub-threshold rest offsets from sparse supports", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const contacts: IAutoMovieMeshMorphTarget[] = (

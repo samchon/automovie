@@ -4,13 +4,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 /**
  * A local vector scaled along the unit `a` by `along` and along the unit `b`, square to `a`, by `across`; the third direction kept.
  * Equal ratios of one return the vector itself.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The limb law's `scaleIn`: `p + (along - 1)(p.a)a + (across - 1)(p.b)b`.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One closed-form map.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive ratios and axes that are not unit and square are refused.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work per vector.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains two axes and two ratios.
  */
 export function humanSegmentScalingSpread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
   if (along <= 0 || across <= 0)

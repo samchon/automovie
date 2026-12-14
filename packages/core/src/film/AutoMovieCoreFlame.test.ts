@@ -117,10 +117,6 @@ describe("AutoMovieCoreFlame.prepareSampleAutoMovieFlame", (): void => {
    *    normals and indices as independently requested single-time samples.
    * 2. Editing the authored size after preparation leaves its original vertical
    *    envelope. Editing an earlier mesh does not affect a subsequent seek.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers the three size laws, nonsequential sampling, frozen inputs and fresh mesh ownership.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls both public readers at the same seconds, changes source height and edits a returned mesh, then checks later readings.
-   * @evidence contracts/development/testing.md#independent-expectations A small flame occupies the interval from zero to its authored height, and the first meridian sample lies on its axis. Comparing against individual reads checks mesh topology and the sampled coordinates for every flame variant.
    */
   test("flame preparation keeps the original size and seed over arbitrary reads", (): void => {
     const tolerance: number = 8 * Number.EPSILON;

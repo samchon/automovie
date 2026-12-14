@@ -1,9 +1,5 @@
 /**
  * Reject callable data in an owner input that has no explicit named binding.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the owner input and named-binding requirement.
- * @evidence contracts/development/implementation.md#principled-implementation Matches callable values by runtime identity against the trusted module's declarations. No function is serialized or inferred from its nonportable function name.
- * @evidence contracts/development/implementation.md#efficient-algorithms Builds a binding set, then checks the reachable owner data once. The identity sets prevent duplicate walks and make each bound callable lookup constant time. Every rebuilt input has a fresh set of callable values. Visited objects and binding identities are local to the check.
  */
 export function assertMotionTakeBindings(
   source: {

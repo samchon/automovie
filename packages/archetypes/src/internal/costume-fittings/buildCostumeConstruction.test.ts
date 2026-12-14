@@ -23,10 +23,6 @@ function front(profile: IArmourProfileProfile): readonly IArmourProfileCell[] {
 }
 
 describe("buildCostumeConstruction", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the concrete cuirass factory with a disallowed wall thickness and an independent invalid body measure.
-   * @evidence contracts/development/testing.md#independent-expectations The separate catalogue and body measurement constraints both appear in the no-fallback result.
-   */
   test("reports independent authored errors from the concrete costume factory", (): void => {
     const built = AutoMovieArchetypeCostumeCuirass.create({
       thickness: 0.1,

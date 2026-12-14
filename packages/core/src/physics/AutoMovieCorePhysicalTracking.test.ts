@@ -21,10 +21,6 @@ const FORCE_ROUNDING: number = 16 * 16 * Number.EPSILON;
 describe("AutoMovieCorePhysicalTracking", (): void => {
   /**
    * A one-axis tracking demand reaches its torque bound at full strength and withdraws all x effort at zero strength.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Checks that a one-axis tracking demand saturates at its torque cap and withdraws active effort at zero strength.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the tracking torque operation for a 0.5 rad x target with identical axes, rates and inertia at strengths 1 and 0.
-   * @evidence contracts/development/testing.md#independent-expectations Positive signed error demands positive x torque within 2 N·m and carries the x saturation flag. Zero strength makes x torque zero.
    */
   test("a one-axis tracking demand reaches its torque bound at full strength and withdraws all x effort at zero strength", (): void => {
     const axes: IAutoMoviePhysicalJointAxis[] = [
@@ -74,10 +70,6 @@ describe("AutoMovieCorePhysicalTracking.prepareForce", (): void => {
    * 2. With zero velocity and dt = 0 the force is the spring term. A (3, 4, 0) N
    *    demand limited to 2 N retains direction (3/5, 4/5, 0).
    * 3. A zero cap or zero error and velocity yield zero force.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines the implicit spring-damping force, whole-vector norm cap and absence of force under zero cap or demand.
-   * @evidence contracts/development/testing.md#behavioral-verification Computes force for fixed mass, stiffness, damping and velocity, doubles inputs, tests a norm-limited demand and checks zero cases.
-   * @evidence contracts/development/testing.md#independent-expectations Backward implicit damping gives denominator 7/4 and force (2, -10/7, -12/7) N. A cap of 2 N on a 3–4 vector preserves its 3/5 and 4/5 directions.
    */
   test("the implicit root force balances spring error against next-step damping and caps the norm of the result in newtons", (): void => {
     const error: IAutoMovieVector3 = { x: 1, y: -0.5, z: 0 };

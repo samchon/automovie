@@ -29,10 +29,6 @@ import { standingPerformanceState } from "../test/motions/standingPerformanceSta
  * 1. Free, planted and contact left-leg goals all read their left seed alongside
  *    a free right-leg goal's right seed.
  * 2. A single goal reads only its leg's seed. No goals read neither seed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names free, planted, contact and absent goal demands.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the prepared goal solver with counted per-leg seed accessors on a stored body. The accessors supply the seed of its entry pose.
- * @evidence contracts/development/testing.md#independent-expectations The ankle and knee come from the fixture's displayed bones. Adding a rotated local foot offset gives the same ankle for a goal that names a material contact. Supplying a left-only goal cannot require a right-leg fit.
  */
 describe("prepareSolveHumanGoals", () => {
   test("reads a leg's continuation seed only where that leg has a goal", async () => {

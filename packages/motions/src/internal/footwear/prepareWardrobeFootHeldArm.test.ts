@@ -16,9 +16,6 @@ import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
 
 /**
  * A material gate can force a different wrist twist and retain the contact.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Uses the rig's ordinary arm fitting and rejects the entered attitude during candidate admission.
- * @evidence contracts/development/testing.md#independent-expectations The admitted wrist stays on the same point and turns within the authored degree sector.
  */
 test("finds a turn and elbow swivel when the entered wrist twist is blocked", async () => {
   const body = await humanFixtureBody("m-average");

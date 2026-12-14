@@ -347,10 +347,6 @@ describe("wardrobe gesture admission", () => {
  * Scenarios:
  * 1. Lift, seat and release keep their cues, and wear starts at release.
  * 2. Zero time for the descent refuses beside the admitted course.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The rigid shell starts held by both side grips and becomes worn at release.
- * @evidence contracts/development/testing.md#behavioral-verification Call the public helmet template with the displayed two-handed entry and inspect the plan.
- * @evidence contracts/development/testing.md#independent-expectations The authored phase lengths fix each cue, and the wear begins when both hands release.
  */
 describe("dressing wardrobe template plan helmet", () => {
   const { CLOCK_ERROR, ZERO, eventTime, stagedWardrobeHelmet } = wardrobeTemplatePlanFixtures;
@@ -588,10 +584,6 @@ describe("dressing wardrobe template plan neck loop", () => {
  *
  * The footwear cases share the seated entry of `footwearEntryFixture`, which
  * the Reach footwear case also stages.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Cover both sleeve directions, a timed seated shoe exchange and its standing refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Call the wardrobe thread template against staged, in-memory props and seated or standing entries.
- * @evidence contracts/development/testing.md#independent-expectations The phase lengths place the crossing and custody cues, and the seat and opposite plant span the shoe exchange.
  */
 describe("dressing wardrobe template plan thread", () => {
   const { CLOCK_ERROR, eventTime } = wardrobeTemplatePlanFixtures;
@@ -900,11 +892,6 @@ describe("dressing wardrobe template plan thread", () => {
  *    ends at the `relax` cut.
  * 3. An occupied or supporting hand and an undeclared zip are refused
  *    alongside the admitted free-hand plan.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both slider directions, the cue windows and the entry refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public wardrobe template and reads its plan, drive keys and claims.
- * @evidence contracts/development/testing.md#independent-expectations Uses the declared stops and entry coordinate to set each expected displacement, and the shared transport primitive to verify the phase lengths.
- *
  */
 describe("dressing wardrobe template plan zip", () => {
   const { CLOCK_ERROR, ONE, ZERO, eventTime } = wardrobeTemplatePlanFixtures;

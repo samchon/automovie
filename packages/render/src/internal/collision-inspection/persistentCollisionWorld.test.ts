@@ -356,9 +356,6 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
 
   /**
    * Verify the authored shell through both collision readers and the depth mask.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Mounts a closed translucent cylinder and an intersecting box, then checks both inspection paths before and after the material is withdrawn.
-   * @evidence contracts/development/testing.md#independent-expectations The box's lower vertices lie inside the cylinder and the upper ones above it. The blend and zero-opacity endpoints have known depth and visibility outcomes.
    */
   test("reads an authored translucent shell as a solid without making it an opaque blocker", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =

@@ -90,10 +90,6 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    * 3. A kick lands (`contact`) when no accuracy is asked, passes the mark
    *    (`passed`) for `miss`, and meets it (`contact`) for `graze`.
    * 4. A feint past the chamber refuses `parameter` on `feint`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the striking bones, the event order, the chamber share, the accuracy outcomes and the refusal axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is called on an in-memory standing entry and its plan is read.
-   * @evidence contracts/development/testing.md#independent-expectations The sides come from the public stance reader, the striking segment from the displayed joints at `impact`, and the chamber share from the cited execution times.
    */
   test("plans the round and push kicks on their striking legs, honours the accuracy and refuses a late feint", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -212,10 +208,6 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
    *    point than the support.
    * 2. The same redirect naming the `lead` leg refuses `parameter` on `leg`:
    *    a redirect drives on with the leg already lifted.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cut share, the striking segment and the refusal axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template plays twice in a performance cut by share, and the displayed bones are read at the redirect's impact.
-   * @evidence contracts/development/testing.md#independent-expectations The striking leg comes from the public stance reader on the first kick's entry, and the segment from the displayed joints.
    */
   test("drives a redirected kick on with the leg its interrupted kick lifted and refuses the other leg", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

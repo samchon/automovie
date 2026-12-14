@@ -94,10 +94,6 @@ describe("AutoMovieCoreStaging.validateCameraClearanceEnvelope", (): void => {
    *    radii even after the authored envelope is mutated.
    * 2. A zero body size and negative parent-rig size report together. An absent
    *    parent stays absent and the same valid body still lowers.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name detached sphere geometry, separate body and parent radius failures and the absent parent option.
-   * @evidence contracts/development/testing.md#behavioral-verification The test lowers the actual camera envelope, mutates the authored sphere values, then compares the detached output and paired invalid-radius paths.
-   * @evidence contracts/development/testing.md#independent-expectations The expected centers and radii are copied from fixed input numbers. Zero or negative radius independently violates positive sphere geometry, and omitting a parent leaves no parent sphere to lower.
    */
   test("camera clearance lowers owned sphere copies and rejects nonpositive radii at the body or parent-rig field that introduced them", (): void => {
     const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
@@ -148,10 +144,6 @@ describe("AutoMovieCoreStaging.validateLightPlacementShape", (): void => {
    * 3. A placed spot refuses a negative range and a zero cone angle.
    * 4. A shadow map belongs only to an active casting light and requires positive
    *    size and a strictly ordered clip interval.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the separate geometry, intensity and shadow fields and the valid zero-intensity directional input.
-   * @evidence contracts/development/testing.md#behavioral-verification The test validates actual staged-light records with a source-addressed collector, then compares the complete ordered list of findings from the distinct spot, direction and shadow cases.
-   * @evidence contracts/development/testing.md#independent-expectations The valid direction is a unit vector and intensity zero is nonnegative. Negative intensity and a zero vector each fail their field. Spot range and angle and shadow map size and clip ordering follow their own distinct submitted violations.
    */
   test("a staged light accepts geometry only for fields its kind can act on", (): void => {
     const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();

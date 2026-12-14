@@ -314,10 +314,6 @@ describe("exercise beat footwork plan figures", () => {
    *    before its beat.
    * 3. Both figures land on every score cue without moving the exit before the
    *    final landing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name both figures, the timing sources and the contact and cut behavior.
-   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each figure from one standing body and its beat inputs. The plan exposes contact windows, event times and the cut.
-   * @evidence contracts/development/testing.md#independent-expectations Each row states its expected beat clock and foot order. A foot departs 80 % of the preceding beat interval before its beat, the walking step's swing share the template documents, independently of the plan.
    */
   test("Pin each solo figure's departures, footfalls and settling cut", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -388,10 +384,6 @@ describe("exercise beat footwork plan figures", () => {
    *    over the floor.
    * 2. Each foot bears one plant from entry to the end.
    * 3. An excursion of zero is refused on `excursion`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the bounce's hip travel, its timing, the planted feet and the refused excursion.
-   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares the bounce from its authored excursion and the evaluator reads its displayed hips.
-   * @evidence contracts/development/testing.md#independent-expectations The expected depth and beat seconds follow from the tempo, the documented lead-in of a walking step's swing share and the authored excursion, not from the plan.
    */
   test("Pin the hips of the planted bounce on its beats", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -447,10 +439,6 @@ describe("exercise beat footwork plan figures", () => {
    *    by the end.
    * 2. Each foot bears one plant from entry to the end.
    * 3. An excursion of zero, or past one ankle, is refused on `excursion`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the sway's hip travel, its sides and timing, the planted feet and the refused excursions.
-   * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares the sway from its authored excursion and the evaluator reads its displayed hips.
-   * @evidence contracts/development/testing.md#independent-expectations The expected shifts follow from the entry's ankles, the tempo and the authored excursion, not from the plan.
    */
   test("Pin the hips of the planted sway on its beats", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -519,10 +507,6 @@ describe("exercise beat footwork plan figures", () => {
  *    carriage (`dance.carriageShoulder`, `dance.carriageAbduction`,
  *    `dance.carriageElbow`) among their defaults.
  * 4. Two beats, a fractional count and a zero tempo refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each turn's beat clock, its pivot foot, the raised hand's stroke, the defaults its head and arms read and the refused inputs.
- * @evidence contracts/development/testing.md#behavioral-verification The public dance template prepares each turn from one standing body and reads only its events, contact windows, cuts, reported defaults and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The landing seconds follow from 60 / bpm and the documented one step a beat, the pivot from `side`, independently of the plan.
  */
 describe("exercise dance turn plan", () => {
   const { time } = workoutTemplatePlanFixtures;
@@ -800,10 +784,6 @@ describe("exercise workout template plan standing", () => {
    *    wall bears from `seated` to `release`.
    * 2. A wall face that faces away from the sitter refuses on `on`, and a
    *    negative hold on `hold`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the wall sit's cues, its feet's and the wall's windows and its refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanWorkout.workout from a standing entry with a staged wall and reads only the published cues, contact windows and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The windows follow from the documented cues, and the hold from the asked seconds, since a held phase keeps its length.
    */
   test("A wall sit goes down onto the wall behind, holds and stands again", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

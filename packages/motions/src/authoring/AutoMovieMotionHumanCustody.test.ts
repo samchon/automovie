@@ -215,10 +215,6 @@ describe("custody bend", () => {
  *    second zero to 1.1 of a 1.5-second action and a hold from second zero.
  *    It adds no motion tracks or ride modifiers.
  * 2. Carrying with the empty left hand is refused on the prop.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the window, contact, hold and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls carry on a held tray and reads the prepared contact and hold.
- * @evidence contracts/development/testing.md#independent-expectations The grip closes at the sum of the approach and hold, divided by the sum of all three fixed phase lengths.
  */
 describe("custody carry", () => {
   type Instant = "approach" | "hold" | "release" | "start" | "end";
@@ -578,10 +574,6 @@ describe("custody depth", () => {
  *    A turn beyond the anatomical arc and a roll without pad contact refuse.
  * 3. In playback both material sites slide along the same cylindrical axis.
  *    The next act enters holding the cylinder and carries its settled site.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the staged shift, its retained grip, and the two missing paths.
- * @evidence contracts/development/testing.md#behavioral-verification Calls custody regrip with a displayed entry and reads the prepared arm and grip outputs.
- * @evidence contracts/development/testing.md#independent-expectations Sites with identical frames except for axial position put the cylinder the opposite distance apart in their common terminal orientation. The quarter-window share comes from the minimum-jerk polynomial.
  */
 describe("custody fixed held regrip", () => {
   /** Observe the finite cylinder in the displayed wrist before and after the cut. */
@@ -952,10 +944,6 @@ describe("custody fixed held regrip", () => {
  *    A decline writes no motion or custody.
  * 3. Refuse an overlap shorter than 0.1 s, a meeting off the contact key, a
  *    receiving hand already holding a prop, and an undeclared material site.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios state the spatial and temporal witnesses and adjacent refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the two custody commands through the package and displays the giver through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Compares the prop's displayed attitude through its entry offset and reads grip windows against authored seconds.
  */
 describe("custody give receive", () => {
   type Instant = "start" | "approach" | "contact" | "release" | "end";
@@ -1284,10 +1272,6 @@ describe("custody give receive", () => {
  * 3. With no hand holding it, `held` is null.
  * 4. `mass` reads the model's 0.35 kg; without a model it reads the fallback 1.2
  *    kg, and without either 0.09 kg.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each hand, the empty hand and the three mass sources.
- * @evidence contracts/development/testing.md#behavioral-verification Reads custody through the owner on a context whose holds and carried offsets are stated.
- * @evidence contracts/development/testing.md#independent-expectations The offset is derived by hand: the grip socket is placed on the posed hand bone from the body's socket table, and the carried offset is re-expressed from the bone's origin to that socket.
  */
 describe("custody held", () => {
   /*
@@ -1570,10 +1554,6 @@ describe("custody juggle catch", () => {
  *    rebound. A ball with no restitution is refused.
  * 6. A flight time of 0 is refused on `aim.seconds`; a launch by the left hand,
  *    which holds nothing, is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the grip's end, both aims, the rebound and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds launch parts through the owner and reads each prepared launch record.
- * @evidence contracts/development/testing.md#independent-expectations The arrival point is computed from the record's point and velocity under standard gravity, 9.80665 m/s² down; the release point is the ball's displayed frame at the entry.
  */
 describe("custody launch", () => {
   const STANDARD_GRAVITY: number = 9.80665;
@@ -2747,10 +2727,6 @@ describe("custody push", () => {
  * 5. `give` on a meeting this performer plays no role in is refused `participant`
  *    on `meeting`.
  * 6. `move` with no key is refused `parameter` on `path`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation One scenario per documented refusal reachable before motion is planned.
- * @evidence contracts/development/testing.md#behavioral-verification Calls each owner member and reads the refusal's kind and axis.
- * @evidence contracts/development/testing.md#independent-expectations The overlap case puts the release 0.05 s after the contact, below the 0.1 s overlap the defaults state; the kinds and axes are the JSDoc's.
  */
 describe("custody refusal", () => {
   /*
@@ -2885,10 +2861,6 @@ describe("custody refusal", () => {
  * 2. A shift cannot use another entity's site.
  * 3. A pass cannot use the site already in the giving hand, close its grip at
  *    the action's end, or use a receiving hand that holds a cup.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the turn, window, site and receiving hand refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls regrip with each invalid input and checks its typed refusal.
- * @evidence contracts/development/testing.md#independent-expectations The held site is the socket's hand-local point minus the key's fixed origin. The backward and late windows use the authored phase boundaries.
  */
 describe("custody regrip", () => {
   /*
@@ -3736,10 +3708,6 @@ describe("custody share", () => {
  * 1. The displayed wrists keep the requested attitudes and both named material
  *    points while the first course owns the prop.
  * 2. The next action receives those same grips and can continue sharing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stationary grip and the action boundary that must preserve it.
- * @evidence contracts/development/testing.md#behavioral-verification Uses public Performance playback and passes the next action's actual entry to Custody.share.
- * @evidence contracts/development/testing.md#independent-expectations Places each handle directly from the staged prop frame and reads the wrist's grip geometry and the film tolerances.
  */
 describe("custody share composed grip", () => {
   test("Keep a stationary, two-handed shared grip seated through composition", async () => {
@@ -3871,10 +3839,6 @@ describe("custody share composed grip", () => {
  * 3. A fixed or held prop, a zero flight time and an unreachable angle refuse.
  * 4. The displayed toe reflects the normal component of an incoming flight
  *    and retains its tangential velocity.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the launch instant, aim variants and refusal scenarios.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public custody command with an in-memory prop and fixed phases.
- * @evidence contracts/development/testing.md#independent-expectations Uses the authored prop frame and the closed projectile parabola under 9.80665 m/s² gravity.
  */
 describe("custody strike", () => {
   /** Position reached after uniform vertical acceleration over `t` seconds. */
@@ -4085,10 +4049,6 @@ describe("custody strike", () => {
  * 2. A tip the hammer does not declare is refused `affordance` on `point`.
  * 3. A tool the right hand is said to hold, which holds nothing, is refused
  *    `affordance` on `prop`; a prop no hand holds is refused on `prop` too.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the record, the inferred hand and the two refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds tool parts through the owner on a context whose left hand holds the hammer.
- * @evidence contracts/development/testing.md#independent-expectations The expected record is the stated sites on the hand the context's holds name.
  */
 describe("custody tool", () => {
   /*
@@ -4181,10 +4141,6 @@ describe("custody tool", () => {
  *    before the settled tail at the end of the authored clock.
  * 3. Other styles, targeted aims, shared hands, misordered keys and entry
  *    without the ball refuse on their respective typed axes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the timed underhand stroke, displayed flight handoff and refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Custody.toss and reads its placed contacts, cues, bones and prop without a render.
- * @evidence contracts/development/testing.md#independent-expectations The authored frame and velocity, the minimum-jerk half-stroke and the free-flight equation independently predict the displayed ball.
  */
 describe("custody toss", () => {
   type Instant = "lead" | "windup" | "back" | "letGo" | "settle" | "start" | "end";
@@ -4429,10 +4385,6 @@ describe("custody toss", () => {
  * 1. Rotate and translate a material point expressed in each wrist's axes.
  *    Applying the converted move at the offset grip socket sends the point
  *    to the same world destination.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two origins and the physical result that the conversion preserves.
- * @evidence contracts/development/testing.md#behavioral-verification Applies the public custody conversion on the left and right grip socket of a prepared body.
- * @evidence contracts/development/testing.md#independent-expectations Applies the authored move directly at the wrist to obtain the expected world point, independent of the grip-local conversion.
  */
 describe("custody wrist attachment", () => {
   test("A grip socket plays an in-hand move fitted around the wrist bone", async () => {
@@ -4494,10 +4446,6 @@ describe("custody wrist attachment", () => {
  * 1. A translated and turned glass retains its offset in the right grip.
  * 2. Carrying the glass maintains a right-hand grip over the whole action.
  * 3. Passing by a missing site refuses it and names the declared lip.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the custody offset, full grip window and typed missing-site refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls held, carry and regrip on one prepared entry with a fixed authored glass.
- * @evidence contracts/development/testing.md#independent-expectations Adding the authored 5 cm grip offset to the socket in the hand frame lets the public read recover that offset under the entry wrist transform.
  */
 describe("compose human held", () => {
   const ROUNDING: number = 1e-9;
@@ -4623,10 +4571,6 @@ describe("compose human held", () => {
  *    with a still hand and with an authored reach between release and return.
  * 3. Reordering two independent observers leaves the release, flight,
  *    impact and final custody unchanged.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the release, court contact, possible reacquisition and order independence.
- * @evidence contracts/development/testing.md#behavioral-verification Public performance playback exposes custody, the first collision and the displayed stock ball frame.
- * @evidence contracts/development/testing.md#independent-expectations The authored cue times, ballistic fall under gravity and stock spherical collider determine the expected contact and continuity.
  */
 describe("sport defender possession playback", () => {
   const RELEASE: number = 0.3;
@@ -4849,10 +4793,6 @@ describe("sport defender possession playback", () => {
  *    centres reach their original registration in the displayed grip.
  * 2. The final timed aim is planned on the base alone. The displayed reach
  *    moves its release; the flight still reaches its authored world target.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios state how the two rebounds transfer custody and how the last release reaches its world target.
- * @evidence contracts/development/testing.md#behavioral-verification Public performance flight and bone readers expose the two custody transfers and the final released flight.
- * @evidence contracts/development/testing.md#independent-expectations The initial grip registration and fixed world target independently determine the expected rebound and final flight positions.
  */
 describe("sport defender possession playback chained", () => {
   test("Carry each rebound endpoint into the next push and aim the last release from the hand the composed motion displays", async () => {

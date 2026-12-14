@@ -20,11 +20,6 @@ import { InspectionScene } from "../render/InspectionScene";
  * test settles, the instance it delivers, and a report that keeps every event.
  * Each counts or keeps what the mount asks of it, so a test asserts the mount's
  * behaviour from these records.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The doubles stand at the mount's own host, subject and report seams, and the instance carries a real three.js scene.
- * @evidence contracts/development/testing.md#independent-expectations The instance's marks are the authored axis and a contact on [1, 1.25) seconds, and the host's size is the literal 640 (settable) by 360.
- * @evidence contracts/development/testing.md#distinguishing-cases The test chooses when frames run, when creation arrives or fails, and whether seeks resolve at once or are held.
- * @evidence contracts/development/testing.md#execution-ownership In-memory doubles; no browser, WebGL or React runs.
  */
 export namespace InspectorMountRecording {
   /** A renderer that counts what it is asked to do. */

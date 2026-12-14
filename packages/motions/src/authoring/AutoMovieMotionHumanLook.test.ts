@@ -74,10 +74,6 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  *    part prepares.
  * 5. The part is one `aim`-stage modifier named `look.aim` on the head
  *    channel, reporting `contact.turn`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the aim, the untouched joints, the sampling order, the refusals and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner and reads its modifier's postures by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations The axis's world direction is recomputed from the written posture's head frame and compared with the direction to the target under the owner's own default tolerance.
  */
 describe("look aim", () => {
   test("An aim turns the chain from its root to the bone that carries an axis so the axis points at the target, each joint within its range", async () => {
@@ -282,10 +278,6 @@ describe("look aim", () => {
  *     `gazeOn` at the approach less the performer's quiet-eye
  *     duration (`Variation.anticipation`), an elite's window opening earlier
  *     than a novice's, and reports that one reading.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the mirror, each recruit, the ramps and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds look parts through the owner and reads their prepared tracks and sampled postures.
- * @evidence contracts/development/testing.md#independent-expectations The trunk's share is 90 - 15 - 60 = 15 degrees split 0.6 and 0.4 by hand; the ramp's midpoint is half the head-turn time of a 90-degree amplitude, where the minimum-jerk weight is one half.
  */
 describe("look at", () => {
   test("A look turns the eyes, the head and the trunk onto a target as its recruit allows, in the gaze split's shares, the head and the trunk on the head-turn time of the gaze's amplitude, and leaves and returns to the posture before it continuously", async () => {
@@ -548,10 +540,6 @@ describe("look at", () => {
  * 4. A ranged roll uses its bounds at the novice and elite skill endpoints.
  *    Seeded scatter replays the same roll and changes with the seed, with the
  *    drawn degrees reported and split equally at the joints.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the split, the sign, the mirror and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds tilt parts through the owner and reads their modifiers' output.
- * @evidence contracts/development/testing.md#independent-expectations The cervical split is half the roll each by hand, with the side bend's sign from the joint axes.
  */
 describe("look tilt", () => {
   test("A head tilt rolls the head toward one shoulder by a lateral flexion shared half by the neck and half by the head, added to what the posture holds", async () => {

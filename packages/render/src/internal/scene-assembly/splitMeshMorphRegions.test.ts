@@ -106,11 +106,6 @@ function drawn(
 }
 
 describe("splitMeshMorphRegions", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Disjoint sparse targets split into independent draw pieces.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the first target while increasing the number of unrelated triangles. Inspect each piece's drawn displacement.
-   * @evidence contracts/development/testing.md#independent-expectations No triangle shares a corner. The first target belongs to the first triangle alone, so adding independent targets cannot require rereading it.
-   */
   test("adding sparse regions does not rescan unrelated targets", (): void => {
     function reads(count: number): number {
       const first: IAutoMovieMeshMorphTarget = {
@@ -147,11 +142,6 @@ describe("splitMeshMorphRegions", (): void => {
     assert.equal(reads(32), reads(4));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A sparse face shape should acquire its dense buffer only once at upload.
-   * @evidence contracts/development/testing.md#behavioral-verification Two targets share a region through a common triangle. Splitting remaps each sparse vertex without allocating regional copies of its deltas.
-   * @evidence contracts/development/testing.md#independent-expectations The two source indices must stay ordered even when the strip visits vertex seven before vertex two. The renderer borrows both triples until upload.
-   */
   test("keeps sparse position and normal triples shared until upload", (): void => {
     const source: IAutoMovieMeshMorphTarget = {
       name: "normal",
@@ -173,11 +163,6 @@ describe("splitMeshMorphRegions", (): void => {
     assert.strictEqual(target.normals, source.normals);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A shape spanning a contact boundary keeps the displacement on both sides.
-   * @evidence contracts/development/testing.md#behavioral-verification Split the strip into a static section and two end triangles. Only source vertex zero can be projected.
-   * @evidence contracts/development/testing.md#independent-expectations The original end vertices move in opposite directions. The other corners in each drawn triangle have zero displacement.
-   */
   test("preserves a shape that spans the contact boundary", (): void => {
     const mesh: IAutoMovieMesh = contactStrip([
       {
@@ -201,11 +186,6 @@ describe("splitMeshMorphRegions", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A contact split drops unsupported texture layers without changing the sampled shape.
-   * @evidence contracts/development/testing.md#behavioral-verification Play source-order weights and named expressions through actual Three meshes, including a shorter second motion sample.
-   * @evidence contracts/development/testing.md#independent-expectations At the far corner the second and third channels sum to −0.5 + 3 × 0.25. The first channel only turns a normal at the near corner.
-   */
   test("keeps source indices when a piece omits the first or last layer", (): void => {
     const mesh: IAutoMovieMesh = contactStrip([
       { name: "near", indices: [0], positions: [0, 0, 0], normals: [1, 0, 0] },
@@ -251,11 +231,6 @@ describe("splitMeshMorphRegions", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Attribute copies on either side of a contact split share the same sparse deltas.
-   * @evidence contracts/development/testing.md#behavioral-verification Upload a shape with progressively larger offsets at four corners. Read the generated position and normal layers in both draws.
-   * @evidence contracts/development/testing.md#independent-expectations The contact triangle contains corners zero and six from the shape, skipping the intervening offset at four. The next triangle contains six again. Missing entries have zero displacement.
-   */
   test("keeps sparse triples aligned across gaps and a shared corner", (): void => {
     const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(contactStrip([{
       name: "bend",

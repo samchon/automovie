@@ -15,10 +15,6 @@ describe("AutoMovieCoreMotionOscillator.preparePair", (): void => {
    * 2. An undamped spring from rest separation reaches the declared excursion
    *    bound at a quarter-cycle, then returns to rest separation.
    * 3. A nonpositive mass is refused in preparation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the two-mass balance, the energy limit and the preparation refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples both ends of the public prepared response at unordered times and checks their positions, velocities and total momentum.
-   * @evidence contracts/development/testing.md#independent-expectations The expectations use the critical and undamped solutions with a unit angular frequency and the authored 1:3 mass ratio.
    */
   test("a damped spring moves both masses and conserves their total momentum", (): void => {
     const tolerance: number = 1e-12;
@@ -92,10 +88,6 @@ describe("AutoMovieCoreMotionOscillator.prepareSupport", (): void => {
    * 2. With zero arrival speed the depth increases towards the static value.
    * 3. A shallow material bottoms out, and a fast release that would need an
    *    attractive normal force refuses even with enough depth.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the touchdown, peak, static load and independent limits.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads positions and velocities on the public prepared response, and distinguishes bottoming out from separation.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the exact critical oscillator solution under a constant load and its derivative.
    */
   test("a loaded spring keeps the actual incoming speed, admits its deepest point, and holds the static compression as time tends to infinity", (): void => {
     const props: AutoMovieCoreMotionOscillator.ISupport = {

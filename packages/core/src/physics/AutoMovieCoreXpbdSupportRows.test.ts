@@ -253,10 +253,6 @@ describe("AutoMovieCoreXpbdSupportRows.cascade", (): void => {
    * 7. A bound's room never goes below nothing: an impact the contact passes already
    *    gave past the bound is the floor's, not taken back through the other
    *    supports (Herzog et al. 2016, Section 5.3; unilateral contact).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains constrained sole yaw friction, landing allowance and heading servo saturation.
-   * @evidence contracts/development/testing.md#behavioral-verification Steps a free 10 kg body under yaw with four and one sole, toggles requested moment and landing cap, and advances the heading servo.
-   * @evidence contracts/development/testing.md#independent-expectations The sole capacity is 0.8 × 0.15 × 98.1 = 11.77 N·m. Free and fully canceled yaw, bounded slip, quarter weight entry and the 2 s settling limit distinguish the cases.
    */
   test("the ground's moment about the vertical", (): void => {
     const findings: string[] = [];
@@ -488,10 +484,6 @@ describe("AutoMovieCoreXpbdSupportRows.cascade", (): void => {
    *    task with the axis past the weak bound while a level-two motion row pulls
    *    it the weak way; the same program with both caps at the weak bound stops
    *    at it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines separate strength per motor direction through native and cascaded solves.
-   * @evidence contracts/development/testing.md#behavioral-verification Configures a weak-direction PD demand, steps a capped free link in both directions and drives a support cascade against the competing motion row.
-   * @evidence contracts/development/testing.md#independent-expectations One link turns at τh/(I + mc²) using the cap of the actual direction. A strong-side-only support request succeeds with asymmetric caps and stops at the common weak cap otherwise.
    */
   test("a joint whose two directions differ in strength keeps both bounds through every solve, so the support cascade may drive it the strong way even when its own PD demand points the weak way (Herzog et al", (): void => {
     const findings: string[] = [];

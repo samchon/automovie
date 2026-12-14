@@ -102,10 +102,6 @@ function getIn(
  *    started; the stock seat declares no footrests, so both feet end free.
  * 2. An opening 1 mm narrower than the chest is refused on `aperture` with the
  *    chest breadth as the feasible minimum.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stock door, the four entry events and the chest-width refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public template on the stock sedan, reads its events, decisive instant and refusal, and reads the displayed hips and feet from its plan by second.
- * @evidence contracts/development/testing.md#independent-expectations The event order follows Komaris et al. (2020): one foot pivots, the lead leg goes in, the pelvis lands, then the trailing leg swings; the seat's front edge, depth and heading and the door's sill and across direction come from the archetype; the width bound is the body's own chest breadth.
  */
 describe("AutoMovieMotionHumanCar.getIn", () => {
   test("enters leg first through the stock driver door", async () => {

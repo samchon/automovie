@@ -21,10 +21,6 @@ import { prepareSupportingGrip } from "./prepareSupportingGrip";
 
 /**
  * The support grip's material frame comes from the actual carrying hand.
- *
- * @evidence contracts/development/common.md#meaningful-documentation A rigid bar has an offset support site and a lead hand whose body translates under the support.
- * @evidence contracts/development/testing.md#behavioral-verification The support planner reads the same moved frame for its grasp candidate and its site.
- * @evidence contracts/development/testing.md#independent-expectations A rigid local site advances with the carrier's half-metre translation at the action's midpoint.
  */
 test("places a supporting grip on the lead hand's fitted rigid prop", async () => {
   const actor = await humanFixtureBody("m-average");

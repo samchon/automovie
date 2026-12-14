@@ -32,14 +32,6 @@ import { humanHeadTapeClose } from "../head-tape/humanHeadTapeClose";
 
 /**
  * Prepare the shared family without forcing an unused upper tape solve.
- *
- * @evidence contracts/common.md#principled-implementation Calipers and original guides precede the independent cranial fullness choice; the existing lower restriction is invariant across that family.
- * @evidence contracts/common.md#clear-and-simple-design A call-owned lower supplier and full-source supplier share one immutable family.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Neither guides nor lower adapter are presented as a closed complete head, and an upper failure remains an original error.
- * @evidence contracts/common.md#meaningful-documentation Full head/top/raw requests must consume closed(); lower-only records can use the preserved layout, axis and explicit interval.
- * @evidence contracts/performance.md#efficient-algorithms Only caliper and original-guide preparations run eagerly; bounded upper closure and lower loft run on their respective explicit first demands.
- * @evidence contracts/performance.md#reuse-equivalent-work Both suppliers borrow the same base source and placement laws and retain only their actual requested results.
- * @evidence contracts/performance.md#bound-retention-and-release-resources All retained objects belong to this preparation; no global source or person cache is introduced.
  */
 export function humanHeadCanonicalPrepare(
   input: IAutoMovieHumanHeadLayout,

@@ -25,10 +25,6 @@ describe("AutoMovieMotionHumanAerial dive", () => {
    * 2. A line-up of no seconds, or one as long as the act up to the water
    *    entry (push included, so past the release), refuses on `lineup`; a
    *    stop of no seconds refuses on `stop`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the line-up, entry and stop and each refusal's axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared on an in-memory standing entry on the platform plane, both feet planted on the 10 m ground support, and its events are read.
-   * @evidence contracts/development/testing.md#independent-expectations The line-up and stop are the authored spans around the measured entry.
    */
   test("lines up, enters and stops on the authored spans", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

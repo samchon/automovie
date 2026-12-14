@@ -617,10 +617,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * `thread`'s inputs.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the garment, opening, entry grip and action clock.
-   * @evidence contracts/development/design.md#principled-representation Reach admits the clock and dispatches rigid and indexed passages at preparation.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Both passages use the same cues and garment identity, with a material reader only when needed.
    */
   export interface IThread<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -678,10 +674,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * A sleeve boundary from the preceding holder solve.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the action cue, film span and ordered world-space observations.
-   * @evidence contracts/development/design.md#principled-representation The solve includes the independent holder and Reach checks its usable time span.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Borrows the rim reader and takes the material step from the garment.
    */
   export interface IThreadMaterial<Instant extends string> {
     /** The approach ends clear of the rim at this instant. */
@@ -710,10 +702,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * The clock and preceding holder solve for a seated trouser passage.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the approach cue, film span and trouser course.
-   * @evidence contracts/development/design.md#principled-representation The action verifies the ordered openings within one material trajectory.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Shares the sleeve's clock and reads the cloth that defines both openings.
    */
   export interface IThreadTrouserMaterial<Instant extends string> {
     /** The approach ends before the waistband at this instant. */
@@ -734,10 +722,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * The cuff and cloth surface beyond a trouser waistband.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the cuff, action cue and film reader.
-   * @evidence contracts/development/design.md#principled-representation Reads both boundaries and the intervening surface from one independent solve.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Borrows the existing Performance material reader.
    */
   export interface IThreadTrouser<Instant extends string> {
     /** The chosen leg's cuff rim, distinct from the waistband opening. */
@@ -852,10 +836,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * The measured opening at one material pose supplied by the caller.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Gives units and winding for the projected centroid, normal and disk clearance.
-   * @evidence contracts/development/design.md#principled-representation One admitted material projection defines all three fields.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Returns the geometry needed for alignment and sizing without borrowing solver state.
    */
   export interface IThreadOpening {
     /** The projected opening's area centroid, in world metres. */
@@ -870,10 +850,6 @@ export namespace IAutoMovieMotionHumanReach {
 
   /**
    * The clock and contact frame for an open-palm reach and return.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the hand, the palm target and the held window in the action phases.
-   * @evidence contracts/development/design.md#principled-representation The phase clock orders the approach, hold and return.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The action context provides the entry pose and the caller provides only the effector and target clock.
    */
   export interface IOpenPalmReturn<Instant extends string> {
     /** The reaching hand. */

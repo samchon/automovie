@@ -208,10 +208,6 @@ function segment(
  *    while the index stays continuous.
  * 4. A successor shorter than the fade returns to the carrier at its exact end.
  *    Reordered reads preserve the same sampled angles.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases identify the shared digit, new ownership, exact seam and short release.
- * @evidence contracts/development/testing.md#behavioral-verification The placed overlay resolver captures the same predecessor state as production and evaluates the fitted poses on both sides of its boundary.
- * @evidence contracts/development/testing.md#independent-expectations A half-share is the mean of the endpoint angles. A quarter entry fade uses the literal minimum-jerk share 0.103515625, while the short action is already halfway through its release.
  */
 describe("composeHumanSegment overlay handoff", () => {
   test("keeps the displayed digit across an overlay handoff and fades by the new owner", async () => {
@@ -574,10 +570,6 @@ describe("composeHumanSegment overlay fades", () => {
  * 2. At film second 1.5 the first action has risen by half a metre.
  * 3. At second 2.1 the second action reads its initial height.
  * 4. Past the final action's end it retains its height at action second 0.5.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the standing posture, entered action clock, delayed local zero and retained final pose.
- * @evidence contracts/development/testing.md#behavioral-verification Composes two typed prepared actions and reads their displayed postures at the staged film seconds.
- * @evidence contracts/development/testing.md#independent-expectations Root height is the authored base height plus local time clamped to the motion span: 10.5 at 1.5 s, 20 at 2.1 s and 20.5 after the last end.
  */
 describe("composeHumanSegment placed posture", () => {
   test("reads the entered action on its local clock and holds it within its endpoints", async () => {
@@ -643,10 +635,6 @@ describe("composeHumanSegment placed posture", () => {
  *    it uses the query second.
  * 3. The first action holds its end at film second 3 until the next entry.
  * 4. The possibility of an additive layer disables the stillness substitution.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the exact action entries, a declared still window, the held end and a layer that prevents substitution.
- * @evidence contracts/development/testing.md#behavioral-verification Binds the settled segment selector and reads the composed segments' representative film seconds with and without a layer.
- * @evidence contracts/development/testing.md#independent-expectations Adding the first action's offset of 1 s gives the opening of its still window at 1.5 s and its end at 3 s. The second action enters at 4 s, so no earlier representative can cross its entry.
  */
 describe("composeHumanSegment still window", () => {
   test("reuses an earlier second while the composed pose holds still", async () => {

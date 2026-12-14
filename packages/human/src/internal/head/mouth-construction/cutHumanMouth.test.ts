@@ -300,10 +300,6 @@ describe("cutHumanMouth", (): void => {
   const made: ICut = cut();
   const parts: IAutoMovieViewPart[] = humanMouthParts(made.mouth.mouth, PARAMS.partStepMm);
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The vestibule must leave a lining thickness in front of the attached gum. Measure from the surface of the built gum at each anterior tooth, independent of the rail's sweep.
-   * @evidence contracts/development/testing.md#behavioral-verification The old rail cleared the lateral incisor's gum by only 0.56 mm and the canine's by 0.33 mm. A receding inner lip then crossed the lateral incisor at maximum opening.
-   */
   test("the anterior rail clears the upper gum from the midline to the canine", (): void => {
     const mouth = made.mouth.mouth;
     for (const tooth of mouth.teeth) {
@@ -350,10 +346,6 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Read the registered sides on the realized port with the actual band triangulation.
-   * @evidence contracts/development/testing.md#independent-expectations Opposite samples have the same lateral chart position. The higher sample belongs to the upper lip even next to a corner.
-   */
   test("opposite rims keep distinct sides up to both commissures", (): void => {
     const { indices, coordinates, owners }: IAutoMovieConstructionRealization.IRealization["mesh"] = made.real.mesh;
     const crease: Map<number, number> = new Map();
@@ -482,10 +474,6 @@ describe("cutHumanMouth", (): void => {
     made.mouth.mouth, parts, PARAMS.partChordMm / 1000,
   );
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Merge each jaw independently. A rejected collar belongs to the gum of the affected jaw.
-   * @evidence contracts/development/testing.md#independent-expectations Opposite windings cancel interior edges within each material. Every remaining enamel edge must meet a reversed gum edge at identical positions.
-   */
   test.each(["upper", "lower"] as const)("the %s arch joins enamel to gingiva", (jaw: "upper" | "lower"): void => {
     const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] = assembly.arch(jaw);
     assert.deepEqual(gum.diagnostics, [], jaw);
@@ -531,10 +519,6 @@ describe("cutHumanMouth", (): void => {
     for (const edge of seam) assert.ok(sockets.has(edge), `${jaw} gap at ${edge}`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Realize the two complete dental arches and tongue before skin binding. A rejected cervical seam is reported on the gum of its arch.
-   * @evidence contracts/development/testing.md#independent-expectations The oral anatomy requires enamel and gum on each jaw and one tongue. None may be missing or empty even if all pairwise crossing counts would be zero.
-   */
   test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
     const pieces: IHumanMouthPiece[] = assembly.assemble();
     assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
@@ -581,9 +565,6 @@ describe("cutHumanMouth", (): void => {
    * Intersect the prepared surfaces in their common rest frame. A root inside
    * a solid gum used to cross its surface twice. A shared cervical edge is
    * allowed, but a strict crossing on either side is not.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations Two solid interiors cannot share volume. The strict triangle query is independent of crown placement, loft sections and root merging.
-   * @evidence contracts/development/testing.md#behavioral-verification Check both complete arches, the opposing row, gum and tongue after tessellation and binding.
    */
   test("crowns meet their gum and clear the other oral surfaces", (): void => {
     const surfaces: readonly IAutoMovieHumanPreparedSkinMouthPart[] = prepareMouth().mouthMeshes;
@@ -619,10 +600,6 @@ describe("cutHumanMouth", (): void => {
    * 2.622 mm into the lining at rest and 10.557 mm at full opening.
    * The uncorrected kk lifted 4,009 tongue vertices through the lining.
    * PP left the two lips 6.741 mm apart.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The synthetic head's known globe landmark registers its skeleton. The probe reports millimetres inside the tissue and counts hits at the rim where the sign is ambiguous.
-   * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
-   * @evidence contracts/development/testing.md#independent-expectations A point on the inside of the air-facing lining has nonnegative signed distance. Each angle must satisfy the same condition, independently of the fitting or skin weights.
    */
   test.each([0, 0.25, 0.5, 0.75, 1])("the oral lining contains every part at opening fraction %s", (share: number): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
@@ -698,11 +675,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Every camera shares one jaw placement. A reverse seek from tongue protrusion must restore silence.
-   * @evidence contracts/development/testing.md#behavioral-verification Track the hinge through a reverse seek. Follow the lower lip through the largest opening and project it in each production camera.
-   * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates. One microradian permits rounding in the rest rotation.
-   */
   test("all four speech cameras include the lower lip at maximum opening", async (): Promise<void> => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const flexion: number = openingLimit(skin);
@@ -800,9 +772,6 @@ describe("cutHumanMouth", (): void => {
   /**
    * A tongue pressed flat against the palate can sit wholly inside the
    * lining and still fold through itself. Check its triangles independently.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Skin the full tongue under each isolated speech pose, including the jaw and the stored contact correction.
-   * @evidence contracts/development/testing.md#independent-expectations A material sheet can touch elsewhere on its surface but cannot pass through a non-neighbouring triangle. The strict crossing query ignores shared vertices.
    */
   test("speech keeps the tongue free of self crossings", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
@@ -828,10 +797,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Compare the terminal point under the driven bones and after reconstruction at full protrusion.
-   * @evidence contracts/development/testing.md#independent-expectations No palate or tooth limits the free tip here. Its reconstruction error should stay within the same mucosal clearance as a speech landmark.
-   */
   test("reconstruction preserves the free tongue's forward reach", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const mesh: IAutoMovieMesh = skin.mouthMeshes.find(
@@ -858,10 +823,6 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Apply each isolated articulation through the prepared helper chain without speech correctives.
-   * @evidence contracts/development/testing.md#independent-expectations The two faces of the same material tongue cannot pass through one another. The geometric query ignores triangles sharing a vertex.
-   */
   test("isolated tongue controls preserve the closed surface", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const tongue: IAutoMovieMesh = skin.mouthMeshes.find(
@@ -886,11 +847,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check the skin, the lip junctions and the lining as one surface during jaw and speech motion.
-   * @evidence contracts/development/testing.md#behavioral-verification Pose every viseme and the full opening on a cut, bound synthetic face.
-   * @evidence contracts/development/testing.md#independent-expectations Translating a lip may close the fissure but cannot put one material triangle through another. A shared corner or seam is excluded by the independent strict query.
-   */
   test("the moving lip and lining stay on their own sides of the fissure", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const measure: ReturnType<typeof Crossing.prepareSelf> = Crossing.prepareSelf(skin.bodyMesh);

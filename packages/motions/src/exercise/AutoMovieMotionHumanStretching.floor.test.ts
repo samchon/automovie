@@ -19,10 +19,6 @@ import { motionActionContext } from "../internal/test/motions/motionActionContex
  * Scenarios:
  * 1. The back support persists while the contact and release cues delimit the active leg.
  * 2. A deeper angle must increase and a standing body must get down first.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the support, leg ownership and cue order.
- * @evidence contracts/development/testing.md#behavioral-verification Calls public pnfHamstring and inspects the prepared contact, channels and events.
- * @evidence contracts/development/testing.md#independent-expectations Computes cue distances from the independent authored seconds.
  */
 test("The supine contract and relaxation preserve the back support and leg ownership", async () => {
   const body = await humanFixtureBody("m-average");
@@ -54,10 +50,6 @@ test("The supine contract and relaxation preserve the back support and leg owner
 
 /**
  * A long-sit fold keeps the heels, while the hurdler folds around one straight leg.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the distinct bearing arrangement of each seated stretch.
- * @evidence contracts/development/testing.md#behavioral-verification Checks the two public plans after the public long-sit transfer.
- * @evidence contracts/development/testing.md#independent-expectations The authored hold duration and anatomical support names specify both expected arrangements.
  */
 test("The seated stretches retain the loaded seat and their own heel or inner-thigh contact", async () => {
   const body = await humanFixtureBody("m-average");

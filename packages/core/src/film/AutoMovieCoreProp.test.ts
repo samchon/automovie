@@ -360,10 +360,6 @@ describe("AutoMovieCoreProp.forgeProp", (): void => {
    *    staging join.
    * 2. A rigid prop (articulation null) passes on the model contract alone: the
    *    articulation gates never fire for it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the articulated door and the rigid control, and state what accepted output carries into staging.
-   * @evidence contracts/development/testing.md#behavioral-verification The test forges the full authored door and a version with articulation removed, then compares success and the returned spec used by staging.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture includes the required generated model, physical body and affordance. Its articulation binds its own declared nodes. Removing the articulation leaves the same valid model, so any articulation-specific gate cannot apply to the rigid case.
    */
   test("ForgeProp accepts a prop authored entirely as data (crude primitive parts carrying a physical body, a stack-top affordance, and a self-declared hinge articulation) when both the model contract and the articulation contract hold", (): void => {
     const spec: IAutoMoviePropSpec = createDoorPropSpec();
@@ -399,10 +395,6 @@ describe("AutoMovieCoreProp.forgeProp", (): void => {
    *    part rides one frame.
    * 4. Every joint leaving `mesh` null still forges, which is the contract every
    *    prop authored before the reference existed was written against.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify a prop-owned driven part, its lowered node identity, unknown and duplicate part claims, and legacy null part references.
-   * @evidence contracts/development/testing.md#behavioral-verification The test forges each joint/part combination, lowers the admitted scene to nodes and observes the real driven part on the placement child. It compares the addressed failure for unknown and duplicated ownership.
-   * @evidence contracts/development/testing.md#independent-expectations The model declares panel and no sash. A previously bound part cannot belong to a second joint. The authored placement and hinge IDs determine the target child, and an omitted mesh adds no part association.
    */
   test("a prop joint may name the part it drives, and `forgeProp` holds that name to the prop's own model", (): void => {
     const driven: IAutoMoviePropSpec = drives(1, "panel");
@@ -558,10 +550,6 @@ describe("AutoMovieCoreProp.forgeProp", (): void => {
    * 2. An over-limit 150° swing clamps to the 110° endpoint within `1e-6`, the
    *    hinge's world X basis lands at `(cos110°, 0, −sin110°)`, with the
    *    violations tagged by the forged profile's id.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the authored spec-to-resolver boundary, the admitted hinge angle, the applied limit and the addressed profile warning.
-   * @evidence contracts/development/testing.md#behavioral-verification The test forges the data-authored door and supplies its articulation directly to resolveFrame for both in-range and excess angles. It reads the resulting mirror-node basis and constraints.
-   * @evidence contracts/development/testing.md#independent-expectations The declared upper bound is 110 degrees. Its world X basis components are cos(110 degrees), zero and negative sin(110 degrees). The 90-degree input stays within range and the 150-degree input must resolve to the declared endpoint.
    */
   test("the authored-data-to-executable-constraint round trip", (): void => {
     const forged: IAutoMovieForgedProp = AutoMovieCoreProp.forgeProp(
@@ -638,10 +626,6 @@ describe("AutoMovieCoreProp.forgeProp", (): void => {
    * 11. Both unmapped profile keys are listed in one round (pivot and mirror).
    * 12. Inherited constructor/toString/**proto** properties do not supply a semantic
    *     mapping; an explicit own mapping of the same spelling passes.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the owner paths for model, articulation and binding defects, with inherited and explicit mapping controls.
-   * @evidence contracts/development/testing.md#behavioral-verification The test changes a known forge spec one fault at a time and calls the real prop gate. It checks complete findings, missing mapping coverage and a valid explicit binding for inherited-name spellings.
-   * @evidence contracts/development/testing.md#independent-expectations Authored IDs and parent edges determine model joins and graph faults independently. Both pivot and mirror are unmapped in the collection case, so both addresses must appear. Only own explicit keys identify a mapping even when their spelling exists on a prototype.
    */
   test("ForgeProp's gates report every contract breach with a field-located path for the correction round, and, unlike bindProfile's first-throw, the missing boneMap mappings are reported all at once", (): void => {
     for (const key of ["constructor", "toString", "__proto__"]) {
@@ -839,10 +823,6 @@ describe("AutoMovieCoreProp.forgeProp", (): void => {
    *    `validateModel` still judges the deterministic proxy it left behind, and
    *    the door's own hinge articulation both rides on it and is still gated on
    *    it, so the reference buys the pixels and not an exemption.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify registered prop media, original generated behavior and errors for appearance, byte ledger, LOD closure and underlying prop geometry.
-   * @evidence contracts/development/testing.md#behavioral-verification The test forges genuine prepared imported and generated specs and checks the accepted join and the exact reported paths on changed media records. It also varies the body, model and articulation beneath a valid appearance.
-   * @evidence contracts/development/testing.md#independent-expectations The registered chair's rigid profile and sealed paths/digests establish its byte and level identity. Empty or repeated paths and invalid digest syntax break independent prerequisites. Imported bytes change only appearance, so the same generated-prop authorship and physical proxy requirements still determine ordinary model and joint results.
    */
   test("a prop may draw a registered external appearance, and stating that reference opens the origin gate exactly as far as the record can be checked", (): void => {
     const forged: IAutoMovieForgedProp = AutoMovieCoreProp.forgeProp(
@@ -1174,10 +1154,6 @@ describe("AutoMovieCoreProp.validatePropPlacements", (): void => {
    * 2. Reversing props and set pieces preserves forward-reference admission.
    * 3. A placementless legacy sculpture needs no building environment.
    * 4. Empty prop, set and environment registries remain valid.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the furnished-room support and building relations, forward-reference order, placementless legacy prop and empty registries.
-   * @evidence contracts/development/testing.md#behavioral-verification The test validates the full prepared room and its reordered props and set pieces, then independently validates an unplaced legacy object and empty inputs.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture authors a support and environment for every dependent placement. Reordering declarations does not change their IDs or authored physical relations. The legacy sculpture declares no placement requirement and the empty case has no dependent entries.
    */
   test("semantic placement keeps the original furnished-room and legacy compatibility inputs", (): void => {
     const scenario: {
@@ -1265,10 +1241,6 @@ describe("AutoMovieCoreProp.validatePropPlacements", (): void => {
    *    cyclic and degenerate outcomes without changing tolerances.
    * 2. A declared contact between `(a, b\u0000c)` remains valid, while its colliding
    *    legacy key must not exempt the separate overlapping pair `(a\u0000b, c)`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the original contact and support boundaries and a pair-key collision between distinct authored pairs containing NUL.
-   * @evidence contracts/development/testing.md#behavioral-verification The test sends each prepared alternative through placement validation and compares exact accepted or refused findings. It varies pair IDs so one explicit contact coexists with a separately overlapping pair.
-   * @evidence contracts/development/testing.md#independent-expectations Retained fixture dimensions and authored tolerances independently determine grazing, support and unmeasurable outcomes. The NUL-containing tuples are distinct despite their old flattened spelling, so declared contact for one cannot exempt the other.
    */
   test("every original refusal keeps the exact adjacent accepted or unmeasurable boundary", (): void => {
     const scenario: {
@@ -1754,10 +1726,6 @@ describe("AutoMovieCoreProp.validatePropPlacements", (): void => {
    *    opening and connector.
    * 5. Distinguish floating, sinking and off-patch support, a second support, and
    *    the corresponding table-top faults.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify distinct geometry relations, malformed footprints and clearances, containment and overlap, and support outcomes at both floor and tabletop.
-   * @evidence contracts/development/testing.md#behavioral-verification The test validates prepared room variants with modified prop declarations and compares complete addressed geometry findings. It varies physical position and support references without recalculating expected results inside the owner.
-   * @evidence contracts/development/testing.md#independent-expectations The authored footprints and transforms determine containment, clearance and overlap. Positions above, below and horizontally off a declared support produce distinct outcomes. Duplicate occupancy, opening and support relationships are separate authoring conflicts with their own source paths.
    */
   test("every original geometry refusal retains its full addressed field and adjacent physical contract", (): void => {
     const scenario: {
@@ -1836,10 +1804,6 @@ describe("AutoMovieCoreProp.validatePropPlacements", (): void => {
    *    the occupied space.
    * 5. Distinguish NUL-containing target field tuples for both building and
    *    prop-affordance references while still refusing an exact repeated tuple.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify duplicate and dangling identities, invalid relation and affordance types, cross-environment joins and exact versus colliding tuple keys.
-   * @evidence contracts/development/testing.md#behavioral-verification The test validates the supplied placement variants and observes full addressed findings. It separately submits distinct NUL-containing reference tuples and an exact repeated tuple.
-   * @evidence contracts/development/testing.md#independent-expectations Literal authored IDs and their environment namespaces determine all joins. The selected support affordance has a specific kind. A tuple compares its components, so only repeating the tuple itself duplicates the relationship.
    */
   test("every original identity refusal retains its full addressed field and adjacent physical contract", (): void => {
     const scenario: {
@@ -1983,10 +1947,6 @@ describe("AutoMovieCoreProp.propSpace", (): void => {
    * 8. Twelve chairs authored as one seeded loop validate and reproduce serialized
    *    records across repeated calls; changing the seed changes the placements
    *    and leaves them valid.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify occupancy and clearance transforms, strict overlap, containment, passage and frame resolution, bearing and deterministic repeated placement.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the individual placement predicates with the room's prepared geometry and compares their results and valid repeated seeded placement. It gives direct contrary controls for unavailable frames, missing faces and disjoint probes.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's own corners and placements determine each bound. A shared face has no positive overlap. The plane or ramp height defines signed bearing, and a cited face absent from the supplied data supplies no measured height. Equal seeds must yield identical serialized records.
    */
   test("the pure placement predicates answer the questions the validator asks, so a source-side loop or search reaches the same verdict the builder will", (): void => {
     const environment: IAutoMovieBuiltEnvironment = propEnvironment();
@@ -2405,10 +2365,6 @@ describe("AutoMovieCoreProp.validatePropPlacements", (): void => {
    * 5. A chair whose sealed closure is broken does not forge, and is therefore not
    *    also measured: the forge violation is reported at the prop's own path and
    *    the geometric refusal it would otherwise have earned is not.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify successful chair support, its own placement and keep-out failures, its role as support host and the effect of failed forging on downstream geometry.
-   * @evidence contracts/development/testing.md#behavioral-verification The test validates a prepared imported chair, lamp and stool and changes one pose or sealed closure at a time. It compares the measured proxy paths and confirms that a failed forge supplies no geometry to measure.
-   * @evidence contracts/development/testing.md#independent-expectations The chair's authored deterministic proxy, seat face and keep-out region set independent floor and support bounds. Moving a prop above, below or off a face changes its direction of fault. Closing over the wrong bytes denies the chair's model before a physical result exists.
    */
   test("a prop drawing a registered external appearance is judged by every placement rule a generated one is, as the subject of a claim and as the host of one", (): void => {
     assert.equal(validate().success, true, "the imported chair resolves with the room it stands in");
@@ -2708,10 +2664,6 @@ describe("AutoMovieCoreProp.propBlockedPassages", (): void => {
    *    against the same route blocks it the moment a section is stated, and
    *    validation refuses the undeclared record at the field that is missing.
    * 5. A probe clear of every corridor blocks nothing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify taper, interior width station, undeclared section and a fully clear control, including the owning validation field.
-   * @evidence contracts/development/testing.md#behavioral-verification The test passes authored corridor descriptions and prepared bounds to propBlockedPassages and observes returned connector IDs. A separate environment validation call checks the missing section address.
-   * @evidence contracts/development/testing.md#independent-expectations At 1.5 metres from the center, the probe overlaps a four-metre width and clears a two-metre width. An independent interior station can widen a segment without changing either end width. A wholly unspecified section supplies no sweep width to intersect.
    */
   test("sweeps the corridor at the section stated where the prop stands", (): void => {
     // Segment one spans at [0, 0.5], whose widest station is 4 m, so its sweep

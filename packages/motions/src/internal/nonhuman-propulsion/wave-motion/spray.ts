@@ -31,9 +31,6 @@ import { prefixPreparedDomainFinding } from "../../entity-interaction/prefixPrep
  * @returns Placed spray and surface readers, or null with located domain, state or clock violations.
  * @see {@link AutoMovieCoreFluid.prepareFluidSpray}
  * @see {@link AutoMovieCoreFluid.prepareFluidSurfaceGeometry}
- * @evidence contracts/development/common.md#meaningful-documentation Specifies the cue, half-open stepping, solver clock and refusals.
- * @evidence contracts/development/implementation.md#principled-implementation Validates the domain and consecutive source steps, then selects the owner of each film second and reuses the Engine spray law.
- * @evidence contracts/development/implementation.md#efficient-algorithms Prepares film keys, spray emitters and the surface grid once. Each active read projects only the selected state.
  */
 export function spray(
   props: AutoMovieMotionWave.ISpray,

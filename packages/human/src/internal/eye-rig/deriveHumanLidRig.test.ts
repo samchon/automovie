@@ -154,15 +154,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A stationary chord's nearest point can lie anywhere on the closed interval.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * radial edge is closest at its pinned end. The oblique edge is closest
-   * between that end and the midpoint. Neither needs a correction.
-   * @evidence contracts/development/testing.md#behavioral-verification Bind
-   * and project the lining with the same spherical surface on both calls.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * whole triangle lies in the half-space x > RADIUS. A rest sample stays
-   * fixed even if the edge midpoint has more clearance than the pin.
    */
   test.each([0, 0.18])("a clear resting lining stays fixed at angle %s", (angle: number): void => {
     const r: number = 1.01 * RADIUS;
@@ -178,14 +169,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A lining triangle has one movable corner and a fixed posterior edge.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The two
-   * near corners start on a short safe arc. The third lies directly above the first.
-   * @evidence contracts/development/testing.md#behavioral-verification Turn the
-   * free endpoint through 18 or 90 degrees and project the actual triangle.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * fixed edge holds. Its vertical direction means the nearest point on the
-   * triangle to the origin is on the opposite horizontal chord.
    */
   test.each([false, true])("the lining clears the sphere with one free endpoint, unequal radii %s", (unequal: boolean): void => {
     const r: number = unequal ? RADIUS * 1.002 : RADIUS + 0.00003;
@@ -214,14 +197,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Check the first lining edge behind a closing margin on a spherical eye.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The posterior
-   * edge moves to the equator while the lining starts outside the globe.
-   * @evidence contracts/development/testing.md#behavioral-verification Bind the
-   * pocket on its triangle mesh and project the posed aperture.
-   * @evidence contracts/development/testing.md#independent-expectations The distance
-   * to the sphere centre must reach the globe radius on the entire segment.
-   * Equal radial clearance at both ends makes its midpoint the closest point.
    */
   test("closing the aperture carries the orbital lining without driving an edge through the globe", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -340,13 +315,6 @@ describe("deriveHumanLidRig", (): void => {
     return samples;
   }
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Project
-   * an asymmetric blink on two mirror arcs at partial and full weight.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * same blink height applies to each pair. Each flank starts at a third
-   * of the central elevation, so it must travel one third as far in angle.
-   */
   test.each([0.5, 1])("a blink at %s carries the same share of each opening", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
     function elevation(v: number): number {
@@ -359,14 +327,6 @@ describe("deriveHumanLidRig", (): void => {
           `vertex ${v} at ${elevation(v)} rad, centre ${elevation(centre)} rad`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Check
-   * each paired margin in head space after the joint stop.
-   * @evidence contracts/development/testing.md#independent-expectations At
-   * 1.5 m a binary64 spacing is Number.EPSILON metres. Independently carried
-   * margins must remain ordered if each rounds one spacing towards the other
-   * and meet within the lid target's one nanometre resolution.
-   */
   test("the closed margins keep their order under independent rounding", (): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1);
     for (const v of [1, 2, 3]) {
@@ -380,16 +340,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Common pitch must preserve the lateral order of a spherical aperture.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation
-   * The canthi sit at different fractions of the globe's radius. A twist
-   * fixes both corners without bending one side across the adjacent skin.
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Project a triangulated aperture and read the posed directions.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * Rotation about the lateral axis leaves z unchanged. Zero slopes and
-   * reflection symmetry of cubic Hermite interpolation give half the
-   * angle halfway between the centre and either endpoint.
    */
   test("common pitch preserves lateral coordinates up to both canthi", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -444,15 +394,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Continue the anterior motion over the entire orbital support.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * outer skin vertex lies beyond the one-third-radius conformity band.
-   * @evidence contracts/development/testing.md#behavioral-verification Project
-   * a posed eye with a moving rim or a moving facial boundary.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * free corner of an isosceles right triangle has equal cotangent weights
-   * to both anchors. A 2-degree turn from 179 to -179 degrees puts the
-   * midpoint at 180 degrees while the rim case gives half the pitch.
    */
   test.each([false, true])("the outer orbital skin takes the angular mean, rear chart %s", (rear: boolean): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -800,14 +741,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A triangle across the driven rim has one directly displaced corner.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * rim follows the upper helper. The other corners follow the still head.
-   * @evidence contracts/development/testing.md#behavioral-verification Raise
-   * a blink and its direct target together, then skin all three positions.
-   * @evidence contracts/development/testing.md#independent-expectations At
-   * the fixed corner, the sum of the normal deltas must give the unit
-   * cross product of the two posed edges without any further rotation.
    */
   test("the eyelid corrective shades the combined face and helper motion", (): void => {
     const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -877,14 +810,6 @@ describe("deriveHumanLidRig", (): void => {
       assert.ok(nclose(normal[axis]!, cross[axis]! / length, 1e-10));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Carry an eyelid and a fixed canthus through the same uneven face band.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * The strip owns its boundary even where no joint turns it. An affine
-   * field between two parallel lines is harmonic, so the donor must regain
-   * exactly three quarters of its motion three millimetres across four.
-   */
   test.each([0, 1])("the strip owns its seam with helper share %s", (share: number): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const side: IHumanLidRig.ISide = lids.sides[0]!;
@@ -1099,16 +1024,6 @@ describe("deriveHumanLidRig", (): void => {
       }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Give each eye a closed loop of material edges. Leave the surrounding
-   * weighted skin unchanged and vary the lateral sampling of the two arcs.
-   * Reverse the traversal order on each eye independently.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * All points of the upper segment lie in a plane 15 degrees above the
-   * gaze axis and the lower segment lies 28 degrees below. Their opening
-   * on the pupil plane is 43 degrees, independent of the tessellation.
-   */
   test.each([false, true])("the material margins fix closure in either order (reversed %s)", (reverse: boolean): void => {
     const { input, positions }: ReturnType<typeof syntheticLids> = syntheticLids();
     const margins: Map<number, [number[], number[]]> = new Map();
@@ -1204,14 +1119,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Exercise the band with and without a posterior edge beyond its reach.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * remote canthi are outside the radial band and have no helper weights.
-   * @evidence contracts/development/testing.md#behavioral-verification Run
-   * every blink key through binding, target preparation and skinning.
-   * @evidence contracts/development/testing.md#independent-expectations Every
-   * vertex stays outside the globe, and the posterior band keeps the 0.05 mm
-   * clearance budget of #5091.
    */
   test.each(["none", "points", "triangles"])("both eyes keep blink clearance with remote canthi on %s", (remote: string): void => {
     const { rig, restBones, lids, positions }: ReturnType<typeof syntheticLids> = syntheticLids();

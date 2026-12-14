@@ -11,14 +11,6 @@ import { humanFootSourceAt } from "../foot-source/humanFootSourceAt";
 /**
  * Intersect the actual ankle section with the foot sagittal plane through its
  * original centre.
- *
- * @evidence contracts/common.md#principled-implementation The original polar direction solves the plane equation dot(u,a)*cos(phi)+dot(v,a)*sin(phi)=0, and the native field supplies both complete-section points.
- * @evidence contracts/common.md#clear-and-simple-design Retains the same generating owner, station, frame, available frame jets and phases; a regional owner does not assert completed proximal geometry.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not transfer independent ankle width, a global roof or a box reconstructed from four numbers.
- * @evidence contracts/common.md#meaningful-documentation Identifies this as a sagittal transfer, not identity of all foot and ankle boundary phases.
- * @evidence contracts/performance.md#efficient-algorithms One station preparation and two native readings use fixed work.
- * @evidence contracts/performance.md#reuse-equivalent-work Both points use the identical station field and original frame.
- * @evidence contracts/performance.md#bound-retention-and-release-resources A definition owns the fixed-size result and its borrowed generating capability; no full-parent solve is triggered by a regional contact.
  */
 export function humanFootConnectionAnkle(
   owner: IAutoMovieHumanFootSource.ISource,

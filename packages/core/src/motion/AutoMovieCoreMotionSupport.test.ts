@@ -45,10 +45,6 @@ describe("AutoMovieCoreMotionSupport", (): void => {
    *    translation and a reversed vertex order.
    * 4. Three planted contacts give the distance to the triangle's nearest edge.
    *    A segment and point have no interior. Empty support gives −Infinity.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the world mass placement, refusals, convex support and signed metre outcomes.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls four prepared public readers on literal link frames, contact points and mass centres.
-   * @evidence contracts/development/testing.md#independent-expectations A quarter turn and weighted mean give the mass centres. Projection to the square and triangle edges and segment endpoints gives the signed distances.
    */
   test("measures mass centres, support polygons and signed margins", (): void => {
     const centre = AutoMovieCoreMotionSupport.prepareCentre();

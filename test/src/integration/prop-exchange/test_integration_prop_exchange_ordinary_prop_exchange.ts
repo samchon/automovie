@@ -48,10 +48,6 @@ import { workspaceSourcePlugins } from "../../internal/workspaceSourcePlugins.mt
  * 4. Withdrawing and an unavailable receiver refuse the witness and its
  *    measurement with the same reason, and an independent setup refuses a
  *    hold parameter while retaining the performer's opening pose.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the exchange's timing chain, planted holds, custody transfer, lift measurement and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Bundles and runs the shipped instruction against the workspace packages, prepares and samples its passage and executes its lift measurement for a completed exchange and two refused handoffs.
- * @evidence contracts/development/testing.md#independent-expectations Compares sampled times and holds with the instruction's authored 0.8 s lead-in, 0.2 s rest and 0.6 s result, and the carton with the authored counter mark and 0.1 m lift cue.
  */
 export async function test_integration_prop_exchange_ordinary_prop_exchange(): Promise<void> {
   const {

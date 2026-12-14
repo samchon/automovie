@@ -121,10 +121,6 @@ describe("AutoMovieCoreMotionTrajectory.followPathMotion", (): void => {
    * 3. The zero-duration sampling list is nonempty and contains only time zero.
    * 4. Negative timing inputs and arithmetic overflow raise distinct diagnostics.
    * 5. Two one-metre legs preserve the one-second seam and exact arrival.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names path duration, insufficient or stationary paths, the zero-duration sampling check, and invalid path timing.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `followPathMotion` on a looping fixture with a valid path, a one-point path, and coincident waypoints. Independently calls `sampleTimes` for a zero-duration clip. Direct calls also check per-input and derived-clock refusals.
-   * @evidence contracts/development/testing.md#independent-expectations One metre divided by one metre per second is one second. The degenerate paths have no travel direction. At zero duration the returned sampling list must be nonempty and every instant must equal zero. An X span of 1.6e308 m divided by 0.375 m/s and 1e308 s rounds to four cycles, whose full duration exceeds the finite numeric range.
    */
   test("`followPathMotion` walks a looping gait along a path of distinct waypoints", (): void => {
     const props: IAutoMovieFollowPathMotion.IProps = {
@@ -265,10 +261,6 @@ describe("AutoMovieCoreMotionTrajectory.integrateMotionTrajectory", (): void => 
    *     wrong length and a zero tolerance are refused.
    * 15. A quadratic body-axis rate gives a cubic turn from a nonidentity
    *     orientation, including inside the shortened final step.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the fixed, adaptive, and dense integrator cases, their analytic signals, state ownership, and failure behavior.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `integrateMotionTrajectory` with typed rate functions, then examines state, orientation, step grids, and dense reads. It tests malformed inputs, bounded work for sub-resolution requests, and identity preservation when a nested integration failure propagates through airborne integration.
-   * @evidence contracts/development/testing.md#independent-expectations The ramp, exponential decay, oscillator, polynomial dense state, and t⁵ matrix entry have analytic results. Halving the fixed step should give an error ratio near 16, while the published DOPRI5 step and dense polynomials predict local orders 6 and 5. Pulse and quaternion stencil checks constrain step placement and continuity separately. Integrating the quadratic body rate and composing an axis-angle turn gives the fixed quaternion components directly.
    */
   test("`integrateMotionTrajectory` solves x' = f(t, x) and reads the solution at any time", (): void => {
     const ramp: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
@@ -740,10 +732,6 @@ describe("AutoMovieCoreMotionTrajectory.integrateMotionTrajectory", (): void => 
    * 4. Repeated reads own their endpoint vectors.
    * 5. Interior samples match a cubic on both regular and shortened intervals.
    * 6. A large linear rate keeps its finite integral between knots.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the exact seam, exterior reads, analytic endpoints, interior cubics, ownership, and large rates.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public trajectory integration and reads interval and state across a decimal knot, an event stop, and a step with a large rate.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the authored grid, the event at 1.25 s, and closed forms for the quadratic, the cubic, and the integral of the large linear rate.
    */
   test("read retained fixed intervals on their stored knot clock", (): void => {
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
@@ -861,10 +849,6 @@ describe("AutoMovieCoreMotionTrajectory.prepareWarpRoot", (): void => {
    * 4. A warp of (0.3, 0, −0.2) and 30 degrees over 0.5 to 1.5 s: at its end the
    *    root is at (1.3, 0, 1.8) turned 30 degrees, before it unchanged, after it
    *    held, still at both ends; an empty window is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the prepared spectrum, seed replay, refused inputs and the held root warp.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the noise evaluator with an indexed recording stream, then four seeded streams, and samples the public root warp at and near its boundaries. It checks zero width and invalid spectrum inputs separately.
-   * @evidence contracts/development/testing.md#independent-expectations Draw i/8 fixes the four analytic phase and frequency pairs, and the quartic window gives literal expectations at 1/4 and 3/4. The warp adds (0.3, 0, -0.2) to (1, 0, 2) and turns the root 30 degrees. Its minimum-jerk endpoints bound movement near the interval ends.
    */
   test("seeded noise binds its spectrum once, and a root warp reads local seconds", (): void => {
     // 1. The spectrum.
@@ -1020,10 +1004,6 @@ describe("AutoMovieCoreMotionTrajectory.locomoteMotion", (): void => {
    * 2. Without facing the travel the root keeps its rest rotation.
    * 3. A distance, speed or gait duration that is not positive, or a zero direction,
    *    is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names whole-cycle clip duration, final displacement and heading, unchanged rotation when facing is omitted, and invalid travel inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `locomoteMotion` with a typed one-second looping gait and three distances. It checks the resulting clip duration, gait period, and final root transform, then exercises invalid distance, speed, gait duration, and direction.
-   * @evidence contracts/development/testing.md#independent-expectations Normalizing (3, 0, 4) yields (0.6, 0, 0.8), which determines both expected position and forward bearing. Distances 0.2, 0.5, and 3.49 m use the expected duration choices 0.4, 1, and 3 s and periods capped at one second.
    */
   test("lays whole gait cycles along a travel", (): void => {
     const gait: IAutoMovieMotion = { ...createValidMotion(), loop: "repeat" };
@@ -1178,10 +1158,6 @@ describe("AutoMovieCoreMotionTrajectory.speedProfile", (): void => {
    * 7. At a triangular profile's peak, braking owns the exact key, even when
    *    the nominally empty cruise rounds just below it. The inverse still
    *    returns the first arrival at the peak and at a trailing hold.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Lays profiles and samples them; a wrong peak, a stretch that misses its mark, a speed change faster than the rates, a jump, a mover that moves before its start or during a hold, a `when` that does not invert `at`, or an impossible profile laid anyway is caught.
-   * @evidence contracts/development/testing.md#independent-expectations Constant-acceleration kinematics worked here: v = v0 + a t, s = v0 t + a t squared over 2, and v squared = v0 squared + 2 a s; the peak of a rest-to-rest stretch where accelerating and braking distances sum to its length.
-   * @evidence contracts/development/common.md#meaningful-documentation Distance and timed stretches exercise acceleration, cruise, braking and rest. Dense timing, endpoint behavior, reachable speed and malformed stretch constraints exercise its bounds.
    */
   test("lays progress from speed marks in closed form within its rates", (): void => {
     const findings: string[] = [];

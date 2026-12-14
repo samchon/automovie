@@ -304,10 +304,6 @@ describe("AutoMovieCoreProduction.inheritProductionLighting", (): void => {
    *    absent.
    * 4. Replace production ids in place, retain practical identity and append the
    *    untouched moon.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the story-clock transition, rate change, optional pass-through and ordered replacement or addition of light identities.
-   * @evidence contracts/development/testing.md#behavioral-verification The test resolves inherited lighting for prepared production pins, checks direction and intensity along the actual blend, and compares output object order and identity for omitted and merged inputs.
-   * @evidence contracts/development/testing.md#independent-expectations The original and replacement staged data deliberately differ, so the authored production keys determine endpoint and midpoint light values. The selected pin maps the story interval into two shot seconds. The declared repeated IDs identify replacements while the moon has no prior slot.
    */
   test("resolves inherited story-clock lights and checks endpoint/midpoint direction and intensity, rate mapping, missing lighting/pin pass-through identity and ordered replacement/append", (): void => {
     const staged: IAutoMovieLight[] = [practical, stagedDaylight];
@@ -457,10 +453,6 @@ describe("AutoMovieCoreProduction.productionRenderLayersForPass", (): void => {
    * 2. Select outgoing/incoming heavier neighbours for all five structural passes.
    * 3. Select the incoming layer at an exact mask-pass tie.
    * 4. Keep singleton fade weight for beauty and full weight for depth.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe copy isolation, complementary beauty layers, structural winner and tie selection, and singleton fade weights.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls productionRenderLayersForPass for beauty and each structural pass. It mutates one returned beauty layer and reads later output, then checks both weight orders, equal weights and a singleton fade.
-   * @evidence contracts/development/testing.md#independent-expectations Authored weights directly identify the larger layer. At a tie the incoming layer wins the structural mask. Beauty keeps the supplied fade and blend weights, while the selected structural layer is represented at full weight.
    */
   test("selects render layers for beauty and all five structural passes, checking copy isolation, heavier-layer selection, incoming tie precedence and fade preservation/full structural weight", (): void => {
     const outgoingHeavy: IAutoMovieProductionRenderLayersForPass.IFrame<IAutoMovieProductionRenderLayer> = frame([

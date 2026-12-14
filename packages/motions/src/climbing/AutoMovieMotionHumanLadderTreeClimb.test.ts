@@ -159,10 +159,6 @@ describe("climbing ladder tree template plan", () => {
    * 3. Another seed and tempo preserve the fixed cues and contact windows.
    * 4. A negative hold, an empty flight window and an off-height landing
    *    refuse on the authored hold length, drop length, and landing height.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names held and immediate release, both landing windows, fixed timing across replays and three refusal inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification Composes a fixed phase sequence and a wire route through the public authoring commands on a hanging entry carrying two grip supports. Reads the prepared events, contacts, ending base and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Release occurs at the authored start of descent and landing reserves the final eight percent of that phase. The fixed clocks and supplied supports determine the cue and contact windows independently of the prepared output.
    */
   test("Pin a wire descent's release and landing plan from a branch hang", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -291,10 +287,6 @@ describe("climbing supported course plan", () => {
    * 1. The floor approach takes the rungs, then both rails before either foot
    *    arrives on the landing. Both feet remain on the landing at the end.
    * 2. Removing one of the material rails refuses the same transfer.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the supports, clock and rail refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the plan on a fixed ladder and finite landing.
-   * @evidence contracts/development/testing.md#independent-expectations Derives the landing cues from the route's documented stance durations and checks that both rail contacts span the two arrivals.
    */
   test("Pin the support order and authored clock of a two-rung ladder access", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

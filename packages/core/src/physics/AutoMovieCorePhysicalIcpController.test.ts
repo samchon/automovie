@@ -147,10 +147,6 @@ describe("AutoMovieCorePhysicalIcpController.prepareUpdate", (): void => {
    * 3. An exactly zero error at rest fails the program once, sticks the integral at
    *    zero and holds the pivot on the capture point; a 1 mm error then solves
    *    and gathers `K_i dt e`; a moving plan clears the integral.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains feedback split, rate regularization, support constraints and integral state for moving or quiet plans.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the controller with aligned forward/lateral motion, previous feedback, limits on a small support and zero and nonzero rest errors.
-   * @evidence contracts/development/testing.md#independent-expectations The one-axis stationary point and a c = 10 m fix the gain-weighted split. A 4 cm support shrunk by 2 mm bounds pressure while the pivot may move farther.
    */
   test("`AutoMovieCorePhysicalIcpController` follows IHMC's ICP feedback program (`ICPControllerHelper`, `ICPControllerQPSolver`, `ICPController`, `AngularMomentumIntegrator`), with Zulu's weights", (): void => {
     const zulu = AutoMovieCorePhysicalIcpController.ZULU;
@@ -317,10 +313,6 @@ describe("AutoMovieCorePhysicalIcpController.prepareUpdate", (): void => {
    *    weights set: several rows bind.
    * 2. A plan at rest, the centre of pressure driven into a rectangle corner.
    * 3. Scenario 1 just after `initialize`, which drops the bounds (l.385).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines the exact constrained feedback minimum for diagonal motion, a quiet corner and freshly initialized limits.
-   * @evidence contracts/development/testing.md#behavioral-verification Solves prepared inputs with previous feedback, magnitude and rate constraints, then repeats after initializing the controller.
-   * @evidence contracts/development/testing.md#independent-expectations The reference derives cost and inequality rows from published definitions, enumerates up to four active rows and checks the minimum within 1e-9 m.
    */
   test("the ICP controller's feedback pair is the exact minimizer of IHMC's program", (): void => {
     const omega: number = Math.sqrt(9.81 / 0.9);

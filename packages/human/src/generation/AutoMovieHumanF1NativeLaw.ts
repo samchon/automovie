@@ -12,14 +12,6 @@ import { humanF1NativeLawTapeFamilies } from "../internal/native-body/f1-native-
 export namespace AutoMovieHumanF1NativeLaw {
   /**
    * Resolve the actual F1 calibration once for this original assembly/source-bank lifetime.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A single original reader supplies complete and tape-only native builders; candidates never prepare the fixed original calipers again.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One closed owner captures originals and calibration, exposing the existing full and narrow source operations.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No global cache, mesh, partial figure, hidden numerical solve or replacement calibration/source pairing exists.
-   * @evidence contracts/development/common.md#meaningful-documentation Names borrowed immutable lifetime and reports actual source-read attempts and milliseconds separately from candidate costs.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The fixed21 caliper reads and original projection Point0/axis2 attempts are prepared once and reported separately; candidate work remains in the requested builder scope.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Complete assembly and every solver candidate reuse the same prepared original calibration.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The caller-owned closures retain only one bounded original bank/calibration and are released together.
    */
   export function prepare(
     original: IAutoMovieHumanF1.IAssembly,
@@ -30,14 +22,6 @@ export namespace AutoMovieHumanF1NativeLaw {
 
   /**
    * Generate all active native sources and coupled root controls from one resolved anatomy invocation.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Directional tissue ratios generate complete native controls; independent skin datums determine proximal paths while bone-placed definitions own distal paths. Normalized F1 parent-chart footprints, source rails and root calipers share these fields.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One invocation resolves wall/limb profiles, material addresses, original native factories, roots and dependent points; constructionFrom subsequently consumes it unchanged.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No child loft or mesh generates a parent footprint, no source map is replaced after construction, and bands/margins/nets are not tuned. Given calipers drive the wall; girths remain measured checks.
-   * @evidence contracts/development/common.md#meaningful-documentation IFields declares qualifications, independent skeleton/tissue inputs, fixed bilateral frame and fixed accepted lengths/rotations.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Bounded site/profile construction precedes one native-family pass; the caller supplies one original control bank shared by all generated sources.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work One calibration, original bank and skin-root definition serve all sources, reflection, ports, caps, features and downstream consumer calls.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returned families/readers borrow bounded original controls and call-owned maps for assembly lifetime; no module cache or process is created.
    */
   export function apply(
     fields: IAutoMovieHumanF1NativeLaw.IFields,
@@ -50,14 +34,6 @@ export namespace AutoMovieHumanF1NativeLaw {
 
   /**
    * Generate only the actual trunk/breast definitions needed by the shared tape solve.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The same closed builder generates both families for full assembly and tape inversion. Its tape arm returns before other root, hand, head-appendage or digit construction.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure A closed narrow request returns two actual owned families; no full assembly, late source replacement or hidden solve exists.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Does not build other candidate families or lofts. Authored immutable calibration remains separate from candidate construction; absent required source controls are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation Fixed accepted skeleton planes, mm fields and the bare tape consumer's relief exclusion remain explicit.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Two family-control/feature passes and their shared source targets replace the former eager complete-figure preparation; native evaluation and sampling remain downstream costs.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The caller supplies one original bank shared by all candidates, and full generation consumes these same original definitions rather than a second solver law.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned two families retain invocation-owned readers and borrowed original controls only.
    */
   export function tapeFamilies(
     fields: IAutoMovieHumanF1NativeLaw.ITapeFields,

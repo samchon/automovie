@@ -68,10 +68,6 @@ describe("AutoMovieCoreViewSectionField.prepare", (): void => {
    *    0.37; mutating a returned reading does not change the next; a stale copy
    *    (overwritten quarter extents) and a broken source are refused, the latter
    *    naming its failure; empty and malformed stations are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names scalar jet propagation, ellipse and polynomial checks, active G2 ends, copy behavior and input refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares and reads radial fields at sampled stations and phases, observes all six jet components and exercises altered copies and malformed inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Differentiating the implicit ellipse and station polynomials gives independent jets. Homothety scales the radius and angular jets by h, and uses h′ or h″ for the corresponding station derivatives.
    */
   test("`AutoMovieCoreViewSectionField.prepare` and `read` carry a station's scalar 2-jets (value, first and second derivative along the station) into the radial six-jet `[R, R_s, R_phi, R_ss, R_s phi, R_phi phi]` without reinterpolating them", (): void => {
     const failures: string[] = [];

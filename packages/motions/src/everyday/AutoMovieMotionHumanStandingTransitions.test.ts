@@ -40,10 +40,6 @@ describe("everyday kneeling rows plan", () => {
    *    never standing again.
    * 3. `kneelBriefly` lifts the knee at least 1 s after settling, stands after
    *    that and ends standing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names each row's bearing cue, hold and ending.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls each public row from a standing entry and reads only its published cues, contacts and ending.
-   * @evidence contracts/development/testing.md#independent-expectations The holds of 3 s and 1 s and each ending are the rows' documented contracts, written in the table.
    */
   test("Each kneeling row bears on its knee and keeps its own hold and ending", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -87,10 +83,6 @@ describe("everyday kneeling rows plan", () => {
    * each foot's last bearing window reaches the act's end, so the act a
    * scene plays next (a walk) enters on both feet. Website run 48434398903's
    * rescue scene found the novice's right foot bearing nothing after it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the row, the skills and the documented standing ending.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public row from a standing entry at each skill and reads only its published contact windows.
-   * @evidence contracts/development/testing.md#independent-expectations A row that ends standing bears on both feet at its end, whatever the skill.
    */
   test("kneelBriefly ends on both feet at every skill", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -117,10 +109,6 @@ describe("everyday historical standing brace plan", () => {
    * 1. One foot bears while the other steps back. Both bear from the set cue.
    * 2. The front ankle holds and the rear ankle moves back by the performer's
    *    drawn stagger, about 30 % of leg length.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the brace's swing support, stride and set cue.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads contact windows and displayed ankles from the public brace.
-   * @evidence contracts/development/testing.md#independent-expectations The front plant fixes its ankle and the performer's drawn stagger, in leg lengths, sets the rear ankle displacement at set.
    */
   test("Verify that the historical impact brace establishes a grounded stagger", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

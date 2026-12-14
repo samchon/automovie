@@ -200,10 +200,6 @@ describe("spinning close strikes", async () => {
  *    round kick's chamber-and-extension time (Gavagan and Sayers 2017).
  * 4. At a novice's, a trained and an elite skill each draw lies within the
  *    cited delivery at that skill and its scatter there.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn delivery, the replay, the seed and skill dependence and the cited band.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public knee template on seeded contexts and reads the plan's reported variations.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation; the band is computed from the cited figures written here, not from the plan.
  */
 describe("knee variation", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

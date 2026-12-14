@@ -47,11 +47,6 @@ export namespace AutoMovieHumanPathRuns {
 
   /**
    * A station map that also gives its first two derivatives.
-   *
-   * @evidence contracts/development/design.md#principled-representation The call keeps every `(station) => station` consumer; `jet` adds the derivatives a composed source function needs for its chain rule.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One call signature and one member.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The derivatives are the map's closed form, never a finite difference.
-   * @evidence contracts/development/common.md#meaningful-documentation States units of the value and both derivatives.
    */
   export interface IMap {
     /** The person's station of a reference station, mm. */
@@ -63,13 +58,6 @@ export namespace AutoMovieHumanPathRuns {
 
   /**
    * The exact run ends of a jointed path: 0, the middle of every interior centre's turn, and the path's arclength.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The engine's own path preparation dates each turn in arclength; a turn is symmetric about its corner's bisector, so its middle `start + h` is the path's point for that centre, and the path ends one last straight run, less the last set-back, past the last turn.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One preparation and one pass over its turns.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible path is refused with the engine's reason; no scan or polyline length stands in.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the centres.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function joints(centres: readonly V3[], halves: readonly number[]): number[] {
     return humanPathRunsJoints(centres, halves);
@@ -87,13 +75,6 @@ export namespace AutoMovieHumanPathRuns {
    * @param from The reference run ends, mm.
    * @param to The person's run ends, mm.
    * @param halves The half length of each interior run end's window on the reference path, mm: the turn's own half length.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The derivative is the two run ratios blended by `10 t^3 - 15 t^4 + 6 t^5`, whose first two derivatives vanish at both window ends; its integral is closed form, and the ratios follow from the run lengths by the Thomas sweep.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One solve at creation; each read finds its run or window and evaluates one polynomial.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Overlapping windows, mismatched runs and a nonpositive solved ratio (a map that would not be monotone) are refused; nothing is clamped.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear solve in the run count; constant work per read after a linear run search.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Equal runs share one identity; otherwise the solved ratios serve value and jet.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the two run arrays, the halves and the ratios.
    */
   export function smooth(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
     return humanPathRunsSmooth(from, to, halves);
@@ -101,13 +82,6 @@ export namespace AutoMovieHumanPathRuns {
 
   /**
    * The polyline length through the path's centres, mm: the last centre's station by this module's definition.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Sums the straight segment lengths, the definition the limb law used for its last run end.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the centres.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A path with fewer than two centres or a nonpositive length is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the centre count.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure sum coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number and retains nothing.
    */
   export function length(centres: readonly V3[]): number {
     return humanPathRunsLength(centres);
@@ -116,13 +90,6 @@ export namespace AutoMovieHumanPathRuns {
   /**
    * The path station nearest a point: a scan every millimetre from 0 to `to`, refined by 60 golden-section steps within the best
    * millimetre either side. A definition, not a tuned search: the limb law's `nearest`, which read f1's limb sites.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The station minimizing the path origin's distance to the point on [0, to], a unimodal refinement around the best millimetre.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan and one golden-section bracket.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The nearest station is read, never clamped to a path end.
-   * @evidence contracts/development/implementation.md#efficient-algorithms ceil(to) + 1 axis reads for the scan and 120 for the refinement.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure query coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function nearest(axis: IAutoMovieViewAxis.IAxis, to: number, p: V3): number {
     return humanPathRunsNearest(axis, to, p);
@@ -130,13 +97,6 @@ export namespace AutoMovieHumanPathRuns {
 
   /**
    * The run ends of a path: 0 at its first centre, the nearest approach to every interior centre, the polyline length at the last.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each interior run end is the path station nearest its centre, the limb law's `joints`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One `nearest` per interior centre.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Run ends that do not increase are refused, since tau is undefined on an empty run.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One scan of the path per interior centre.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one bounded array.
    */
   export function ends(axis: IAutoMovieViewAxis.IAxis, centres: readonly V3[]): number[] {
     return humanPathRunsEnds(axis, centres);
@@ -145,13 +105,6 @@ export namespace AutoMovieHumanPathRuns {
   /**
    * A station's run and its normalized place in it: the run whose end it does not pass (the first run before the path, the last past
    * it) and `tau = (s - start) / (end - start)`.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The run index and tau of the limb law's `carry`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One linear walk over the run ends.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than two ends are refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the run count.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure query coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
    */
   export function place(s: number, runs: IRuns): IPlace {
     return humanPathRunsPlace(s, runs);
@@ -160,13 +113,6 @@ export namespace AutoMovieHumanPathRuns {
   /**
    * The material map from one path's runs to another's: each station keeps its run and its tau. Equal runs return the identity, which
    * gives back its input bit for bit, so a person at the reference's lengths keeps every reference station exactly.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Piecewise-linear by run, the limb law's accepted station law (#3151 step 2): a segment's length moves its far joint and the knots of its run follow by tau.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One closure over the two run arrays.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Unequal run counts and non-increasing runs are refused; no clamp or extrapolation policy other than the end runs' own linear maps.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear admission; each read is linear in the run count.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The identity case returns one shared identity closure instead of a reconstruction.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains copies of the two run arrays only.
    */
   export function map(from: IRuns, to: IRuns): (s: number) => number {
     return humanPathRunsMap(from, to);
@@ -207,13 +153,6 @@ export namespace AutoMovieHumanPathRuns {
   /**
    * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a
    * later equal value does not replace an earlier one. A sampled definition of a site such as the widest calf girth.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The limb law's `extreme`, read at the same millimetre grid from the run's start so f1's sites are reproduced.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An absent (null) reading is never selected; a window without one reading is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms (to - from) / step + 1 reads.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure scan coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function extreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
     return humanPathRunsExtreme(read, from, to, step, pick);

@@ -11,14 +11,6 @@ import { humanFootSourceAt } from "../foot-source/humanFootSourceAt";
 /**
  * Cut a fixed vertical parent chart at the real across location; implicit
  * differentiation retains its full native shape.
- *
- * @evidence contracts/common.md#principled-implementation Solves both monotone polar half branches and differentiates v(s,phi(s))=across+slope*s twice with the native total2 chain rule.
- * @evidence contracts/common.md#clear-and-simple-design One record exposes both world heights, midpoint, depth and separately available jets.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Requires residual at most1e-9 mm and available nondegenerate phase/frame derivatives; no clamp or ellipse approximation repairs failure.
- * @evidence contracts/common.md#meaningful-documentation States the fixed vertical chart premise, across path slope and absent physical2 behavior.
- * @evidence contracts/performance.md#efficient-algorithms Two roots have at most100 iterations each; each native phase evaluation is fixed-size.
- * @evidence contracts/performance.md#reuse-equivalent-work One station preparation supplies both roots and their analytic derivatives.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The returned chord retains only its generating owner and fixed-size contact data; regional demand does not retain a newly completed proximal parent.
  */
 export function humanFootConnectionChord(
   owner: IAutoMovieHumanFootSource.ISource,

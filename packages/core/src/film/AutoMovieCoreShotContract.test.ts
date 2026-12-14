@@ -248,10 +248,6 @@ describe("AutoMovieCoreShotContract.realizeShotContract", (): void => {
    *    An explicit held performance overrides the staged motion on its node.
    * 3. Grading reads each unrelated motion id once, including with an absent id
    *    that requires searching the whole registry.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify source order, performance overrides, the offset clock, and the distinction between missing and present but unsampleable motion.
-   * @evidence contracts/development/testing.md#behavioral-verification Grades real compiled nodes and clips with the public shot contract and observes measured roots, measured joint angles, refusals, and immutable registry ids read by preparation.
-   * @evidence contracts/development/testing.md#independent-expectations A half-second offset leaves the closing read halfway between roots 0 and 2 metres and angles 10 and 30 degrees. The duplicate fixture would give other values, and neither missing nor empty motion supplies a sample.
    */
   test("shot grading binds motion once and keeps the first compile result for each id", (): void => {
     const rig: IAutoMovieSkeleton = {
@@ -489,10 +485,6 @@ describe("AutoMovieCoreShotContract.compileDefinedShot", (): void => {
    * 2. The lower foot resumes its last pin on the next beat, then a suspended window releases static support.
    * 3. A nonwalkable patch and entering before the threshold opens report distinct admission failures.
    * 4. A gait plants during its first cycle and loses support in its second cycle when the assigned floor is three metres below the feet.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises level-scoped ground on overlapping floors, a timed threshold, a resumed plant and a suspended beat. Checks admission refusals for blocked or premature passage and a gait that loses support on its later cycle.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs normal staging, real gait synthesis and performance through defineShot/compileDefinedShot. Checks actual motion keys, root heights, continuity plants, and typed diagnostics. Global topmost selection cannot satisfy the lower actor's height.
-   * @evidence contracts/development/testing.md#independent-expectations The two constant floors are three metres apart, the moving endpoints are authored, and the lower seam is 0.13 m; no height query supplies the expected values. The rig is a synthetic leg for a portable support oracle rather than a claim about human stair biomechanics.
    */
   test("actor ground follows a named floor and crossing on the normal shot path", (): void => {
     const crossing = LOWER_CROSSING;

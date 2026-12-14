@@ -14,10 +14,6 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 
 /**
  * Each two-handed implement stroke names its model site and one decisive hit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The plan cases distinguish the club face and baseball sweet spot and the putt's level launch.
- * @evidence contracts/development/testing.md#behavioral-verification Observes lead, support and ball commands through the public sporting law.
- * @evidence contracts/development/testing.md#independent-expectations The second grip precedes the stroke, and impact lands at the sum of preparation and swing.
  */
 test("places club and bat faces on the same clock as their ball contact", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

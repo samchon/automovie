@@ -52,10 +52,6 @@ import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
  *    helped person, second helper.
  * 4. A walk of no seconds refuses on `duration`, as a walk of a positive
  *    length is admitted by the scenarios above.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cast, its sides, the order of placement, the refusal the fix removed, the read holds and footing and the duration refusal.
- * @evidence contracts/development/testing.md#behavioral-verification The mutual record's acts play through the public performance and the public Social templates, and its displayed bones are read.
- * @evidence contracts/development/testing.md#independent-expectations A held region lies within a palm's thickness of the palm holding it, a standing sole lies on the floor, the sides follow from the documented staging, and a walk needs positive seconds.
  */
 describe("coupled support walk", () => {
   /** The cast, the helped person in the middle. */

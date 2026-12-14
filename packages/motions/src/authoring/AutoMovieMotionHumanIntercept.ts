@@ -214,10 +214,6 @@ export namespace AutoMovieMotionHumanIntercept {
    * Place the approach and catch relative to the original release and keep
    * the entered or carried base. Refuse a release removed by a cut, a catch
    * before the anticipation can begin, and a flight the hand cannot take.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The anchor identifies the one launch carrying the ball.
-   * @evidence contracts/development/implementation.md#principled-implementation The clock places the anticipated contact relative to the original film release.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One prepared interception and take part supplies the resulting tracks.
    */
   export function prepareSingle(
     context: IAutoMovieMotionHumanActionContext,

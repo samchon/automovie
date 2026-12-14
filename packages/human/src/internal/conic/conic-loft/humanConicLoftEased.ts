@@ -3,14 +3,6 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 /**
  * The eased roll's angle and its first two derivatives along the station
  * (`IRoll.eases`).
- *
- * @evidence contracts/development/implementation.md#principled-implementation On a stretch the slope is `m S(x / a)` over the first ease, `m` between, `m S((L - x) / b)` over the last, `S` the quintic smoothstep whose integral over its window is half the window, so the angle is the closed-form integral and reaches the second value exactly with `m = d / (L - (a + b) / 2)`.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One stretch search and one polynomial per read.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Require finite nonnegative ease windows and enforce their disjointness on changing-angle stretches. Equal endpoint angles own an exact constant, so no ease window is read on that stretch.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the knot count per read; no solve.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work The admission runs once at creation and the closure serves every read.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure borrows the roll's three arrays.
- * @evidence contracts/development/common.md#meaningful-documentation States the law, its units and each refusal.
  */
 export function humanConicLoftEased(
   roll: IAutoMovieHumanConicLoft.IRoll,

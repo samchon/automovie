@@ -5,10 +5,6 @@ import path from "node:path";
  * Resolve a production-relative source, data or artifact path under a canonical
  * production root. Creation resolves the existing parent without following an
  * already-present destination.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the path scope and the distinct creation resolution.
- * @evidence contracts/development/implementation.md#principled-implementation Resolves filesystem aliases of the typed production-relative reference and checks confinement on the resolved path. Does not waive the canonical root check on Windows.
- * @evidence contracts/development/implementation.md#efficient-algorithms Filesystem resolution and containment are successive steps. Performs one filesystem resolution. Current filesystem resolution cannot reuse a prior result after aliases change. Retains only a returned path string and opens no file handle.
  */
 export async function resolveMotionTakePath(
   root: string,

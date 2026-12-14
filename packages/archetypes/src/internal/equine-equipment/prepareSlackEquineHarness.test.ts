@@ -44,9 +44,6 @@ describe("prepareSlackEquineHarness", (): void => {
     assert.ok(Math.abs(arcLength(points) - Math.hypot(2, 0.5)) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The straight chord minimizes path length between two fixed endpoints, so no two-metre trace can reach this 2.01 m span.
-   */
   test("refuses a trace when even its straight chord exceeds its length", (): void => {
     const lay = prepareSlackEquineHarness(2, 5);
     const refused = lay({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 2.01 });
@@ -119,10 +116,6 @@ describe("prepareSlackEquineHarness", (): void => {
     assert.ok(previous > 0.1, "a half metre of slack visibly sags");
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the polyline actually delivered at horizontal spans with different slack and one vertical fold.
-   * @evidence contracts/development/testing.md#independent-expectations Both original endpoints and the declared three-metre length must be preserved under the stated one-millimetre error bound.
-   */
   test("bounds the delivered arc at the same physical accuracy as slack grows", (): void => {
     const from: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const length: number = 3;

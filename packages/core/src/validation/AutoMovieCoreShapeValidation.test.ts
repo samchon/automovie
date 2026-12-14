@@ -25,10 +25,6 @@ describe("AutoMovieCoreShapeValidation.validateMesh", (): void => {
    * 4. Four uv numbers for three vertices report `m.uvs`.
    * 5. An index 3 for three vertices reports `m.indices[2]`.
    * 6. A colour component of 2 reports `m.colors[0]`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers mesh buffer layout, UV arity, index bounds and color-channel findings.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateMesh on one typed triangle and isolated changes to positions, UVs, indices and colors.
-   * @evidence contracts/development/testing.md#independent-expectations Three XYZ vertices use nine position scalars and six UV scalars. Vertex index three is out of bounds, an empty mesh has no vertex, and color value two exceeds the admitted range.
    */
   test("validateMesh admits buffer layout and cardinality, vertex references and vertex colours of a mesh, reporting each fault at its buffer path", (): void => {
     function base(): IAutoMovieMesh {
@@ -80,10 +76,6 @@ describe("AutoMovieCoreShapeValidation.validateCapsule", (): void => {
    * 2. Hips → leftFoot names a declared but unreachable bone at `to`.
    * 3. Hips → head names a bone the skeleton lacks at `to`.
    * 4. Hips → hips with radius 0 is refused at the capsule and at its radius.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers resident and reachable endpoint rules, distinct endpoints and the positive-radius boundary.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateCapsule on explicit endpoint pairs with a separately defined declared and reachable set.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture admits only hips and spine as reachable; leftFoot exists but is disconnected and head is absent. A self-pair and zero radius violate two independent conditions.
    */
   test("validateCapsule admits a collision capsule whose two distinct endpoints are bones of the skeleton reachable from a root, with a positive radius, and reports every failure at its own path", (): void => {
     const skeleton: ReadonlySet<AutoMovieHumanoidBone> = new Set([
@@ -154,10 +146,6 @@ describe("AutoMovieCoreShapeValidation.validateSelfIntersection", (): void => {
    * 3. A collapsed capsule (two bones at one point) through the other segment warns
    *    too.
    * 4. Sample rate 0 fails with a range finding at `.sampleRate`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers centreline crossing, separation and a collapsed capsule, including intent and rate variants.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateSelfIntersection on a typed static clip and authored capsule pairs under several sampling or intent choices.
-   * @evidence contracts/development/testing.md#independent-expectations The perpendicular segments cross at zero distance, so their 0.1-metre radii sum to overshoot 0.2. The shifted segment cannot cross, and a point on the other segment retains zero centreline distance.
    */
   test("validateSelfIntersection warns where two declared capsules' centrelines, measured as bounded segments, come closer than the sum of their radii", (): void => {
     function at(x: number, y: number, z: number): IAutoMovieTransform {

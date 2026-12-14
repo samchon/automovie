@@ -7,10 +7,6 @@ import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCore
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification A parabolic groove bends down along a slit. Its sides remain separated but the columns near each end turn almost halfway around within two samples.
- * @evidence contracts/development/testing.md#independent-expectations Strict intersections of non-neighbouring triangles would put two layers of the collar in the same place. The test reads the finished vertices and does not assume a particular direction for the end column.
- */
 test("a bent groove keeps both ends of its collar free of folds", (): void => {
   const count: number = 64;
   const width: number = 24;

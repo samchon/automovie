@@ -14,9 +14,6 @@ import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
 /**
  * Read the shoulder room at two actual trunk leans and include the wrist's
  * inward chord when the hand works close beside the thigh.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Places the native shoulder at each fitted bend on the same measured body.
- * @evidence contracts/development/testing.md#independent-expectations The shoulder follows the display skeleton and an inward wrist needs more lateral room than an outboard wrist.
  */
 test("reserves the inward arm chord at each actual lean", async () => {
   const body = await humanFixtureBody("m-average");

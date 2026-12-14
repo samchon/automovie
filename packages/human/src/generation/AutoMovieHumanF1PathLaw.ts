@@ -22,11 +22,6 @@ import { humanF1PathLawSkeleton } from "../internal/native-body/f1-path-law/huma
 export namespace AutoMovieHumanF1PathLaw {
   /**
    * One turn read against the turn rule.
-   *
-   * @evidence contracts/development/design.md#principled-representation The stored half length beside the least the rule allows for the turn's angle and the reach on its concave side.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One row of the turn-rule table.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts A turn whose middle lies outside the family's knots reports null reach and margin, not a guess.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface IFold {
     /** The interior centre's name. */
@@ -63,13 +58,6 @@ export namespace AutoMovieHumanF1PathLaw {
    * centre of curvature moves along the path at the speed `1 - kappa r`; the sections cross where that reaches zero (the regular-offset
    * condition), so they stay apart while `h > (15 / 16) theta r`. The derivation is this package's (`docs/techniques/joint-logic.md`),
    * checked against the engine's path jets by the unit test.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation `(15 / 16) theta r` from the smoothstep's greatest slope and the offset curve's speed.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One product.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative angle or reach is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure formula coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number.
    */
   export function halfLeast(angle: number, reach: number): number {
     return humanF1PathLawHalfLeast(angle, reach);
@@ -78,13 +66,6 @@ export namespace AutoMovieHumanF1PathLaw {
   /**
    * Every turn of a family against the turn rule: the reach is the family's own section read toward the centre of curvature at the
    * turn's middle, where the curvature is greatest.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The concave direction is the path's curvature vector in the section's chart; the reach is the section's polar radius at that phase.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One path jet and one section read per turn.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The mean reach or a guide's reach is not used in place of the concave side's; an inadmissible path or section is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the turns.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function folds(family: IAutoMovieHumanConicLoft.IFamily): IFold[] {
     return humanF1PathLawFolds(family);
@@ -93,13 +74,6 @@ export namespace AutoMovieHumanF1PathLaw {
   /**
    * Where the skeletal datum line (`SKELETON`) crosses each knot's section plane, in the section chart `[u, v]`, mm from the path
    * point; null for a family without a line or a station whose plane the line does not cross.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The plane through the path point with normal `v x u` meets a bone `a + l (b - a)` at `l = n . (o - a) / n . (b - a)`; the point's chart coordinates are its offsets along `u` and `v`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One plane-line meeting per bone and knot; the nearest admitted meeting is kept.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A bone is not extended past its ends, so a station past the line reports none.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in knots times bones.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain pairs.
    */
   export function skeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
     return humanF1PathLawSkeleton(family);
@@ -114,13 +88,6 @@ export namespace AutoMovieHumanF1PathLaw {
    * differentiable. The default scale is the family's mean guide reach: a centre that wanders within less than the section's own radius
    * is the form of the skin there (a breast, a belly, a calf), which the outlines carry, and a path that followed it would bend the
    * section planes' origins as fast as the wall itself. A family on its median line keeps `v = 0`.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The section's centre by its four guide extremes; a normalized Gaussian average over arclength; the natural cubic through the knots (in `AutoMovieHumanConicRecentre.axis`).
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One centre per knot and one weighted average per knot.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The `path` choice returns exact zeros; a negative scale is refused, and a scale of zero returns the raw centres unsmoothed.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Quadratic in the knot count, a few dozen.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Reads the centres once through `AutoMovieHumanF1Centres.offsets`.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
   export function centreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "path" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
     return humanF1PathLawCentreLine(family, choice, scale);

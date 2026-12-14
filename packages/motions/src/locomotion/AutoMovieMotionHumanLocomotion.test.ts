@@ -393,10 +393,6 @@ describe("locomotion template plan", () => {
  * 4. A run holds an independently landed entry through the wait and
  *    finishes with the stance centred on the route endpoint. The hip origin
  *    retains its body-specific offset and the entry and finish replay.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe the bicycle courses, seat-local carry and the entry states of the swim and run.
- * @evidence contracts/development/testing.md#behavioral-verification The vehicle, support, swim and travel APIs prepare the authored plans and expose their contacts and playback.
- * @evidence contracts/development/testing.md#independent-expectations Authored distances and speeds give the course times and wheel travel. Model geometry gives the saddle, rack and standing ankle offsets. The route and moving seat give independent world targets.
  */
 describe("sport aquatic triathlon closeout", () => {
   const SUBJECT: string = "athlete";
@@ -891,10 +887,6 @@ describe("locomotion body profile plan", () => {
    *    interleaved later read.
    * 3. The toddler's lower age boundary is admitted. A smaller age and a
    *    profiled run refuse on their respective axes.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the cohort measurements, walk clock, replay and refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public travel template and evaluator on an in-memory standing entry.
-   * @evidence contracts/development/testing.md#independent-expectations The cohort studies and authored phase lengths supply the expectations.
    */
   test("Expose the measured body profiles on the authored travel clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

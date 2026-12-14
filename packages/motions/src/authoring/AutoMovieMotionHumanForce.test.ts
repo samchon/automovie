@@ -55,10 +55,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  *    `braced` at one pendulum time; pulled by 2000 N it is drawn: `kuzushi`
  *    where `response` reads the break, and a stated resist is refused on
  *    `outcome`. With no pull it is refused on `outcome`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each closed form, its inputs, the records, the events and each refusal's axis.
- * @evidence contracts/development/testing.md#behavioral-verification Calls each owner member with authored props on a performer's context and reads its result, part or refusal.
- * @evidence contracts/development/testing.md#independent-expectations Expected values are the cosh and sinh closed forms, the logarithmic inverse, static moment balance and the equal share per grip, each computed here by hand.
  */
 describe("force", () => {
   test("The force exchange's owner computes the pull, the break and the resistance by the inverted pendulum's closed forms, records a pull on its partner with the puller's lean, answers a pull on the pulled body by its forces, and refuses props it cannot define", async () => {
@@ -325,10 +321,6 @@ describe("force", () => {
  * 1. Include an impulse at the opening and exclude one at the closing.
  * 2. Integrate a constant load of half a second and a linear force.
  * 3. Read world +X as front at yaw 90 and refuse a vertical direction.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the time boundaries and body-relative direction.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public Force owner for both commands.
- * @evidence contracts/development/testing.md#independent-expectations Derives impulse from a rectangle and a triangle in force-time coordinates.
  */
 describe("force push window", () => {
   test("Pins impulse integration over an action window on the film clock", async () => {

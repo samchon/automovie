@@ -54,10 +54,6 @@ const PARAMS: IHumanMouthConstructionParams = {
 describe("humanOralSac", (): void => {
   const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(INPUTS).mouth;
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Locate the lower turn of the vestibule relative to the placed, inclined crown after the two arches have been separated.
-   * @evidence contracts/development/testing.md#independent-expectations The attached gingiva spans its height from the neck. The turn belongs in its outer covering, which extends half a mucosa beyond the gum. The floor continues below this turn.
-   */
   test("the lower vestibule turns at the covered incisor gum", (): void => {
     const { vestibule, teeth }: IAutoMovieHumanOralAnatomy = mouth;
     for (const tooth of teeth) {

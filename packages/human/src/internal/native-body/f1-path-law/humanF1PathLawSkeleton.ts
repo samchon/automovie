@@ -15,13 +15,6 @@ import { HUMAN_F1_PATH_LAW_SKELETON } from "./HUMAN_F1_PATH_LAW_SKELETON";
 /**
  * Where the skeletal datum line (`SKELETON`) crosses each knot's section plane, in the section chart `[u, v]`, mm from the path
  * point; null for a family without a line or a station whose plane the line does not cross.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The plane through the path point with normal `v x u` meets a bone `a + l (b - a)` at `l = n . (o - a) / n . (b - a)`; the point's chart coordinates are its offsets along `u` and `v`.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One plane-line meeting per bone and knot; the nearest admitted meeting is kept.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A bone is not extended past its ends, so a station past the line reports none.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in knots times bones.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain pairs.
  */
 export function humanF1PathLawSkeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
   const line: ISkeletonLine | undefined = HUMAN_F1_PATH_LAW_SKELETON[family.name];

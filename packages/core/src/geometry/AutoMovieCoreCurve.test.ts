@@ -49,10 +49,6 @@ describe("AutoMovieCoreCurve.tessellateContourLoft64", (): void => {
    *    open continuations, isolated terminals closing a two-cone surface, a
    *    regular merge's interior slit aligned with its generating phases, and the
    *    collinear cubic [0, 10, 0, 10] split at 1/4 keeping its endpoint 4.375.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Separates shared phase geometry, admission failures and terminal or slit completion by named assertion suite.
-   * @evidence contracts/development/testing.md#behavioral-verification Invokes the boundary core, admission and completion assertions on the actual contour loft and checks emitted topology and scoped diagnostics.
-   * @evidence contracts/development/testing.md#independent-expectations A rectangular prism's split restrictions preserve its lateral area. Shared boundary points need the same index with opposite traversal. Cubic subdivision at one quarter independently gives 4.375.
    */
   test("the contour loft publishes shared cubic boundaries, declared local gaps and each sample's source phase", (): void => {
     const context: ReturnType<typeof assertContourLoftBoundaryCore> =
@@ -76,10 +72,6 @@ describe("AutoMovieCoreCurve", (): void => {
    *    counts.
    * 5. A context clones and freezes its publication and rejects copied tokens.
    * 6. Large finite geometry never publishes NaN normals after overflowed crosses.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names snapshot ownership, extrapolation policy, numeric budget checks, boundary admission and finite output.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls PCHIP and curve owners before and after input mutation, then observes frozen copies, copied-token refusal and geometry under extreme finite input.
-   * @evidence contracts/development/testing.md#independent-expectations The linear supports give independent exact samples and extrapolation. A copied boundary token has no owner identity. Mismatched counts and out-of-range work limits violate their declared input domains.
    */
   test("engine curve owners admit in-domain data and preserve caller isolation", (): void => {
     const xs: number[] = [0, 1, 2];

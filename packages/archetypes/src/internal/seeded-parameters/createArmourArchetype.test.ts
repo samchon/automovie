@@ -231,10 +231,6 @@ describe("createArmourArchetype", (): void => {
     assert.equal(requireTestArmour({ kind: "openHelmet", measure: { headRadius: 0.1, shankRadius: 0 } }).affordance("wear").kind, "socket");
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification A catalogue-owned mass, unsupported pad, out-of-band thickness, two invalid chest measurements and inverted torso heights all reach the same public failure. The worker transfer preserves every error's fields.
-   * @evidence contracts/development/testing.md#independent-expectations The Met catalogue sets cuirass mass, the cuirass has no padding, and the steel plate band excludes 0.1 m. The two nonpositive measures and lower shoulder height separately prevent fit.
-   */
   test("reports independent catalogue, band and body fit errors for one construction", (): void => {
     const result: ReturnType<typeof AutoMovieArchetypeArmour.create> =
       AutoMovieArchetypeArmour.create({

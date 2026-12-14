@@ -79,10 +79,6 @@ import { prepareCustodyBend } from "../internal/reference-frames/prepareCustodyB
 export namespace AutoMovieMotionHumanCustody {
   /**
    * Carry a held grip site's entered attitude to new palm orientations.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The named grip site and entered palm supply a fixed relative orientation.
-   * @evidence contracts/development/implementation.md#principled-implementation The palm uses the normalized surface basis from its forward and normal.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation reads the entered hand and grip once.
    */
   export function preparePalmGrip(
     context: IAutoMovieMotionHumanActionContext,
@@ -95,10 +91,6 @@ export namespace AutoMovieMotionHumanCustody {
 
   /**
    * Read the local strike direction of a nominal ball release at fixed speed.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The world target must be ahead of the nominal release at the supplied positive speed in metres per second.
-   * @evidence contracts/development/implementation.md#principled-implementation The forward projection admits a target ahead.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One nominal solution supplies the strike direction.
    */
   export function wristLaunchDirection(
     frame: IAutoMovieMotionHumanCustody.IWristReleaseFrame,
@@ -110,10 +102,6 @@ export namespace AutoMovieMotionHumanCustody {
 
   /**
    * Bind the frames that a wrist-fitted in-hand move uses during custody.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The supplied pose provides the wrist bone and the grip socket.
-   * @evidence contracts/development/implementation.md#principled-implementation To map a wrist-space displacement to the grip socket, compose the inverse wrist-to-socket frame before the displacement and the original wrist-to-socket frame after it.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The body supplies the two requested bone slots once.
    */
   export function prepareWristAttachment(
     body: IAutoMovieMotionHumanActionContext["body"],
@@ -124,10 +112,6 @@ export namespace AutoMovieMotionHumanCustody {
 
   /**
    * Read a single portable rigid sphere, optionally with a centred grip and no drag.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation An available shape is the single collider of a rigid portable prop.
-   * @evidence contracts/development/implementation.md#principled-implementation The portability check accepts one spherical collider on a movable prop.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The sphere check is constant work.
    */
   export function rigidSphere(
     prop: IAutoMovieMotionHumanProp,
@@ -138,10 +122,6 @@ export namespace AutoMovieMotionHumanCustody {
 
   /**
    * Lay a prop's release at a wrist landmark, retaining its held attitude.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The landmark uses arm lengths in the actor's entry heading.
-   * @evidence contracts/development/implementation.md#principled-implementation Translating the prop's frame by the displacement from the displayed wrist to the landmark preserves the entered grip.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The entered path resolves a pair of bones once.
    */
   export function wristRelease(
     context: IAutoMovieMotionHumanActionContext,
@@ -152,10 +132,6 @@ export namespace AutoMovieMotionHumanCustody {
 
   /**
    * Prepare a drag-free velocity reader for a prescribed launch elevation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The elevation is in degrees above horizontal, and the reader takes world positions in metres.
-   * @evidence contracts/development/implementation.md#principled-implementation The original throw range equation solves horizontal travel and vertical rise for speed at a prescribed elevation.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Preparation binds the trigonometric terms once per elevation.
    */
   export function prepareElevationAim(
     elevation: number,
@@ -213,10 +189,6 @@ export namespace AutoMovieMotionHumanCustody {
    * Compose the returned phases and base with the action's authoring data.
    *
    * @returns The phases and base or findings for the grips, tabletop and transport.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The working hand acquires both named loose items and keeps one in its palm while placing and releasing the other.
-   * @evidence contracts/development/implementation.md#principled-implementation The plan transitions from the retained item's pinch to the palm grip, then from the selected item's pinch to tabletop support.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The command screens the box turns and fits the selected posture paths before sampling.
    */
   export function prepareSelectivePlacement(
     context: IAutoMovieMotionHumanActionContext,

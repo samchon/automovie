@@ -68,11 +68,6 @@ function createContactView(): IContactView {
   return { matrix, instance, prepared, camera };
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A close view must keep the extent of each contact visible.
- * @evidence contracts/development/testing.md#behavioral-verification Project both shoulders and the flexed elbow, wrist, finger ends and jaw into each elbow view. Check the seated and reaching landmarks in their own views.
- * @evidence contracts/development/testing.md#independent-expectations The square viewport spans normalized coordinates from minus one to one. An anterior chest contact is visible from in front of the shoulders, while an overhead view places the head between the camera and chest.
- */
 test("the seated and reaching views retain the contact landmarks", async (): Promise<void> => {
   const { matrix, instance, camera }: IContactView = createContactView();
   const clipped: string[] = [];
@@ -111,11 +106,6 @@ test("the seated and reaching views retain the contact landmarks", async (): Pro
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A knee may reach the midline exactly at the hip's medial limit.
- * @evidence contracts/development/testing.md#behavioral-verification Place both medial knee surfaces on the same sagittal triangle and allow only outward swing.
- * @evidence contracts/development/testing.md#independent-expectations With the triangle already at the midline, hip flexion keeps both surfaces there without abduction.
- */
 test("a seated knee can meet the other at the medial limit", (): void => {
   const { matrix, prepared }: IContactView = createContactView();
   try {
@@ -146,11 +136,6 @@ test("a seated knee can meet the other at the medial limit", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Only the crossed seat exchanges the sides of the knees.
- * @evidence contracts/development/testing.md#behavioral-verification Seek both seated views and measure the knee separation parallel to the hip line.
- * @evidence contracts/development/testing.md#independent-expectations Knees together are closer than the hips and stay on their own sides. With the right thigh over the left, the right knee is higher and across the other knee.
- */
 test("the two seated poses distinguish adjacent and crossed knees", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   function span(segment: "UpperLeg" | "LowerLeg"): THREE.Vector3 {
@@ -182,11 +167,6 @@ test("the two seated poses distinguish adjacent and crossed knees", async (): Pr
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A palm on the cheek should aim up the face, avoiding a backward reach through the ear.
- * @evidence contracts/development/testing.md#behavioral-verification Seek the cheek pose, then measure the axis from the wrist to the middle knuckle in the viewer.
- * @evidence contracts/development/testing.md#independent-expectations The knuckle above a vertical wrist must share its horizontal position to the film contact resolution.
- */
 test("the cheek reach points the palm up toward the temple", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   try {
@@ -210,11 +190,6 @@ test("the cheek reach points the palm up toward the temple", async (): Promise<v
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The two reaching poses bring the right hand to the face and across the chest.
- * @evidence contracts/development/testing.md#behavioral-verification Seek each view and inspect the posed triangle pairs with correction disabled.
- * @evidence contracts/development/testing.md#independent-expectations A hand laid on the body has positive contact area in the named region under the film refinement rule. The reported depth is the larger of the two directed depths. Only positive depths identify a vertex.
- */
 test("the contact survey reaches the cheek and opposite chest", async (): Promise<void> => {
   const { matrix, camera }: IContactView = createContactView();
   const missed: string[] = [];
@@ -276,11 +251,6 @@ test("the contact survey reaches the cheek and opposite chest", async (): Promis
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Both neutral views show the entire body.
- * @evidence contracts/development/testing.md#behavioral-verification Project the rendered skin's vertices through the camera after seeking each neutral view.
- * @evidence contracts/development/testing.md#independent-expectations The open normalized device cube bounds the visible interior independently of the camera distance calculation.
- */
 test("neutral contact views contain the entire skin", async (): Promise<void> => {
   const { matrix, camera, instance }: IContactView = createContactView();
   try {
@@ -308,11 +278,6 @@ test("neutral contact views contain the entire skin", async (): Promise<void> =>
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Both arms return to the sides of the trunk in frontal adduction.
- * @evidence contracts/development/testing.md#behavioral-verification Seek the rendered contact view and read the shoulder and elbow centres in the same world frame.
- * @evidence contracts/development/testing.md#independent-expectations Kapandji, The Shoulder, Fig. 4, defines the frontal endpoint with the humeri vertical. Each elbow must therefore have zero horizontal offset from its shoulder. One nanometre allows for floating-point joint composition.
- */
 test("frontal adduction keeps both elbows below their own shoulders", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   try {
@@ -339,11 +304,6 @@ test("frontal adduction keeps both elbows below their own shoulders", async (): 
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A missing focus must not reuse a previous camera target.
- * @evidence contracts/development/testing.md#behavioral-verification A view loses its hips anchor after a successful seek.
- * @evidence contracts/development/testing.md#independent-expectations The squat view frames the hips and must name that unavailable joint.
- */
 test("squat contact view reports a missing hips anchor", async (): Promise<void> => {
   const { matrix, instance }: IContactView = createContactView();
   try {
@@ -365,11 +325,6 @@ test("squat contact view reports a missing hips anchor", async (): Promise<void>
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The speech view returns to the same jaw articulation after silence and neutral.
- * @evidence contracts/development/testing.md#behavioral-verification The view seeks between a viseme and rest on a prepared polygon skin, independently of contact correction.
- * @evidence contracts/development/testing.md#independent-expectations The jaw of a separate Human pose instance is the measurement reference. Quaternion alignment ignores sign and allows double rounding.
- */
 test("contact views place the measured jaw during speech and on return to rest", async (): Promise<void> => {
   const { matrix, instance, prepared }: IContactView = createContactView();
   const probe: IAutoMovieHumanSkinInstance = prepared.instantiate();
@@ -417,11 +372,6 @@ test("contact views place the measured jaw during speech and on return to rest",
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The contact cost belongs to one complete pose including its expression.
- * @evidence contracts/development/testing.md#behavioral-verification Inspect the same spoken vowel through two cameras, revisit the first, seek silence and return to the vowel.
- * @evidence contracts/development/testing.md#independent-expectations The pose changes exactly three times. A change of camera alone never changes the instance revision.
- */
 test("contact placement commits the joint and expression state once per change", async (): Promise<void> => {
   const { matrix, camera }: IContactView = createContactView();
   const updates: number[] = [];

@@ -107,10 +107,6 @@ describe("AutoMovieMotionHumanAerial jump, salto and land", () => {
    *    the soles on the floor. It turns upside down at the middle and stands
    *    with the hips 1.2 m ahead of where they stood.
    * 4. An apex of no height refuses before any motion is planned.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the rise, the inverted middle of the salto, the stand and the refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The public templates play in a performance and the displayed bones are read by film second.
-   * @evidence contracts/development/testing.md#independent-expectations Projectile flight fixes the jump's flight time, the rise and the salto's centre-of-mass path from its release; half a somersault fixes the inverted middle.
    */
   test("jumps, somersaults and lands from standing", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

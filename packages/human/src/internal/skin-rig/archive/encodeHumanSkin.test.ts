@@ -62,11 +62,6 @@ describe("prepared skin archive", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, options);
   const bytes: Uint8Array = Skin.encode(prepared, identity, maximumBytes);
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises a loaded tube's shared meshes, attachments, expression and pose.
-   * @evidence contracts/development/testing.md#behavioral-verification Loads an unaligned archive and uses both public instances after discarding the input bytes.
-   * @evidence contracts/development/testing.md#independent-expectations A lossless archive preserves the original arrays and the same operation on them bit for bit.
-   */
   test("restores the same skin and pose independently of the input storage", (): void => {
     const backing: Uint8Array = new Uint8Array(bytes.length + 1);
     backing.set(bytes, 1);
@@ -121,11 +116,6 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(Skin.encode(copy, identity, bytes.length), bytes);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Separates size, version, input and integrity failures.
-   * @evidence contracts/development/testing.md#behavioral-verification Corrupts the trailer and independently signs a different version with Node's SHA-256.
-   * @evidence contracts/development/testing.md#independent-expectations A signed stale version must pass integrity and fail compatibility. One byte below the actual length is insufficient.
-   */
   test("refuses excess size, another identity, broken integrity and another version", (): void => {
     assert.throws(() => Skin.encode(prepared, identity, 39), /budget/u);
     assert.throws(() => Skin.encode(prepared, identity, 40), /budget/u);
@@ -143,11 +133,6 @@ describe("prepared skin archive", (): void => {
     assert.throws(() => Skin.decode(changed, identity, maximumBytes), /version/u);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Reads the external safetensors header and payload without the skin decoder.
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the raw digest, field offsets and little-endian coordinates, then signs a broken reference and an invalid span separately.
-   * @evidence contracts/development/testing.md#independent-expectations The format defines the starting offset, the length of a double and the SHA-256 trailer. A missing array or a length of zero cannot supply the chart.
-   */
   test("writes consecutive typed fields and refuses signed bad references and spans", (): void => {
     const raw: Buffer = Buffer.from(bytes);
     const start: number = 8 + Number(raw.readBigUInt64LE(0));
@@ -176,11 +161,6 @@ describe("prepared skin archive", (): void => {
     assert.throws(() => Skin.decode(raw, identity, maximumBytes), /bounds/u);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Only the tongue has strain on the tube fixture.
-   * @evidence contracts/development/testing.md#behavioral-verification Read the tongue radii directly from the binary payload without the decoder.
-   * @evidence contracts/development/testing.md#independent-expectations The Helmholtz response at one rest thickness must retain half the amplitude for each palette joint.
-   */
   test("stores the tongue screening radii in palette order", (): void => {
     const tongue: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes.find(
       (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
@@ -208,11 +188,6 @@ describe("prepared skin archive", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises input sensitivity and enumeration-order independence.
-   * @evidence contracts/development/testing.md#behavioral-verification Mutates one mesh field, frame component or option at a time.
-   * @evidence contracts/development/testing.md#independent-expectations Map order cannot move a named joint. Each edited value can change preparation independently.
-   */
   test("keys the realized mesh, named frames and options by content", (): void => {
     assert.equal(Skin.identity(mesh, new Map([...frames].reverse()), {
       mouthPieces: options.mouthPieces,
@@ -259,11 +234,6 @@ describe("prepared skin archive", (): void => {
     ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Pins the synthetic preparation under its storage version.
-   * @evidence contracts/development/testing.md#behavioral-verification Hashes the complete archive including the integrity trailer.
-   * @evidence contracts/development/testing.md#independent-expectations The reference digest fixes a prior byte stream independently of the decoder.
-   */
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],

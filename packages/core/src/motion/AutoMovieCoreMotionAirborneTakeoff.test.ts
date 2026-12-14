@@ -177,10 +177,6 @@ describe("AutoMovieCoreMotionAirborneTakeoff.prepareQuadrature", (): void => {
    *    is charged to the budget: the same bounds.
    * 3. A budget the arithmetic meets, 1e-10: the integral is within it of sin 1 and
    *    read fewer times than at the zero budget.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes general and separable zero-budget refinement, a positive error budget, and limits on integrand reads.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the take-off quadrature with a counted cosine callback and records both the integral and read count. The general positive-budget run must be cheaper than the general zero-budget run.
-   * @evidence contracts/development/testing.md#independent-expectations The integral of cosine on [0, 1] is sin(1). Both zero-budget values must be within 16 machine epsilons times sin(1) and finish in at most 4,097 reads, a cap derived from the Simpson error's fifth-power dependence on panel width. The positive-budget error must be at most 1e-10.
    */
   test("a take-off quadrature whose budget lies below the arithmetic's resolution ends once every panel is resolved, as Gander and Gautschi's test ends it (Adaptive Quadrature--Revisited, BIT 40 (2000), 84--101)", (): void => {
     const BOUND: number = 4 * 1024 + 1;
@@ -306,10 +302,6 @@ describe("AutoMovieCoreMotionAirborneTakeoff.prepareUnwrapped", (): void => {
    *    twist from asymmetric arm action).
    * 3. On the shifted interval [2, 3.01], the chart product Rx(3πu) Rz(0.2u)
    *    Ry(-4πu) recovers those signed endpoint angles in a rotated frame.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the observed tilt and twist from raising one arm and the reflection relation obtained by raising the other arm.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the airborne integrator and unwrapped orientation reader on two prescribed arm histories of the same symmetric stickman. Both use the stated momentum and flight duration.
-   * @evidence contracts/development/testing.md#independent-expectations Sagittal symmetry predicts that left and right versions have opposite tilt and twist with the same somersault. Each tilt and twist must exceed one degree for the relation to be measurable, and the mirrored residuals are bounded relative to the observed left-side magnitudes.
    */
   test("`AutoMovieCoreMotionAirborneTakeoff.prepareUnwrapped` reads a flight's attitude as a somersault, a tilt and a twist, each unwrapped over the flight", (): void => {
     chart();

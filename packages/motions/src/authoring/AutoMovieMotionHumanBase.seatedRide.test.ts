@@ -121,10 +121,6 @@ describe("AutoMovieMotionHumanBase.seatedRide", () => {
    * 2. A ride of no seconds, a placed-foot ride shorter than the 0.6 s
    *    acquisition, a standing entry and a missing saddle point refuse on
    *    `duration`, `duration`, `base` and `seat`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the handed-on base and each refusal axis.
-   * @evidence contracts/development/testing.md#behavioral-verification The public command prepares a seated rider on an in-memory moving carrier and returns typed refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The authored duration fixes the span; the documented 0.6 s acquisition fixes the placed-foot bound.
    */
   test("lays the ride on its clock and refuses what it cannot ride", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

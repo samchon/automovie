@@ -29,10 +29,6 @@ describe("AutoMovieCorePhysicalFloorChainTarget.prepareSolve", (): void => {
    * positive clearance: an exact floor inequality does not pin the requested
    * departure. (The interval rows themselves are unit-tested in
    * test_engine_physics_linearize_interval.)
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains that exact contact against a lower-bound floor permits positive clearance when the bounded articulation lifts.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits a carrier and child from neutral positions with a floor at 0.99 m and an independently feasible lifted goal.
-   * @evidence contracts/development/testing.md#independent-expectations A unit link can reach x = √0.99 with a 0.1 m rise to y = 1.1. The expected height and converged residual expose an inequality frozen as equality.
    */
   test("a real bounded articulation starting exactly on the floor can lift into positive clearance", (): void => {
     const profile: P = PhysicalPointFixtures.profile();
@@ -86,10 +82,6 @@ describe("AutoMovieCorePhysicalFloorChainTarget.prepareSolve", (): void => {
    * 4. A planted patch without witnesses asked for an endpoint height the box cannot
    *    reach while touching reports its hover gap. A non-planted patch with the
    *    same request treats the plane only as a lower bound.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains feasible landing and residual reporting for unreachable, iteration-limited and hovering sole goals.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits a bounded leg to raised plane goals within and beyond its reach, limits iteration and contrasts planted and interval-only patches.
-   * @evidence contracts/development/testing.md#independent-expectations Whole-patch clearance and original endpoint give independent measured residuals. A feasible solve meets 0.2 mm, and a hovering planted surface owes equality even above the floor.
    */
   test("converges when it can and otherwise reports its true residual", (): void => {
     const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();

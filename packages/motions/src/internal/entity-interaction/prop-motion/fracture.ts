@@ -21,9 +21,6 @@ import { refusePropMotion } from "./refusePropMotion";
  * @param props The rigid entity plan, the cue and the ordered local sites.
  * @returns The placed replacement or a typed cue, entity or geometry refusal.
  * @see AutoMovieCoreConvexFracture.partition
- * @evidence contracts/development/common.md#meaningful-documentation The signature and cue document the source frame, time and intact boundary.
- * @evidence contracts/development/implementation.md#principled-implementation The Engine partitions the convex hull in model metres; its site order and pieces are unchanged by one rigid world transform.
- * @evidence contracts/development/implementation.md#efficient-algorithms Preparation partitions once and samples the source once. The time reader only selects the captured replacement.
  */
 export function fracture<Link extends string>(
   props: AutoMovieMotionProp.IFracture<Link>,

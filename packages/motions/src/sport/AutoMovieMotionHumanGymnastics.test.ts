@@ -55,10 +55,6 @@ describe("AutoMovieMotionHumanGymnastics handstand", () => {
    *    feet: the body stands upside down on its hands.
    * 3. At the end the head is above the hips again.
    * 4. A negative hold refuses on `hold` before any motion is planned.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the event order, the authored hold, the inverted line, the stand and the refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template plays in a performance and the displayed bones are read by film second.
-   * @evidence contracts/development/testing.md#independent-expectations The authored hold fixes the inverted span; a handstand's definition fixes the head below the hips below the feet.
    */
   test("kicks up, holds the authored seconds upside down and stands", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

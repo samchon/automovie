@@ -46,10 +46,6 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
    *     fragment.
    * 12. Full, half and closed sky apertures preserve the expected lux at the binary64
    *     limits, and a two-fifths aperture keeps the ordinary rounding.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the daylight solver and checks measured light, samples, report gaps, targets and refusals. Nonfinite workplane or luminaire fields must fail their own checks. Calls the sky evaluator directly so intermediate overflow or a changed ordinary arithmetic order changes its asserted lux.
-   * @evidence contracts/development/testing.md#independent-expectations Geometry gives noon 1000+200 lx, oblique beam 800/sqrt(2) at 1e-9, vertical sky 100 lx within 10 lx, and a 900 cd fitting at 3 m gives 100 lx. Two literal cells 100/0 give mean 50 and zero uniformity. A tangent horizon splits the eight azimuths into four opposed pairs, giving half of MAX_VALUE. The five-ray horizon admits two rays, fixing the ordinary product-then-division result at 4e99. Full and closed apertures preserve the declared lux and zero.
-   * @evidence contracts/development/common.md#meaningful-documentation Compares daylight across workplane orientation, shade, darkness and point-luminaire placement. Exercises per-cell measurements, target units, missing models, malformed inputs and extreme finite sky illuminance.
    */
   test("measure beam, isotropic sky and point-luminaire light on declared workplanes, preserving unsupported reflection and missing-emitter gaps", (): void => {
     const context: IAutoMovieEnvironmentContext = analysisContext();
@@ -940,10 +936,6 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
    * 10. Every malformed envelope and ventilation request in the existing table is
    *     refused at its own message fragment.
    * 11. The exported dew point refuses air that has no dew point.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Executes analyzeEnvelope, analyzeSpaceAir and direct calculateDewPoint calls through the ordered parts. Returned thermal/moisture metrics, assembly sample values, risk ids, warning codes, target verdicts and gaps distinguish solved arithmetic from missing boundaries; all existing malformed-input callbacks must throw their stated fragments.
-   * @evidence contracts/development/testing.md#independent-expectations Authored wall/glazing resistances 1/0.8 give fabric 12.5 W/K, bridge 2 W/K and heat loss 290 W at 20 K; local surface values 18/17.5 and area weighting determine means and margins. The stated Magnus coefficients supply rounded 9.2552/17.9501 dew-point references and an algebraic inverse margin reference with original 1e-3/1e-4/1e-9 limits. Zone equations give 1.8 changes/hour, 12.5 L/s/person and 800 ppm independently of returned metrics. Shared metric/seal admission is not physical validation, and transient heat, vapour diffusion and a spatial flow field are not observed.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks fabric heat loss, surface condensation and mixed-air ventilation under ordinary humidity, saturation, missing design weather and zero flow. Tracks which targets each run owns and which fields require an explicit gap.
    */
   test("solve declared series thermal resistances and well-mixed ventilation, keeping condensation, absent boundaries and unsupported fields distinct", (): void => {
     const context: IAutoMovieEnvironmentContext = analysisContext();
@@ -1948,10 +1940,6 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
    * 12. Moving the authored newline or `|` between adjacent run identity fields or listed report gap fields changes the corresponding digest.
    * 13. Nonfinite measurements, targets and spatial samples are refused at
    *     their fields before sealing. A finite run keeps its fixed digest.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the metric builder, target admission, seal and validator. Nonfinite metric, target and sample values or coordinates reach the same refusal paths in the seal and validator. The summary exercises domain verdicts and bounded gaps.
-   * @evidence contracts/development/testing.md#independent-expectations Authored measurements 0.8/1.2 and targets 1/0.5 determine inclusive verdicts; explicit six-domain accounting, five refused runs and maxGaps 2 determine listed gaps and omitted count 3. Full plain-data metric records use sameProductData with numeric tolerance zero, while malformed drafts receive the product digest solely to isolate semantic admission. Specified edit and separator-relocation relations check seal sensitivity, without independently proving SHA-256, every possible collision or solver accuracy.
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes finite and unavailable metrics, malformed numeric fields, target units and a changed seal. Exercises sample bounds and the effects of missing, stale and gapped required domains.
    */
   test("seal and validate analysis artifacts, resolve metric targets and summarize required domains without confusing absence with a passing measurement", (): void => {
     function digest(fill: string): `sha256:${string}` {

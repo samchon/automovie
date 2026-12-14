@@ -192,10 +192,6 @@ describe("AutoMovieCoreMotionMinimumSnap.prepare", (): void => {
    *    to an earlier output.
    * 6. Too few keys, a repeated or decreasing instant, and overflow in snap
    *    scaling each report the corresponding preparation error.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the derivative constraints, clock, replay and refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares synthetic key sequences at the public entry and samples position through snap or checks the preparation error.
-   * @evidence contracts/development/testing.md#independent-expectations The endpoint data determine the cubic. Integration by parts determines the derivative continuity and boundary conditions used to construct the piecewise septic. A span of 2^-300 seconds has a reciprocal fourth power beyond double precision.
    */
   test("check minimum-snap trajectories in film seconds and their preparation errors", (): void => {
     checkCubic();

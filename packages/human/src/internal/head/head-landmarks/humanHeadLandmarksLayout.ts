@@ -23,14 +23,6 @@ import { HUMAN_HEAD_LANDMARKS_NONE } from "./HUMAN_HEAD_LANDMARKS_NONE";
 /**
  * The person's landmarks, stations and sizes from the neck ring and the
  * inputs, before any view part, loft or skin join is constructed.
- *
- * @evidence contracts/common.md#principled-implementation Public Euclidean chords close on canonical LS/LI along the explicitly adopted Sn-Pg tangent convention; independent bulk priors no longer determine those directions or a host sulcus knot.
- * @evidence contracts/common.md#clear-and-simple-design A single record owns anatomical sites and source inputs; regional authors own their actual geometry.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses chords outside their material spans instead of changing inputs, inventing a mixed-cohort ratio or forcing clinical mean peaks.
- * @evidence contracts/common.md#meaningful-documentation The local datum comments distinguish the geometric direction convention from measured border direction and peak protrusion.
- * @evidence contracts/performance.md#efficient-algorithms Fixed-size datum arithmetic, one original median spline and two eye-source records; no loft or final realization occurs.
- * @evidence contracts/performance.md#reuse-equivalent-work The returned canonical sites and bulk priors are consumed directly by the mass and regional source builders.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the returned numeric layout and source splines; temporary knot lists do not enter a global cache.
  */
 export function humanHeadLandmarksLayout(
   compiled: IAutoMovieHumanHeadCompiled,

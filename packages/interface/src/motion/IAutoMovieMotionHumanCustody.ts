@@ -68,10 +68,6 @@ import type { IAutoMovieMotionPropLaunchAimSpeed } from "./IAutoMovieMotionPropL
 export namespace IAutoMovieMotionHumanCustody {
   /**
    * Bind a displayed wrist and the frame conversion for an in-hand move.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The world wrist and conversion belong to the same displayed pose.
-   * @evidence contracts/development/design.md#principled-representation Rigid transforms express the translation and rotation together.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The same binding supplies the wrist fit's origin and the custody reader's conversion.
    */
   export interface IWristAttachment {
     /** The wrist bone's world frame. */
@@ -82,10 +78,6 @@ export namespace IAutoMovieMotionHumanCustody {
 
   /**
    * Place a held prop at a shoulder-relative wrist landmark.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The landmark is shoulder relative and uses arm lengths.
-   * @evidence contracts/development/design.md#principled-representation The hand and prop identify the moving attach frame.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The placement inputs allow a planted throw to use the entry and a striding throw to read its prepared motion at release.
    */
   export interface IWristRelease {
     /** The prop and carrying hand. */
@@ -102,10 +94,6 @@ export namespace IAutoMovieMotionHumanCustody {
 
   /**
    * The world release frame, aim point on the prop and forward heading.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The release is the prop's rigid world frame.
-   * @evidence contracts/development/design.md#principled-representation The point comes from the chosen local point and the same frame that carries the prop.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The fitted reach uses the release, the flight uses its material point and the staged strike reads the forward direction for admission.
    */
   export interface IWristReleaseFrame {
     /** The prop's rigid world frame at release. */
@@ -118,10 +106,6 @@ export namespace IAutoMovieMotionHumanCustody {
 
   /**
    * Put a selected prop down while keeping a second prop in the same hand.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The placement input identifies the working hand, both loose items and the receiving tabletop and mark.
-   * @evidence contracts/development/design.md#principled-representation Distinct selected and retained roles correspond to the pinch and palm.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface The command reuses the staged shape of the physical props and mark.
    */
   export type ISelectivePlacement = Pick<
     IAutoMovieMotionHumanSelectiveSetDown.IStage,

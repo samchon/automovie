@@ -54,10 +54,6 @@ describe("AutoMovieCoreStepPlanner", (): void => {
    * Schedules walks for two or four supports. A reservation holds all swings
    * clear of its interval. Between swings, each foot stays planted and starts its
    * next swing at its last landing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Checks that two- and four-support schedules honor a reserved interval and keep planted coordinates through the next departure.
-   * @evidence contracts/development/testing.md#behavioral-verification Creates the step planner for a five-second forward path with two or four limbs and one reservation, then queries two times between successive phases.
-   * @evidence contracts/development/testing.md#independent-expectations The clock requires reserved phase at 2.2 s and every swing outside [2, 2.4] s. A planted segment stays fixed and each next departure equals the last landing.
    */
   test("schedules walks for two or four supports", (): void => {
     for (const count of [2, 4]) {
@@ -159,10 +155,6 @@ describe("AutoMovieCoreStepPlanner", (): void => {
    * 1. Caller edits to height and exposed step records do not change queries.
    * 2. Zero declared pitch stays zero; a supplied peak is retained exactly.
    * 3. Reordered reads preserve both planted and swinging samples.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains planning ownership of public steps and policy, optional authored peak pitch and consistent seek order.
-   * @evidence contracts/development/testing.md#behavioral-verification Edits caller height and returned step records after constructing schedules, then reads turns, planted states and swings in a changed order.
-   * @evidence contracts/development/testing.md#independent-expectations Zero pitch remains zero and the specified peak stays exact. Earlier observations establish identical samples after both edits and reordered reads.
    */
   test("precomputed schedules own their policy and public records", (): void => {
     const pattern: IAutoMovieStepPlanner.IInput["pattern"] =

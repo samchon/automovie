@@ -9,10 +9,6 @@ import { cutsQuadrupedForeRoot } from "../quadruped-anatomy/cutsQuadrupedForeRoo
 import { solveQuadrupedForeAttachment } from "../quadruped-anatomy/solveQuadrupedForeAttachment";
 import { nearestQuadrupedForeRoot } from "./nearestQuadrupedForeRoot";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification The common root search reads the same constrained shoulder fit as the displayed ride. The original radial root still reaches far enough but violates flexion.
- * @evidence contracts/development/testing.md#independent-expectations For two unit bars and an ankle directly below the shoulder, flexion from down is the arccosine of half their span. At the nearest admitted root, the blade supplies 11.65 of the required 45 degrees.
- */
 test("lowers the common root only as far as loaded shoulder flexion requires", (): void => {
   const target: IAutoMovieVector3 = { x: 0, y: -1.8, z: 0 };
   const pivot: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

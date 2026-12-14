@@ -73,10 +73,6 @@ function drawnTempo(motion: IAutoMovieMotionHumanPrepared): number {
  * 2. Reads replay at the exact retraction cue and at the end.
  * 3. A caller's clock with zero-length transports holds the raised head at
  *    both edges, added to the carrier's live angles.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the gesture phases, retraction cue and collapsed carrier transports.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Everyday.gesture in a placed performance, and binds the same public gesture command to a second clock over a live posture.
- * @evidence contracts/development/testing.md#independent-expectations The neutral 15-degree extension, the named 0.3 s transport at the take's reported tempo, the authored hold, minimum-jerk quarter marks and fixture's carrier angles provide independent expectations.
  */
 describe("everyday gesture chin lift tracks", () => {
   /* Clinical flexion is signed, so the neutral chin lift extends by -15 degrees. */
@@ -297,10 +293,6 @@ describe("everyday gesture chin lift tracks", () => {
  *    and check the outgoing plants and the held cup on the live path.
  * 3. Bind a clock with both transports collapsed and read its raised head
  *    at the coincident opening and terminal cues.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two supports, head witnesses, exact cut and collapsed transports.
- * @evidence contracts/development/testing.md#behavioral-verification Places the public gesture and a public Stand command with the same head envelope, then reads the active pose, outgoing terminal sample and following action's entry.
- * @evidence contracts/development/testing.md#independent-expectations Flash and Hogan's minimum-jerk polynomial gives a quarter-rise share of 53/512. The support translates at 0.12 m/s and rolls at 2 degrees per second. A planted point stays fixed in its support frame.
  */
 describe("everyday gesture standalone chin lift", () => {
   const ORIGIN: number = 0.5;
@@ -659,10 +651,6 @@ describe("everyday gesture standalone chin lift", () => {
  * 2. The displayed root turns and steps as the shuffle alone moves it, at
  *    each step's middle and at the turn's end.
  * 3. The raised hand stands above its shoulder through the hold.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the claimed channels, the kept turn and the raised hand.
- * @evidence contracts/development/testing.md#behavioral-verification Binds the public stroke over a public shuffle and reads both through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations The shuffle prepared alone gives the root the stroke must keep.
  */
 describe("gesture stroke over parts beneath", () => {
   test("a point that loses its target during binding returns the film finding without a hand track", async (): Promise<void> => {

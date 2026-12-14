@@ -270,10 +270,6 @@ export namespace AutoMovieHumanConicSection {
    *
    * @param layout The fixed layout for every section read in this scope.
    * @returns The original section law applied to one field vector at a time.
-   * @evidence contracts/development/implementation.md#principled-implementation Reuses the original layout offsets, extreme frame, dependent anchor order and arc limits. The section still resolves in their original order with the same geometric operations.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Layout scans, dependency sort and arc minimum selection occur once for the requested layout. Each field reading allocates only its own section data.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The closure borrows the fixed layout and its prepared topology for the caller's scope. No section result is retained between readings.
-   * @evidence contracts/development/common.md#meaningful-documentation States the required fixed layout and the independent output of each field reading.
    */
   export function prepare(
     layout: IAutoMovieHumanConicSection.ILayout,

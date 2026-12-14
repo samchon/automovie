@@ -231,10 +231,6 @@ describe("legged mirrored pose", () => {
  *    cannot compete with planting or each other, and a tail may not fork.
  * 8. Cantering a 10 m left-hand circle at 5 m/s with `lean`, the body rolls by
  *    `atan(v² κ / g)` about its long axis, and every planted hoof stays put.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the hoof locking, the bob's closed form, the halt, the swing, the held ends, the determinism and the three refusals checked.
- * @evidence contracts/development/testing.md#behavioral-verification Moves a real horse's entity on its measured table along a planned trajectory and poses the returned plan through the engine's entity reader.
- * @evidence contracts/development/testing.md#independent-expectations A planted foot does not slide (foot locking); the trunk's sink is the table's bob read by its documented closed form on the published clock; a stand has zero speed, so no share of the gait's motion; an entity plan holds its first and last poses outside its window.
  */
 describe("legged move", () => {
   test("a steady trot reflects paired joint frames half a stride apart", () => {
@@ -1377,9 +1373,6 @@ describe("legged swing fold", () => {
  * 4. Over the field the hock still folds mid-swing, and the folded leg's sole
  *    stays where the unfolded leg puts it. Preparing the legs fits the body at
  *    their key times, reading the same heights in either callback form.
- *
- * @evidence contracts/development/testing.md#behavioral-verification The public legged SDK plans an actual horse using paired engine world hits. The entity reader supplies its hoof contact.
- * @evidence contracts/development/testing.md#independent-expectations The contact's height and up are checked against the height function and its analytic gradient.
  */
 describe("legged terrain contacts", () => {
   test("a stock horse reads its support height and normal while placing its steps", () => {

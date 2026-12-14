@@ -634,10 +634,6 @@ describe("AutoMovieCoreDrawing annotation resolution", (): void => {
    *    stands, or only in where an id ends and its note's text begins.
    * 10. A view declaring one dimension id or one note id twice is refused by name,
    *     while one id shared between a dimension and a note is allowed.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves the existing wall's feature families, derives dimensions/notes before and after translation, observes stale counts/indices/references, propagates stale ends, compares selected reordered-part corners and welded sliver counts, and checks note-extent gaps, selected digest distinctions and duplicate-id admission. Original scenarios 3..5, 7 and 9/10 run through their named internal helpers in the same sequence.
-   * @evidence contracts/development/testing.md#independent-expectations The 6-by-3-by-0.2 authored box gives eight corners, eighteen tessellated edges, twelve triangles, selected endpoints and centre (3,1.5,0.1); translation adds 0.5 on x while a six-metre span stays six. The sloped plan distance is hypot(6,0.2); literal stale reasons, counts and null records supply independent guards. Reordered-part parity compares two product results and is limited to four selected corners.
-   * @evidence contracts/development/common.md#meaningful-documentation Resolves features on a box wall, follows a translated target, and checks stale counts, indices, models and parts. Exercises page and world dimensions, stale ends, resolved notes, duplicate IDs and selected digest changes.
    */
   test("A dimension follows the wall it is pinned to, or says out loud that it no longer knows which wall that is", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -1365,10 +1361,6 @@ describe("AutoMovieCoreDrawing opening schedule", (): void => {
    * 7. Clockwise and counter-clockwise square faces yield twelve triangles; selected
    *    face points, polygon triangle counts and the concave L's area are checked
    *    without proving manifold closure or full triangle placement.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Schedules the atelier openings and compares full literal type rows, counts, membership bounds, canonical marks and representative locations; observes profile/fill/unmeasured fallbacks, connector rows and gaps, public opening geometry and face triangulation.
-   * @evidence contracts/development/testing.md#independent-expectations Authored front-door dimensions give 0.9 by 2.1 and 1.89 area; the oculus's two half turns give diameter 0.6 and pi times 0.09. Literal mark/order tables, 11 ports with eight retained/three omitted, sampled connector minima, translated face points and L area five anchor selected results without product-generated expected values.
-   * @evidence contracts/development/common.md#meaningful-documentation Compares opening rows, marks and counts for profile, fill and unmeasured inputs. Exercises bounded member lists, connector minima, exact arc area versus chorded drafting, and triangulation of convex and concave openings.
    */
   test("A door schedule is the plan counted, so the two cannot disagree about how many doors the building has", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -2045,10 +2037,6 @@ describe("AutoMovieCoreDrawing.measureAutoMovieQuantities", (): void => {
    *    empty where it does not, and reported as unbounded where the design never
    *    closed it.
    * 8. A malformed bound is refused at its own message.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs measureQuantities plus the existing cell volume/section probes, checking full subject/unit/value/basis rows, contributor ordering/truncation/reconciliation, approximation/gap policy, empty subjects, repeated digest and malformed-input refusal.
-   * @evidence contracts/development/testing.md#independent-expectations Authored boxes give 60 floor area and 180+30 volume; a 0.9-by-2.1 void and radius-0.3 circle give opening area, while sqrt(13)+five gives route length on the six-decimal output grid. Literal counts/owner lists and box 24, clipped-cube 5/6 and section eight supply analytic expectations without product-calculated expected values.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks floor, volume, opening and route quantities for authored geometry. Exercises approximation labels, bounded contributors, empty subjects and missing geometry, plus bounded, empty and unbounded cell sections.
    */
   test("the design is measured, and every number says whether it can be believed", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -2745,10 +2733,6 @@ describe("AutoMovieCoreDrawing sheet sets", (): void => {
    *    where it was.
    * 8. Two elements whose owner and layer differ only in where a `|` falls are two
    *    owners of their strokes, not one stroke drafted once.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Derives six views, an opening schedule and quantities from the atelier graph; checks declared view metadata, shared opening ids/counts, one added door's schedule and area, changed/unchanged sheet digests, leaf spans, region/gap summaries and SVG root markers.
-   * @evidence contracts/development/testing.md#independent-expectations The authored hall gives 60 square metres, the front void gives 0.9 times 2.1 and the circular oculus gives pi times 0.09; the new side door adds 2.1. Literal six-view/count tables and elevation spans -1.95..-1.05 with -0.5 wall/-0.3 slide displacement anchor selected outputs independently of product-derived expectations.
-   * @evidence contracts/development/common.md#meaningful-documentation Derives views, schedules and take-off from one revision. Checks a new opening, a shifted wall and a sliding leaf against affected artifacts, and exercises sidecar identity, finish and ceiling gaps, and distinct stroke owners.
    */
   test("one design, one revision, and every sheet and every count the building needs", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -3299,10 +3283,6 @@ describe("AutoMovieCoreDrawing space schedule", (): void => {
    *    cannot reach, and the same design schedules the same digest twice.
    * 7. Opening and connector rows carry their own place discriminants and no
    *    obsolete location gap.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Schedules the existing atelier spaces and checks one row per space, row-count reconciliation, literal hall/deck/site declared and content boxes, membership/adjacency/connector summaries, empty-volume gaps, bounded content counts, alternate volume spellings and ordering/digest behavior.
-   * @evidence contracts/development/testing.md#independent-expectations Authored hall planes give 0..10 by 0..3 by 0..6, the footing lowers content to -0.7 and the beam gives deck content x=0..6/y=3..3.4/z=2.85..3.15. Literal ids/counts, tetrahedron coordinates, twin-cell bounds and 11 added leaves supply expectations independently of scheduling calculations; copied interior shell vertices leave 0..1 bounds unchanged.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks space volume and content bounds, scoped members and the retained/omitted content split. Exercises semantic, closed, open and faceted spaces, reordered declarations and independently named rooms of equal shape.
    */
   test("A room schedule is the index a reviewer works a building from", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -3773,10 +3753,6 @@ describe("AutoMovieCoreDrawing space enclosure gap", (): void => {
    * 2. An opening and a connector owe no enclosure gap. They are not enclosed by
    *    boundaries, they _are_ the separation or the passage, and widening the gap
    *    to every subject would file a gap nothing could ever close.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls deriveDrawingSchedule for space/opening/connector subjects and checks space-enclosure presence/status versus absence for the other two subjects. This catches a missing gap, incorrect not-run status or applying the space policy to every schedule.
-   * @evidence contracts/development/testing.md#independent-expectations The expected unsupported status and subject-specific presence are explicit reporting policy, not calculated from schedule output. The authored atelier fixture supplies admitted subject populations; no inferred ceiling kind or rendered enclosure supplies the answer.
-   * @evidence contracts/development/common.md#meaningful-documentation Requires a space schedule to emit the unsupported enclosure gap. Exercises opening and connector schedules as the other subjects and checks that neither carries that gap.
    */
   test("A room schedule says out loud that it states nothing about what encloses a room", (): void => {
     function gapOf(
@@ -3834,10 +3810,6 @@ describe("AutoMovieCoreDrawing subject locations", (): void => {
    *    `separates` is never empty and the derivation needs no case for it. The
    *    refusal is asserted here rather than assumed, because the JSDoc on the
    *    field rests on it.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Derives actual schedules for all three subjects, guards their 3/2/3 row populations, checks opening boundary/space/building identity, connector endpoint/building identity, removal of obsolete location gaps and space-place shape, then requires validation refusal for an empty boundary space list.
-   * @evidence contracts/development/testing.md#independent-expectations The authored north boundary names hall in unit-a, and both existing connectors declare hall/roof-deck endpoints. Literal location discriminants, identities and absent-gap subjects anchor the expected records; room shape checks do not claim independent values for every room field.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks a hall-side opening, connectors with two landing spaces and a room row. Requires each location shape to resolve its own identities and a boundary with zero spaces to fail at its declared path.
    */
   test("schedule subjects retain their distinct declared graph locations", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -4048,10 +4020,6 @@ describe("AutoMovieCoreDrawing SVG sidecar", (): void => {
    * 8. The same drawing serializes to the same bytes twice.
    * 9. A pen that does not belong to the drawing, and a pen with a bad weight, dash
    *    or text height, are each refused at their own message.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Derives and serializes the existing annotated atelier view; compares the complete root string and one cut-line string, observes role weights/dashes and selected region/opening/dimension/note/gap markers, literal XML escapes, blank/annotation-only page extents, null-attribute fallbacks, full repeated SVG strings and pen refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Scale fifty makes one model metre twenty page millimetres; the authored 10-by-6 extent plus two ten-millimetre margins gives 220 by 140. Literal endpoint/text/page strings, authored pen weights/dashes, empty-size strings and escape entities anchor serialization independently of the serializer; root digest and enumerated gaps are propagated from the derived drawing rather than independently recomputed.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks page dimensions, pen weights, line patterns, escaped annotation text and sidecar gaps in the serialized drawing. Exercises blank and annotation-only extents, stale targets and invalid formatting options.
    */
   test("the sheet a person reads and the sidecar a machine reads are one file", (): void => {
     const environment: IAutoMovieBuiltEnvironment = drawingEnvironment();
@@ -4666,10 +4634,6 @@ describe("AutoMovieCoreDrawing planar region hygiene", (): void => {
    * 5. Drawing keeps its own short-ring diagnostic ahead of the shared boundary.
    * 6. Either winding of an L-shaped ring produces four counter-clockwise triangles
    *    whose signed areas sum to the independently authored 12 m2.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls planar hygiene, procedural/drawing triangulation and footprint decomposition for valid/invalid authored rings, checking area/ring/count output, shared refusal phrases versus query-safe empty pieces, diagnostic precedence and concave triangle orientation/area under either winding.
-   * @evidence contracts/development/testing.md#independent-expectations A 4-by-4 outer less a one-by-one hole has area 15; a six-corner L is a 4-by-4 square less a 2-by-2 corner, so four triangles must have positive shoelace areas summing to 12. The cross-product area oracle operates on original input vertices and returned indices rather than reading a product area field; literal topology defects supply their expected refusal classes.
-   * @evidence contracts/development/common.md#meaningful-documentation Holes subtract area and either winding yields oriented triangles. Crossings, duplicate or degenerate geometry and invalid hole relationships exercise the shared boundary and the drawing-specific diagnostic.
    */
   test("selected planar consumers share hygiene decisions while retaining their API outcomes", (): void => {
     const admitted = AutoMovieCorePlanarRegion.triangulate({
@@ -4909,10 +4873,6 @@ describe("AutoMovieCoreDrawing.deriveAutoMovieDrawing", (): void => {
    * 3. The same inputs give the same digest, and a different scale a different one.
    * 4. A view restricted to a space the design does not declare reports one
    *    `view-space-filter` gap, status `not-run`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the sheet identity and origin, repeatable and scale-sensitive digest, and status of an unknown space filter.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes prepared atelier and plan view records to Drawing.deriveAutoMovieDrawing and reads the identity, frame, digest and selected gap.
-   * @evidence contracts/development/testing.md#independent-expectations The authored plan determines its declared identity and y = 1.2 m origin. The space ghost is absent and must have a not-run view-space-filter gap. Separate digest comparisons exercise sameness on repeated input and change at scale 100.
    */
   test("deriveDrawing derives one sheet from a built environment and a view", (): void => {
     const sheet: IAutoMovieDrawing =
@@ -5019,10 +4979,6 @@ describe("AutoMovieCoreDrawing.autoMovieDrawingToSvg", (): void => {
    * 3. The note at (1, 0.5) is at (30, 20) and its text is escaped.
    * 4. A view of another sheet, a stroke weight of zero and a text height of zero
    *    are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names scaled sheet dimensions, cut and hidden line styles, escaped note coordinates, and the view and style refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Drawing.autoMovieDrawingToSvg with a literal two-line sheet and authored view, checks SVG content, then exercises mismatched view id and nonpositive style fields.
-   * @evidence contracts/development/testing.md#independent-expectations The 1:50 scale gives 20 mm/m. With 10 mm margins the page is 60 by 40 mm, the world y values 0 and 1 map to y = 30 and 10, and the midpoint note maps to (30, 20). The authored cut weight, dash and escaped less-than character give literal text expectations.
    */
   test("drawingToSvg writes a sheet as an SVG at the view's scale: 1000 / scale millimetres per metre, a 10 mm margin, and y flipped so that up on the page is up on the sheet", (): void => {
     const view: IAutoMovieDrawingView = drawingView();

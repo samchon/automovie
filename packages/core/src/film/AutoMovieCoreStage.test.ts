@@ -14,11 +14,6 @@ import {
 } from "../index";
 
 describe("AutoMovieCoreStage.stageScene", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Documents independent rotation and scale admission.
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public stage entry with one malformed set piece and no other actors.
-   * @evidence contracts/development/testing.md#independent-expectations A quaternion of length two and a zero scale both violate the declared pose domain.
-   */
   test("reports independent staging constraints without composing a set", (): void => {
     const staged = AutoMovieCoreStage.stageScene(
       { logline: "A chair rests on the stage.", theme: "Practice", cast: [], beats: [] },
@@ -61,10 +56,6 @@ describe("AutoMovieCoreStage.stageScene", (): void => {
    *    sampled out of order.
    * 5. Binding several props reads each staged node and model ID once. Repeated
    *    unused model IDs are harmless, while a repeated participant is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The cases describe round contact, the film clock and ownership boundaries.
-   * @evidence contracts/development/testing.md#behavioral-verification Stages actual model placements and uses stable ID accessors to count registry reads during the public flight preparation.
-   * @evidence contracts/development/testing.md#independent-expectations Derives shaft and tangent times from a quadratic path and the drag rebound from the reciprocal speed and logarithmic distance laws.
    */
   test("a staged round prop keeps its launch and collider identity through rebound", (): void => {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

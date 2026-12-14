@@ -60,10 +60,6 @@ import { humanFixture } from "../internal/test/human/fixtures/humanFixture";
  *    replacing hinge halfway.
  * 5. A track writes nothing outside its window.
  * 6. One prepared reader gives equal results in order, reversed and shuffled.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the polynomial, input frame, layering, window and replay cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads prepared joint and root tracks through the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Derives the pose from the cubic, the cart transform and the weighted hinge angles.
  */
 describe("perform evaluator tracks", () => {
   const ZEROS: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -205,10 +201,6 @@ describe("perform evaluator tracks", () => {
  * Scenarios:
  * 1. Prepare independently posed left and right ankle goals from a bent stance.
  * 2. Replay the held fit over straight authored leg joints, in and out of order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the distinct entry legs and the still-window replay.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the static fit and reads it through the evaluator's goals track.
- * @evidence contracts/development/testing.md#independent-expectations Uses the ankles of a separately authored pose as the targets and expected displayed points.
  */
 describe("perform prepared kept legs", () => {
   test("Keep both fitted legs on their own joint names when replaying a still window", async () => {

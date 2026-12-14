@@ -199,10 +199,6 @@ describe("AutoMovieCoreMotionProfile.prepare", (): void => {
    * 7. Sampling the same plan in shuffled order, or a second plan of the same
    *    profile, gives the same bits.
    * 8. A nonpositive cap or launch speed or an empty minimum-jerk window throws.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares every profile type through the public owner and samples the plan; a wrong peak, a missed landing, a cap exceeded, a jump in rate or acceleration, a broken invariance, a closer that overshoots or a sample that depends on order is caught.
-   * @evidence contracts/development/testing.md#independent-expectations Expectations come from the closed forms: the quintic's 15/8 peak, the trapezoid's durations from v = a t and s = v^2 / 2a, the double-S segment times of Biagiotti and Melchiorri for zero boundary rates, and the critically damped solution. Continuity is judged by one-sided samples a microsecond apart against bounds set by the caps.
-   * @evidence contracts/development/common.md#meaningful-documentation Names each profile family, the grid it is checked over, the metamorphic relations and the refusals.
    */
   test("the engine's travel profiles are the closed forms their contracts name, at rest at both ends, within their caps, continuous to the order each guarantees, and invariant under shift, scale and mirror", (): void => {
     const findings: string[] = [];
@@ -519,10 +515,6 @@ describe("AutoMovieCoreMotionProfile.prepare", (): void => {
    * 6. Releases at 179.9 and -120 degrees from rest still return to their release
    *    after a period; a release at 180 degrees from rest throws.
    * 7. Samples are the same bits in any order and from a second plan.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares pendulum plans through the public owner and reads values, rates and accelerations; a period off the elliptic integral, a swing that drifts or loses energy, a wrong derivative, or a refused well boundary accepted is caught.
-   * @evidence contracts/development/testing.md#independent-expectations The period uses the published value of K(1/2), independent of the code's Cephes routine; passing rest at a quarter period, the energy integral and the equation of motion are properties of the exact solution, not of the implementation.
-   * @evidence contracts/development/common.md#meaningful-documentation States the body, the releases and the invariants checked at long times.
    */
   test("the pendulum profile is the exact libration of a rigid pendulum at any amplitude, with no drift however long it swings (#4329, G13)", (): void => {
     const findings: string[] = [];

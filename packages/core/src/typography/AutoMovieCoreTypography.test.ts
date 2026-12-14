@@ -78,10 +78,6 @@ describe("AutoMovieCoreTypography", (): void => {
    * 4. Every triangle of "LO" faces `+z` with positive area, and every normal is
    *    `+z`.
    * 5. The same inputs give identical buffers on two runs.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the public flattening and text geometry and measures chord deviation and triangle area; it catches too few steps, a missing hole, a hole drawn as ink, flipped triangles and nondeterministic buffers.
-   * @evidence contracts/development/testing.md#independent-expectations The step count and bound follow from the quadratic's constant second derivative, per #4098; the flattened-ring area is a shoelace sum independent of the triangulator, and the exact O area is the closed form of its arcs, 0.35 − 0.10 m².
-   * @evidence contracts/development/common.md#meaningful-documentation A quadratic curve sets flattening density, and the O hole subtracts area. Triangle orientation and front normals agree, crossings refuse and repeated geometry keeps the same buffers.
    */
   test("glyph outlines flatten within their chord tolerance and triangulate to exactly their ink", (): void => {
     // 1. Flattening bound.
@@ -173,10 +169,6 @@ describe("AutoMovieCoreTypography", (): void => {
    * 2. Its z extent runs from 0 to the depth.
    * 3. A zero depth is refused.
    * 4. The same inputs give identical buffers on two runs.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the lettering through the public engine function and measures its divergence-theorem volume and z range; it catches an open or inward mesh, a wrong depth, a letter not lifted onto the face and nondeterministic buffers.
-   * @evidence contracts/development/testing.md#independent-expectations The L's area is 100 000 font units² from its written corners, so the prism volume is that area times the depth, per #4098's acceptance.
-   * @evidence contracts/development/common.md#meaningful-documentation The extruded glyph's area and depth determine its checked volume and Z bounds. Zero depth refuses, and repeated extrusion keeps the same buffers.
    */
   test("raised lettering is a closed solid per letter whose volume is its ink area times its depth, rising from the face", (): void => {
     const font: IAutoMovieFont = syntheticFont();
@@ -247,10 +239,6 @@ describe("AutoMovieCoreTypography", (): void => {
    *    refuses them as overflowing its height.
    * 6. `\n` breaks a line, and a line height of 1.5 spaces the baselines 0.15 m
    *    apart.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the public layout and asserts glyph positions, line widths, baselines and refusals; it catches a dropped kerning pair, a baseline at the box top, a wrap at the wrong place and a substituted glyph.
-   * @evidence contracts/development/testing.md#independent-expectations Every expected length is computed by hand from the font's written metrics and #4098's layout rules, as the scenarios show.
-   * @evidence contracts/development/common.md#meaningful-documentation Kerning and alignment place glyphs at hand-derived offsets. An overwide word, a missing glyph, a wrapped space and an explicit line break exercise the layout decisions.
    */
   test("text layout advances glyphs by advance plus kerning, wraps at spaces, stacks lines from one ascender below the box top, and refuses what it cannot set", (): void => {
     const font: IAutoMovieFont = syntheticFont();

@@ -38,10 +38,6 @@ import { AutoMovieHumanCanonicalSolids } from "./AutoMovieHumanCanonicalSolids";
  * 5. Rebuilding the same input map after increasing the head radius widens the
  *    head's solid geometry. Restoring that radius restores the original
  *    solids.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Builds the drawing through render's public entry and the solids through Human's, then measures actual triangles against actual hulls; a ring edited for one consumer only moves a vertex off its solid, and a concave run kept as one hull fails the cut of scenario 2. It measures both directions, disposes its drawing and rebuilds the same map with a changed radius and then the original one.
- * @evidence contracts/development/testing.md#independent-expectations The expected vertex gap is zero, because both are stated to be built from one set of ring points; the 10 micrometre allowance is the single precision of the mesh buffer over a body two metres tall. Between vertices the two may differ, since the hull of two rings of different proportions can join one ring's corner to the next ring's neighbouring corner where the drawing folds the quad of matching corners (about 2 mm on a chest); that is held to the 3 mm fidelity the contact laws rely on. Triangle distance comes from three.js, hull distance from the engine. The head radius controls its maximum side extent in the canonical frame.
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared drawn and solid surfaces, the concave split, the error bound and the changed-radius rebuild.
  */
 describe("AutoMovieHumanCanonicalSolids", (): void => {
   test("the stock drawing and the solids share their rings and agree between them", (): void => {

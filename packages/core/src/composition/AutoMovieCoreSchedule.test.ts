@@ -21,10 +21,6 @@ describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
    * 4. A bound that is undefined certifies nothing: the next index.
    * 5. From index 4 with margin 2.5 the first uncertified index is 7.
    * 6. A negative bound is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the first uncertified index, the nonzero starting index, the exhausted grid and the zero, missing and negative bounds.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.advanceGrid with a resident linear distance function and explicit callbacks that return an undefined or negative bound.
-   * @evidence contracts/development/testing.md#independent-expectations For a distance of j minus the read index, 5 is the first uncertified index at margin 5, and 7 is the first from index 4 at margin 2.5. Full coverage returns 11, and no certificate advances a single index.
    */
   test("advanceGrid returns the first grid index after a read one that a movement bound does not certify", (): void => {
     function linear(from: number, to: number): number {
@@ -67,10 +63,6 @@ describe("AutoMovieCoreSchedule.checkLegality", (): void => {
    *    both fire on the last entry, in rule order, after the turn's own finding
    *    on the middle entry.
    * 2. No rule, or rules that always answer null, report nothing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies entry-major then rule-major findings and the silence of absent rules or null answers.
-   * @evidence contracts/development/testing.md#behavioral-verification Supplies Schedule.checkLegality with three entries and rule callbacks depending on both an individual entry and the whole schedule.
-   * @evidence contracts/development/testing.md#independent-expectations The middle and final entries are turns. Only the final entry ends at duration 3. Their ordered intersection predicts the three exact rule, entry and detail records.
    */
   test("checkLegality asks every rule about every entry and reports each non-null answer with the rule id and the entry's index, entry by entry and rule by rule in their declared order", (): void => {
     function entry(
@@ -144,10 +136,6 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
    * 2. At 1.25 s the turn is halfway (local 0.25, phase 0.5) and the nod starts.
    * 3. At 2 s nothing runs, and `a` reads the nod, which ends with the turn but is
    *    indexed after it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Shows schedule reads at an exclusive end, in an overlap and after all actions, with state persistence and a same-end index tie.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.evaluate at three authored seconds on five entries with overlapping spans and an entry without a state.
-   * @evidence contracts/development/testing.md#independent-expectations At 1.25 s the 0.5 s turn has local time 0.25 and phase 0.5, while the nod is new. Later-indexed nod and last stateful dodge independently determine the final states.
    */
   test("evaluateSchedule reads one instant: the entries running at it, each with its local time and phase over the half-open span [start, end), and each subject's state from its latest ended entry, where of two ending together the later-indexed one wins", (): void => {
     function entry(
@@ -234,10 +222,6 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
    *    10–25, idle 15 s, its zero-length cuts adding nothing.
    * 3. The moving union 10–25 is half the runtime; two cuts are 4 per minute.
    * 4. An empty schedule of no duration measures zero throughout.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names rates, the default combination gap, subject presence and idle time, camera span union and zero-duration results.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.measure with an in-memory classified schedule and an empty schedule, then compares the returned totals and per-subject records.
-   * @evidence contracts/development/testing.md#independent-expectations Three actions and two cuts over 30 s give rates 6 and 4 per minute. One of three actions combines. The overlapping camera spans have union length 15 s, and subject b is idle for 10 minus 4 s with lateral distance one quarter of its total.
    */
   test("measureSchedule reads pacing from a schedule: actions per minute, the share of actions that follow the same subject's previous action within the combination gap, each subject's lateral displacement share and idle time over its presence, the share of the runtime with the camera moving (overlaps counted once) and cuts per minute", (): void => {
     let index: number = 0;
@@ -322,10 +306,6 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
    * 2. A cut exactly at the first contact preserves that cue and planned timing.
    * 3. A cut before contact or selection of the abandoned second occurrence refuses.
    * 4. A distinct film-time cue track retains its authored cue.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes a complete action, a cut exactly at contact, an earlier cut, and a film-time track for the same planned second.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public resolver with typed action and cue-track inputs, and reads its placed entries or typed refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture declares a two-second action and contact shares 0.25 and 0.75, so the expected event seconds are 0.5 and 1.5 by multiplication. Moving the cut before 0.5 removes both.
    */
   test("action anchors cue their played events on the film clock", (): void => {
     const source: IAutoMovieIntent = {
@@ -418,10 +398,6 @@ describe("AutoMovieCoreSchedule.resolveResult index events", (): void => {
    *    kick's impact, 1.0 s.
    * 3. A timing law demands a sibling sequence. Its second action fails at
    *    film second 2, either aligning to occurrence 3 or reading the cue law.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the typed index refusal when the event is absent and the zero-index impact alignment when present.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes two authored compositions to Schedule.resolve and checks both the raised ScheduleError fields and the resolved follower's start.
-   * @evidence contracts/development/testing.md#independent-expectations The supplied index value 1 and anchor k determine the error payload. The tagged first impact occurs halfway through the 2 s kick, putting the step at 1 s.
    */
   test("A part aligned to an anchor by an occurrence index counts that occurrence of an event, so an index with no event is refused rather than read as the anchor's contact", (): void => {
     const laws: IAutoMovieScheduleLaws = {

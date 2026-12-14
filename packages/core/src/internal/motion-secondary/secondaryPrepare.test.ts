@@ -28,10 +28,6 @@ describe("secondaryPrepare", () => {
     assert.notDeepEqual(tip(props, t), tip({ ...props, step: 0.25 }, t));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification The public preparation path receives a moving anchor and a collider placed from that frame.
-   * @evidence contracts/development/testing.md#independent-expectations The chain base is the supplied anchor's translation, and supplying that pose skips exactly one anchor call without changing the output.
-   */
   test("places the chain and its colliders from one evaluated anchor", () => {
     const t: number = 0.412;
     const supplied: IAutoMovieTransform = props.anchor(t);

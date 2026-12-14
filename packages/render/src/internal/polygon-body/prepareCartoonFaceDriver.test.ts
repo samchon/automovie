@@ -87,11 +87,6 @@ test("closes a seeded blink in 80 ms and reopens it over 160 ms", (): void => {
   assert.equal(closed(peak), samples[peak]);
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Separates cue blends, holds and a change of anatomical side.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public preparation and sampling operations on two in-memory cues and a fixed head transform.
- * @evidence contracts/development/testing.md#independent-expectations Smoothstep at zero, one quarter and one half is zero, 5/32 and one half. Each channel has an independently calculated value at those samples.
- */
 test("blends sided expression and signed jaw displacement across two cues", (): void => {
   const prepared: ReturnType<typeof AutoMovieRenderHumanCartoon.prepareDriver> = AutoMovieRenderHumanCartoon.prepareDriver({
     seed: "actor",

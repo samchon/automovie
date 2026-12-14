@@ -18,10 +18,6 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 /**
  * Verify the archive store through the Human package's Vite server. The
  * host transports opaque bytes. The skin owns the format and integrity.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Exercises misses, publication, recovery, version isolation, refused requests and a second load in Chromium.
- * @evidence contracts/development/testing.md#behavioral-verification Opens the CLI Inspector host, sends HTTP requests and loads a synthetic skin twice in Playwright.
- * @evidence contracts/development/testing.md#independent-expectations A file read and a fresh request must return the submitted bytes. The second load must run zero preparation stages. Playwright must see one upload without receiving a copy of its payload.
  */
 export async function test_integration_human_skin_store(): Promise<void> {
   const root: string = path.join(repositoryRoot(), "packages", "human");

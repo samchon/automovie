@@ -12,14 +12,6 @@ import { humanPathRunsSmooth } from "../path-runs/humanPathRunsSmooth";
  *
  * @param reference The reference path's centres and turn half lengths.
  * @param person The person's path: the same centres through the person's frames, with the turns' half lengths at the person.
- *
- * @evidence contracts/development/implementation.md#principled-implementation A segment's length moves its far joint, its run's stations keep their place within the run and the next run translates (the limb law's station law, #3151 step 2), made twice differentiable across each turn.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Two joint readings handed to the one smooth map.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Unequal centre counts are refused; an inadmissible path and overlapping windows are refused by their owners.
- * @evidence contracts/development/implementation.md#efficient-algorithms Two path preparations and one tridiagonal solve, linear in the centres.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Equal joints share the identity map.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The map retains two run arrays, the windows and the solved ratios.
- * @evidence contracts/development/common.md#meaningful-documentation Names the run ends, the windows and the identity case.
  */
 export function humanMaterialPathMap(
   reference: IPath,

@@ -331,10 +331,6 @@ describe("AutoMovieMotionHumanExchange", () => {
  *    given arrival and departure cues and neither publishes a grip.
  * 4. An offer fits its hand once. Reading its return, approach and hold again
  *    uses the same prepared motion.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the entry, physical gap, supports and shared clock.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Exchange.handshake directly with prepared entry poses and a typed meeting, then evaluates only its action-local tracks.
- * @evidence contracts/development/testing.md#independent-expectations The entered and offered material points come from skeletal placement, the clocks come from the supplied meeting, and the gap comes from the displayed collider pair under the existing self-contact tolerance.
  */
 describe("handling handshake offer entry", () => {
   /** Read a displayed joint centre in world metres. */

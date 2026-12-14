@@ -21,11 +21,6 @@ const skeleton: IAutoMovieSkeleton = deriveHumanSkinSkeleton(
 ).skeleton;
 const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries(skeleton);
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A toe caption describes motion relative to the foot, regardless of the ankle's angle.
- * @evidence contracts/development/testing.md#behavioral-verification Compare the toe rotation in each named ankle action to the direction in its caption.
- * @evidence contracts/development/testing.md#independent-expectations In the clinical frame positive rotation about +Z raises the forward +X axis toward +Y. Curling reverses that rotation.
- */
 test("ankle captions describe the toe motion relative to the foot", (): void => {
   const errors: string[] = [];
   const directions: Set<string> = new Set();
@@ -90,11 +85,6 @@ test("neutral and oblique close-ups follow the moving views without changing the
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A mirrored hand or leg needs its own near-side camera, even when both limbs have equal clinical ranges.
- * @evidence contracts/development/testing.md#behavioral-verification Trace each isolated motion through the whole-body and regional frame lists. Check for a matching region and a camera on the moved side.
- * @evidence contracts/development/testing.md#independent-expectations Each constrained bone of the fixture has a nonzero angular range. The model faces +Z, so points on its left have positive world X.
- */
 test("every constrained bone has a sweep and its own regional view", (): void => {
   const closeups: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(entries, "closeups");
   const missing: string[] = [];

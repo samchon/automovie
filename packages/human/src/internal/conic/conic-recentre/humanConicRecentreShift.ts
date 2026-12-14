@@ -15,13 +15,6 @@ import { humanConicSectionResolve } from "../conic-section/humanConicSectionReso
 /**
  * The family's knot values about the new origin line: every extreme's `u` less the line's `u` and its `v` less the line's `v`; shares,
  * turns and shoulders as given.
- *
- * @evidence contracts/development/implementation.md#principled-implementation A point's coordinates about a moved origin are its coordinates less the move; every dependent anchor and shoulder is defined on the extremes' own triangle and is unchanged.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the extremes, then the admission of both sections at every knot and at every middle between two knots.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses a `v` move of a family that stands on its median line, an origin that leaves the extremes' span, a guide at its box bound before or after, and a section no longer star-shaped; nothing is clamped to pass.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in fields times knots.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure re-expression coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows.
  */
 export function humanConicRecentreShift(
   family: IAutoMovieHumanConicRecentre.IFields,

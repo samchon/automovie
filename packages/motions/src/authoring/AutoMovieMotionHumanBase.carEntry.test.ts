@@ -58,10 +58,6 @@ function enter(
  *    phases' end, and the base ends seated.
  * 2. A 0.30 m high opening is refused on `aperture` with a feasible height
  *    above 0.30 m and below the stock 1.034 m opening the entry admits.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stock door, the entry events and the low-opening refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public command on the stock sedan and reads its phases, base events, ending base and refusal.
- * @evidence contracts/development/testing.md#independent-expectations Each phase instant is read against the base's own event; a 0.30 m opening is below any seated crown while the stock opening admits the entry.
  */
 describe("AutoMovieMotionHumanBase.carEntry", () => {
   test("lays the entry's events on its clock", async () => {

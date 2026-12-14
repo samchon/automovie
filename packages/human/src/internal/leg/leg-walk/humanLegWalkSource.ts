@@ -18,14 +18,6 @@ import { HUMAN_LEG_WALK_SITES } from "./HUMAN_LEG_WALK_SITES";
  * unchanged distal authority shared with that final definition;
  * complete-parent and production-loft requests still require the actual
  * parent. All coordinates and station lengths use calibration millimetres.
- *
- * @evidence contracts/common.md#principled-implementation Retains the original site placement, gaps, bone frame, cap reaches, fullness and named tape laws while exposing WalkPart's authoritative station mapping.
- * @evidence contracts/common.md#clear-and-simple-design One declaration feeds pure definition and the existing realization path.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no parallel leg, recovered box, changed input or new anatomy datum.
- * @evidence contracts/common.md#meaningful-documentation States that source separation changes ownership access, not the accepted source geometry or public tape identities.
- * @evidence contracts/performance.md#efficient-algorithms Visits the finite named/intermediate site inventory once before the shared walk source preparation.
- * @evidence contracts/performance.md#reuse-equivalent-work Uses the same WalkPart source and station function for all consumers.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the declaration and its finite source arrays; no mesh or global cache is retained.
  */
 export function humanLegWalkSource(
   name: string,

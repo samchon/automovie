@@ -28,14 +28,6 @@ export namespace AutoMovieHumanConicLoft {
   /**
    * The eased roll's angle and its first two derivatives along the station
    * (`IRoll.eases`).
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation On a stretch the slope is `m S(x / a)` over the first ease, `m` between, `m S((L - x) / b)` over the last, `S` the quintic smoothstep whose integral over its window is half the window, so the angle is the closed-form integral and reaches the second value exactly with `m = d / (L - (a + b) / 2)`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One stretch search and one polynomial per read.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Require finite nonnegative ease windows and enforce their disjointness on changing-angle stretches. Equal endpoint angles own an exact constant, so no ease window is read on that stretch.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the knot count per read; no solve.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The admission runs once at creation and the closure serves every read.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure borrows the roll's three arrays.
-   * @evidence contracts/development/common.md#meaningful-documentation States the law, its units and each refusal.
    */
   export function eased(
     roll: IAutoMovieHumanConicLoft.IRoll,
@@ -106,14 +98,6 @@ export namespace AutoMovieHumanConicLoft {
 
   /**
    * Existing phase-density count, independent of scalar-source construction.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Keeps the original minimum48 and multiple8 rule from actual girth, pitch, phase and the finest relief columns.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Ordinary and invocation-owned sources call one phase-count formula.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Sampling inputs change only sampling, never scalar controls or source domains.
-   * @evidence contracts/development/common.md#meaningful-documentation Girth/pitch use physical mm and phase windows use radians.
-   * @evidence contracts/development/implementation.md#efficient-algorithms One linear relief-window pass, with no family or loft reconstruction.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work This pure count has no work across calls to coordinate.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
    */
   export function phaseCount(
     family: Pick<
@@ -130,14 +114,6 @@ export namespace AutoMovieHumanConicLoft {
    * supplied stations are regular wall rings, including cap starts and
    * excluding collapsed poles/cap interiors. All emitted cap layers remain in
    * the supplied part's own stations.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Reuses the existing native loft/spacing owner on the supplied source, with the caller's pitch/phase/turn and real relief windows; scalar source generation is separate from mesh density.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure The ordinary and invocation-owned part factories call this one existing sampling rule.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A sampling request never replaces the source's scalar controls; a failed spacing loft retains the original part as the existing rule does, leaving actual admission to its consumer.
-   * @evidence contracts/development/common.md#meaningful-documentation Names scalar-source separation and the actual caller sampling inputs.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Retains spaced's station-by-phase cost only when turn spacing is requested; the ordinary path returns immediately.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Both original and native-generated sources share the same phase-density implementation.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The temporary raw chain belongs to this synchronous sampling call and only its bounded phase list survives with the part.
    */
   export function sampled(
     family: Pick<

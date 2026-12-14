@@ -12,10 +12,6 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 
 /**
  * The fielding pose presents the non-throwing hand at a live ball's cue.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The throw and baseball identify one live reception from the crouch.
- * @evidence contracts/development/testing.md#behavioral-verification The public baseball template delegates interception and capture on the fitted base.
- * @evidence contracts/development/testing.md#independent-expectations The capture belongs to the glove hand of the stated right-hand thrower and shares the ready cue.
  */
 test("fields an anchored ball with the opposite hand at the ready cue", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

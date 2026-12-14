@@ -36,10 +36,6 @@ describe("AutoMovieCoreMotionSuspension.prepare", (): void => {
    *    Positive pitch dives and positive roll tips right in chassis axes.
    * 5. A reversed interval, an invalid knot step, a nonpositive
    *    frequency and negative damping refuse before a drive read.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names each damping regime, event, mode, clock and invalid input.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public suspension reader on literal drives and measures returned chassis-local displacements and offset.
-   * @evidence contracts/development/testing.md#independent-expectations Step and ramp responses solve the oscillator differential equation with settled initial conditions. The near-break limit comes from the initial second derivative. A basis-vector rotation checks the offset composition.
    */
   test("pitches, rolls and heaves a chassis by its step responses", (): void => {
     const gravity: number = 9.80665;

@@ -149,10 +149,6 @@ describe("AutoMovieCoreMatrix4.decompose", (): void => {
    * 5. 180° about a tilted axis where `r00 > r11` but `r00 ≤ r22` → exercises the
    *    second half of the `r00`-largest test going false (the `&&`
    *    short-circuit).
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Composes and decomposes authored TRS examples, comparing recovered positions/scales and sign-equivalent rotations across the trace and largest-diagonal branches, plus one recovered rotation norm.
-   * @evidence contracts/development/testing.md#independent-expectations The original authored TRS is the round-trip expectation; half-turn Cartesian and tilted unit axes select extraction branches independently. Shared compose/decompose arithmetic can cancel a common error, so this complements the literal matrix-coefficient tests.
-   * @evidence contracts/development/common.md#meaningful-documentation An identity and half turns about each principal axis exercise quaternion extraction. A tilted half turn distinguishes the remaining diagonal comparison, while position and scale are checked.
    */
   test("Compose/decompose round trips recover authored position, scale and rotation across trace and largest-diagonal extraction branches", (): void => {
     const one: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
@@ -218,10 +214,6 @@ describe("AutoMovieCoreMatrix4.decompose collapsed axes", (): void => {
    *    original matrix.
    * 5. A nonzero scale far below `Number.EPSILON` (1e-20) under the same rotation
    *    checks recovered rotation and the X-scale ratio.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Decomposes finite collapsed/tiny TRS matrices and checks exact zero scales, finite/unit recovered rotations and recomposition of surviving columns, catching division by zero or an epsilon-floored genuine scale.
-   * @evidence contracts/development/testing.md#independent-expectations A zero basis column has zero norm, surviving columns must remain unchanged on recomposition and authored 1e-3/1e-20 scales remain nonzero; compose/recompose parity still shares product math and is not an independent arbitrary-matrix oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Single, paired and full collapses check finite decomposition and supported reconstruction. Ordinary small and sub-epsilon nonzero scales remain represented.
    */
   test("decomposition completes collapsed basis directions without dividing by zero; the existing rotated examples must recompose their surviving columns, and genuine tiny scales must remain nonzero", (): void => {
     const t: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };

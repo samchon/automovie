@@ -46,10 +46,6 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
    *    travels with the carrier, and it keeps that place on the grip.
    * 3. The head, hands, arms and trunk turn are yielded to actions over the
    *    ride, and the ride has no decisive instant.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the carried seat, the moving grip and the yielded channels.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template prepares a seated rider on an in-memory moving carrier and samples the displayed body by time.
-   * @evidence contracts/development/testing.md#independent-expectations The carrier's own speed fixes the seat's and grip's travel; the grip's place is set from the entry palm, and the wrist's place on it from the held-palm law's published hand proportions.
    */
   test("carries the seat with the support and holds the moving grip", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

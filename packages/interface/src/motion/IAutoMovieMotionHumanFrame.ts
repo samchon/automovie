@@ -30,10 +30,6 @@ export interface IAutoMovieMotionHumanFrame {
 export namespace IAutoMovieMotionHumanFrame {
   /**
    * A displayed hand contact to verify after placement.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The displayed hand surface meets the goal on an action second, with a distance tolerance in metres.
-   * @evidence contracts/development/design.md#principled-representation The anatomical surface belongs to a specified hand.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface One contact description supplies the displayed frame check.
    */
   export interface IHandContact {
     /** The hand that makes the contact. */

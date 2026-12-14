@@ -73,10 +73,6 @@ import {
  * 5. A place with no side is refused on `target.side`, and a leg taking a hand's
  *    place on `target.limb`.
  * 6. Reading the places again, in reverse order, gives the same frames.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each place's frame, its riding of the body and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public frame owner on place targets and compares them with the body's own bones, regions and measures.
- * @evidence contracts/development/testing.md#independent-expectations Each expected value is built from the link and region frames and the measure fields, not from the owner's construction.
  */
 describe("frame place body", () => {
   /** Measure the farthest flat-hand collider from the palm along the laid direction. */
@@ -405,10 +401,6 @@ describe("frame place body", () => {
  * 2. The box centre tracks the mean of the neutral grips as the trunk tips
  *    and turns, even while the authored arm joints take a different pose.
  * 3. An absent hip side, a sided box and a leg at either place refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the attachment, axes and parameter refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepared Frame reads an in-memory carrier at two action seconds through its public entry.
- * @evidence contracts/development/testing.md#independent-expectations A box collider gives the pelvis-local seat points by its extents, and independent link and carry reads fix the chest axes and grip midpoint.
  */
 describe("frame place carry", () => {
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
@@ -562,10 +554,6 @@ describe("frame place carry", () => {
  * 4. A prepared frame converts as point does and accepts a different origin when
  *    given one: local (0, 0, 2) about (0, 0, 1) at a quarter turn is (2, 0,
  *    1).
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines forward and inverse performer-floor transforms from degrees of yaw and world origin.
- * @evidence contracts/development/testing.md#behavioral-verification Tests local-to-world and inverse reads, derives heading from a rotation and compares a prepared transform at two origins.
- * @evidence contracts/development/testing.md#independent-expectations A quarter turn sends +Z to +X and +X to −Z. Applying that rotation and translation to (0.3, 0.1, 0.5) gives (1.5, 0.1, 1.7).
  */
 describe("posture frame", () => {
   /** Rounding of one rotation about +Y and one sum, metres or degrees. */

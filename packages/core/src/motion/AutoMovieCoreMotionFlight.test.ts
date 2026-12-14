@@ -116,11 +116,6 @@ function constantSpeedTrajectory(
 }
 
 describe("AutoMovieCoreMotionFlight.prepare", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the accepted straight leg and rejected acceleration in the next leg.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the admitted prefix and exact location through the public failed flight result.
-   * @evidence contracts/development/testing.md#independent-expectations Four metres per second traverses the first eight metres in two seconds. A one-metre second leg cannot reach one hundred metres per second under the stated acceleration.
-   */
   test("retains the admitted leg when the next leg exceeds the acceleration limit", (): void => {
     const result: Flight.IResult = Flight.prepare({
       start: { position: { x: 0, y: 2, z: 0 }, heading: 0, climb: 0, speed: 4, time: 0 },
@@ -146,9 +141,6 @@ describe("AutoMovieCoreMotionFlight.prepare", (): void => {
    *    takes the following leg's acceleration, and the last instant still moves.
    * 2. Off-window reads hold the nearest pose. Shuffled reads keep the same
    *    poses and rates after the caller changes its input start time.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the prepared flight at and around each leg boundary through the engine entry.
-   * @evidence contracts/development/testing.md#independent-expectations Uses constant-speed motion and the middle leg's two-second constant acceleration to derive position, speed and acceleration.
    */
   test("pin manoeuvre ownership and the captured film clock of a prepared flight", (): void => {
     const start: AutoMovieCoreMotionFlight.IStart = {

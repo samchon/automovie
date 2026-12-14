@@ -24,10 +24,6 @@ describe("executable stairs case boxes", () => {
    *    the top tread and landing span 0.78 to 1.34 m at 0.34 m.
    * 2. Down: two treads sunk below the floor and the floor block behind, from -0.36
    *    m.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines displayed tread extents, landing depth and descending floor cover.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds blocks for an ascending and descending two-riser flight from the same fixed stair profile.
-   * @evidence contracts/development/testing.md#independent-expectations A 0.17 m riser and 0.28 m tread give first span [0.5, 0.78] and upper span [0.78, 1.34], with expected heights and the independent descending floor extent.
    */
   test("`stairsCaseBoxes` draws a flight's treads as blocks 0.9 m wide from 2 cm below the flight's lowest level to each tread's height, the last tread running a second tread's depth on as the landing, and going down the floor 0.8 m behind the first nosing", () => {
     function flight(

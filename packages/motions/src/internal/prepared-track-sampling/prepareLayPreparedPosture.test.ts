@@ -26,10 +26,6 @@ import { standingPerformanceState } from "../test/motions/standingPerformanceSta
  *    within [0.5, 1.5) action seconds. The arm remains a live goal.
  * 2. Before and at the end of the window the legs fit their live goals.
  * 3. Continuing a nearby frame or supplying only one leg goal bypasses reuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the stored leg joints and seed, window endpoints, continued reads and single-leg control.
- * @evidence contracts/development/testing.md#behavioral-verification Lays and closes a typed prepared posture with a supplied leg fit, then inspects the fitted joints and seeds inside and outside its window.
- * @evidence contracts/development/testing.md#independent-expectations The supplied left upper leg remains at 20 degrees in the still window and retains its seed. The 1.5 s endpoint releases it. Foot and hand goals start at the fixture's displayed joint points.
  */
 describe("prepareLayPreparedPosture", () => {
   test("reuses the prepared legs through a still window", async () => {

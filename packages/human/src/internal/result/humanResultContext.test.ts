@@ -4,11 +4,6 @@ import { test } from "vitest";
 
 import { humanResultContext } from "./humanResultContext";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Covers preserving independent failures while adding the surrounding anatomical context.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the same composition adapter used by the actual foot and level-cut operations.
- * @evidence contracts/development/testing.md#independent-expectations Two different kinds, paths and values distinguish a retained source refusal from a single synthesized message.
- */
 test("adds context while retaining every geometry finding and its input", (): void => {
   const refusal: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> = {
     success: false,

@@ -104,10 +104,6 @@ function traceRefusal(result: IAutoMovieResult<unknown, IAutoMovieMotionError, n
  *    of the window, at a fifth of the chord's length.
  * 10. Authored beats refuse a missing ratio and a final segment that cannot
  *     fit the hand's rate limits in its allotted time.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the channel, the endpoints, the straight segment and each refusal axis.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates the trace in the composed motion and reads the fingertip from the displayed pose, including both sides of the release boundary. Calls each refusal path.
- * @evidence contracts/development/testing.md#independent-expectations The dot product along the scaled endpoint chord gives cumulative metres. A straight, forward stroke keeps those metres nondecreasing and the point within the finite chord. Three metres exceeds any adult arm. The keyed clock is a quarter second plus five eighths of one second, and the reported size scales the authored offsets from the first point.
  */
 describe("trace along", () => {
   test("`AutoMovieMotionHumanTrace.along` holds a hand surface on its path at every second of its window: the path's first point at the window's opening, its last at the close, and a point on the straight segment between them on the way, in a world frame; it refuses a window shorter than the path's time-optimal timing, a repeated point, a point beyond the arm and an effector that is not a hand surface", async () => {
@@ -452,10 +448,6 @@ describe("trace along", () => {
  *    size (1 + 0.05 · 2.83) for every
  *    seed, beyond the novice's (1 + 0.1 · 2.83), so the novice is refused on
  *    `reach` at `path.points[1]` for every seed and the elite never.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the per-pass draw, replay, the envelope, the window shrink and the envelope-judged reach.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through performers' contexts at two skills, seeds and instances, and prepares it on the entry posture to read the reach refusal.
- * @evidence contracts/development/testing.md#independent-expectations The envelope is the cited scatter times two truncated spreads combined by the even style share; the borderline path's far end is placed from the arm's span the refusal states and the shoulder read from the entry posture, so its reach at each size is a sum of distances along one line.
  */
 describe("trace amplitude", () => {
   /** The seeds the size and the refusal are read over. */
@@ -595,10 +587,6 @@ describe("trace amplitude", () => {
  *    pass's reported size, the sagitta of a 24-point circle), in the frame's
  *    plane.
  * 3. It ends where it began.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the near start, the rim, the plane and the closure.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part over a circle path, writes its primitive across the window and reads the palm goal's point.
- * @evidence contracts/development/testing.md#independent-expectations The nearest rim point to the performer is the circle's centre plus the radius along the horizontal line to the performer's root; a curve through 24 rim points strays from the rim by at most the chord's sagitta, r(1 - cos(pi/24)), about 0.86 % of r.
  */
 describe("trace circle", () => {
   test("A circle traced by `AutoMovieMotionHumanTrace.along` (a stir) stays on its rim and closes where it began, and starting `near` it begins at the rim's point nearest the performer", async () => {
@@ -741,10 +729,6 @@ describe("trace circle", () => {
  *    windows of no load: the first from the window's opening to the first
  *    stretch's end, the second from the last stretch's start to the window's
  *    close, each stretch's seconds stretched uniformly over the window.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the surface bound, the stretches and the unlifted path.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates the composed trace and reads the displayed fingertip across the window. Checks the timed stretches, the displayed pen transitions and the desk's two contact windows.
- * @evidence contracts/development/testing.md#independent-expectations A curve through points of no height between rests has no height, so a pen-down stretch reads exactly 0; the surface is the frame's XZ plane, so the fingertip's height is its offset from the frame's origin along +Y.
  */
 describe("trace surface", () => {
   /** A pen-down stroke, a lift of 6 mm over its middle, and a pen-down stroke. */

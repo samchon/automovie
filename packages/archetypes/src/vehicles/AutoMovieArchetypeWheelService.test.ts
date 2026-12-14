@@ -43,11 +43,6 @@ function part(model: IAutoMovieModel, id: string): IAutoMovieModelPart {
 }
 
 describe("AutoMovieArchetypeWheelService", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Checks that wheel and hub are independent and share a matching axle frame.
-   * @evidence contracts/development/testing.md#behavioral-verification Uses both stock producers and the public form inspector on the displayed wheel's geometry.
-   * @evidence contracts/development/testing.md#independent-expectations The documented wheel diameter, width and axle position determine the expected bounds. A wheel with a filled bore fails the empty point.
-   */
   test("seats an independent hollow wheel on a fixed hub and exposes opposing tyre grips", (): void => {
     const hub: ReturnType<typeof AutoMovieArchetypeWheelService.createHub> = AutoMovieArchetypeWheelService.createHub();
     const wheel: ReturnType<typeof AutoMovieArchetypeWheelService.createWheel> = AutoMovieArchetypeWheelService.createWheel({ id: "spare" });
@@ -78,11 +73,6 @@ describe("AutoMovieArchetypeWheelService", (): void => {
     assert.equal(wheel.shapes().length, 48);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes the turning fastener, stationary mounting site and recessed wrench geometry.
-   * @evidence contracts/development/testing.md#behavioral-verification Turns the stock part through the public articulation path and checks the wrench's actual form.
-   * @evidence contracts/development/testing.md#independent-expectations A signed quarter turn around model X takes the drive frame's up axis to ±Z, while its axial origin remains fixed. An internally filled socket cannot pass the empty point.
-   */
   test("turns the hex separately and preserves a matching wrench recess", (): void => {
     const fastener: ReturnType<typeof AutoMovieArchetypeWheelService.createFastener> = AutoMovieArchetypeWheelService.createFastener();
     const wrench: ReturnType<typeof AutoMovieArchetypeWheelService.createWrench> = AutoMovieArchetypeWheelService.createWrench();
@@ -117,11 +107,6 @@ describe("AutoMovieArchetypeWheelService", (): void => {
       }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Covers phase, reverse seeking and the rack's physical lift from the same crank.
-   * @evidence contracts/development/testing.md#behavioral-verification Compares both the public posed model and the prepared affordance reader across crank states.
-   * @evidence contracts/development/testing.md#independent-expectations A quarter revolution advances one quarter of the stated 80 mm rise. A fixed base and a moving rack distinguish actual geometry from a moved contact alone.
-   */
   test("raises the saddle by the crank angle and keeps the base fixed", (): void => {
     const jack: ReturnType<typeof AutoMovieArchetypeWheelService.createJack> = AutoMovieArchetypeWheelService.createJack();
     const hub: ReturnType<typeof AutoMovieArchetypeWheelService.createHub> = AutoMovieArchetypeWheelService.createHub();

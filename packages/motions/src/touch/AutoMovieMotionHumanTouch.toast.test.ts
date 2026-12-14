@@ -34,10 +34,6 @@ describe("toast with a held glass", () => {
    * 1. The toast declares one right-hand grip window on `g1` over the whole
    *    act, carrying it.
    * 2. It leaves `g1` held in the right hand.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the custody rule, the scene it refused and the setup.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the public `Touch.highFive` on a context whose right hand carries a stock wine glass.
-   * @evidence contracts/development/testing.md#independent-expectations The windows and holds expected are exactly those the performance's custody rule accepts for a hand that moves its held prop.
    */
   test("brings the held glass in a grip window and keeps it", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

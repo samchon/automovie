@@ -28,10 +28,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 
 /**
  * A deflecting effector can require the ball to touch the displayed surface.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The sphere's offset, the tangent frame and the remote frame make the two cases distinct.
- * @evidence contracts/development/testing.md#behavioral-verification The public custody command admits contact without moving the incoming frame and refuses a disjoint flight.
- * @evidence contracts/development/testing.md#independent-expectations A sphere is tangent at one radius from the contact surface and moving more than the film's position tolerance away is a miss.
  */
 test("checks the offset sphere's material tangency before deflection", async () => {
   const body = await humanFixtureBody("m-average");

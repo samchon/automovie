@@ -45,10 +45,6 @@ describe("AutoMovieCoreRenderTarget", (): void => {
    * 3. With no budget the tier is "unbudgeted" and every finding has no limit.
    * 4. The same inputs give the same digest; a different limit another one.
    * 5. A negative limit and a contributor bound of zero are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names within and over limits, unbudgeted reporting, stable and varied digests, and malformed limit and contributor requests.
-   * @evidence contracts/development/testing.md#behavioral-verification Measures an authored render subject through the inventory fixture and passes it to the budget evaluator with two limits and an absent budget.
-   * @evidence contracts/development/testing.md#independent-expectations Five boxes and twelve instances have twelve triangles each, drawn once by the beauty pass and once by the outline pass a scene with no shadow map draws: 408. Limits 1000 and 404 give zero and four excess, respectively.
    */
   test("evaluateRenderBudget sets a measured inventory against a budget's limits, one finding for each metric", (): void => {
     const inventory: IAutoMovieRenderInventory = measureRenderBudgetSubject(

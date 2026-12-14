@@ -27,10 +27,6 @@ import { AutoMovieMotionHumanAnimalLeading } from "./AutoMovieMotionHumanAnimalL
 
 /**
  * Keep the handler's hand on a lead frame supplied by an independent motion.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The fixture supplies the articulated lead frame, and the cases cover the timed grip and an unavailable site.
- * @evidence contracts/development/testing.md#behavioral-verification The public overlay prepares a plan on a stored body with an explicitly posed lead site.
- * @evidence contracts/development/testing.md#independent-expectations A half-second approach and release on a two-second clock put the grip at 0.5 s and the release at 1.5 s. The animal remains owned by its independent motion.
  */
 test("the handler's authored grip reads the live lead through release", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -293,10 +293,6 @@ describe("carrying rigid load", () => {
    *    keeping them.
    * 2. A window too short for the turn refuses on `end`, and a nonpositive
    *    window on `seconds`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the turn's window, its cues, its grips and its refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification The public turn is prepared from a gripped standing entry and read only for its cues, prop course, contact windows, holds, cuts and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The cue times follow from the authored window, as the documented clock states.
    */
   test("turns in place with the load kept in both hands", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -375,10 +371,6 @@ describe("carrying hanging loads", () => {
    * 3. Refusals: naming no bag refuses on `left`; a carry of 0.01 s, shorter
    *    than any let-down, on `duration`; and a right bag the right hand does
    *    not hold, on `prop`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the carry's length, its decisive cue, its grips and holds and each refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The public hanging carry is prepared from a standing entry holding the bags and read only for its cues, contact windows, holds and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The length is the authored seconds, the grips and holds follow from the bags each hand holds at entry, and each refusal names the documented parameter.
    */
   test("lets the held bags hang at the sides for the authored seconds", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

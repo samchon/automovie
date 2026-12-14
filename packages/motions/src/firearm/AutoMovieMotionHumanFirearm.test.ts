@@ -134,10 +134,6 @@ function onRay(
  *    end, carrying it, and leave it held after the act, so the hand that
  *    holds the gun may lay it.
  * 6. A negative hold refuses on `hold`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each cue the firearm rows publish, the carriages, the shot's phases, the sampled pose outcomes and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public present, fire and surrender templates for a stored body holding a produced handgun, inspects the cue times and yielded channels, and samples the prepared posture at the cues.
- * @evidence contracts/development/testing.md#independent-expectations The cue times are the running sums of the authored phase seconds. The pose bounds come from the mark's own point, the displayed eye, head and shoulder joints and the body's forearm length, not from the template's offsets.
  */
 describe("firearm template plan", () => {
   test("Aiming lays the gun on the line to the mark at 0.7 s and holds a second", async () => {
@@ -255,10 +251,6 @@ function outline(prepare: () => IAutoMovieMotionHumanPrepared): Pick<
  *    clear, its bore continuing the forearm from the muzzle.
  * 2. A holster is the put-down of the gun in hand where the holster holds it,
  *    here on the hips.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row produces a plan on its in-memory standing entry.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with its base command's plan for the parameters written in the test.
  */
 describe("firearm draw and holster rows", () => {
   test("The draw and the holster are rows of the pick-up and the put-down", async () => {

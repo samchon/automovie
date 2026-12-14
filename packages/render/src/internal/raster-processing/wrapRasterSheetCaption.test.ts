@@ -18,9 +18,6 @@ describe("wrapRasterSheetCaption", (): void => {
 
   /**
    * Keep the camera option readable at the contact sheet's word boundary.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Passes the named inspection camera's caption to the shared caption wrapper.
-   * @evidence contracts/development/testing.md#independent-expectations The cell fits 18 glyphs, enough for either word alone. The option name wraps whole instead of leaving the last letter on another line.
    */
   test("wraps view options at their visually blank separators", (): void => {
     assert.deepEqual(

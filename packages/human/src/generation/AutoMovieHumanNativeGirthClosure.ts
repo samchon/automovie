@@ -40,14 +40,6 @@ export namespace AutoMovieHumanNativeGirthClosure {
    *
    * @param values The section's field vector.
    * @param layout Its layout.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A tape drawn taut round a body lies on the section's convex hull (the published girths are tape lengths); the outline is read through the engine's own chain, so the tape measures the curve the loft draws. Premise: the path point lies inside the section, which the chain's radius needs.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One chain, one sampling, one monotone-chain hull.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A section the chain refuses is refused with the chain's fault; nothing is patched.
-   * @evidence contracts/development/common.md#meaningful-documentation States the unit, the hull and the sampling's error.
-   * @evidence contracts/development/implementation.md#efficient-algorithms `PHASES` radius reads and one sort of as many points.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
     return humanNativeGirthClosureTape(values, layout);
@@ -59,14 +51,6 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param values The section's field vector.
    * @param layout Its layout.
    * @param fullness The scalar added to each share's logit; zero returns a copy of the given numbers.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The logit is the monotone map of a share in (0, 1) onto the line, so one addition moves every share the same way, keeps it a share and keeps two shares' order. Each share is first confined to the model's own bounds (`AutoMovieHumanConicSection.clamp`), which is what the chain reads.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the layout's anchors and one over its arcs.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inflection's share and a feature's place are not fullness and are left; a field vector shorter than its layout is refused.
-   * @evidence contracts/development/common.md#meaningful-documentation Names which fields move and what zero returns.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the section's fields.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
     return humanNativeGirthClosureShift(values, layout, fullness);
@@ -78,14 +62,6 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param values The section's field vector, its extremes already at the site's breadth and depth.
    * @param layout Its layout.
    * @param girth The published girth at the site, a taut tape's length, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Bisection on a monotone function: with the extremes held the section of larger shares contains the smaller one's and a convex curve inside another is the shorter, so the tape does not fall as the fullness rises. The bracket is twice the logit of the model's share bound either way, past which every share stands at its bound from wherever it started. Precision: the tape is met to the bracket's last halving, about 1e-13 mm.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One bracket, one loop, the two public helpers.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A girth the section cannot measure at any fullness inside the layout's bounds is refused with the two tapes it can reach; no reach is moved to make room, since a breadth or a depth is its own input.
-   * @evidence contracts/development/common.md#meaningful-documentation States the units, what is held, what moves and the refusal.
-   * @evidence contracts/development/implementation.md#efficient-algorithms `HALVINGS` tapes, each `PHASES` radius reads.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure solve coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
     return humanNativeGirthClosureSolve(values, layout, girth);

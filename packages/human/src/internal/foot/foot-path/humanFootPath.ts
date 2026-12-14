@@ -16,14 +16,6 @@ import { humanResultFailure } from "../../result/humanResultFailure";
  * Copy the retained phase samples into physical metres and measure their
  * projected extents and cyclic chord-polygon perimeter. These are sampled
  * descriptors, not continuous loft extrema or exact curve arclength.
- *
- * @evidence contracts/common.md#principled-implementation Every emitted point is Loft.ring at the retained chain, station and phase, with the caller's one unit conversion.
- * @evidence contracts/common.md#clear-and-simple-design Material addresses accompany points; sampled extents and normalized cyclic chord lengths serve display metadata only.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses collapsed or overflowing paths instead of inventing a ring or flattening its source.
- * @evidence contracts/common.md#meaningful-documentation Distinguishes calibration station and physical coordinates, and sampled polygon measurements from continuous extrema and arclength.
- * @evidence contracts/performance.md#efficient-algorithms Uses linear passes over the small retained phase set.
- * @evidence contracts/performance.md#reuse-equivalent-work Reuses the retained samples for projected extents, chord perimeter and display coordinates.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns owned small arrays without retaining the source calibration or sampler.
  */
 export function humanFootPath(
   address: IAutoMovieHumanFootPath.IAddress,

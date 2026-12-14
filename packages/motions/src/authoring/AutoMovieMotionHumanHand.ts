@@ -331,10 +331,6 @@ export namespace AutoMovieMotionHumanHand {
    *   `instrument.prop`) for a missing key or string site. `parameter` (axis
    *   `notes[i].pitch`) for a pitch the instrument lacks. `reach` (axis
    *   `notes[i]`) when no simultaneous assignment survives.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The hand and site are reported in score order.
-   * @evidence contracts/development/implementation.md#principled-implementation The assignments follow the declared notes, sites and occupancy.
-   * @evidence contracts/development/implementation.md#efficient-algorithms The measurement collects the release boundary along with the voicing.
    */
   export function measureVoice(
     context: IAutoMovieMotionHumanActionContext,

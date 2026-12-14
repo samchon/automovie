@@ -128,10 +128,6 @@ describe("AutoMovieCoreMotionCrowd.flock", (): void => {
    * Scenarios:
    * 1. Twelve agents turn at 30 degrees per second over two 100 ms intervals and one 50 ms interval.
    * 2. Out-of-order seeks preserve positions and velocities, with zero velocity outside the take.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the maximum turn rate, full and partial intervals, and held samples outside the take.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public flock kernel with separated agents and a goal beyond their turn limit, then reads each prepared track out of order.
-   * @evidence contracts/development/testing.md#independent-expectations A turn rate of 30 degrees per second produces cumulative headings of 3, 6 and 7.5 degrees. The expected positions integrate the corresponding constant velocity over each elapsed interval.
    */
   test("rate-limited flock motion accumulates turns over each actual interval", (): void => {
     const result = Crowd.flock({
@@ -288,10 +284,6 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
    *    and velocity, even after the caller mutates an earlier read.
    * 8. Repeated corners at the start, turn and destination preserve the L-shaped
    *    route, and a route of only repeated corners stays at rest.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the pass and reads its trajectories at every step: overlap, a wrong side, an agent that never arrives, an order-dependent sum, a moving obstacle entered, or a frame-dependent law is caught.
-   * @evidence contracts/development/testing.md#independent-expectations Non-penetration and arrival are the requirement; the head-on side change and the order and frame invariances follow from the law's symmetry; the close-call comparison is the paper's qualitative finding against a non-interacting control, since the force scale is uncalibrated.
-   * @evidence contracts/development/common.md#meaningful-documentation Head-on, crossing and random crowds exercise minimum separation. Reverse order, transformed inputs, a moving box and repeated off-grid samples exercise invariance and ownership.
    */
   test("the engine's crowd steering pass keeps agents apart by anticipation, brings each to its goal, does not depend on the order agents are listed in, and never enters an obstacle that moves", (): void => {
     const findings: string[] = [];
@@ -631,10 +623,6 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
    *    skipped, and later sustained entries each report their first knot.
    * 6. Three distant pairs include equal summed radii and a larger sum. Each
    *    pair's added outward acceleration follows its own contact depth.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the contact depth, zero-penetration boundary, obstacle motion, onset and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public steering planner with in-memory discs and one translated footprint, then reads its trajectories and contacts.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the ordinary acceleration cap, mass-normalized contact terms and closed-form speed relaxation to predict the response.
    */
   test("pins the synthetic disc response through the public crowd trajectory", (): void => {
     function point(x: number, z: number): IAutoMovieVector3 {
@@ -914,10 +902,6 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
    * s. When the carriage comes along the street, every walker also steps more
    * than 0.3 m from its lane at some sample. A crossing walker may yield by
    * slowing instead.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieCoreMotionCrowd` with a moving `IObstacle`. It measures each trajectory against the box placed by the same closed-form motion, independently of the pass. A pass that steers walkers only by the push along the predicted contact normal drives them forward, ahead of an obstacle that is faster than they are. That pass fails the overtaking and head-on gaps, which is the reported defect.
-   * @evidence contracts/development/testing.md#independent-expectations The clearance, the box, the speeds and the lanes are #4024's acceptance. The gap is the distance to the ungrown box less the walker's radius, computed here from the rectangle. The 0.3 m aside and return bounds are the issue's.
-   * @evidence contracts/development/common.md#meaningful-documentation A carriage overtakes, meets or crosses the walkers' route. The measured speed and clearance bounds check those approaches independently.
    */
   test("walkers yield to a moving obstacle whichever way it comes", (): void => {
     const PERSON: number = 0.305;
@@ -1071,10 +1055,6 @@ describe("AutoMovieCoreMotionCrowd.steer", (): void => {
    * 2. One integration step reads the box at the initial, two middle and two
    *    final stages, with both neighbouring velocity reads at each stage. It
    *    then reads the initial and final contact knots. Playback reads no motion.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls native crowd steering with and without one moving box, samples the two trajectories and observes the typed placement callback's complete clock.
-   * @evidence contracts/development/testing.md#independent-expectations At a distance above 90 m the box is beyond the reach of the one-second horizon even with the walker's speed cap and the box moving at 1 m/s. The stages follow one Runge–Kutta step and its retained end derivative. Velocity uses a centred millisecond difference, and reported contacts use the two retained knots.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the far obstacle, integration and contact clocks, and playback without new obstacle reads.
    */
   test("motion callback reads of an unreached moving obstacle stay on the planning clock", (): void => {
     const step: number = 0.25;

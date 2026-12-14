@@ -166,10 +166,6 @@ import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/isHuma
 import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/HumanMotionAbort";
 import { runLocatedHumanRefusal } from "../internal/human-refusal-diagnostics/runLocatedHumanRefusal";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Samples displayed bones in a final hold with and without the author's freeze.
- * @evidence contracts/development/testing.md#independent-expectations The standing action finishes at 0.5 s. Its feet keep their final points while upper-body motion remains below 1 cm. The authored zero-sway control stays bit-exact.
- */
 test("a free standing hold breathes while a zero-sway reference stays fixed", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
@@ -210,10 +206,6 @@ test("a free standing hold breathes while a zero-sway reference stays fixed", as
   assert.deepEqual(loaded(2.5), loaded(0.5), "an authored hold keeps its grasp frame");
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Prepares three initial ball placements and reads each resulting prop frame, the rejected hand assignment and the loose ball from the next action.
- * @evidence contracts/development/testing.md#independent-expectations Two roles occupy distinct hands. The third ball has an independent world frame and loses only its unsatisfied assignment.
- */
 test("a conflicting initial grip preserves both admissible held props", async () => {
   const { state } = await standingPerformanceState();
   const performer: IAutoMovieMotionHumanPerformer = state.performers[0]!;
@@ -824,10 +816,6 @@ describe("perform aim", () => {
  *    from that offset at the declared second.
  * 3. An authored post-release finger motion adds to the initial angle without
  *    affecting earlier samples when seeking backwards.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the inherited grip, root-only track and release boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Composes public Flight and Custody commands for a stock ball and reads the actual performance pose and prop.
- * @evidence contracts/development/testing.md#independent-expectations The fitted entry digit, initial wrist-relative ball transform, authored finger offset and release cue determine the expected observations.
  */
 describe("perform airborne launch grip", () => {
   function digit(pose: IAutoMoviePose): number {
@@ -1036,10 +1024,6 @@ test("a refused hand takeover preserves the preceding motion and its events", as
  *    context and the final preparation use the settled start.
  * 3. With the beat at 2 s, `block` would start at 0.75 s, share 0.326, past
  *    `raise`: the cut is refused at that share, its window listed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the aligned and refused cuts and the timing trial.
- * @evidence contracts/development/testing.md#behavioral-verification Plays a two-action chain against two cue times and reads the placed segments, named event, and cut refusal.
- * @evidence contracts/development/testing.md#independent-expectations Subtracting the 1.25 s event lead from the beat gives 0.35 s and 0.75 s; the cut window ends at 0.575 s.
  */
 describe("perform align lead in", () => {
   /** The lead-in's duration, seconds. */
@@ -1141,10 +1125,6 @@ describe("perform align lead in", () => {
  * 1. Align a contracting timing law and an oscillating law with a real root.
  * 2. Refuse a discontinuous timing law whose sign change encloses no root.
  * 3. Preserve the feasible timing range when the event needs an earlier start.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names alignment of an action's named event and distinguishes contracting and oscillating timing laws, a discontinuity without a root, and a start required before the film.
- * @evidence contracts/development/testing.md#behavioral-verification Builds a performance with an action whose lead depends on film time. Reads its scheduled start and the named event of the final plan, and checks the located cut refusal for a discontinuous or too-early cue.
- * @evidence contracts/development/testing.md#independent-expectations With a 2 s cue the contracting and oscillating timing functions both give a 1.5 s launch and a 0.5 s lead. The discontinuous timing jumps from a 0.25 s lead to a 0.75 s lead at 1.5 s, so every resulting event lies outside the permitted target tolerance.
  */
 describe("perform align start residual", () => {
   test("An action synced by its own named instant uses a plan at the accepted start", async () => {
@@ -1226,10 +1206,6 @@ describe("perform align start residual", () => {
  * 1. Cut before, at and inside later joint windows on a nonzero film origin.
  * 2. Cut when each window releases, at a collapsed terminal window and after
  *    the predecessor has ended. The open feet and held prop pass on throughout.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the mixed posture and joint writes and their entry boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Places two typed actions through the public performance and reads the second action's entry, the predecessor's authored end and the displayed poses around the cut.
- * @evidence contracts/development/testing.md#independent-expectations The base head angle is 4 degrees. Two overlapping half-open windows add 6 and 3 degrees; the terminal write subtracts 2 degrees at and after the end. Foot goals and the left-hand hold come from the predecessor.
  */
 describe("perform composed cut entry", () => {
   /* A full authored posture, with head writes placed in subsequent tracks. */
@@ -1706,10 +1682,6 @@ describe("perform display carrier reads", () => {
  *    Boundary ties preserve the ordinary end and the point window's own order.
  * 6. A moving prop and two sites share one authored frame and material sample.
  *    An empty demand exposes empty lists and a missing subject or site refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the bone demand, result ownership, film clock and refusal boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Constructs performances with typed baked windows and reads their public view. The windows record their local samples without starting a solver.
- * @evidence contracts/development/testing.md#independent-expectations The first window shifts the root by one metre plus local seconds. The second doubles the preceding X and adds three metres plus local seconds. The prop's X is its requested second and the slide adds half that second. Geometry comparisons use 1e-8 metres. Only the exact source contact fractions determine membership and events.
  */
 describe("perform displayed performer", () => {
   type BakedWindow = NonNullable<
@@ -2236,10 +2208,6 @@ describe("perform event share refusal", () => {
  *
  * 1. A shallow pass touches between 0 and 1/30 s while both grid ends are clear.
  * 2. A head-on pass enters at the usual first contact of two half-metre spheres.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the short contact blind spot and the ordinary first entry.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the first contact through the public performance's flight record.
- * @evidence contracts/development/testing.md#independent-expectations Sphere centres first meet at unit separation. Initial vertical velocity compensates gravity exactly at the expected second.
  */
 describe("perform external sphere contact", () => {
   interface ILaunch {
@@ -2456,10 +2424,6 @@ describe("perform external sphere contact", () => {
  *    opening are refused.
  * 11. Off-material sites, inconsistent cycles, uncovered windows
  *    and physical overrides refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover anchored and independent trajectories, exact contact handoffs, physical clearance and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Stage the authored paths through Performance and read its displayed poses and bilateral contact windows.
- * @evidence contracts/development/testing.md#independent-expectations Compare displayed axes and normals with analytic roll and pitch and the one-sided seam rates with the polynomial derivatives. Compare sphere gaps with centre distance minus both radii at clear keys, between keys and during contact.
  */
 describe("perform group contacts", () => {
   function hold(
@@ -4030,10 +3994,6 @@ describe("perform indexed soft prop", () => {
  * 2. A zero-fade head layer starts exactly at the midpoint of the inhale and
  *    drops at the exact endpoint it shares with the breath.
  * 3. Reading the boundaries out of order leaves the terminal display unchanged.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The stand is fixed. The two layers share an endpoint and have distinct endpoint behavior, observable in clinical joint angles and the displayed finger position.
- * @evidence contracts/development/testing.md#behavioral-verification Builds one in-memory performance with one standing subject, the authored breath, and a constant head joint track. Its pose and world bone readers expose the exact boundaries and the terminal replay.
- * @evidence contracts/development/testing.md#independent-expectations The seeded cycle at 30 breaths per minute has a two-second period, with the inhale crest 0.84 s after the preceding trough. It changes chest flexion by at least 1.5 degrees. The scheduled head track adds ten degrees on its window. A microsecond at the stopped crest leaves each finger coordinate within one micrometre.
  */
 describe("perform layers terminal", () => {
   test("A whole-film breath holds through the final displayed pose of a stationary stand", async () => {
@@ -4155,10 +4115,6 @@ describe("perform layers terminal", () => {
  *    midpoint of its two independently moving hands.
  * 4. Public playback carries a case through four grip windows. Forward and
  *    reverse reads agree on its position during holds and in the gaps.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names boundary precedence, disjoint span cost, pair fit and release, and the read orders for displayed holds.
- * @evidence contracts/development/testing.md#behavioral-verification Compares the fixed and live readers under all closure flags, reads the prepared frame with watched grip endpoints, and samples public prop playback through an authored chain.
- * @evidence contracts/development/testing.md#independent-expectations Each disjoint hand follows X equals time. Paired hands at X equal to time minus one and twice time plus one give a midpoint of one and a half times time, frozen at release. In public playback, case travel is root speed times accumulated hold time, counting simultaneous grips once.
  */
 describe("perform ordinary custody index", () => {
   type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
@@ -4394,10 +4350,6 @@ describe("perform ordinary custody index", () => {
  * A phased entry starts after a planned reach. It can finish before contact,
  * cut exactly at contact, or play both contacts. The layer clock follows the
  * played contact and can also use an independently authored cue track.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the phased entry, early and exact cuts, repeated contacts and the unaffected film-time track.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the motion instant and layer resolvers with a placed typed segment over a stored body. A read returns film seconds or the refusal's event axis.
- * @evidence contracts/development/testing.md#independent-expectations A plan with time zero 2 and duration 4 puts shares 0.125, 0.5 and 0.75 at 2.5, 4 and 5 seconds. The fixture admits time from 3 through the specified cut, establishing the expected events without reading the resolver.
  */
 describe("perform played cue", () => {
   test("Placed motions expose only the events in their realized spans", async () => {
@@ -4527,10 +4479,6 @@ describe("perform played cue", () => {
  *    position at the same second.
  * 3. Seeking backward, sampling twice and preparing a fresh take give the
  *    same values. The supplied posture callback still runs for a new read.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies initial, selective, changed-source, retained-anchor and opaque preparation.
- * @evidence contracts/development/testing.md#behavioral-verification Exercises the selective preparation owner on typed in-memory actors and records the prepare callbacks it invokes.
- * @evidence contracts/development/testing.md#independent-expectations Derives each sequence from the fixture's declared reads, transitive reach and original cast order.
  */
 describe("perform preparation dependencies", () => {
   test("A placed action follows the displayed input it actually reads", async () => {
@@ -4657,10 +4605,6 @@ describe("perform preparation dependencies", () => {
  *    second through 0.75 s, then leaves its final travel.
  * 3. A rack without a writer stays at rest. Reading out of order or changing
  *    the returned travel record has no effect on later reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States why props are traced: the frame's person read and the scans' reports.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the admission on typed inputs and the span and writer scans on a stored performance under `humanPreparationReads.watch`, recording what each reports.
- * @evidence contracts/development/testing.md#independent-expectations The reports follow from the fixture alone: the actor holds the cup and drives the lid, nobody touches the rack.
  */
 describe("perform preparation prop reads", () => {
   test("Prepared playback reads held, articulated, and untouched props independently", async () => {
@@ -4770,10 +4714,6 @@ describe("perform preparation prop reads", () => {
  * 2. Bob's first reads Ann's first at 0.25 s while it is being prepared.
  *    Its placed root is at X = 1 m. Bob's first settles at X = 4 m and his
  *    second adds 3 m. Ann's first reads it and settles at X = 8 m.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names preparation order, repeated demand and readback to an in-progress action.
- * @evidence contracts/development/testing.md#behavioral-verification Builds two public action chains with root reads during settled preparation and compares their callback order and displayed roots.
- * @evidence contracts/development/testing.md#independent-expectations At 2 s Bob has entered b2 but not b3. Bob's back edge reads Ann's provisional 1 m and adds 3 m, b2 adds 3 m again, and Ann adds 1 m to Bob's 7 m.
  */
 describe("perform prepare order", () => {
   test("Preparation follows the action shown by a dependency read and completes its predecessors", async () => {
@@ -4896,10 +4836,6 @@ describe("perform prepare order", () => {
  *    refused as `reach` on `rightArm.point` with its shortfall of 100 mm (to a
  *    millimetre), and the refusal names its own placed action (`actor`,
  *    `continueWrist`, its first instance), not the outer `reader.observe#3`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a held wrist trajectory from a disconnected turn whose refusal passes through an outer location.
- * @evidence contracts/development/testing.md#behavioral-verification Builds a performance over a stored body, reads its held hand on both sides of the event, audits both arms as clear of the body, and checks the reach shortfall and the refusing action's identity.
- * @evidence contracts/development/testing.md#independent-expectations The hold asks for one world point after acquisition. Both goals are independently clear. The exact failing goal extends the shoulder-to-wrist line 0.1 m past the arm's measured chain length. The scene places actor's first continueWrist inside reader.observe#3.
  */
 describe("perform prepare refusal location", () => {
   /**
@@ -5352,10 +5288,6 @@ describe("perform prepared carrier", () => {
  * 2. The carrier stops at its root-relative endpoint while the base keeps
  *    moving. The displayed grips stay seated until release.
  * 3. Replaying an interior sample after the stop gives the same placement.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify the root, grips, stop and replay.
- * @evidence contracts/development/testing.md#behavioral-verification Uses Custody.push and samples the placed prop and wrists.
- * @evidence contracts/development/testing.md#independent-expectations Computes rigid rotation and translation from the fixture's linear root keys and initial offset.
  */
 describe("perform prepared carrier live root", () => {
   test("Drive a carrier from the same action's moving base root", async () => {
@@ -5512,10 +5444,6 @@ describe("perform prepared carrier live root", () => {
  *    posture once, including the first read after the drive stops.
  * 5. A displayed grip shares the independently driven site with the prop row.
  *    Contact-only samples use that support on the half-open drive interval.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the handoff instant, the moving holder and playback order.
- * @evidence contracts/development/testing.md#behavioral-verification Public performance reads exercise the authored shared path and its displayed site. Contact-only requests and posture counts exercise a prepared fixed drive.
- * @evidence contracts/development/testing.md#independent-expectations The authored path, displayed wrist and analytic root displacement predict the frames. The authored drive limits predict support availability and the sample clock predicts one posture read.
  */
 describe("perform prepared carrier retained", () => {
   /** Compare a prepared rigid frame to an independently specified pose. */
@@ -5865,10 +5793,6 @@ describe("perform prepared carrier retained", () => {
  * 2. A wave anchored as stand follows the one stand id and is instance 2.
  * 3. An unseen bow is instance 1.
  * 4. An unknown performer has a first occurrence under their own id.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the performer, capability and one-based count across actions, overlays, alternate anchors and unknown performers.
- * @evidence contracts/development/testing.md#behavioral-verification Places a chain with a wave action, a stand action and a wave overlay, then reads the typed refusal from placing each distinct last intent.
- * @evidence contracts/development/testing.md#independent-expectations One wave action and one wave overlay precede wave instance 3. One stand id precedes the anchored wave instance 2. Bow is new for actor and wave is new for ghost, so each is instance 1.
  */
 describe("perform read where", () => {
   /** Play a one-second entered pose, with no claimed channels when overlaid. */
@@ -5965,10 +5889,6 @@ describe("perform read where", () => {
  * 3. A window before the segment's entry and a pitch track are refused.
  * 4. A pure cubic yaw bounds 1,000 displayed rates and proves a distant gate
  *    clear from one sampled position over a window with thirteen grid points.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the material path, delayed placement and unsupported cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the certificate on placed prepared tracks and observes the same anchor through the public performance.
- * @evidence contracts/development/testing.md#independent-expectations Computes the translated planar rotation and the triangle-inequality bound from the authored slopes and the rig geometry.
  */
 describe("perform rotating display speed", () => {
   function turn(subject: string, axis: "yaw" | "pitch" | "cubic"): AutoMovieMotionHumanChain {
@@ -6202,10 +6122,6 @@ describe("perform rotating display speed", () => {
  * 4. The same displayed root and pelvis site are read forward and backward.
  * 5. A cubic yaw reaches a sub-grid gate. A cubic pitch still uses the
  *    sampled schedule and leaves an invisible gate open.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the visible and sub-grid entries, later partner, and boundary cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads public performance schedules, poses and displayed sites.
- * @evidence contracts/development/testing.md#independent-expectations Derives the first entry from the circular chord and vertical rise and the later partner's contact from a linear chord to the held site.
  */
 describe("perform rotating proximity stop", () => {
   function expectDisplay(
@@ -6825,10 +6741,6 @@ describe("perform style seed", () => {
  * 2. An affine span reaches its one-second minimum at scale 2.
  * 3. A fixed insufficient span exhausts its retries and reports factor 8.
  * 4. Nonqualifying refusals retain their facts and get located on the action.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the first slowdown, secant refinement, depleted retry budget, unrelated errors, and qualifying duration refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the tempo planner with a staged context and synthetic typed laws that record each scale and return a plan or a located refusal. It separately calls the factor reader with valid and malformed refusal records.
- * @evidence contracts/development/testing.md#independent-expectations For span equal to scale, a minimum of 1.5 s requires scale 1.5. The affine span 0.2 + 0.4·scale reaches 1 at scale 2, following probes at 1 and 5/3. A flat 0.5 s span doubles scales 2, 4 and 8 and then reports factor 8 relative to the first scale.
  */
 describe("perform tempo", () => {
   function caught(run: () => AutoMovieMotionHumanPerformance): IAutoMovieMotionError {
@@ -6936,10 +6848,6 @@ describe("perform carry demand", () => {
    *
    * 1. Two samples of a placed action with empty custody return no carried fits
    *    and make no requests for the motion's contacts.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the empty custody, the returned fits and the sampling-time demand.
-   * @evidence contracts/development/testing.md#behavioral-verification Places a one-second prepared action without props. The fixture counts reads of its contacts getter and of the list retained by the placed motion, then samples the composed action at two interior seconds.
-   * @evidence contracts/development/testing.md#independent-expectations With no holds, neither arm needs a carry fit. Advancing time alone must leave both preparation-time read counts fixed.
    */
   test("Sampling a prepared action with no holds performs no carry work", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -7221,10 +7129,6 @@ describe("perform entities", () => {
    * 4. A wave whose cue time depends on the entity's answer is refused.
    * 5. A cue to an unplaced entity, a dependency cycle, an unknown dependency,
    *    a duplicate id and an undeclared dependency each report their own axis.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both planning orders, the cue clock and active span, and each refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Places a typed playing and one-link entity plans through the performance constructor. The plans record their readers and cue tracks, and a legality rule counts placed schedules. The wave reads the placed plans and the led cart reads the rider as consumers do.
-   * @evidence contracts/development/testing.md#independent-expectations The wave follows a two-second lead-in. Adding 0.5 and 1 s gives 2.5 and 3 s, while 3 s local is past its two-second duration. The horse's authored cue answer moves its x coordinate by 0.25 m, and a cart led at the rider's 1 m starting x gives 1 m to the trailer.
    */
   test("A placed performance orders the plans of entities and people and delivers one stable film-time cue track to each cued entity", async () => {
     const rider: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -7523,10 +7427,6 @@ describe("perform schedule refusal", () => {
    * 6. A timing or law error is returned itself.
    * 7. An action plan can throw its own scheduler error or forward one from
    *    another schedule. The performance caller receives the original object.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names actionable missing reference, event, index, duplicate and share cases, and errors returned by identity.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `createHumanScheduleRefusal` directly with typed scheduler errors and a recording instance callback. It reads the refusal class, axis and feasible alternatives or bounds, and checks that timing and law errors survive unchanged.
-   * @evidence contracts/development/testing.md#independent-expectations Three occurrences admit whole indices 0 through 2, so index 5 offers that range. Share 1.25 is beyond [0, 1]. The authored anchor alternative gate and drum alternative beat remain literal, and the instance callback supplies 4 for a/wave.
    */
   test("`createHumanScheduleRefusal` turns the resolver's error into the refusal that locates and repairs it, and passes through the errors no change to the composition repairs", async () => {
     const asked: string[] = [];
@@ -7769,10 +7669,6 @@ describe("perform toe bearing", () => {
    * 2. Change the entering toe angle by five degrees in each direction.
    *    Read the correction for the bearing toe, heel and ball, and for an
    *    unloaded or absent contact.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the affected gait-to-stand, the active toe's bearing socket and the contact controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Compares the native displayed toe with its incoming stand's actual foot trajectory during the blend and across both boundaries. Exercises unaffected contact cases using the same measured body and offset pose.
-   * @evidence contracts/development/testing.md#independent-expectations The raw authored toe world point is the reference at each positive sample. Guard contacts are computed from the foot's separate heel and forefoot sockets or omit the contact or the bearing goal. The freely moving toe is read in the original gait.
    */
   test("Keep the active distal toe socket on its authored pivot while a completed walk blends into a stand", async () => {
     const body = await humanFixtureBody("m-average");
@@ -7941,10 +7837,6 @@ describe("perform chronological proximity", () => {
    *    the stopped display while another approaches a fixed gate.
    * 2. The partner's stale path would put their contact first. The committed
    *    stop reverses the order in either declaration order of the later acts.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Specifies the earlier stop and how it changes the later candidates' order.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads both orders through the public performance schedule and checks the displayed contact.
-   * @evidence contracts/development/testing.md#independent-expectations Solves the two linear separation equations with the reaction lag and verifies that the stale prediction reverses the order.
    */
   test("Publishes a completed proximity stop before placing dependent candidates", async () => {
     const body = await humanFixtureBody("m-average");
@@ -8053,10 +7945,6 @@ describe("perform continuous display contact", () => {
    * 1. A material site off the root translates at the authored speed.
    * 2. Proximity gives the analytic entry during a contact the grid would see.
    * 3. A shorter oblique pass is clear at every grid sample and still cuts.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the displayed speed, ordinary entry, and sub-grid entry.
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public chain and performance to read the displayed region and realized cut.
-   * @evidence contracts/development/testing.md#independent-expectations The measured material speed and sphere entry follow from the fixture's constant translation and the closed-form horizontal chord.
    */
   test("Cuts affine displayed material motion at the exact proximity entry", async () => {
     const body = await humanFixtureBody("m-average");
@@ -8172,10 +8060,6 @@ describe("perform flight turns", () => {
    *    nonzero X and Y. A 90-degree frame also exercises the historical +Y case.
    * 4. Two twists advance 180 degrees at a quarter of the flight and close at
    *    touchdown. The second sample is checked after an out-of-order read.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names delayed reads, launch heading, oblique custom axes, whole turns, and touchdown closure.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's staged takeoff solver with typed isotropic inertia and different frame and turn requests. Observes its judged orientation and world momentum.
-   * @evidence contracts/development/testing.md#independent-expectations Isotropic inertia of 2 gives a fixed axis and rate. One revolution in one second needs momentum of 4 pi along the world axis. Heading 90 rotates +X to -Z, and a Z rotation by 37 degrees sends +X to (cos(37 degrees), sin(37 degrees), 0). Two twists give a half turn at the quarter second.
    */
   test("The remaining airborne shooting kernel reads signed whole turns by time and accepts a full launch-frame quaternion", () => {
     const still = solve(0, 0.5, 0);

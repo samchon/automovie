@@ -149,10 +149,6 @@ describe("AutoMovieCoreCamera.lookRotation", (): void => {
    * 3. Straight down and straight up have free roll, so only the forward mapping is
    *    checked.
    * 4. A zero direction gives the identity, not a camera rolled upside down.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the forward mapping, horizontal roll convention, vertical degeneracy, and straight-ahead and zero-vector identities.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls lookRotation for the stated directions and applies the returned quaternion to camera axes. It compares unit length, normalized forward and admissible roll.
-   * @evidence contracts/development/testing.md#independent-expectations Local forward is negative Z. The independently normalized direction must match its image, and horizontal local right requires a zero Y component off the vertical degeneracy. Vertical cases constrain just forward. Straight-ahead and zero have the authored identity result.
    */
   test("`lookRotation` maps the camera's local -Z onto the requested direction and keeps local X horizontal away from the vertical degeneracy", (): void => {
     const forward: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -279,10 +275,6 @@ describe("AutoMovieCoreCamera.compileCameraCoverage", (): void => {
    *    records ride in span order.
    * 3. The empty entries boundary is a locked-off covering camera: `cameraMotion:
    *    null`, `cameraIntent: []`, the camera id still carried.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the side camera's own bearing, compiled per-span intent and the empty locked-off take.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls compileCameraCoverage and reads the actual camera tracks and intents. It compares the two-span clip with the same explicitly selected camera in compileCameraMove and inspects an empty take.
-   * @evidence contracts/development/testing.md#independent-expectations With a 90-degree field of view and a 1.24-metre visible span, distance is 0.62 metres. The two-metre subject's 0.72 aim fraction gives height 1.44. The side camera's authored positive X bearing determines its position and quarter-turn independently of the hero.
    */
   test("the multi-camera half of #1187 at the camera builder", (): void => {
     // 1. the covering camera's own staged bearing frames its own angle.
@@ -466,10 +458,6 @@ describe("AutoMovieCoreCamera.compileCameraMove", (): void => {
    * 4. A wider delivery raster brings the same crowd closer, because the frame
    *    itself got wider; a raster that describes nothing (absent, zero) falls
    *    back to the square-frame assumption.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the one-figure baseline, width-dominant crowd, doubled extent, wider raster and square fallback.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles framing for authored extents and rasters and reads the resulting camera distance. It varies radius and raster independently while keeping the staged subject and aim fixed.
-   * @evidence contracts/development/testing.md#independent-expectations A 90-degree vertical FOV sets distance to half the visible vertical span on a square frame. Under the authored wide factor four, a 1.7-metre figure needs 3.4 metres and a 40-metre width needs 80 metres. Doubling width doubles that fit, and widening the raster reduces it.
    */
   test("a camera can frame a crowd", (): void => {
     assert.deepEqual(namedFacts([
@@ -699,10 +687,6 @@ describe("AutoMovieCoreCamera.compileCameraMove", (): void => {
    * 10. A chain of `"auto"` entries, static wide, push-in medium, orbit close and
    *     static full, reaches every entry's own framing: wide during the first,
    *     0.8 times medium, close and full at the ends of the others.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name delivered frame grids, analytic path speeds, follow positions, moves and holds at shared endpoints, and a deliberate transition gap.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles paths and samples their real transforms on the delivery grid. It compares adjacent movement, endpoint positions and immediate before/after framing across explicit and automatic chains.
-   * @evidence contracts/development/testing.md#independent-expectations The expected easing is evaluated independently at actual frame times, and the follow fixture moves as x = t squared. The push-in endpoint is 0.8 of framed distance and the orbit ends after 45 degrees. Those endpoints distinguish stable gaps, continuous handoffs and an authored static step.
    */
   test("pins that eased camera moves keep the ease's own speed at every delivered frame and that a move abutting the next entry ends at its own end pose", (): void => {
     const frames: number[] = Array.from(
@@ -923,10 +907,6 @@ describe("AutoMovieCoreCamera.compileCameraMove", (): void => {
    * 3. `whip` from a 90°-yawed staged orientation → two keys 0.2 s apart, both at
    *    the STAGED position (a whip pans in place), rotating from the staged
    *    quaternion to the aim.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify a static framed camera, eased dolly and staged in-place pan, with known tracks, endpoints and times.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles static, push-in and whip requests and evaluates their actual node track keys, sampled positions and forward direction.
-   * @evidence contracts/development/testing.md#independent-expectations For a 90-degree field of view the medium span 1.24 metres requires distance 0.62 and aim height 1.44. Applying the authored dolly multipliers gives 0.775 and 0.496 metres and the closed-form easing fixes the quarter key. A whip's authored pan changes orientation at the same position.
    */
   test("pins the framing grammar's arithmetic with hand-computed oracles", (): void => {
     const still: ReturnType<typeof AutoMovieCoreCamera.compileCameraMove> =
@@ -1104,10 +1084,6 @@ describe("AutoMovieCoreCamera.compileCameraMove", (): void => {
    * 7. Truck movement ends screen-left at fixed depth, keeps an animated subject's
    *    endpoint shift, and has a defined lateral fallback for a vertical staged
    *    bearing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe orbit and follow grids, degenerate static follow, abutting moves, bearing fallbacks, no-entry result and truck geometry.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles the camera paths and checks sampled positions, bearings and counts. It changes subject motion, staged bearing and move adjacency to exercise the actual path branches.
-   * @evidence contracts/development/testing.md#independent-expectations A full view of height two at 90 degrees fixes distance 1.15, so a 45-degree two-second orbit stays on that circle with 49 native keys. The moving follow uses the fixture's X path over 25 one-second keys. Fixed depth and screen-left direction independently identify the truck.
    */
   test("pins the moving paths and the builder's edge branches", (): void => {
     const subject: IAutoMovieFramedSubject = {
@@ -1392,10 +1368,6 @@ describe("AutoMovieCoreCamera.prepareResolveCameraAt", (): void => {
    *    on the far plane, at a framing that otherwise reads.
    * 5. Horizontal segments at body height and far above the frame distinguish
    *    intersection from unconditional acceptance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe four shot sizes, displaced subjects, ground-point controls, depth planes and a horizontal above-frame contrast.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles actual cameras, checks frame intersections against authored subject segments and separately projects their ground points. It uses explicit near and far violations and an above-view segment.
-   * @evidence contracts/development/testing.md#independent-expectations A medium or close frame may include part of a body with its ground point outside. A subject displaced 1,000 metres off the original aim is a negative at every framing. The behind, beyond-far and above-view controls independently distinguish intersection from blanket acceptance.
    */
   test("a required subject reads when the camera's frame contains part of the subject, not when it contains the subject's ground point", (): void => {
     const framings: readonly ["wide", "full", "medium", "close"] = [

@@ -45,10 +45,6 @@ describe("AutoMovieCoreLoftSectionSource.bind", (): void => {
    *    and 2 pi, the phase and the jet's p, t and tt match the oracle and each
    *    other within 1e-8 at both endpoints, for the chain and a structured clone
    *    of it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names bound circle sources, multiple piece partitions, endpoint jets and structured-copy preservation.
-   * @evidence contracts/development/testing.md#behavioral-verification Binds native sections to two layer endpoints and reads phase and both angular derivatives over the original and copied chains.
-   * @evidence contracts/development/testing.md#independent-expectations Ray-circle intersection gives radius a + sqrt(4−cx²−cy²+a²) for the stated projection a. Differentiating it twice yields reference angular jets independent of curve partition.
    */
   test("a native section source bound to a chain's endpoint layers (`AutoMovieCoreLoftSectionSource.bind`) answers `AutoMovieCoreLoftSection.phase` and `.jet` with the complete generating shape", (): void => {
     function constant(value: number): IAutoMovieViewSectionField.IStationJet {
@@ -169,10 +165,6 @@ describe("AutoMovieCoreLoftSectionSource.bind", (): void => {
    * Bind only complete endpoint families and prepare representable native phase
    * interpolation. A valid basis and four-quarter native endpoint retain their
    * numeric data; out-of-domain endpoint or station data is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the two endpoint variants, the required rows, finite station conversion and explicit conic fixture.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual bind, endpoint and phase prepare/read with malformed families, copied invalid bindings, unrepresentable spacing and derivative maps, and verifies the admitted station's exact weights and point.
-   * @evidence contracts/development/testing.md#independent-expectations Concentric circular sections of radii 8 and 12 have midpoint radius 10. Two natural knots give linear cardinal weights with slopes -1 and 1 and zero curvature; the supplied first and second coordinate derivatives scale those rows explicitly.
    */
   test("bind only complete endpoint families and prepare representable native phase interpolation", (): void => {
     const layer: IAutoMovieLoftChain.ILayer = {

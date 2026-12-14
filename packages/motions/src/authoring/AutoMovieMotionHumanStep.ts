@@ -658,10 +658,6 @@ export namespace AutoMovieMotionHumanStep {
    *   `ground` for an unusable or slipping foothold; `reach` on `path`
    *   when an obstacle blocks the stepped route or `lead` when that foot would
    *   cross the foot it stands on.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the supported terrain routes, fixed yaw, entry plants and rocker frame.
-   * @evidence contracts/development/implementation.md#principled-implementation Dispatches the supported terrain walks to the native footprint fitter with the chosen heading and preserves their fitted support frames.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Prepares the route and footprint fits once and samples prepared tracks during playback. The stance's exact toe-off position and velocity are carried into the prepared swing curve.
    */
   export function locomote<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

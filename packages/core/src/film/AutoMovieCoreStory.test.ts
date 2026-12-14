@@ -317,10 +317,6 @@ describe("AutoMovieCoreStory.locateOnBeat", (): void => {
    * 2. Locating it on beat-1 stamps b1, whose nearest-first ancestors are grp,
    *    scene1, act1 and root.
    * 3. The same warning remains unstamped when the tree is absent.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the outside-support warning, its nearest-first screenplay ancestry and the unlocated control.
-   * @evidence contracts/development/testing.md#behavioral-verification The test measures support of a prepared point, locates the resulting warning through the beat owner and walks its graph ancestors. It repeats location without a tree and checks the untouched outcome.
-   * @evidence contracts/development/testing.md#independent-expectations The authored point lies outside the known square and produces one support warning. The supplied parent links place b1 under grp, scene1, act1 and root in that order. Without the input tree no beat node identity can be introduced.
    */
   test("a support warning can be addressed through the authored screenplay ancestry", (): void => {
     const tree: IAutoMovieScriptNode[] = createScriptTree();
@@ -383,10 +379,6 @@ describe("AutoMovieCoreStory.locateOnBeat", (): void => {
    *    and path.
    * 2. Original records still have no node.
    * 3. A missing tree and an unclaimed beat leave both outputs unstamped.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the stamped beat-node and preserved feedback records, along with absent and unclaimed tree controls.
-   * @evidence contracts/development/testing.md#behavioral-verification The test passes two prepared feedback objects to the beat location owner and reads its output fields and input identities. It repeats the operation without a tree or relevant claim.
-   * @evidence contracts/development/testing.md#independent-expectations The authored graph alone maps the beat to b1. Both resulting records should keep their severity and path from the supplied violations, and the original records have no added node. An absent mapping supplies no replacement identity.
    */
   test("beat location preserves feedback fields and leaves original violations unstamped", (): void => {
     const tree: IAutoMovieScriptNode[] = createScriptTree();
@@ -442,10 +434,6 @@ describe("AutoMovieCoreStory.scriptAncestors", (): void => {
    * 5. A cyclic parent chain throws instead of looping forever.
    * 6. BeatNodeOf finds the claiming beat node, and returns null for an unclaimed
    *    beat, a null tree, and an undefined tree alike.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the exact nearest-first ancestry, root, malformed parent chains and explicitly unclaimed and absent beat trees.
-   * @evidence contracts/development/testing.md#behavioral-verification The test traverses the authored graph through scriptAncestors and beatNodeOf and compares ordered identities and refusals against supplied structural variants.
-   * @evidence contracts/development/testing.md#independent-expectations Known parent links place grp, scene1, act1 and root above b1. The root has no parent, and a missing or cyclic link cannot complete a valid chain. Only a graph node that explicitly claims the beat provides its address.
    */
   test("the refinement-graph walkers of the feedback cascade", (): void => {
     const tree: IAutoMovieScriptNode[] = createScriptTree();

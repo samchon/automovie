@@ -37,10 +37,6 @@ const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
  * 1. The hand holds a digital prop during an accent and return; the plan
  *    declares itself composable over a carrier and emits no force or drive.
  * 2. The same cue is refused when the prop is held in the other hand or in both hands.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The single-grip cue and the two-grip refusal use the same staged pose.
- * @evidence contracts/development/testing.md#behavioral-verification Both cases enter the public propCue template and read the prepared action or its refusal.
- * @evidence contracts/development/testing.md#independent-expectations The decisive instant and restore second are the approach and approach plus hold supplied to the template. The hand and prop identity come from the fixture.
  */
 describe("AutoMovieMotionHumanStageFight.propCue", () => {
   test("places the cue on the authored clock and retains the held prop", async () => {
@@ -206,10 +202,6 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 2. A poke plans as the forefinger's taps, as many as asked.
  * 3. A shove plans as one press of the palm on the sternum.
  * 4. Each row strikes with the performer's dominant hand when none is named.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the touch parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with the touch command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanStageFight rows", () => {
   test("Each open-hand strike is a touch row", async () => {
@@ -256,10 +248,6 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
  * 1. A stage palm strike plans as the rear palm heel's punch feinted at 0.85
  *    of its delivery.
  * 2. A stage headbutt plans as the headbutt feinted at 0.85 of its delivery.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each row and the parameters it fixes.
- * @evidence contracts/development/testing.md#behavioral-verification Each public row is called on an in-memory standing entry facing a standing partner and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations Each row's plan is compared with the strike command's plan for the parameters written in the test.
  */
 describe("AutoMovieMotionHumanStageFight stopped strikes", () => {
   test("The stage palm strike and the stage headbutt are the punch and the close strike stopped short", async () => {
@@ -297,10 +285,6 @@ describe("AutoMovieMotionHumanStageFight stopped strikes", () => {
  * 1. Under a manner variation, the slap is the touch aimed at the region's
  *    point moved by the seeded strike offset keyed `slap`.
  * 2. The same seed replays the same plan.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the aim's draw and its replay.
- * @evidence contracts/development/testing.md#behavioral-verification The public row is called on an in-memory entry facing a standing partner and its plan is read.
- * @evidence contracts/development/testing.md#independent-expectations The expected aim is drawn in the test from the public variation owner and laid on the touch.
  */
 describe("AutoMovieMotionHumanStageFight aim", () => {
   test("A slap aims within the struck region by the performer's seeded strike offset", async () => {

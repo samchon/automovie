@@ -16,14 +16,6 @@ import { humanNativeSiteReachesExtreme } from "../native-site-reaches/humanNativ
  * @param values The section's field vector as laid at `site.from`.
  * @param layout Its layout: extremes and medians only.
  * @param site The centre, both sets of reaches and the girth.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Each `u` or `v` anchor is an extreme whose tangent the layout fixes along a chart axis, which an axis-aligned map about the centre keeps; a median's share and a shoulder are ratios along one line, which such a map keeps too, so the chain rebuilt on the moved extremes is the mapped section's. The girth then has one unknown left, the fullness. Premise: on a layout whose extremes stand on the median line, the centre stands on it as well.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the anchors, then the closure; both laws are imported from their owners.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No family is named and no anchor is special-cased; a layout with an inflection or a feature anchor, and a centre off the median line of a section that stands on it, are refused.
- * @evidence contracts/development/common.md#meaningful-documentation States what moves under each measure, the units, the chart and what an unchanged site returns.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the anchors, plus the closure's bisection where a girth is given.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work A site whose reaches are its own and that has no girth returns the given array.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanNativeSiteSectionSolve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, site: ISite): ISolved {
   const odd: IAutoMovieHumanConicSection.IAnchor | undefined = layout.anchors.find(

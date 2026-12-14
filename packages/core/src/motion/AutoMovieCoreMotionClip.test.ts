@@ -608,10 +608,6 @@ describe("AutoMovieCoreMotionClip.entityPlanToClip", (): void => {
    * An entity starts a quarter-second into the shot, reaches a named turn, and
    * holds its last placement. Two names at one instant share one clip key. An
    * unbounded plan can also use only its exact instants in a bounded shot.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios specify when the node takes authority and how physical event times reach playback.
-   * @evidence contracts/development/testing.md#behavioral-verification Bakes the typed pose reader and samples its node through the production object-motion reader.
-   * @evidence contracts/development/testing.md#independent-expectations The expected shot keys subtract the film origin from the half-second grid, boundaries and authored instants.
    */
   test("an entity starts a quarter-second into the shot, reaches a named turn, and holds its last placement", (): void => {
     const sampled: number[] = [];
@@ -750,10 +746,6 @@ describe("AutoMovieCoreMotionClip.motionToClip", (): void => {
    *    endpoint-inclusive playback clock.
    * 2. Each placed bone agrees between graph and clinical resolution; the
    *    performers' hips remain distinct.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves authored clinical poses and reads independently lowered node matrices.
-   * @evidence contracts/development/testing.md#independent-expectations Actor placement multiplies the specialized bone transform and the shorter clip holds at its endpoint.
-   * @evidence contracts/development/common.md#meaningful-documentation Two performers with different clip lengths share the endpoint-inclusive clock. Bone transforms agree between graph and clinical resolution, with independent hip placements.
    */
   test("per-actor clip prefixes resolve the same displayed bone frames as clinical FK through a shorter clip's final hold", (): void => {
     const staged = AutoMovieCoreStage.stageScene(
@@ -871,10 +863,6 @@ describe("AutoMovieCoreMotionClip.importedNodeClipToAutoMovieMotion", (): void =
    *    characterization retain their declared absence or supplied basis.
    * 4. Absolute imported transforms are normalized against the source rest pose
    *    rather than copied as clinical angles.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual imported-node lowering at authored key times, observing the sorted time union, root/rest-relative clinical values, mapping-order stability, optional root absence and named admission refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Literal translations, a spine quarter turn and authored rest offsets determine expected key results independently. Whole numeric records use the existing shape-preserving zero-tolerance comparator; 90-degree clinical inversion keeps its original nclose tolerance. Matching key outputs does not prove lossless inter-key quaternion-versus-clinical interpolation.
-   * @evidence contracts/development/common.md#meaningful-documentation Mapped joints, root translation, key-time union and source rest frames exercise lowering. Unsupported, missing, ambiguous or corrupt mappings and transforms exercise refusals.
    */
   test("imported node tracks lower at authored times with no semantic inference", (): void => {
     const motion: ReturnType<

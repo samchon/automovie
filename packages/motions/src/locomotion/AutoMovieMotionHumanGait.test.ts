@@ -44,11 +44,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 // Cases only read this prepared body. Each action owns its context and plan.
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Names the two cuts and the contacts each handoff needs.
- * @evidence contracts/development/testing.md#behavioral-verification Composes public looks and both gaits, then reads the cut times, entry contacts and physical verdicts.
- * @evidence contracts/development/testing.md#independent-expectations Half of the authored one-second look is 0.5 seconds. The trailing look starts at the actual named last footfall with both feet supporting the body.
- */
 test("a look hands off to travel, and the last footfall hands back to a look", async () => {
   const body: IAutoMovieMotionHumanBody = await BODY;
   const to: IAutoMovieVector3 = { x: 0, y: 0, z: 5 };
@@ -568,10 +563,6 @@ function shortWalkRockers(body: IAutoMovieMotionHumanBody): void {
  * 2. A short walk cut in from standing holds the material point of each rocker:
  *    the toe on its floor point as the heel lifts in the opening push, and the
  *    newly landed heel on its strike point during loading.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The displayed arrival turn and the rockers of a short walk follow their prepared controls.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates the stock walk through an arrival turn and a short walk cut in from standing.
- * @evidence contracts/development/testing.md#independent-expectations The displayed arrival compares the pelvis with the destination, where the walk stops it (`planHumanWalk`), within 2 cm, and its heading with the requested yaw within 3 degrees. Each rocker must hold its displayed world-space socket at the floor, and the forefoot rocker must lift the heel.
  */
 describe("AutoMovieMotionHumanGait walk", () => {
   test("displays the walk's feet and pelvis where its arrival and rockers place them", async () => {
@@ -607,10 +598,6 @@ describe("actions run arrival", () => {
    * 2. A 5 m run that ends facing +X (90 degrees off its way): while the pelvis
    *    moves faster than 1 m/s it faces within 8 degrees of its way, and it ends
    *    facing +X within a degree, standing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the planted closing stance of a sprint and a run's arrival turn taken in place after it stops.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans a sprint and a turning run through the public chain and reads the displayed ankles, the pelvis's heading and its speed.
-   * @evidence contracts/development/testing.md#independent-expectations A foot set down at rest and planted moves under a few millimetres a millisecond; a pelvis on its line faces the way it moves, and the requested facing fixes the final heading.
    */
   test("A run arrives without jumping its feet and squares up to its facing only once it has stopped", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -952,10 +939,6 @@ describe("actions walk in place", () => {
    *    leaves them by more than 10 degrees: the feet closed up a few millimetres
    *    off the point, which is no way to set off along.
    * 2. Its feet's middle stays within the site bound of where it stood.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation A walk to the current site takes the short turn and keeps its foot midpoint within the site bound.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays walks with successive destination headings and samples the displayed pelvis and both ankles.
-   * @evidence contracts/development/testing.md#independent-expectations The authored 90- and 180-degree headings fix the short arc, and the initial displayed foot midpoint fixes the site.
    */
   test("A walk to where the feet already stand, to the film's site bound, turns in place to its facing the short way", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -1066,10 +1049,6 @@ describe("actions walk reverse reach", () => {
    * Scenarios:
    *
    * 1. A fixed yaw of zero keeps the stock backward walk within ankle reach.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The backward walk keeps its ankle within leg reach during early swing as its sole contact fades.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays a stock backward walk and compares its displayed ankle with the prepared limb track's world-space target after each toe-off.
-   * @evidence contracts/development/testing.md#independent-expectations The 2 mm distance bound directly compares displayed ankle and goal at the tested instants and would fail if the departing foot retained an unreachable target.
    */
   test("A backward walk keeps the swing ankle inside the leg's reach while the departing sole anchor fades out", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;

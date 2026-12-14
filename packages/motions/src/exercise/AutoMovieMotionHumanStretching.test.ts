@@ -65,10 +65,6 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
    *    its entry place again from `returned`.
    * 3. The plan reports the depth's share it read: `stretch.mild` for a mild
    *    stretch and `stretch.moderate` for a moderate one.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the calf phrase's cues, its feet's windows and the depth's share it reports.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanStretching.stretch from a standing entry and reads only the published cues, contact windows and reported defaults.
-   * @evidence contracts/development/testing.md#independent-expectations The window bounds follow from the documented cues and the reported key from the documented depth keys.
    */
   test("steps the calf's foot back, leans by the depth and stands again", async () => {
     for (const depth of ["mild", "moderate"] as const)
@@ -93,10 +89,6 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
    *    place until `lift`, on its footprint from `landed` to `gathered` and on
    *    its entry place again from `returned`.
    * 3. Warrior I reports the overhead arms' keys and the other two do not.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the yoga phrase's cues, its feet's windows and the overhead keys only warrior I reads.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieMotionHumanStretching.stretch from a standing entry and reads only the published cues, contact windows and reported defaults.
-   * @evidence contracts/development/testing.md#independent-expectations The window bounds follow from the documented cues, the feet from the documented front leg, and the keys from the documented arms.
    */
   test("steps into each yoga pose on the side's leg and stands again", async () => {
     for (const kind of ["warriorOne", "warriorTwo", "triangle"] as const) {
@@ -119,9 +111,6 @@ describe("AutoMovieMotionHumanStretching.stretch", () => {
    * A material touch publishes its relative support with zero external load.
    * The chosen side controls the held elbow, ankle or sole. Only the two
    * single-leg kinds unload the named foot, then replant it before settling.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public stretch and reads its cues and prepared contact windows.
-   * @evidence contracts/development/testing.md#independent-expectations The expected body parts and bearing windows follow the documented posing roles.
    */
   test("publishes mirrored self contacts with floor support and return cues", async () => {
     for (const side of ["left", "right"] as const) {

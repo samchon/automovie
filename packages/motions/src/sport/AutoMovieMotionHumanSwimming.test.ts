@@ -58,10 +58,6 @@ describe("sport swim supine clearance", () => {
    * 2. Two float cycles hold the initial position. Both bouts keep the same
    *    minimum breathing clearance, keep the hips submerged and publish no
    *    support contacts.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines open-water contact absence, mouth clearance and root travel during backstroke and float across body fixtures.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays two complete cycles of each mode on six stored rigs at two water levels and samples resolved mouth and hips at a 240 Hz grid.
-   * @evidence contracts/development/testing.md#independent-expectations The two-level timing law bounds the performed cycle near the authored one, and stroke two falls at one period. The minimum measured clearance equals 20 mm, hips remain more than 30 mm submerged, and the full root path follows the specified backward speed for backstroke and stays fixed for float.
    */
   test("Surface backstroke and floating keep the mouth above the water across a cycle", () => {
     for (const [id, yaw, water] of [
@@ -162,10 +158,6 @@ describe("sport butterfly template plan", () => {
    *    same phase in both cycles and reverse the sampling order.
    * 3. Admit one cycle and refuse a dry entry, either occupied hand, zero
    *    cycles and a tempo adjacent to the admitted 1.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the measured cues, replay and entry refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification A stored swimmer and public template and evaluator expose the clock, cut, contacts and pose.
-   * @evidence contracts/development/testing.md#independent-expectations Chollet et al. fix the cadence, beat positions and two bilateral kicks. The in-place bout repeats the same position and pose at the same phase.
    */
   test("Keep the butterfly's measured arm and kick cues on the bout clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -279,10 +271,6 @@ describe("sport swim immersed", () => {
    *    with different tempo and seed inputs.
    * 3. Refuse dry entry, a hand in use, an impossible trim and invalid timing,
    *    water density or stroke speed.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both modes, their action seconds and the covered refusal axes.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans the two modes through the exported swimming template.
-   * @evidence contracts/development/testing.md#independent-expectations The authored duration, mode and entry inputs set the expected event seconds and support decisions directly.
    */
   test("Place the immersed swimming template's events on its authored clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

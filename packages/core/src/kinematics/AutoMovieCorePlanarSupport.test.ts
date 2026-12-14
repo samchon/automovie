@@ -18,10 +18,6 @@ function near(actual: number, want: number): void {
 }
 
 describe("AutoMovieCorePlanarSupport", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the exported search and one-trial closure on the same authored plant.
-   * @evidence contracts/development/testing.md#independent-expectations A unit chain facing −60, 0, 60 and 0 degrees drops 3 m; the opposed horizontal components cancel. The capsule centre must finish one radial distance above the floor.
-   */
   test("finds both distal angles while the planted terminal stays on its authored Z", (): void => {
     const root = { x: 2, y: 3 + RADIUS, z: 5 };
     const input: Support.IProps = {
@@ -57,9 +53,6 @@ describe("AutoMovieCorePlanarSupport", (): void => {
     assert.deepEqual(Support.project(input), result);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Three down-pointing links and one at 60 degrees drop 3.5 m and advance √3 / 2 m.
-   */
   test("derives free terminal Z exactly from locked native angles across a full turn", (): void => {
     const result = Support.project({
       root: { x: 0, y: 3.5 + RADIUS, z: 0 },

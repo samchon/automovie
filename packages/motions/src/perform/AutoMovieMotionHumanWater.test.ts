@@ -43,10 +43,6 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
  * 2. Glide head first along -X under the constant immersed resistance.
  * 3. Move the displayed hips on +X from rest. Retain the trim and phase
  *    displacement at twice the stroke's duration.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the support, heading and retiming checks.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the Water base, public Evaluator and displayed bone positions.
- * @evidence contracts/development/testing.md#independent-expectations The spherical-cap formula and Archimedes' principle determine displacement and trim. Constant quadratic drag sets the glide; time rescaling leaves the stroke equation's distances unchanged.
  */
 describe("perform human water immersed", () => {
   test("Pin the buoyant trim and travel of an immersed body at yaw 90", async () => {
@@ -301,10 +297,6 @@ describe("perform human water", () => {
    * 4. Pull through water and through air. Compare the held tail with quadratic
    *    coasting and compare distance and speed on two stroke clocks.
    * 5. Refuse a stroke with zero duration.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The one-sphere model fixes measurable force, trim, stroke and coast conditions in SI units.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls prepareForces, prepareFloat and prepareStroke on a typed one-segment fixture and reads their public outputs.
-   * @evidence contracts/development/testing.md#independent-expectations The spherical-cap polynomial yields immersion fractions 0, 5/32 and 1/2. Archimedes gives the trim and its sink limit. The ODE dv/dt = -k v² gives the held-tail oracle. Doubling the stroke's duration halves speed at corresponding distances.
    */
   test("Verify the public force, trim and stroke readers on one spherical segment", async () => {
     const fixture: IAutoMovieMotionHumanBody =

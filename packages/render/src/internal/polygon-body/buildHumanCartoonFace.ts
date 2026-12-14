@@ -54,17 +54,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Admit one sided action and preserve explicit unsupported reporting.
-   *
-   * Principled implementation: Enforces [0,1] intensity and unique
-   * unit/side, writes the original bilateral lookup and records unsupported
-   * nonzero unit names once. Clear and simple design: One admission seam serves
-   * activation lists and named lip fields. Prohibited implementation shortcuts:
-   * Unsupported requests are reported rather than converted to invented marks.
-   * Meaningful documentation: States sided admission and unsupported handling.
-   * Efficient algorithms: Constant lookup plus a scan of the bounded
-   * unsupported-name list. Reuse equivalent work: Reuses one bilateral
-   * intensity pair per action. Bound retention and release resources: Plain
-   * action records live only through this face build.
    */
   function set(unit: string, side: "left" | "right", value: number): void {
     if (value < 0 || value > 1)
@@ -119,18 +108,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Release the original face's geometry and three shared materials.
-   *
-   * Principled implementation: Disposes every recorded geometry and the
-   * original ink/white/nose materials without claiming its borrowed head. Clear
-   * and simple design: The returned face owner retains its independent
-   * lifetime. Prohibited implementation shortcuts: No caller head geometry or
-   * materials are released. Meaningful documentation: States owned resource
-   * roles and borrowed-head exclusion. Efficient algorithms: O(G) calls for G
-   * created face geometries and three materials. Reuse equivalent work: Shared
-   * materials are each disposed once per call, matching original one-owner use.
-   * Bound retention and release resources: The caller invokes this disposer
-   * once when retiring its face; returned object references remain
-   * caller-owned.
    */
   function dispose(): void {
     geometries.forEach((geometry: THREE.BufferGeometry): void =>
@@ -143,15 +120,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Read an admitted sided action, with omitted units neutral.
-   *
-   * Principled implementation: Reads the existing bilateral pair or zero,
-   * preserving original neutral semantics. Clear and simple design: One lookup
-   * serves all original mark formulas. Prohibited implementation shortcuts: No
-   * emotion preset or inferred activation is added. Meaningful documentation:
-   * Gives omitted-unit zero semantics. Efficient algorithms: Constant map/tuple
-   * access. Reuse equivalent work: Reads the resolved action table instead of
-   * rescanning expression inputs. Bound retention and release resources:
-   * Acquires no resource or retained result.
    */
   function au(unit: AutoMovieRenderHumanCartoon.ActionUnit, side: number): number {
     return actions.get(unit)?.[side] ?? 0;
@@ -159,18 +127,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Record one original face mark and its owned geometry.
-   *
-   * Principled implementation: Creates a mesh over the supplied original
-   * primitive/mark buffer, assigns its stable drawing name and mounts it in the
-   * owned face group. Clear and simple design: One seam records every face
-   * geometry for cleanup. Prohibited implementation shortcuts: No shape
-   * selection, skeleton or body geometry is introduced. Meaningful
-   * documentation: States owned-buffer recording and face-group mounting.
-   * Efficient algorithms: Constant registry/object work beyond supplied
-   * geometry creation. Reuse equivalent work: Reuses the three
-   * borrowed-within-face shared materials. Bound retention and release
-   * resources: Geometry transfers to the face's disposal inventory and remains
-   * bounded by its fixed mark population.
    */
   function mesh(
     name: string,
@@ -186,17 +142,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Preserve the original Catmull-Rom tubular brow/lip stroke.
-   *
-   * Principled implementation: Uses the original curve, at least eight
-   * longitudinal segments and five radial segments with supplied metric radius.
-   * Clear and simple design: One drawing primitive serves brows and closed
-   * lips. Prohibited implementation shortcuts: Segment counts and radii are
-   * unchanged drawing conventions, without anatomical fitting. Meaningful
-   * documentation: States curve primitive and preserved display sampling.
-   * Efficient algorithms: Geometry work scales with the fixed supplied stroke
-   * point count and segment formula. Reuse equivalent work: Reuses the face ink
-   * material and common mesh recorder. Bound retention and release resources:
-   * The created geometry transfers immediately to the face inventory.
    */
   function stroke(name: string, points: THREE.Vector3[], radius: number): void {
     mesh(name, buildCappedCartoonStroke(points, radius), ink);
@@ -337,16 +282,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Preserve the sided quadratic mouth-corner displacement.
-   *
-   * Principled implementation: Uses the original head-height-scaled
-   * puller/depressor intensities and u squared for each anatomical side. Clear
-   * and simple design: One scalar curve serves the existing mouth marks.
-   * Prohibited implementation shortcuts: Original exaggeration coefficients are
-   * unchanged and are not anatomical measurements. Meaningful documentation:
-   * States sided quadratic displacement and drawing convention. Efficient
-   * algorithms: Constant action lookups and arithmetic. Reuse equivalent work:
-   * Reads the existing action table and head extent. Bound retention and
-   * release resources: Returns one scalar and retains nothing.
    */
   function corner(u: number): number {
     const side: number = u >= 0 ? 0 : 1;
@@ -361,17 +296,6 @@ export function buildHumanCartoonFace(
 
   /**
    * Preserve one original local mouth mark point before front mounting.
-   *
-   * Principled implementation: Combines the original front offset, sided
-   * half-width/corner curve and converted jaw displacements in head-local
-   * metres. Clear and simple design: One point formula serves open-mouth
-   * columns and the closed-mouth stroke. Prohibited implementation shortcuts:
-   * No extra clinical clamp or replacement head surface is used. Meaningful
-   * documentation: States pre-mount head-local point and jaw displacement use.
-   * Efficient algorithms: Constant arithmetic and one vector per requested
-   * point. Reuse equivalent work: Reuses resolved widths, jaw values and corner
-   * function. Bound retention and release resources: Temporary points transfer
-   * to primitive geometry construction and are not retained independently.
    */
   function mouthPoint(u: number, vertical: number): THREE.Vector3 {
     return new THREE.Vector3(

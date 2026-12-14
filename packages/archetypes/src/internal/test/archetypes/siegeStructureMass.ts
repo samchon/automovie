@@ -16,13 +16,6 @@ import { nclose } from "@automovie/config";
  * @param engine Actual source engine at rest, including every fitting and cord.
  * @param label Complete kind/seed identity.
  * @param findings Whole-round failure collector.
- * @evidence contracts/development/common.md#meaningful-documentation Defines actual primitive volumes and model-frame centroid/inertia under the existing uniform relative-density premise and fixed total kilograms. This coarse composite is independent of the reduced launcher armMass/counterweight controls; no measured component calibration is asserted.
- * @evidence contracts/development/implementation.md#principled-implementation Read every actual box/cylinder's dimensions and rigid transform. Textbook volume and central principal moments, rotated into model axes and combined by the parallel-axis theorem, give an independent centre and all six tensor components. Every visible real solid contributes positive volume.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Measure actual solids, sum their volumes/centres, then reduce their central and offset tensor contributions under the stated total mass.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Calls no production mass, fitting, clearance or pendulum helper and excludes no new shaft/pin/winch/rope. No zero-share fitting, proxy, assumed measured density or historical component weight supplies an expected result.
- * @evidence contracts/development/implementation.md#efficient-algorithms Two O(P) passes over actual primitives with fixed-size tensor arithmetic, independent of film duration.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work One measured record per actual solid serves both volume centroid and all tensor components; existing quaternion arithmetic and independent nclose own their narrow operations.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources All measured records and scalars are call-local; only caller-owned failures escape.
  */
 export function siegeStructureMass(
   engine: Engine,

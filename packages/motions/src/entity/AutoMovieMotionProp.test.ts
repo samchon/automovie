@@ -46,10 +46,6 @@ describe("AutoMovieMotionProp.articulate", () => {
   /**
    * Play a siege engine's swing from the pin's second, so the arm rises from
    * its cocked travel to the release the plan publishes as `launch:arm`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the cocked start, the monotonic swing and the published release instant.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays each stock siege engine's swing track over its own entity and samples the planned arm travel.
-   * @evidence contracts/development/testing.md#independent-expectations The engine's own cocked and release travels bound the swing, and a pin pulled 3 s later moves the release by exactly that delay.
    */
   test("plays a siege engine's swing from its cocked travel up to the published release", () => {
     for (const kind of AutoMovieArchetypeSiegeEngine.KINDS)
@@ -80,10 +76,6 @@ describe("AutoMovieMotionProp.articulate", () => {
   /**
    * Play a field gun's recoil from its shot second: rest before, a monotonic
    * run back from the shot's momentum speed, and rest at the run after.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the recoil track, the shot second, the held ends and the momentum's speed.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the archetype's recoil track over the gun's own entity and samples the planned slider travel.
-   * @evidence contracts/development/testing.md#independent-expectations The 6.1 lb shot at 1439 ft/s over the gun's mass gives the start speed, and even braking over the run gives the duration `2 run / v`.
    */
   test("plays a field gun's recoil from the shot's momentum speed to rest at its run", () => {
     const LB: number = 0.45359237;

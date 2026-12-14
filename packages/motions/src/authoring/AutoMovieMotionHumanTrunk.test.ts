@@ -57,10 +57,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 2. The head moves away from a wall far enough to keep an added 30 mm.
  * 3. Both preparations run a chain solve. Reading each fitted part in
  *    chronological, reverse and repeated order runs no further solve.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the temple point, wall margin and sampling work requirements.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public trunk and clearance commands, reads their parts through the evaluator and counts the action context's solve reports.
- * @evidence contracts/development/testing.md#independent-expectations Independently places a reference temple from a deliberately changed neck posture, measures a 30 mm wall margin over standing and requires zero playback work.
  */
 describe("trunk clearance prepared work", () => {
   test("Fit head contact and clearance at preparation keys", async () => {
@@ -183,10 +179,6 @@ describe("trunk clearance prepared work", () => {
  * 3. Both ends return to entry. Forward, reverse and shuffled reads agree.
  * 4. A metre-distant goal is refused on reach and a hand goal on effector.
  * 5. The joint-only part needs no root track and reports contact.point.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reach, the untouched legs, the ramp, the sampling order, the refusals and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner and reads its primitive's postures by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations Locked joints leave a 60 mm vertical translation as the only way to reach the lower goal. Measures the displayed forehead, root drop and each ankle separately against the contact tolerance, and compares complete postures across read orders.
  */
 describe("trunk head", () => {
   test("Reach for a forehead hold with or without height recourse", async () => {
@@ -443,10 +435,6 @@ describe("trunk head", () => {
  *    coincide at contact. Clearance reads the later skull and refuses it.
  * 3. A live target with a clear skull shares one displayed head read at each
  *    hold key. Reading the prepared part out of order needs no partner reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes the frozen goal time, actual clearance time and sampled part.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public Trunk.head command with a counted partner reader, then reads the prepared part through the evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Identical bodies with the same posture have coincident colliders. Sliding the partner along its forehead normal and applying the opposite goal offset preserves the point while separating the colliders.
  */
 describe("trunk head partner clearance", () => {
   test("Check head contact and clearance against the partner's displayed skull", async () => {
@@ -646,10 +634,6 @@ describe("trunk head partner clearance", () => {
  *    25 mm. The standing chain alone refuses the same world target.
  * 2. The rise recourse reaches the reference forehead and keeps both
  *    displayed toe joints within the plant slip bound.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the constrained reach and foot-placement requirements.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Trunk.head and evaluates its public prepared part on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations Derives the reference lift from the displayed ankle-to-toe lever under a rigid 15-degree rotation, then checks the forehead and both pivot positions independently.
  */
 describe("trunk head rise", () => {
   test("Reach a forehead goal by rising over both forefoot pivots", async () => {
@@ -800,10 +784,6 @@ describe("trunk head rise", () => {
  * 8. The act's lean for a hand goal 3 m away is refused as `reach` on
  *    `leans[0].goal.target`, with `value` 0 and a feasible offset along the
  *    goal's line open below and negative: the goal must come nearer.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each refusal's kind, axis and range.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the refused parts through the owner and reads the refusals.
- * @evidence contracts/development/testing.md#independent-expectations Each request lies outside the documented domain by construction: a non-positive angle, a missing pair, past a joint's range, or beyond the arm.
  */
 describe("trunk refusal", () => {
   test("Every documented trunk refusal names its kind and axis, gives a range where one exists, and says its fix in one sentence", async () => {
@@ -1048,10 +1028,6 @@ describe("trunk refusal", () => {
  * 9. A stated lean (10 degrees ahead at the hips with a 0.03 m shift) and a
  *    60 degree knee-depth crouch each write both legs, and composed over the
  *    stand's ground plants both feet keep their plant windows over the act.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the depth, the plants, the claims, the bow's pitch and travel, the weight, the counterbalance's shape and the plants a lean and a crouch hold.
- * @evidence contracts/development/testing.md#behavioral-verification Builds crouch, bow and counterbalance parts through the owner and reads their writers' postures.
- * @evidence contracts/development/testing.md#independent-expectations The hips' drop is the stated depth, the pitch the stated angle times the weight, and the plants the entry's ankles, all by hand.
  */
 describe("trunk shape", () => {
   test("The crouch sinks the hips by its depth into planted legs, the bow pitches the body above the hips by its angle with the hips kept, and counterbalance leaves the balanced standing root and both displayed ankles in place while keeping the two authored ground plants over the full act", async () => {
@@ -1357,10 +1333,6 @@ describe("trunk shape", () => {
  *    margin, and no default when every goal states one.
  * 8. A goal that needs a hinge recruits the root. A goal that needs no hinge
  *    and an empty goal list add no tracks.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the least hinge, the fixed hips, the ramps, the margin, the combination and the part's shape.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the act's lean through the owner and reads its modifier's postures.
- * @evidence contracts/development/testing.md#independent-expectations The least hinge is where the shoulder-to-goal distance equals the allowed reach, read back by forward kinematics of the hinged trunk; the ramp's midpoint weight is one half by the minimum-jerk profile's symmetry.
  */
 describe("trunk within", () => {
   test("The act's lean keeps every hand goal within reach: the least forward hinge about the hip joints that brings each goal within its margin of the arm's reach while it is held, weighed by each goal's own ramps", async () => {
@@ -1556,10 +1528,6 @@ describe("trunk within", () => {
  *    `reach.margin`.
  * 7. The sternum and upper back use the same contact bound on forward and
  *    backward hinges respectively.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the least hinge, the untouched neck, the refusal's feasible offset and its check, the effector refusal and the defaults report.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the act's lean through the owner and reads its modifier's postures and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The goal is placed by rotating the standing forehead about the hip axis, so the needed hinge is known; the feasible offset is checked by moving the goal by it and preparing again.
  */
 describe("trunk within head", () => {
   test("The act's lean carries a head point onto a goal by the least hinge about the hip joints, the neck unused: a peek past a wall's end", async () => {

@@ -11,10 +11,6 @@ import { test } from "vitest";
 import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Uses the stock vehicle binding to read the seats, fixed footplates and actual blade corners.
- * @evidence contracts/development/testing.md#independent-expectations The rail has 0.48 m travel, and the measured 0.44 by 0.22 m blade reaches the level water through the drive and the authored clearance on recovery.
- */
 test("the double scull moves both seats on its stroke while the footplates remain fixed", (): void => {
   const model = requireArchetypeFixture(AutoMovieArchetypeDoubleScull.create());
   const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(model);

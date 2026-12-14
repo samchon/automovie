@@ -20,13 +20,6 @@ import { humanResultReason } from "../../result/humanResultReason";
  * @param owner The identical original ridge and coordinate sources.
  * @param site Named regular fork station.
  * @returns Whole native family, frame and actual available derivatives.
- * @evidence contracts/common.md#principled-implementation Retains the whole native source, effective quarter laws, actual frame, source-coordinate2 and available scalar2 at one named regular station.
- * @evidence contracts/common.md#clear-and-simple-design Both branches borrow this one port rather than independently preparing a fork.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Reads no emitted mesh and invents no missing minimal-transport frame jet; whole-phase geometry is retained with its author.
- * @evidence contracts/common.md#meaningful-documentation Every length and station uses calibration mm; phase and physical derivatives remain distinct.
- * @evidence contracts/performance.md#efficient-algorithms A linear site lookup and original scalar admission precede fixed-count scalar/coordinate queries at their knot-search costs and one actual-axis query at its owner's cost.
- * @evidence contracts/performance.md#reuse-equivalent-work The returned complete field and original ridge serve both crura.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The composition owns the port and parent; no registry or global identity cache exists.
  */
 export function humanHeadEarRidgePort(
   owner: IAutoMovieHumanHeadEarRidge.IRidge,

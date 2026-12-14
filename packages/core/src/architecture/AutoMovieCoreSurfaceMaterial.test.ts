@@ -207,10 +207,6 @@ describe("AutoMovieCoreSurfaceMaterial coffers", (): void => {
    * 6. The fifteen coffers become fifteen instance slots hanging from the ceiling
    *    frame, and the four cut mouldings are named instead of being scaled into
    *    the wrong shape.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Generates the actual nine-zone pattern and its instance transforms, observing occurrence/material identities, zone order, covered/consumed/waste areas, absence of overlap/joint findings, threshold-sensitive slivers and refusal to instance clipped mouldings as full rectangles.
-   * @evidence contracts/development/testing.md#independent-expectations Authored trapezoids have areas 0.6875 for each long border and 0.4375 for each short border; fifteen 0.25 square metre squares complete six covered square metres from 6.25 consumed. Short mitres retain 7/8 and long mitres 11/12, placing only the short pair below 0.9. The literal ceiling frame supplies metre positions and downward normal independently of generated transforms.
-   * @evidence contracts/development/common.md#meaningful-documentation Whole coffers and mitred mouldings distinguish cuts from instances. Per-zone area, waste, seam geometry and instance counts pin the resulting ceiling pattern.
    */
   test("lay nine authored ceiling regions as mitred borders, square field modules and a distinct centre material", (): void => {
     const laid: IAutoMovieSurfacePatternResult = ceiling(0.8);
@@ -418,10 +414,6 @@ describe("AutoMovieCoreSurfaceMaterial courses", (): void => {
    *    marks it `boundary`, and leaves the whole ones untouched.
    * 6. A generator that lays nothing produces no occurrences, no waste ratio, and no
    *    findings, rather than a run that divides by zero.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual pattern generation and observes ordered occurrence ids, whole/cut classification, material, outlines, centres, coverage/take-off and repeated structural/numeric output. It catches under-enumeration, outside zero-area pieces, lost cuts and nonfinite empty-generation quantities.
-   * @evidence contracts/development/testing.md#independent-expectations Four columns by two rows of 0.5 metre squares independently give eight pieces, 0.25 square metres each and two square metres total. Removing 0.25 metre width cuts two pieces in half, giving 1.75 covered, two consumed and 0.25 wasted square metres; authored lattice centres and ids supply the order oracle rather than a saved layout.
-   * @evidence contracts/development/common.md#meaningful-documentation Whole modules retain authored row order and area. Out-of-region cells disappear, the shortened region cuts the last module, and repeated and empty generation have explicit results.
    */
   test("A module program laid over a real region, in a fixed order, twice", (): void => {
     const field: IAutoMovieSurfacePattern = pattern();
@@ -848,10 +840,6 @@ describe("AutoMovieCoreSurfaceMaterial facets", (): void => {
    * 7. A facet naming an unknown zone, a zone named twice, a non-finite anchor, an
    *    axis that is not a unit vector, and axes that are not perpendicular are
    *    each refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Generates developed corner/facade patterns and instances them with or without facets, checking quantities, cross-zone joint findings, world positions, selected local axes, folded chords, and malformed facet refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Six authored 0.49-by-0.6 bricks cover 1.764 of 1.8 square metres; literal corner positions/axes and trigonometric 15-degree panel headings independently determine folded placements. Four 0.98-by-0.5 panels cover 1.96 of two square metres, and adjacent centres have chord cos(7.5 degrees).
-   * @evidence contracts/development/common.md#meaningful-documentation An unfolded run lays across a corner while facet frames change world centres and normals. A short brick opens a joint, wall panels retain their tangents, and malformed facets refuse.
    */
   test("one pattern laid around a corner and across a curved facade", (): void => {
     const laid: IAutoMovieSurfacePatternResult = corner(0.49);
@@ -1276,10 +1264,6 @@ describe("AutoMovieCoreSurfaceMaterial findings", (): void => {
    *    and stay silent inside each zone.
    * 7. A null grain tolerance disables the grain scan entirely, even where the grain
    *    turns ninety degrees.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs generateSurfacePattern and inspects laid outlines plus ordered overlap/joint/grain findings for overlapping courses, shared borders, triangular clipping, narrowed modules, and zone transitions.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 0.6 widths on a 0.5 pitch imply 0.1 penetration; the 0.98/0.94 course widths imply 0.04 gaps around the narrowed middle piece. Explicit clipped triangles, zero butt joint, 20 mm nominal, 90-degree grain turn, and named occurrence pairs supply independent numerical and identity oracles.
-   * @evidence contracts/development/common.md#meaningful-documentation Overlaps, clipped shared borders, off-angle grain and widened joints produce distinct findings. A null grain tolerance disables its scan in the authored contrast.
    */
   test("the three neighbour defects a laid pattern reports, and the transition where one zone meets another", (): void => {
     const overlapping: IAutoMovieSurfacePatternResult =
@@ -1865,10 +1849,6 @@ describe("AutoMovieCoreSurfaceMaterial herringbone", (): void => {
    *    instead.
    * 7. The same declaration laid twice preserves record structure and exact numeric
    *    components.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls generateSurfacePattern and patternInstanceTransforms for authored herringbone boards, checking exact occurrence/cut identities, quantities, neighbour findings, minimum-piece boundaries, whole-piece slots, and replay.
-   * @evidence contracts/development/testing.md#independent-expectations The 0.6-square room has area 0.36; six whole and four half boards consume 0.45 and waste 0.09 square metres. Twelve explicitly enumerated cross-grain contacts, fixed half-coverage thresholds, slot ids, positions, long axes, and dimensions independently anchor the layout and instancing results.
-   * @evidence contracts/development/common.md#meaningful-documentation Flat and upright boards tile the region, turn grain at their joints and obey the minimum piece size. Whole boards instance on the floor, and replay preserves the selected values.
    */
   test("herringbone boards, laid, measured, and instanced", (): void => {
     const laid: IAutoMovieSurfacePatternResult =
@@ -2181,10 +2161,6 @@ describe("AutoMovieCoreSurfaceMaterial instancing", (): void => {
    *    declared count. With one variant the draw is always zero.
    * 6. A frame that is not orthonormal, a non-positive thickness, and a prototype
    *    table that cannot cover a drawn variant are each refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Generates authored square modules and maps whole placements through patternInstanceTransforms on wall/floor frames, checking slot identities, translations, quaternion axes/norms, dimensions, cut exclusions, seeded prototype selection, and cause-specific refusals.
-   * @evidence contracts/development/testing.md#independent-expectations A two-by-one field on a half-metre grid requires eight slots, from (0.25,0.25) to (1.75,0.75); literal wall/floor axes, identity quaternion, 0.5-by-0.5 dimensions and authored thickness anchor transforms independently. A 1.75-wide field has six whole slots and two named boundary cuts; prototype indexing is checked against the separately observed generated variant.
-   * @evidence contracts/development/common.md#meaningful-documentation Wall and floor frames orient whole slots, and in-plane rotation changes local axes. Cuts return IDs, variants resolve prototypes, and malformed frames or dimensions are rejected.
    */
   test("whole laid modules become numerical TRS slots; cut pieces return as ids", (): void => {
     const laid: IAutoMovieSurfacePatternResult =
@@ -2643,10 +2619,6 @@ describe("AutoMovieCoreSurfaceMaterial quantities", (): void => {
    *    apart as well as together.
    * 6. A non-zero joint turns the area the modules did not cover into a joint
    *    length, instead of reporting zero.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls generateSurfacePattern and inspects each occurrence's cut reason, punched/remaining area and coverage, total/per-zone quantities, ordered unsupported/sliver findings, fully excluded module removal, and conversion of uncovered area to joint length.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 1.75-by-one field minus 0.3-square and 0.1-square exclusions leaves 1.65 square metres; eight half-metre squares consume two, yielding 0.35 waste and ratio 0.175. Explicit piece areas 0.16/0.115/0.125 and coverages 0.64/0.46/0.5 anchor per-piece accounting; an empty two-square-metre field with 0.01 joint implies 200 metres of reported joint length.
-   * @evidence contracts/development/common.md#meaningful-documentation Exclusion and boundary cuts carry their own quantities and unsupported-piece findings. Coverage, waste, per-zone totals and joint area close against authored dimensions.
    */
   test("Openings, drains, and a second zone, measured as quantity rather than drawn over", (): void => {
     const punched: IAutoMovieSurfacePatternResult =
@@ -2977,10 +2949,6 @@ describe("AutoMovieCoreSurfaceMaterial refusals", (): void => {
    *    centre, a non-positive size, a non-finite rotation or grain, and a module
    *    reaching further from its cell origin than the zone declared.
    * 7. A lattice larger than the cell limit is refused before it is walked.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls generateSurfacePattern on malformed scalar, zone, polygon, exclusion, generated-candidate, reach, and lattice declarations, requiring specific Error fragments and checking admitted scalar/touching controls.
-   * @evidence contracts/development/testing.md#independent-expectations Authored invalid fields determine the named refusal causes; a two-by-one metre region with half-metre square modules independently yields eight surviving placements. Explicit overlapping versus edge-touching rectangles distinguish positive shared area from contact, and the existing generated-candidate helper overrides authored inputs rather than laid output.
-   * @evidence contracts/development/common.md#meaningful-documentation Envelope, zone, lattice, polygon, exclusion and module defects give distinct refusals. Shared zone edges remain legal, and the oversized lattice is rejected before the generator walks it.
    */
   test("representative invalid pattern declarations and their scalar/overlap boundary controls are refused through the public pattern run", (): void => {
     assert.deepEqual(namedFacts([
@@ -3421,10 +3389,6 @@ describe("AutoMovieCoreSurfaceMaterial texture transforms", (): void => {
    *    square piece at the same angle samples exactly.
    * 10. A non-positive texture turn and a non-finite sheet origin are refused.
    * 11. The same run transformed twice preserves structure and numeric components.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Generates square/slab/rotated-piece patterns and calls patternTextureTransforms for module/face sheets, inspecting identities, offsets/scales/turns, independently sampled UV endpoints/centres, retained cut-piece mappings, mirrored grain policy, shear partition, input refusals and replay.
-   * @evidence contracts/development/testing.md#independent-expectations The zero-centre texture matrix diag(scale) times R(-rotation) supplies a separate sampling oracle, confirmed against the viewer binding and Three Matrix3.setUvTransform. Literal quarter-by-half face spans, 0.6-by-one slabs, mirrored endpoint swaps, centred 45-degree square sampling and fixed skewed-piece ids/dimensions anchor the expected records.
-   * @evidence contracts/development/common.md#meaningful-documentation Module-pinned and face-pinned images disagree in placement as authored. Grain, mirror, cuts, rotated rectangles, invalid input and replay exercise separate texture decisions.
    */
   test("laid pieces sample their material through the UV transform the PBR record already carries", (): void => {
     const field: IAutoMovieSurfacePatternResult =

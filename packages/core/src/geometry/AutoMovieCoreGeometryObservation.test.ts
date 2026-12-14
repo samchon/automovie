@@ -83,10 +83,6 @@ describe("AutoMovieCoreGeometryObservation.measure", (): void => {
    * 5. A performed actor's root is its node plus the pose root at the performance's
    *    local time; a held actor reports its node, its authored pose, or an empty
    *    pose; a time outside the shot and a missing motion refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual distance/ground/pose dispatcher through existing compiled-record fixtures, observing selector resolution, object/performance-local root sampling, terrain height/walkability and contextual failures instead of fabricated zero distances.
-   * @evidence contracts/development/testing.md#independent-expectations Literal 3/4/12 and 6/8 geometry, rig rest offsets, quarter-turn/doubled-scale placement, linear path and ramp laws supply expected metres independently of the query. This uses the existing incomplete test rig rather than a measured Human model; successful records do not prove compiled-source freshness or rendered appearance.
-   * @evidence contracts/development/common.md#meaningful-documentation Point, landmark, root and bone selectors exercise Euclidean queries. Motion and performed root samples change world position, and missing selectors and ground overlap exercise refusal and first-surface choice.
    */
   test("distance, ground and pose queries resolve selectors, actors and terrain from the compiled records they are handed, and refuse by name what those records cannot answer", (): void => {
     const handWorld: IAutoMovieVector3 = { x: 10, y: 2.8, z: -1.5 };
@@ -527,10 +523,6 @@ describe("AutoMovieCoreGeometryObservation.measure", (): void => {
    * 3. A camera query refuses an absent shot, an absent contract, a time outside the
    *    shot, an empty or repeated subject list, an absent camera, and a
    *    production without a frame format.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual geometry dispatcher over authored compiled roots and camera, observing projection counts/margins, explicit unmeasured occlusion and correction-bearing query refusals.
-   * @evidence contracts/development/testing.md#independent-expectations A 90-degree vertical pinhole lens, aspect two and literal root positions determine the projection oracle. Existing tolerances cover derived projection, while directly carried floating fields retain zero-tolerance comparisons.
-   * @evidence contracts/development/common.md#meaningful-documentation Mixed present and absent subjects exercise camera margin, including an empty resolved set.
    */
   test("camera queries report hand-computable projection facts, and refuse what they cannot place", (): void => {
     const framed: ReturnType<typeof measure> = measure({
@@ -679,10 +671,6 @@ describe("AutoMovieCoreGeometryObservation.measure", (): void => {
    *    set the exact projected margins without reading authored joint lists.
    * 2. A pose query uses the same motion and world root while reading its joints.
    * 3. Missing motion and empty keyframes still give their located corrections.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Locates the root motion, playback offset, independent shot placement and failure controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public camera and pose queries with the same native motion and counts the authored joint accessors each demands.
-   * @evidence contracts/development/testing.md#independent-expectations The placement is 1 + t metres and doubles the authored triangular root travel, with a 0.5-second delayed start and a two-second repeat. The pinhole lens divides the resulting world X by ten at five metres depth.
    */
   test("camera root queries sample the shot placement and the clip root only", (): void => {
     const compiled: IAutoMovieCompiledShotSource = look();
@@ -968,10 +956,6 @@ describe("AutoMovieCoreGeometryObservation.measure", (): void => {
    * 6. A root quarter turn under nonuniform node scale preserves the two affine
    *    stages: a model target at x=2.2 maps to world z=-2.2, and the rest hand
    *    maps to z=-0.75. Flattening these stages doubles the wrong axis.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public reach and distance query entry; asserts arm gaps, measurability, ROM reporting and named refusal, including affine composition.
-   * @evidence contracts/development/testing.md#independent-expectations Shoulder x=0.2 plus lengths 0.3+0.25 gives far gap 1.45; a +Y quarter turn sends x to -z before node x scaling. ROM comparisons only verify delegation to the separately tested pose validator.
-   * @evidence contracts/development/common.md#meaningful-documentation Reachable and out-of-range shoulder targets expose distance and gap. Turned and nonuniformly scaled actors, a zero forearm and missing or collapsed rigs exercise frame and admission cases.
    */
   test("a reach query answers each arm's gap from its own rest chain, in the actor's model space, and refuses an actor that has no arm to measure", (): void => {
     const skeleton: IAutoMovieSkeleton = createSkeleton();

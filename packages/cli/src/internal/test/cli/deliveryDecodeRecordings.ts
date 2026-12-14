@@ -16,8 +16,6 @@
  * Only the lines the delivery log reader consumes are kept, verbatim: the
  * input listing, stream mapping, showinfo clock and frame rows, and
  * metadata rows. The recorded input path is replaced by the fixture name.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the encoder, the exact filter, how each source and delivery was made, their clocks and how the logs were trimmed.
  */
 export const deliveryDecodeRecordings: Readonly<
   Record<

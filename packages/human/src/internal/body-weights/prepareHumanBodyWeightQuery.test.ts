@@ -32,11 +32,6 @@ function sheets(opposed: boolean): ReturnType<typeof prepareHumanBodyWeightQuery
   return prepareHumanBodyWeightQuery(source, target, Math.SQRT2);
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A shift to a nearer sheet of like orientation must not tear a continuous weight field.
- * @evidence contracts/development/testing.md#behavioral-verification Read the registered binding on and around the bisector and outside the admitted distance and orientation.
- * @evidence contracts/development/testing.md#independent-expectations Reflection exchanges equally weighted sheets at the bisector, giving half the total to each bone.
- */
 test("a trusted sample varies continuously across the bisector of two registered sheets", (): void => {
   const query: ReturnType<typeof prepareHumanBodyWeightQuery> = sheets(false);
   const row: Map<AutoMovieSkinJoint, number> = new Map();
@@ -51,11 +46,6 @@ test("a trusted sample varies continuously across the bisector of two registered
   assert.equal(query([0.25, 0.4, 1], [0, 0, 1], row), false);
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation At a fold, neighbours on the opposing surface can carry a different bone from the nearest compatible patch.
- * @evidence contracts/development/testing.md#behavioral-verification Bind a point inside each sheet and then reverse its normal, reusing the same output row.
- * @evidence contracts/development/testing.md#independent-expectations All four corners on each side belong exclusively to one joint. The reverse winding of the other four corners excludes every contribution from that side.
- */
 test("a trusted sheet excludes donors facing the other way", (): void => {
   const query: ReturnType<typeof prepareHumanBodyWeightQuery> = sheets(true);
   const row: Map<AutoMovieSkinJoint, number> = new Map();

@@ -2,18 +2,6 @@ import type * as THREE from "three";
 
 /**
  * One original polygon section, with physical half dimensions.
- *
- * Principled implementation: Carries registered metre centre/half-extents and
- * optional actual points with independent display correspondence. Clear and
- * simple design: One section contract serves original shape selection and
- * mesh assembly. Prohibited implementation shortcuts: Optional source points
- * retain surface authority instead of being replaced by an ellipse.
- * Meaningful documentation: Gives metric centre/half dimensions, point
- * ownership and display-coordinate purpose. Efficient algorithms: This
- * section record performs no computation. Reuse equivalent work: The caller
- * shares section records where original module boundaries coincide. Bound
- * retention and release resources: The construction caller owns these
- * temporary vectors/records.
  */
 export interface IHumanPolygonSection {
   /**

@@ -16,14 +16,6 @@ export namespace AutoMovieHumanF1NativeTape {
    * planes, including the qualified neck-skin proxy rather than claiming an unavailable infrathyroid plane.
    * The optional report counts actual native source preparations, point calls
    * and latest-station cache misses under valid source queries, with wall time.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Existing native point owners, bracketed plane intersections and convexHull2D construct a taut-source hull; finite angular/apex samples are an explicit numerical observation, not a continuous contour certificate.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One native preparation per supplied trunk/breast serves every point and all five tape readings.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads no reference, completed part or mesh; reliefs and bands stay excluded, and missing crossings/native values are not filled with zeros.
-   * @evidence contracts/development/common.md#meaningful-documentation Names physical mm, bare-source scope, material/plane definitions and finite-sampling limits.
-   * @evidence contracts/development/implementation.md#efficient-algorithms O(N*P) apex/plane samples and bounded existing bracket solves precede O(K log K) hulls; N=64 longitudinal samples and P is the explicit angular count.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Each immutable native source preparation and its latest-station conic are reused across the reading; the caller supplies the actual source revision.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources All preparations and bounded point arrays have call lifetime; only physical scalar tape readings survive.
    */
   export function read(
     parts: IReadParts,

@@ -21,10 +21,6 @@ function predicate(title: string, condition: boolean): void {
  *    jump, coasts backward and carries that speed into the third pulse.
  * 3. The final position holds on both forward and out-of-order reads. A
  *    reversal needs a whole pulse index after zero and within the run.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the reversal cue, carried speed, backward coast and index boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public squid plan at real film seconds, including shared pulse keys and the held endpoint.
- * @evidence contracts/development/testing.md#independent-expectations Unit terminal speed gives the periodic inlet from the existing quadratic momentum balance. Direct integration of tangent speed during braking, hyperbolic speed during thrust and reciprocal speed during gliding gives the positions and rates.
  */
 describe("entity aquatic jets reverse", () => {
   test("a squid reverses its thrust while continuing to carry its axial momentum", () => {

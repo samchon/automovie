@@ -18,10 +18,6 @@ import { sledRide } from "./sledRide";
 /**
  * A sled ride seats the rider on the deck of the sled its seat names as the
  * carrier, so the deck must hold the seated hips.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the carrier requirement and the deck width the seated hips need.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the ride against each stock runner sled for each stored adult and checks the deck admits the hips, then prepares it against a missing carrier and decks that cannot seat the hips.
- * @evidence contracts/development/testing.md#independent-expectations The deck must span twice the hip half width plus a thigh radius, read from each body's own measure.
  */
 describe("sledRide", () => {
   const MODELS: readonly AutoMovieArchetypeRunnerSled.Model[] = [

@@ -23,10 +23,6 @@ describe("AutoMovieCorePhysicalSupportSpanContacts", (): void => {
    * 4. The weight's shares at the centroid are 1/N each; at any pivot they sum to
    *    one, their weighted mean of the contacts is the pivot and none is
    *    negative, with N = 6's pivot 0.01 m inside an edge.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines planted support hull, remaining contacts, reach-limited capture region and supported weight shares.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds support sets with 2, 3, 4, 6 and 8 contacts, removes a limb and reads allocations at center, corners and edges.
-   * @evidence contracts/development/testing.md#independent-expectations Circle vertices and reach discs supply explicit geometry. Center shares are 1/N, nonnegative loaded shares sum to one and their weighted point must reconstruct the requested pivot.
    */
   test("the support pieces hold for any number of planted contacts (`AutoMovieCorePhysicalSupportSpanContacts`), with N = 2, 3, 4, 6 and 8 point contacts on a 0.3 m circle about the origin, the first at +x", (): void => {
     for (const n of [2, 3, 4, 6, 8]) {
@@ -160,10 +156,6 @@ describe("AutoMovieCorePhysicalSupportSpanContacts.hull", (): void => {
    *    (xi - cmp) points against the error.
    * 3. A 0.5 m error, past the hull: the centre of pressure saturates on the hull
    *    shrunk by the 2 mm safe distance (`ICPControllerQPSolver` l.643-669).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies quiet ICP control, correction toward a small error and saturation inside the safe support hull.
-   * @evidence contracts/development/testing.md#behavioral-verification Computes capture-point control for 3, 4, 6 and 8 planted contacts at rest and with 0.02 m and 0.5 m errors.
-   * @evidence contracts/development/testing.md#independent-expectations Quiet feedback is zero. The LIPM rate ω(ξ − CMP) must oppose the small error, while 0.5 m error places pressure on the hull contracted by 2 mm.
    */
   test("one balance for every body", (): void => {
     const omega: number = Math.sqrt(9.81 / 0.9);

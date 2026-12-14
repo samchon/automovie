@@ -313,10 +313,6 @@ describe("AutoMovieCorePhysicalPlayback.admitMetadata", (): void => {
    *
    * The allocation law itself belongs to `test_physical_support_wrench`, and
    * binary transport to `test_physical_playback_archive`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the replay invariant for requested, allocated and residual support, and the causal clock shared by live and archived receipts.
-   * @evidence contracts/development/testing.md#behavioral-verification Admits typed unsupported and partial wrench predictions, reads a bounded contact episode into and out of an archive, and submits malformed records to both readers.
-   * @evidence contracts/development/testing.md#independent-expectations The requested-minus-allocated identity, the 64-ulp bound and samples dated before their episode distinguish valid support, rounding and noncausal replay.
    */
   test("replayed virtual support predictions keep requested minus allocated equal to their residual", (): void => {
     const unsupported: IAutoMoviePhysicalSupportWrench = wrench(
@@ -561,10 +557,6 @@ describe("AutoMovieCorePhysicalPlayback.decode", (): void => {
    * 3. With first/limb at rest from frame 0 and second/trunk from frame 1, the
    *    archive names those held runs, stores each held record once (nine of the
    *    twelve), and the same seeks still equal the cache's.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies playback of every body and segment field at frame ticks and between them, independent of seek order.
-   * @evidence contracts/development/testing.md#behavioral-verification Encodes and decodes a typed two-body cache whose reused bone names carry distinct per-frame values, then seeks in both directions.
-   * @evidence contracts/development/testing.md#independent-expectations Fixture seed values vary by frame, body and segment. Each archived read must exactly equal the corresponding live read at 0, 0.1, 0.25, 0.4 and 0.5 s.
    */
   test("`AutoMovieCorePhysicalPlayback.encode`, `decode` and `at` read every body's every segment back as the live cache reads it, at any seek order", async (): Promise<void> => {
     const rate: number = 4;
@@ -687,10 +679,6 @@ describe("AutoMovieCorePhysicalPlayback", (): void => {
    *    ownership, recomputing 36 steps; the ownership survives an archive encode
    *    and decode and reads the same at any second; the child rejoins its
    *    authored pose exactly at 1 s.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes an authored parent and dynamic child switching through return, reactivation, checkpoint restore and archived replay.
-   * @evidence contracts/development/testing.md#behavioral-verification Computes the moving pair, restores at interval 48, resumes its solve and compares frame and ownership reads against the uninterrupted run.
-   * @evidence contracts/development/testing.md#independent-expectations The intervals determine return at 0.4 s, dynamic again at 0.5 s and authored by 1 s. Analytic parent turn rate, anchor continuity and exact resumed frames check the joins.
    */
   test("the handoff between the authored pose and the native solver (`advancePhysicalOwnership`, through `AutoMovieCorePhysicalSimulation`)", async (): Promise<void> => {
     const body: IAutoMoviePhysicalSimulationInput.IBody = physicalMovingPair(1);
@@ -895,10 +883,6 @@ describe("AutoMovieCorePhysicalPlayback.ownershipAt", (): void => {
    * 3. A parent returning while its child stays dynamic is `return` at 0.2 s, the
    *    child `dynamic` at 0.35 s, the parent `authored` at 0.4 s.
    * 4. A soft sphere compressed into the floor still completes its return.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains segment authority on the native substep clock, mixed parent-child handoffs and admissible compressed return.
-   * @evidence contracts/development/testing.md#behavioral-verification Computes sphere and hinged-pair playback at multiple substep counts, reads segment authorities and compares archived metadata.
-   * @evidence contracts/development/testing.md#independent-expectations Tick arithmetic requires increasing nonnegative times and exact reactivation at 0.4 s. The 1 mm inherited error converges to the 0.3 m anchor while child and parent preserve their separate ownership.
    */
   test("the playback's segment ownership (`IAutoMoviePhysicsCache.ownership`, read by `ownershipAt`)", async (): Promise<void> => {
     for (const substeps of [3, 8, 32]) {

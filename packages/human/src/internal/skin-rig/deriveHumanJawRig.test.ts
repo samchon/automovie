@@ -61,9 +61,6 @@ function close(
   );
 }
 
-/**
- * @evidence contracts/development/testing.md#independent-expectations Each channel's motion is rebuilt by turning MetaHuman's head about its own `FACIAL_C_Jaw` and sliding it, as the rig moves the joint, and compared with the rig's turn about its pivot plus residual; the clinical angles are recomposed in the engine's order and compared with the channel's turn.
- */
 describe("deriveHumanJawRig", (): void => {
   const eye: [number, number] = [90, 1594];
   const incisor: [number, number] = [
@@ -72,10 +69,6 @@ describe("deriveHumanJawRig", (): void => {
   ];
   const rig: IHumanJawRig = head(eye, incisor);
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Count source reads as the hinge and all corrective slides are prepared.
-   * @evidence contracts/development/testing.md#independent-expectations Solving for the pivot and carrying jawOpen both use the same physical slide. Each channel supplies only one slide.
-   */
   test("the pivot and channel residuals share each measured slide", (): void => {
     let reads: number = 0;
     type Row = IHumanJawMetaHuman["channels"][number];

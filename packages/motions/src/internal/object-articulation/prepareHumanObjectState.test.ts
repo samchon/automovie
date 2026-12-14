@@ -59,9 +59,6 @@ const TRAVEL: number = 1e-12;
  *    60 degrees over its seconds 0.5 to 1.5 writes from 7.5 to 8.5 s, reads 30
  *    degrees at its midpoint and holds 60 after. The first quarter gives
  *    60 × (10/64 - 15/256 + 6/1024) = 6.2109375 degrees.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names clipped drives, the prop track and its leader, prepared writer identity, travel and posed-point reads, and the two admission refusals.
- * @evidence contracts/development/testing.md#independent-expectations The first normalized drive gives 1 + 2·[0.25, 0.75] = [1.5, 2.5] s. The later drive clips to 4.2–4.6 s. The mirror track advances -0.2 degrees by 5.2 s and holds -0.5. An overlap ending at 2·0.62345 s moves the next feasible start up to 1.247 s.
  */
 describe("prepareHumanObjectState", () => {
   test("reads a driven prop's state, points and minimum-jerk drive from its settled writers", async () => {

@@ -71,10 +71,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 7. A draw below the nominal margin keeps the nominal distance. A reachable
  *    increase opens the gap further and an increase beyond the spine's reach
  *    leaves the nominal posture in place.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the kept margin, the handoff to the base, the untouched clear posture, each refusal and order-independent reads.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the part into an act on a stored body with a scene obstacle and measures the evaluator's posture with the public clearance query.
- * @evidence contracts/development/testing.md#independent-expectations The margin is the measured gap plus 30 mm, the window's seconds are the fixed phase sums, and at the end the base posture is the oracle.
  */
 describe("clearance keep", () => {
   /**
@@ -304,10 +300,6 @@ describe("clearance keep", () => {
  * 4. The distances are listed part by part, each part's subjects in order.
  * 5. A bone with no collider is refused with `parameter` on `parts`, and a
  *    prop with no shapes with `participant` on `subjects`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the symmetry, the translation, the sign, the order and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Queries the owner on the entry posture against own parts, a moved obstacle and a prop.
- * @evidence contracts/development/testing.md#independent-expectations A plane face moved along its normal moves the distance by the same amount, and a point inside a sphere is inside by construction.
  */
 describe("clearance query", () => {
   test("Clearance queries read a part's own colliders against a subject's at a second, signed and exact", async () => {
@@ -478,10 +470,6 @@ describe("clearance query", () => {
  * 2. A stationary head clearance reads the wall during preparation. Repeated
  *    and reversed reads within the window, including at 1 s, preserve the
  *    fitted head aim within 0.5 degrees and make zero further wall reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the angle cap, clearance, refusal and sampling order.
- * @evidence contracts/development/testing.md#behavioral-verification Reads a walk and a kept joint track through the public evaluator and clearance query on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations The hand gap is a signed distance, the wall reader counts accesses, and the stationary fit gives the same aim at each second.
  */
 describe("walk arm swing clearance", () => {
   test("Walk carriage and kept clearances are prepared before display", async () => {

@@ -28,13 +28,6 @@ import type { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
 export namespace AutoMovieHumanF1Datums {
   /**
    * The leg's path origin: the hip joint centre, the femur's frame origin at the person's chain and pose.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation ISB's femur origin is the hip centre (Wu et al. 2002, 4.4), a bone datum.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One frame read.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No tissue ratio enters; an absent femur frame is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure read coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the frame's own origin.
    */
   export function legOrigin(frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): AutoMovieVector3Tuple {
     return humanF1DatumsLegOrigin(frames);
@@ -42,13 +35,6 @@ export namespace AutoMovieHumanF1Datums {
 
   /**
    * The chain with the ear re-attached at tragion on the scaled head wall. At a ratio of one the stored chain is returned.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Tragion (the ear frame's origin, Farkas's tragus landmark) is a skin datum: moved by the wall's ratio at its own station, the ear's offset in the head frame follows.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One skin map and one re-attachment.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The ratio is read at tragion, not at the plate's first centre; the ear's size is not scaled by the head's caliper.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work plus one chain pass.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work An unchanged wall borrows the given chain.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given chain or one edited array.
    */
   export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
     return humanF1DatumsEar(chain, frames, wall);
@@ -63,13 +49,6 @@ export namespace AutoMovieHumanF1Datums {
 
   /**
    * A stored datum at a person: a declared skin datum (`SKIN`) on the scaled trunk wall at its own station, any other datum as given.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A skin datum moves with the wall's ratio at its own station (`AutoMovieHumanSkinDatum.skin`); a bone datum moves only with the chain that already placed it.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One declared table and one skin map.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The datum's kind is declared with its anatomical basis here, once, instead of a name branch at each consumer; no bone datum takes a tissue ratio.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
   export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
     return humanF1DatumsPoint(name, placed, wall);

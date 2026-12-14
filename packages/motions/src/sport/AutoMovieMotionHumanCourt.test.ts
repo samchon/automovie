@@ -67,10 +67,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
 // Cases only read this prepared body. Each action owns its context and plan.
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Reads projected poses and plants of an authored attacker and defender on their shared film clock.
- * @evidence contracts/development/testing.md#independent-expectations The attacker's displayed root and the hoop fix the delayed target line and requested gap, independently of the defender's plan.
- */
 test("the guard follows a driving opponent along the defended line", async () => {
   const body: IAutoMovieMotionHumanBody = await BODY;
   const hoop: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
@@ -208,10 +204,6 @@ test("a guard already on the line keeps both plants for the authored seconds", a
   assert.deepEqual(away.value.segments("defender"), []);
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Composes a planted attacker and a moving protected prop, then reads the defender's placed pelvis and chest.
- * @evidence contracts/development/testing.md#independent-expectations The protected point changes sides of the attacker. The defender's across positions change signs and its displayed forward axes continue to face the attacker.
- */
 test("the guard turns with a protected prop across the attacker line", async () => {
   const body: IAutoMovieMotionHumanBody = await BODY;
   const goal = (t: number): IAutoMovieVector3 => ({
@@ -305,10 +297,6 @@ test("the guard turns with a protected prop across the attacker line", async () 
  * 3. In playback the displayed ball centre reaches the aim 0.42 s after
  *    release, before any impact, and repeats after seeking back.
  * 4. The same seed replays the launch. A loose ball is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the planted delivery, release from the displayed grip, timed flight and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Prepare Court.chestPass directly at two paces, resolve its displayed bones and read the released prop through Performance.
- * @evidence contracts/development/testing.md#independent-expectations Entry heel and ball sites pin both soles. The entered rigid hand attachment, authored shoulder-relative reach and world target give separate release and flight expectations.
  */
 describe("sport court chest pass template plan", () => {
   test("Pin the planted broadcast of a ball from the displayed chest-pass grip", async () => {
@@ -535,10 +523,6 @@ describe("sport court chest pass template plan", () => {
  * 2. The preparation cue precedes the contact by 0.1 s. Both feet stay put
  *    and the standing cut opens when the hand finishes taking its momentum.
  * 3. A positive intercept without 0.1 s to prepare is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two clocks, the source identity and the anticipation boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Plans one public court catch from a staged flight with a stock one-hand grip and reads its phases, cuts and custody.
- * @evidence contracts/development/testing.md#independent-expectations Film-time addition fixes the contact independently of the receiver's offset. The flight's displayed frame and source launch identity are supplied by the fixture, then checked against the plan's capture.
  */
 describe("sport court stage catch template plan", () => {
   test("Prepare a one-hand court catch on the earlier launch's film clock", async () => {
@@ -716,10 +700,6 @@ describe("sport court catch moving", () => {
    * 3. The defender's closeout starts `REACTION` seconds after the release.
    * 4. The receiver's caught hold starts at the capture and lasts through the
    *    run's end, into the stand that follows it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custody, run-relative capture, delayed closeout and the caught hold's span.
-   * @evidence contracts/development/testing.md#behavioral-verification Place the prepared pickup, delivery, running receipt and closeout in one performance and read its displayed flight, segments and the ball's play.
-   * @evidence contracts/development/testing.md#independent-expectations The custody order follows the three authored acts, and the release-relative intervals are the independently specified flight time and defender reaction.
    */
   test("A receiver running onto a chest pass catches it on the move, and a defender reacts to the release by closing out on the catch", async () => {
     const { ball, cast, chestPass, catchPlaying } = await stockCourtPassFixture();
@@ -1095,10 +1075,6 @@ describe("sport defender facing placement", () => {
    *    the approach the faster walk starts later for the same arrival cue.
    * 3. Standing refuses an airborne sprint cut and joins at the supported
    *    last footfall, before handing off to the recovery walk.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish the facing, pace and support choices on the placed film clock.
-   * @evidence contracts/development/testing.md#behavioral-verification Public performance playback exposes the segment ends, cue times, displayed bones and foot contact windows used by the cases.
-   * @evidence contracts/development/testing.md#independent-expectations The route coordinates, body rest frame, shared arrival cue and sprint footfall windows determine the expectations.
    */
   test("Verify the defender's placed walk, cue fit and standing recovery", async () => {
     const performer: IAutoMovieMotionHumanPerformer = await defender();
@@ -1120,10 +1096,6 @@ describe("sport stock court deflection", () => {
    *    the receiver. Both declaration orders show the same path and reject the
    *    attempted catch because the reflected pass is out of reach. The catch
    *    reads the prepared flight of each placed observer.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish a reachable rebound from a high-hand deflection and require declaration-order parity for both.
-   * @evidence contracts/development/testing.md#behavioral-verification Read the placed performances' flight, collider contacts and sampled props, then pass each observer's context to the public catch template to check its refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The authored intercept determines the catch time. The displayed defender must rebound both passes and the high pass must meet its raised left hand after the slide while missing the receiver.
    */
   test("A staged catch follows the displayed defender and its reflected flight", async () => {
     const { ball, cast, chestPass, receive, catchPlaying } =
@@ -1354,10 +1326,6 @@ describe("sport court high hand contest plan", () => {
  * 3. A whole count below 1, a non-positive period, a contact that fills the
  *    period, a negative stroke and a ball held in both hands are refused on
  *    their axes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the dribble's clock, its custody and each documented refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Court.dribble is prepared on a fixture context and played in a Performance whose ball custody is read.
- * @evidence contracts/development/testing.md#independent-expectations The instants follow from the authored period and contact alone, and the custody sequence from the count.
  */
 describe("sport court dribble", () => {
   test("Dribble a held ball on the authored cadence and take each rebound back", async () => {

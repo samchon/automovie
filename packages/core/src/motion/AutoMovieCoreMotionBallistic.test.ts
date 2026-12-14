@@ -49,10 +49,6 @@ describe("AutoMovieCoreMotionBallistic.prepare", (): void => {
    *    turning at 2 rad/s about +Z leaves at (1, 0.2, 0) m/s.
    * 7. A fixed visual rotation survives a plane rebound and zero drag uses
    *    the same drop and rebound times.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads ballistic states and impact times from the public drop, gate and release operations.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the drop parabola, the specified restitution, the free coast solution and the rigid point velocity.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the dimensions, flight events and independently specified rotation.
    */
   test("`AutoMovieCoreMotionBallistic` reads a ball's flight in closed form", (): void => {
     const g: number = 9.80665;
@@ -213,10 +209,6 @@ describe("AutoMovieCoreMotionBallistic.prepare", (): void => {
    *    before the middle, repeat the middle and check both boundary holds.
    * 2. Passive spin halves in 0.5 s and the fixed visual rotation is retained.
    * 3. A ball launched downward at its 2 m/s terminal speed falls at that rate.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares two free ball flights through the public ballistic entry and reads translation, rates and attitude directly.
-   * @evidence contracts/development/testing.md#independent-expectations The coast has displacement 2 log(1 + t) and speed 2 / (1 + t). With gravity 2 m/s² the terminal drop balances drag exactly.
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the drag factor, elapsed time and independent motion oracles.
    */
   test("a free sports ball with still-air drag reads its prepared flight by time", (): void => {
     const origin: IAutoMovieVector3 = { x: 1, y: 3, z: 0 };
@@ -283,10 +275,6 @@ describe("AutoMovieCoreMotionBallistic.prepare", (): void => {
    *    the scene provenance needed for touch, contact and rebound.
    * 3. Drag outside the supported radius, environment, attitude or elapsed
    *    span fails during preparation.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public preparation entries with minimal in-memory data and checks the returned refusal or exception type.
-   * @evidence contracts/development/testing.md#independent-expectations Plain geometry and hit records carry no scene provenance. The callbacks throw if evaluated. Each drag case changes only the unsupported input.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the data or producer required at each boundary.
    */
   test("ballistic preparation reports missing scene bindings and drag producers", (): void => {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -427,10 +415,6 @@ describe("AutoMovieCoreMotionBallistic.prepare", (): void => {
    * 1. A spinning ball on a smooth plane keeps its tangential speed and spin.
    * 2. A sliding rebound takes the full available Coulomb impulse.
    * 3. A gripping rebound takes only the impulse needed to stop sliding.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the three friction regimes and compares both public rebound paths.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the outgoing states from prepared plane flight and explicit projectile continuation.
-   * @evidence contracts/development/testing.md#independent-expectations The ball arrives with 2 m/s of slip and 3 m/s of normal velocity change. The prescribed tangential impulses per mass are zero, 0.3 and 4/7 m/s.
    */
   test("automatic plane and explicit contact continuations give the same rebound", (): void => {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -690,8 +674,6 @@ describe("AutoMovieCoreMotionBallistic.prepareFlight", (): void => {
    * 4. A zero-duration fixed leg keeps the launch pose. The typed refusals
    *    distinguish a release outside scope, an invalid extent, unsupported
    *    attitude, positive drag and placement below clock resolution.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations The expected positions and rates follow from four metres per second along X, five along Y and ten metres per second squared downward. Quaternion components follow from two right-angle axis rotations.
    */
   test("a placed ballistic leg advances in physical seconds", (): void => {
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

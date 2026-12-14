@@ -8,14 +8,6 @@ import { humanMoundLawVolume } from "./humanMoundLawVolume";
  *
  * @param target The volume, mm^3.
  * @param radii The base's radii, mm.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The formula's volume rises with the projection from zero to two thirds of the radii's sum (its derivative is `(pi / 3) MP (2 S - 3 MP)`), so bisection on that interval has one answer.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One bracket and one loop.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A volume the base cannot hold at any projection in the formula's range is refused with the largest it can.
- * @evidence contracts/development/common.md#meaningful-documentation States units and the refusal.
- * @evidence contracts/development/implementation.md#efficient-algorithms `HALVINGS` evaluations.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure solve coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanMoundLawProjection(target: number, radii: AutoMovieHumanMoundLaw.IRadii): number {
   if (target <= 0) throw new Error("mound law: the volume must be positive");

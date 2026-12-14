@@ -25,10 +25,6 @@ void test("carries the chart axis unturned along a straight axis", (): void => {
 
 /**
  * A step longer than the spline must still finish at the last knot.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Compare both straight tails with their endpoints on a nonplanar spline.
- * @evidence contracts/development/testing.md#behavioral-verification The public frame reader receives stations on and beyond each end knot.
- * @evidence contracts/development/testing.md#independent-expectations A straight extension has zero curvature. Its transported axes must stay fixed to roundoff while its origin changes.
  */
 void test("a fractional last step fixes the frame on the straight extension", (): void => {
   const axis: IAutoMovieViewAxis.IAxis = minimal(

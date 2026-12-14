@@ -40,10 +40,6 @@ const POSITION_ROUNDING: number = 4 * Number.EPSILON;
  * 2. A corrector refusing its second target ends the continuation there.
  * 3. The final correction reads the authored cone. A pose 15 degrees off a
  *    10-degree cone cannot be admitted by shifting the cone towards the seed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines fixed-step contact continuation, reuse of the prior correction and termination on first refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Moves one 0.25 m target via a recording corrector and repeats with a corrector refusing its second call.
- * @evidence contracts/development/testing.md#independent-expectations Fifty increments of 0.005 m reach the site, and each returned coordinate increases by one before reuse. The rejecting fixture stops on its second target.
  */
 describe("prepareHumanArmSeedContinuation", () => {
   test("advances the target in equal steps, stops at a refusal and reads the authored cone", async () => {

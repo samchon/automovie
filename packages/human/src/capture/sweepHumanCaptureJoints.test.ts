@@ -5,11 +5,6 @@ import { test } from "vitest";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { sweepHumanCaptureJoints } from "./sweepHumanCaptureJoints";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The original one-sided sweep keeps its seek order as the pelvis and opposite arm join it.
- * @evidence contracts/development/testing.md#behavioral-verification Exercise a paired limb, an unpaired left bone and the root in one skeleton.
- * @evidence contracts/development/testing.md#independent-expectations Zero to forty gives twenty and forty. A strictly negative range contributes its two bounds and their midpoint. The other axes hold an explicit zero only where their range admits it: flexion from zero to forty does, while the absent abduction and the twist from minus twenty to minus ten stay null.
- */
 test("the sweep keeps only distinct nonzero angles and covers the root and mirrored side", (): void => {
   const rest: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },

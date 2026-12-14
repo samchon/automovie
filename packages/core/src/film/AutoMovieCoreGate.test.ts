@@ -89,10 +89,6 @@ describe("AutoMovieCoreGate.gatePerformShotStageAction", (): void => {
    *
    * 1. A nonblank clip id adds no violation.
    * 2. An empty or whitespace-only id adds a type violation at its clip field.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify a nonblank external clip reference and the invalid authored clip field.
-   * @evidence contracts/development/testing.md#behavioral-verification The test sends enact choices through the public stage-action gate and observes the recorded type violations for valid, empty and whitespace identifiers.
-   * @evidence contracts/development/testing.md#independent-expectations The host receives the literal admitted ID. A string with visible characters can address a clip, while an empty string or a string stripped to empty cannot. The authored action index fixes the reported field.
    */
   test("the stage action gate checks the clip id that the host will resolve for an authored enact action", (): void => {
     const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
@@ -153,10 +149,6 @@ describe("AutoMovieCoreGate.gatePerformShotStageAction", (): void => {
    * 2. A missing bone, an unstaged parent and a self attachment are refused.
    * 3. A valid job follows earlier refusals and retains its source index and
    *    original bone-local offset.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name quaternion admission, parent and bone requirements and preservation of the admitted action source and offset.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the stage-action gate for each malformed attachment and a later valid job, then reads both the addressed refusals and the queued job fields.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture stages specific child and parent identities and a known bone. Their presence and distinctness determine admission independently. A nonunit quaternion violates the offset representation, and the valid case must retain its original bone-local values.
    */
   test("the attachment gate admits a child distinct from its rigged parent, with an existing parent bone and unit orientation on any supplied offset", (): void => {
     const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
@@ -249,10 +241,6 @@ describe("AutoMovieCoreGate.gatePerformShotStageAction", (): void => {
    *    accepted. A one-metre drop without horizontal travel is refused.
    * 2. A rigged bone destination is sampled at the action's start. A relative
    *    heading bypasses placement but still checks the actor's allowed gait.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish horizontal and vertical-only motion, sampled bone coordinates and a relative heading with gait validation.
-   * @evidence contracts/development/testing.md#behavioral-verification The test sends world points, a rigged bone and a relative heading to the real action gate. It checks boarding of admitted locomotion and observes when target sampling and failures occur.
-   * @evidence contracts/development/testing.md#independent-expectations The staged origin makes the unchanged ground point and one-metre horizontal move admissible, while a pure one-metre drop does not produce horizontal travel. A bone is read at the action's authored start. A relative heading has no required world point but still uses the actor's gait options.
    */
   test("locomote admission reads the staged actor origin and checks horizontal travel", (): void => {
     const out: AutoMovieCoreViolationCollector =
@@ -338,10 +326,6 @@ describe("AutoMovieCoreGate.gateAuthoredObjectMotions", (): void => {
    *    admissible.
    * 3. Compare symmetric turns to their analytic quaternion midpoint, a held step,
    *    an inclusive boundary and a later authority.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The numbered cases cover stage and lowered identities, duplicate and authority rules, clock admission, artifact validation and interpolation boundaries.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the authored-object-motion gate and samples adjacent admitted interpolation cases. It compares refused paths and track authority with explicit registrations and known channel boundaries.
-   * @evidence contracts/development/testing.md#independent-expectations The provided registered addresses and clock intervals determine legal targets and ownership. Equal opposite turns have an analytic quaternion midpoint. Declared step and later authority keys provide separately expected held and switched values.
    */
   test("object motion admission validates addresses, clocks and channel authority", (): void => {
     const joint: string = "doorway/hinge";

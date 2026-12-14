@@ -10,8 +10,6 @@ type Module = IAutoMovieResolveHumanoidRingModules.IModule;
 
 /**
  * Check the authored trunk, throat, cranial vault and limb section shape.
- *
- * @evidence contracts/development/testing.md#independent-expectations Thigh placement determines crotch breadth. A shallow hip ellipse retains its depth and a deeper hip stops at the thigh radius. Known elbow, wrist, knee and ankle positions locate the widest forearm and calf sections without moving the hinge centres.
  */
 test("rounds the silhouette from neck to hips and keeps the limb pivots", (): void => {
   const bones: Bone[] = bindBones();

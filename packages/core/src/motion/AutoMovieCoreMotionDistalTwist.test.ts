@@ -49,10 +49,6 @@ describe("AutoMovieCoreMotionDistalTwist.prepareWithProjection", (): void => {
    * 3. No demand is projected twice.
    * 4. The forearm's far end, -90°, whose demand Rz(150°) Rx(20°) the wrist misses
    *    by over a radian, is not projected.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the read contract (each demand once, chord-ruled candidates unread) on one continued solve.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads a prepared distal fit with a native wrist projection wrapped to record its demands.
-   * @evidence contracts/development/testing.md#independent-expectations The request is met exactly at 60°, so the band edge is 1e-6 rad short of it; the far end's demand is 150° from any wrist-only rotation's twist share.
    */
   test("a continued distal-twist solve projects each wrist demand once and skips the candidates its chord bound rules out", (): void => {
     const degrees: number = 180 / Math.PI;
@@ -215,10 +211,6 @@ describe("AutoMovieCoreMotionDistalTwist continuation", (): void => {
    * 3. The paired demand is Rz(a - t) Ry(b) and the projected wrist is identity. The
    *    two quaternion products and angle reads allow 64 binary64 rounding units
    *    in radians.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers keeping a prior twist inside the residual band, its nearest feasible correction and the paired wrist rotation.
-   * @evidence contracts/development/testing.md#behavioral-verification Reuses a prepared solve with a fixed wrist projector and nearby analytic demands. It reads the selected twist and reconstructs the paired orientation.
-   * @evidence contracts/development/testing.md#independent-expectations The scalar residual is twice acos of cos((a-t)/2) times cos(b/2). Independent derivative bounds convert bracket width and roundoff into angle tolerances, so an interior keep differs from an edge correction.
    */
   test("projects the prior twist into the residual band", (): void => {
     const degrees: number = 180 / Math.PI;

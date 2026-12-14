@@ -13,10 +13,6 @@ describe("AutoMovieCoreMotionSail.prepareWake", (): void => {
    * 1. A point ahead of the wedge reads the bow and shoulder Gaussians.
    * 2. Opposite lateral offsets have equal elevations astern.
    * 3. At the source's 0.4 m/s fade boundary no wave remains.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Uses the public wake preparation and reads points ahead, astern and at the fade threshold.
-   * @evidence contracts/development/testing.md#independent-expectations The pinned shader places the crest 0.2 beams beyond the stem and the trough 0.7 beams ahead of midships. The fixed length gives a one-metre beam.
-   * @evidence contracts/development/common.md#meaningful-documentation Names the source geometry and fade boundary exercised by the test.
    */
   test("pins the hull-relative elevation stamp, its symmetry and its low-speed fade", (): void => {
     const wake: (point: IAutoMovieVector3) => number =

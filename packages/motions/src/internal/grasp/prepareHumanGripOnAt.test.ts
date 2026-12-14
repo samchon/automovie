@@ -44,10 +44,6 @@ import { testAffordance } from "../test/motions/testAffordance";
  * 4. A grip kind given by the law overrides the affordance's: the same handle
  *    in a precision grip holds the whole frame.
  * 5. An affordance the prop does not declare refuses, naming it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the goal the entry returns and every case that pins its parts and its refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Reads a recorded body's two hands on an authored prop at two poses, with its own and an overriding grip kind, and an undeclared affordance.
- * @evidence contracts/development/testing.md#independent-expectations The contact is checked by placing it back on the grasp target's own point, the freedom against the deriving helper and the target's axis, the opening against the target's width.
  */
 describe("prepareHumanGripOnAt", () => {
   test("turns a hand holding an affordance into the arm's goal, contact and freedom", async (): Promise<void> => {

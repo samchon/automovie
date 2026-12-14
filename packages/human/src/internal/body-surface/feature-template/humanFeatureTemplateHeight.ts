@@ -12,14 +12,6 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  * @param template The feature.
  * @param x The distance from the centre along `along`, mm.
  * @param y The distance from the centre along `across`, mm.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The footprint's radius is the superellipse's, `(|x / a|^n + |y / b|^n)^(1 / n)`. The bump `h (1 - r^2)^3` is the lowest power of `1 - r^2` whose value, slope and bend vanish on the edge; the plateau's ramp is `1 - (10 t^3 - 15 t^4 + 6 t^5)` in `t = (r - flat) / (1 - flat)`, flat to second order at both ends. So either profile meets its wall C2.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One radius and one of two profiles, zero outside the footprint.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No clamp inside the footprint; a template `admit` refuses is refused.
- * @evidence contracts/development/common.md#meaningful-documentation States the units, the two profiles and the edge's continuity.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanFeatureTemplateHeight(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number, y: number): number {
   humanFeatureTemplateAdmit(template);

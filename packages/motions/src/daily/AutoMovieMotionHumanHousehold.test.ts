@@ -45,10 +45,6 @@ import {
  *    and carry the working prop through the end.
  * 4. A drop releases the prop from the stationary entry grip at its fixed cue.
  * 5. Missing grips and a negative approach length refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe the chore outcomes, cue clocks, and adjacent refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares all six chores through their public methods with one in-memory body and prop, and reads the displayed scrubbing pose through the evaluator.
- * @evidence contracts/development/testing.md#independent-expectations The lengths fix the cue seconds, the station and 30 mm offset fix the scrub marks, and the stationary entry fixes the launch point and zero velocity.
  */
 describe("daily household plan", () => {
   /** Compare the chore's own events to explicit seconds in clock order. */

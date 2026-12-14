@@ -34,10 +34,6 @@ import { vehicleEntities } from "../internal/test/motions/vehicleEntities";
  *    The blades are covered halfway through drive and clear halfway through
  *    recovery. Reverse and repeated reads match, with both stations sharing each hull pose.
  * 3. An absent handle and a far stretcher refuse with their own site ids.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the placed stroke, four phases, shared clock, and missing and unreachable sites.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the hull publicly, reads the public crew command, and observes hull calls, both stations' frames and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Uses 2 m strokes at 1 m/s, 49 percent drive at 30 strokes per minute, and rigid positions from the fixture's known frames.
  */
 describe("aquatic crew", () => {
   /** Compare every geometric contact and status on a replay. */
@@ -406,10 +402,6 @@ describe("aquatic crew", () => {
 
   /**
    * Sample the sliding seats in the same placed cycle as the fixed footplates.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Compares both named stations at their catch, extraction and next catch.
-   * @evidence contracts/development/testing.md#behavioral-verification A public hull drive supplies actual articulated travel to the crew preparation.
-   * @evidence contracts/development/testing.md#independent-expectations Subtract each station's fixed footplate to cancel hull translation. At extraction the difference grows by the fixture's 40 mm rail length and at the next catch it returns to the starting difference.
    */
   test("carries both seat slides through the shared catch and extraction", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

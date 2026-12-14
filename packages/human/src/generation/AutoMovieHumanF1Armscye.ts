@@ -34,11 +34,6 @@ import { HUMAN_F1_ARMSCYE_PARAMS } from "./f1/HUMAN_F1_ARMSCYE_PARAMS";
 export namespace AutoMovieHumanF1Armscye {
   /**
    * The generated contact.
-   *
-   * @evidence contracts/development/design.md#principled-representation The loop as the engine admits it, the two chart points a point seed names, and the two readings the join's tolerance and an inspection need.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Each member is read by the figure's join or by the pre-check tool.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The gap is reported, never folded into the loop.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state charts and units.
    */
   export interface IContact {
     /** The loop on the trunk's chart, `count` shares about its own centre. */
@@ -66,11 +61,6 @@ export namespace AutoMovieHumanF1Armscye {
    * of one surface, the host's wall past it and the part's before it are closures, and their crossing is nobody's curve (measured on
    * f1: it jumped between arm stations 74 and 119 over the shoulder's cap). The third reads the surface itself, where both are skin
    * (`AutoMovieHumanJoinLoop`), and is not faired: a skin cut by a smooth surface is a smooth curve.
-   *
-   * @evidence contracts/development/design.md#principled-representation Two closed cases, each with the lengths its search reads.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Read by `create` alone.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts No default hides which rule a caller chose for another part than the arm.
-   * @evidence contracts/development/common.md#meaningful-documentation Lengths in mm of the part's path.
    */
   export type IRule = IRingRule | IOutermostRule | ISurfaceRule;
 
@@ -137,14 +127,6 @@ export namespace AutoMovieHumanF1Armscye {
    * @param thorax The thorax's frame at the person.
    * @param shoulder The glenohumeral centre, mm in the figure's frame.
    * @param elbow The elbow's centre, mm.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each landmark is carried from the thorax's frame to the figure's by the frame's origin and axes, and the surface is built about the shoulder joint as the fit's is.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One frame map and one construction.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No landmark is read from a mesh or moved by a tolerance; the surface's own refusals pass through.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Four points and one surface preparation.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The returned surface serves every read of the loop.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains the surface's own closure only.
-   * @evidence contracts/development/common.md#meaningful-documentation States frames and units.
    */
   export function surface(
     thorax: IAutoMovieHumanSegmentFrame,
@@ -162,14 +144,6 @@ export namespace AutoMovieHumanF1Armscye {
    * @param arm The arm's complete source on the stored side (+Z), carried inward to at least `RING_MM - NEAR_MM`.
    * @param count The join's column count: the loop's shares.
    * @param rule How the contact is sought; absent, about the arm's ring `RING_MM` within `NEAR_MM`.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Inside or outside the trunk is read in the trunk's own chart (a level section about a straight path: a point's station is its height along the path and its phase its polar angle); the crossing nearest the ring is bracketed outward from the ring in quarter millimetres and bisected; the station is faired round the arm's phase; each loop point is the trunk's own skin at the arm point's chart address; the shares are the loop's polar radii about its centroid in the chart normalized by its half extents.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Read, fair, drop on the trunk, write as shares.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored loop, landmark or person enters; a trunk that is not straight and level, an arm not carried far enough and a loop that is not star-shaped about its centre in the chart are refused with their numbers.
-   * @evidence contracts/development/implementation.md#efficient-algorithms 360 phases, each at most 64 bracket reads and 40 bisections of two source points; no loft and no mesh.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Both source readers are prepared once and serve every read.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
-   * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(
     trunk: IAutoMovieViewPart,

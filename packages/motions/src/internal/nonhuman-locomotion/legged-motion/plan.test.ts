@@ -34,10 +34,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  *    then the left fore (a transverse gallop).
  * 4. Each foot's stance over its stride is the row's stance over its stride time,
  *    and the published cycle's footfalls are the table's phases.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the footfall order of walk, trot, canter and gallop, the stride time and the duty factor checked at measured rows.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over real planned trajectories and reads the stances, strides and published cycle the law returns.
- * @evidence contracts/development/testing.md#independent-expectations Expected times are the table's own rows: stride time 0.904 s and fore stance 0.54 s at a 1.5 m/s walk, the published phases (walk 0, 0.5, 0.75, 0.25; trot diagonals equal; canter 0, 0.73, 0.73, 0.41; gallop 0, 0.78, 0.71, 0.42), and the FEI and transverse-gallop orders.
  */
 describe("legged footfalls", () => {
   test("each gait lands its feet in its Hildebrand order and stands each for its duty", () => {
@@ -224,10 +220,6 @@ describe("legged footfalls", () => {
  *    shuffled seconds as in order.
  * 5. Individual tempo: two seeds give distinct cadences within the measured spread
  *    at the same canter speed, and an authored tempo takes precedence.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the four relations and the trajectories that exercise them.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories of legs and compares the returned cues, stances and stride clock.
- * @evidence contracts/development/testing.md#independent-expectations Dynamic similarity scales speeds by the square root of the height ratio and times by the same factor (2 for a fourfold height); a mirrored trajectory swaps left and right limbs at equal seconds; a trajectory delayed by 2.5 s delays every cue by 2.5 s.
  */
 describe("legged metamorphic", () => {
   test("each gait lands its feet in its Hildebrand order and stands each for its duty factor", () => {
@@ -460,10 +452,6 @@ describe("legged metamorphic", () => {
  *    empty limb table refuses.
  *
  * @see https://pubmed.ncbi.nlm.nih.gov/5321575/ Wilson, Insect walking (1966).
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the articulated rig, distinct pairs, gait and displayed contacts.
- * @evidence contracts/development/testing.md#behavioral-verification Plans and moves a typed in-memory rig through the public commands, then reads its posed effectors. A constrained knee also reads its prepared track out of order.
- * @evidence contracts/development/testing.md#independent-expectations Wilson's alternating tripod fixes the three supports in each half-turn, a planted contact has one world position, and each authored duration divided by the stride gives its duty.
  */
 describe("legged named pairs", () => {
   type Pair = "front" | "middle" | "rear";
@@ -711,10 +699,6 @@ describe("legged named pairs", () => {
  *    suspension.
  * 4. A table naming a backward gait that is not one of its explicit gaits is
  *    refused on `table.backward`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the backed leg's gait, its diagonal footfalls, its lack of suspension and the table admission's refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over a planned trajectory with a reversed leg, and admits a table through the real admission.
- * @evidence contracts/development/testing.md#independent-expectations The FEI Dressage Judging Manual (2024) defines the rein-back as a rearward diagonal movement in a two-beat rhythm without a moment of suspension.
  */
 describe("legged rein back", () => {
   test("a horse backs in its rein-back: a rearward diagonal two-beat without", () => {
@@ -826,10 +810,6 @@ describe("legged rein back", () => {
  * 5. A 1.6 m horse rides every Cavalry Training rate in its named gait (walk 1.8,
  *    trot 3.6, canter 5.4, gallop 6.7 and the charge at 8 m/s), its gallop
  *    striding faster than its canter.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the frequency bands, the diagonal and lead cues and the commanded formation change checked.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories and reads the strides, stances and cues the law returns.
- * @evidence contracts/development/testing.md#independent-expectations The bands are the measured equine stride frequencies (walk 0.8-1.1 Hz, trot 1.36-2.0 Hz, canter about 1.9 Hz at 7 m/s); a trot's diagonal is named for its fore; a horse canters on the inside lead of a circle; the cavalry rates are the drill book's walk, trot, canter, gallop and charge speeds.
  */
 describe("legged rider cues", () => {
   test("a horse backs in its rein-back: a rearward diagonal two-beat without suspension", () => {
@@ -1027,10 +1007,6 @@ describe("legged rider cues", () => {
  * 4. A canter on a figure of eight changes lead once, on the straight between the
  *    turns, in a suspension: every foot of the new lead lands after a moment
  *    with no foot down.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the gait ladder, the square departure and halt, and the flying change checked.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real footfalls on the horse's table over planned trajectories and checks every stance, the stride clock and the lead-change cue the law returns.
- * @evidence contracts/development/testing.md#independent-expectations The gait order follows the table's change points; dressage horses move off from the halt with a forelimb (Argue and Clayton 1993); a correct flying change swaps all four limbs within one suspension.
  */
 describe("legged transitions", () => {
   test("gait and lead changes keep every foot's rhythm, a departure starts square", () => {

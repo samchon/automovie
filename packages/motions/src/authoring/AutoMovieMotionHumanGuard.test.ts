@@ -44,10 +44,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 4. Holding only the left arm claims that arm and preserves the right arm's
  *    entry position. The guard emits no event or cue.
  * 5. A reversed window and an empty list of arms refuse on their own axes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the rigid ride, the mirror, the styles, the held arms and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the guard's part on the entry base and reads the displayed wrists and elbows.
- * @evidence contracts/development/testing.md#independent-expectations The wrists and elbows transform with the entry or reflect with the lead. An unheld arm keeps its entry joints.
  */
 describe("guard hold", () => {
   test("The guard holds both wrists at places read on the entered body", async () => {
@@ -168,10 +164,6 @@ describe("guard hold", () => {
  *    a whole one, at the drawn rate (`guard.bounce.rate`), while the ankles
  *    stay on their plants.
  * 5. Setting the stance before it starts forming refuses on the axis `to`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the stance's length, its width, the turn, the bounce and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the stance on the entry base and reads its displayed ankles, posture, event and contact windows.
- * @evidence contracts/development/testing.md#independent-expectations Placement follows the body's measures and the stance's reported draws. Event and plant times come from the authored clock and the ordering of the steps. The turn and bounce period follow the reported draws.
  */
 describe("guard take", () => {
   test("The fighting stance forms from a square stance facing +Z with a left lead", async () => {

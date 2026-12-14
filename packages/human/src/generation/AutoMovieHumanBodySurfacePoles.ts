@@ -33,14 +33,6 @@ export namespace AutoMovieHumanBodySurfacePoles {
    * regular-end axis. A retained cap has already been sampled by the loft
    * owner; its final tiny ring closes at this true tip station. A legacy
    * straight fan alone does not replay an original cap interval.
-   *
-   * @evidence contracts/common.md#principled-implementation Both pole and opposite are consumed as explicit endpoint point data before calibrated or axis fallbacks.
-   * @evidence contracts/common.md#clear-and-simple-design One endpoint owner selects the point and keeps the existing fan/dome emission path.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not replace an original cap profile or promote a finite endpoint point to physical2 or G2 support.
-   * @evidence contracts/common.md#meaningful-documentation States point precedence and the fan's distinct source-fidelity limit.
-   * @evidence contracts/performance.md#efficient-algorithms Point selection adds one constant check to the existing bounded cap construction.
-   * @evidence contracts/performance.md#reuse-equivalent-work Uses the producer's endpoint record without another source or recovered point.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources The existing call-owned mesh owns emitted vertices; point selection introduces no retained resource.
    */
   export function pole(
     context: IAutoMovieHumanSurfaceContext,

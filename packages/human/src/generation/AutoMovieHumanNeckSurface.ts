@@ -17,14 +17,6 @@ import { humanNeckSurfaceDerive } from "../internal/neck/neck-surface/humanNeckS
  * source crown pole. No circle or horizontal radial direction replaces their
  * source shape. Both sides are sampled from the prepared full outline without
  * an independent reflection or fit.
- *
- * @evidence contracts/common.md#principled-implementation Actual source paths preserve the prepared exterior inside a requested-length display band; centre-height crossings assume no hidden reversal within a principal interval.
- * @evidence contracts/common.md#clear-and-simple-design One producer owns source addresses, measurements and the small display copy; the polygon consumer receives points rather than fitting another neck.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts The prepared body supplies every physical point; public targets, skeletal radii and head bevel dimensions do not resize them.
- * @evidence contracts/common.md#meaningful-documentation The namespace distinguishes source paths, display conventions, physical units and clinical measurements.
- * @evidence contracts/performance.md#efficient-algorithms Preparation measures the actual lower ring and resolves five crossings over principal intervals; six display rings and one pole are returned.
- * @evidence contracts/performance.md#reuse-equivalent-work The caller supplies its already calibrated body and prepares this copy once per fixed body; the producer performs no BodyLaw call.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The producer retains no body or cache; its caller owns six rings, a pole and scalar metadata after temporary measurements are released.
  */
 export namespace AutoMovieHumanNeckSurface {
   /**
@@ -61,13 +53,6 @@ export namespace AutoMovieHumanNeckSurface {
    * @param publicTargetCircumferenceMm Public physical mm, separate from source
    *   C.
    * @param publicLengthMm Public physical mm defining the display band height.
-   * @evidence contracts/common.md#principled-implementation The actual shoulder-top mean height and public neck length define an explicit display band; continuous Loft.axis crossings select actual source paths, with the stated crossing limitations.
-   * @evidence contracts/common.md#clear-and-simple-design The function coordinates existing loft evaluation and returns six small sections and a terminal point without another calibration, anatomical landmark detector or rig path.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts No fixture address, circumference adjustment, head-bevel clamp or skeletal-radius fallback supplies geometry; requested-length display sampling is explicitly distinguished from anatomical recovery.
-   * @evidence contracts/common.md#meaningful-documentation The comment states the display convention, numerical tolerance, crossing premise, units, costs and unsupported cases.
-   * @evidence contracts/performance.md#efficient-algorithms Five linear interval scans and at most 64 bisections per detected crossing avoid a dense address grid; six 256-phase ring measurements supply source metrics and eight-point projections supply display coordinates.
-   * @evidence contracts/performance.md#reuse-equivalent-work The body and scale are supplied by one fixed-body preparation; BodyLaw is not called and pose updates reuse the returned descriptor through the caller.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Dense rings remain local; the returned six eight-point sections and one pole contain no body references or handles.
    */
   export function derive(
     body: IAutoMovieHumanBodyCalibration,

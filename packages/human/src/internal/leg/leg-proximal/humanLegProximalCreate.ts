@@ -23,14 +23,6 @@ import { humanResultReason } from "../../result/humanResultReason";
  * parent is level in its actual declared X/Z chart; the child reference and
  * contact must lie on the same unchanged straight femur run. The contact
  * matches a local parent exit, not the parent's global half breadth.
- *
- * @evidence contracts/common.md#principled-implementation Uses the parent's full native phase and physical total2, the actual child frame and exact original pole parameter; copies all original scalar values/two parameter jets from the public thigh onward.
- * @evidence contracts/common.md#clear-and-simple-design One source-authoring result precedes the existing common definition/loft path.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses unsupported charts, missing jets, invalid contact order or nonzero ray/plane residuals instead of moving inputs or shrinking measured sections.
- * @evidence contracts/common.md#meaningful-documentation Reports the limited lateral transfer and preserves the caller's responsibility to consume the same final parent after coupled tape solving.
- * @evidence contracts/performance.md#efficient-algorithms At most one hundred fixed-size root evaluations and O(n) knot reads; no raw geometry is built.
- * @evidence contracts/performance.md#reuse-equivalent-work The prepared native field serves the root, final point and both implicit derivatives; the old outline supplies all retained spans.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Only the authored outline and its finite ownership record escape synchronous preparation.
  */
 export function humanLegProximalCreate(
   child: IAutoMovieViewPart,

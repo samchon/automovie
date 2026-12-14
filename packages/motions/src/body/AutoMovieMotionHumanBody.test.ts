@@ -143,10 +143,6 @@ describe("perform segment anchors", () => {
    *    side of the midpoint.
    * 4. Give only the first anchor a carry. Its seed remains available on the
    *    second half, where the nearest anchor has no fit.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names absent preparation, the carry requirement, the same-branch blend, the branch change and the single available fit.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs placed segment preparation with typed holds and reads its resulting right-arm anchors. The anchor inputs are real limb fits of prepared posture and carry data.
-   * @evidence contracts/development/testing.md#independent-expectations The direct endpoint fits give the angles independently of the anchor reader. A rest-to-rest quintic covers 53/512 of the swivel turn at one quarter and half at the midpoint. Elbow extension selects the negative hinge root before full reach merges both roots into branch zero. A missing fit leaves the earlier seed as the sole candidate.
    */
   test("Placed segment preparation anchors the swivel of an arm carrying a hold", async () => {
     const { state, context } = await standingPerformanceState();
@@ -803,10 +799,6 @@ describe("AutoMovieCoreKinematics digit fitting", (): void => {
    *    the middle joint and 25 at the end joint.
    * 5. No fitted joint leaves its range.
    * 6. A zero or negative radial rate is refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the engine's digit fit on generated bodies and measures the displayed tip by forward kinematics.
-   * @evidence contracts/development/testing.md#independent-expectations Targets are forward kinematics of in-range angles, so reachable by construction; the bounds are the issue's (0.5 mm, 5 degrees, 1 mm) and the rig's own ranges. The soft band's width follows the cosine rule for the body's link lengths and the exponential soft-IK law, independently of the solver's output.
-   * @evidence contracts/development/common.md#meaningful-documentation Reachable digit tips, an out-of-range radial target, a swept target and both thumbs' opposition exercise the fit. Authored ranges and invalid radial rates exercise admission.
    */
   test("the digit's inverse kinematics puts a tip on a point inside the range of motion (#3444)", async (): Promise<void> => {
     const complaints: string[] = [];
@@ -1184,10 +1176,6 @@ describe("AutoMovieCoreKinematicsChains digit curl to contact", (): void => {
    *    proximal joint short of 60 degrees with the chain touching it.
    * 8. A 5 mm proximal overlap cannot admit either a deeper overlap or one that
    *    extends beyond the neutral footprint along two parallel cores.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers reaching, free curl, contact-limited curl and malformed joint or rate controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves a real stock digit fixture, then calls the fitting and curl operations directly. It compares the target residual and probes a collider at the finger base.
-   * @evidence contracts/development/testing.md#independent-expectations Forward posing a stated bent digit supplies a reachable world target independently of the inverse solve. Without a collider the joints can curl, while the enclosing sphere yields no positive clearance at the initial pose.
    */
   test("digit kinematics on the humanoid hand: prepareFitDigitToTarget puts a point of the distal phalanx on a world point with the digit's own joints, and AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact closes a chain proximal first until a phalanx touches a collider or its range stops it", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
@@ -1493,10 +1481,6 @@ describe("AutoMovieCoreKinematics digit plane fitting", (): void => {
    *    it within half a degree, and `residual` is that plane distance.
    * 3. Without `plane`, the same target and normal ask an exact point first,
    *    and the pad's facing misses the normal by more than with `plane`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the face contact, its two conditions and the point-first contrast.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the engine's digit fit on a stored body's rig and reads the fitted pad's frame.
-   * @evidence contracts/development/testing.md#independent-expectations A plane and a facing are three conditions a finger's three effective freedoms meet; the plane distance is the pad's offset from the target along the normal, and the facing error the angle between the pad's normal and the asked one.
    */
   test("A digit fit asked a face contact (plane) meets the face's plane and its facing, where the same target as an exact point with a normal misses the facing", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
@@ -1863,10 +1847,6 @@ describe("AutoMovieCoreKinematics finger ranges", (): void => {
    *
    * The emblems' spread under the clamp is the gesture's, tested in
    * `test_motions_everyday_gesture_emblem_rom`.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the engine's table and clamps hand shapes through `clampPose` on a generated body.
-   * @evidence contracts/development/testing.md#independent-expectations The ranges are written from the cited sources; the shapes' angles must survive a clamp that only removes motion outside the anatomy.
-   * @evidence contracts/development/common.md#meaningful-documentation Both hands match authored joint ranges. A thumb posture and four working shapes from the public hand owner exercise the clamp's retained anatomy.
    */
   test("the finger and thumb ranges of motion (#3442)", (): void => {
     function range(min: number, max: number): { min: number; max: number } {
@@ -2040,10 +2020,6 @@ describe("AutoMovieCoreKinematics finger surfaces", (): void => {
    *    sides toward its centre).
    * 3. Both sides are mirror images: each left tip is its right twin with the
    *    lateral coordinate negated.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves generated bodies' surfaces and places them by forward kinematics under hand shapes.
-   * @evidence contracts/development/testing.md#independent-expectations Anatomy: a tip ends its digit, a pad faces the palm, fingers lie in order across the hand, a curled pad faces into its finger's curl, the body is mirror-symmetric.
-   * @evidence contracts/development/common.md#meaningful-documentation The distal joint and tip have positive separation along each finger. A flat hand checks tip order, and reflected left-right geometry checks paired placement.
    */
   test("the tip and the pad of every digit are surfaces of the body (#3443)", (): void => {
     assert.deepEqual(AutoMovieCoreKinematics.humanoidDigitBones("leftThumb"), ["leftThumbMetacarpal", "leftThumbProximal", "leftThumbDistal"], "the left thumb includes its metacarpal and no intermediate phalanx");
@@ -2222,10 +2198,6 @@ describe("AutoMovieCoreMotionKinematics.prepareFitChainToTarget", (): void => {
    *    right arm's clinical angles.
    * 4. With the right wrist's twist zero moved 15 degrees by its rest frame, the
    *    hand still reaches a demand turned 12 degrees about the forearm.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers wrist rotation demands, the distal twist share, mirror symmetry and a changed wrist rest frame.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the prepared chain fit readers on a resolved stock arm with world targets and three demand axes, then resolves returned poses for orientation comparisons.
-   * @evidence contracts/development/testing.md#independent-expectations The demand is turned 12 degrees about known axes. Only the parallel component consumes full forearm twist. Mirroring the geometry and demand fixes the corresponding clinical angles, and a rest-frame offset must preserve the imposed world demand.
    */
   test("prepareFitChainToTarget fits a two-bone chain to a target point and, given one, an effector rotation: the wrist takes the demand, the forearm's twist supplying only the part of it about the forearm's axis (solveDistalTwist), and the fit is left-right symmetric, a mirrored target and demand giving the mirrored clinical angles", async (): Promise<void> => {
     const { skeleton } = await humanFixture("m-average");
@@ -2469,10 +2441,6 @@ describe("AutoMovieCoreKinematics.prepareGazeChainJoints", (): void => {
    * 3. Flexion H.max + 1 puts H.max on the head and 1 on the neck, neck first.
    * 4. Flexion H.max + N.max + 7 fills the neck and leaves H.max + 7 on the head.
    * 5. Twist within the head range stays on the head while flexion spills to the neck.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers no-rig gaze, head-only aim, ordered neck spill, excess residual and prepared equivalence.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls gazeChainJoints and its prepared reader with a stock rig, its named neck/head ranges and selected flexion demands.
-   * @evidence contracts/development/testing.md#independent-expectations Half the head bound stays on the head. One degree beyond it requires one neck degree. Filling both bounds leaves a residual seven degrees which stays on the head.
    */
   test("AutoMovieCoreKinematics.prepareGazeChainJoints(rig)(flexionDeg, twistDeg) splits one aim over the neck and head: the head takes what its range holds on each axis, the neck the rest up to its own range, and anything left stays on the head unclamped", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -2561,10 +2529,6 @@ describe("AutoMovieCoreKinematics.prepareReachPose", (): void => {
    * 4. Without the left hand bone, null.
    * 5. The prepared rig and the standalone forward-kinematics reader agree on
    *    the reach and rest frames.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers reachable position, extended reach, hinge-only elbow motion, missing hand and prepared FK equivalence.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares reach solvers for a stock rig and a rig missing the effector, then reads returned poses through prepared forward kinematics.
-   * @evidence contracts/development/testing.md#independent-expectations Summing the measured fixture segment lengths fixes the shell for the distant target. The nearby target supplies its own endpoint, and a hinge leaves no abduction or twist in the asserted direction.
    */
   test("A prepared reach solver poses the arm so the hand lands on the target, the elbow turning only about its flexion axis", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -2660,10 +2624,6 @@ describe("AutoMovieCoreKinematics mass model", (): void => {
    * 4. Raw and snapshotted mass give the same stationary airborne history.
    *    Editing the source segment point leaves the snapshot's centre unchanged.
    * 5. Applying [[1,2,3],[4,5,6],[7,8,9]] to (1, 0, -1) gives (-2, -2, -2).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers mass setup from a rig, weighted segment readings, prepared and direct operations, and tensor application.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the stock model and two resolved poses, then exercises the direct and prepared mass, centre, part, inertia and momentum readers. It edits a source segment after preparing its snapshot.
-   * @evidence contracts/development/testing.md#independent-expectations The profile supplies segment masses for an independently accumulated index-weighted mean. Multiplying the written tensor by (1, 0, -1) gives (-2, -2, -2). Prepared and direct agreement is a separate consistency check.
    */
   test("prepare and read a segmental mass snapshot of the average adult rig", async (): Promise<void> => {
     const body: IHumanFixture = await humanFixture("m-average");
@@ -2825,10 +2785,6 @@ describe("AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass", (): void => {
    * 3. A profile with a segment on a bone the rig lacks is refused.
    * 4. A profile without positive mass is refused.
    * 5. Placing the model on bones that miss a segment's bone is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers profile-derived body mass and neutral centre, with missing-bone and nonpositive-mass refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the centre-of-mass model and placement owners on the stored average man and small woman profiles and explicitly invalid variants.
-   * @evidence contracts/development/testing.md#independent-expectations Summing segment masses and their neutral world centres weighted by mass gives a reference from the stored profile. Missing segments and zero total mass cannot produce that mean.
    */
   test("AutoMovieCoreKinematics.resolveAutoMovieCenterOfMass builds a body's segmental mass model, whose place is the mass-weighted mean of the segments' centres posed on their bones (Winter, Biomechanics and Motor Control of Human Movement, ch", async (): Promise<void> => {
     for (const name of humanFixture.NAMES) {
@@ -2955,10 +2911,6 @@ describe("AutoMovieCoreKinematics.measureAutoMovieHumanoidBody", (): void => {
    * 3. The collider hand breadth errs wide of the identity's skin measure by at
    *    most the round palm cylinder's excess over the flattened knuckle row, and
    *    never narrow.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the floor's role in heights, the lift's split between heights and the rest, and the hand breadth's one-sided bound.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public measure on the stored average man and small woman and on the same rig and profile raised by a quarter metre.
-   * @evidence contracts/development/testing.md#independent-expectations A rigid lift moves joints and colliders together, so a height above a fixed floor grows by the lift and nothing else changes, to rounding. The ankle height is compared with the fixture's measure, recorded once by `recordTestFixtures`. The hand bound compares with the identity's recorded skin breadth (`anthropometry.handBreadth`): a palm cylinder a hand circumference over pi across is wider than the knuckle row, by under a tenth.
    */
   test("AutoMovieCoreKinematics.measureAutoMovieHumanoidBody reads every height above the floor at Y = 0 and every length and extent from the rig itself, and a rig's hand breadth from the hand's own colliders across its knuckle line", async (): Promise<void> => {
     for (const name of humanFixture.NAMES) {
@@ -3499,10 +3451,6 @@ describe("AutoMovieCoreMotionAirborneTakeoff.prepareSolve", (): void => {
    * and returns over [0.51, 0.61] s. The test compares the X momentum with 2π
    * divided by the midpoint estimate of the integral of 1/I(t) and bounds the
    * transverse momentum using the same angular tolerance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names feasible and constrained somersaults, bounded work, tilted inertias, relative spin, a timed tuck, and twist playback on the archived fixture.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public take-off solver with synthetic inertia histories, composed bone histories, and an archived humanoid layout. It checks achieved motion and residuals, physical momentum ceilings, impossible requests, read count, and invalid integration parameters.
-   * @evidence contracts/development/testing.md#independent-expectations An isotropic inertia of 2 over one second needs 4π X momentum for a full turn. With inertia 4 and inherent X spin of 1 the ring-pair answer is 8π + 1. The tuck's planar inverse-inertia integral independently predicts required momentum, and the zero-ceiling read bound follows halving one full revolution to tolerance.
    */
   test("airborne shooting lands a full turn, respects momentum ceilings and avoids repeating an equivalent solve", async (): Promise<void> => {
     const complaints: string[] = [];
@@ -3523,9 +3471,6 @@ describe("AutoMovieCoreMotionAirborneTakeoff.prepareSolve", (): void => {
  *    parameters resolve to, carry `female` and `male`.
  * 2. A body narrowed from the m-average one keeps `male`.
  * 3. A rig made with no sex carries none.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Builds bodies through `AutoMovieMotionHumanBody.create` and `narrow` and reads the record.
- * @evidence contracts/development/testing.md#independent-expectations The sexes are the fixtures' own, read by name.
  */
 describe("AutoMovieMotionHumanBody sex", () => {
   test("carries the person's sex through creation and narrowing", async () => {

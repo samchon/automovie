@@ -98,10 +98,6 @@ describe("indexSharedCarry", () => {
   });
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Prepare a single performance with an invalid rigid carry declaration, two unplayed carries and two invalid group contact declarations.
- * @evidence contracts/development/testing.md#independent-expectations Both unplayed carries leave their own props at their original frames. The missing roles and independent declarations each contribute findings while displayed bodies remain available.
- */
 test("performance collects separate group and shared-role refusals without playing rejected carries", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const performers: IAutoMovieMotionHumanPerformer[] = ["a", "b"].map(
@@ -147,10 +143,6 @@ test("performance collects separate group and shared-role refusals without playi
   assert.ok(result.value.bones("a")(1).some((bone) => bone !== undefined));
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Read an absent group's required performer through public performance preparation.
- * @evidence contracts/development/testing.md#independent-expectations The input names no declared performer, so there is no group member for the structural reference.
- */
 test("a group referring to an absent performer refuses structurally", () => {
   assert.throws(() => AutoMovieMotionHumanPerformance.prepare({
     seed: "unknown group participant",

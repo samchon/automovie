@@ -68,13 +68,6 @@ test("combined limit poses use each side's own clinical endpoint", (): void => {
   );
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A clinical shoulder endpoint already includes the girdle's share, so a capture pose that adds a girdle field on top asks for more elevation than a person reaches.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Pose every whole-body entry on the prepared skin and measure each humerus against the trunk in its frontal and sagittal planes.
- *
- * @evidence contracts/development/testing.md#independent-expectations The trunk frame comes from the hips and the hip joints, which no arm pose moves. Within 45 degrees of overhead, the frontal and sagittal angles measure the arm's lean, and an angle past overhead is unwrapped beyond 180 degrees, so an arm crossed over the head reads as more than the limit. The limit is the skeleton's own abduction and flexion maximum, with two degrees for the bone axes, far below the 16 to 35 degree crossings this guards against.
- */
 test("no capture pose raises a humerus past its clinical shoulder limit", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareTube();
   const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();

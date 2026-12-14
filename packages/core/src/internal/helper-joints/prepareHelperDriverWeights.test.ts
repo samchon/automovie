@@ -23,12 +23,6 @@ function at(
 }
 
 describe("prepareHelperDriverWeights", (): void => {
-  /**
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The swing distance compares rotations. Two orthogonal quarter-turn axes distinguish it from the angle between the rotated directions.
-   * @evidence contracts/development/testing.md#behavioral-verification Use the Z split axis and two quarter turns perpendicular to it. Test rest against both examples without pruning or normalization.
-   * @evidence contracts/development/testing.md#independent-expectations The two swing quaternions have dot 1/2, so their separation is 120 degrees even though the rotated Z directions are 90 degrees apart. For a linear radius of 180 the off-diagonal kernel is 1/3. Rest is 90 degrees from each. Both weights equal (1/2)/(1+1/3), within floating-point roundoff.
-   */
   test("compares the two full swing rotations across different axes", (): void => {
     const driver: IAutoMovieHelperDriver = {
       ...DRIVER,
@@ -49,12 +43,6 @@ describe("prepareHelperDriverWeights", (): void => {
     for (const value of weights) assert.ok(nclose(value, 3 / 8, 1e-12));
   });
 
-  /**
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The clinical basis defines motion before reduction. Reverse and rescale the measured axis to check that both swing and twist depend on its line alone.
-   * @evidence contracts/development/testing.md#behavioral-verification Compare swing and twist on opposite nonunit directions with the clinical basis unchanged.
-   * @evidence contracts/development/testing.md#independent-expectations The default flexion is around X and twist around Y. Measuring about X exchanges their roles. Each example has unit weight at its own rotation, with the same rounding margin as the other kernel tests.
-   */
   test("uses the driver axis only when splitting the composed motion", (): void => {
     for (const x of [-3, 2]) {
       for (const distance of ["swing", "twist"] as const) {

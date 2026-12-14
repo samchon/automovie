@@ -38,10 +38,6 @@ describe("AutoMovieCoreShot.performShot", (): void => {
    *    The marks still sample at different times, including the group centroid.
    * 2. A live resolver can override a mark or change the clip before a fallback.
    * 3. An absent group member still refuses the destination at its own path.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the preparation being shared and distinguish live resolution from fallback and refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Performs a staged shot with a native translation clip and records its duration reads, lens intent, and located violations.
-   * @evidence contracts/development/testing.md#independent-expectations At 1/4 and 3/4 seconds x = 4t. The destination averages its marker with an anchor at x = 7, z = -8. If the live resolver sets the final key to x = 12, the marker reaches 9 m at the second mark.
    */
   test("a focus pull samples its moving marks on the shot clock", (): void => {
     let durationReads: number = 0;
@@ -201,10 +197,6 @@ describe("AutoMovieCoreShot.performShot", (): void => {
    *    authored clip.
    * 2. Two registered transforms reach the shot beside that same baked marker,
    *    including the door's lowered hinge.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The numbered cases name the generated marker attachment clip and the two registered object transforms that must share the compiled shot.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles prepared shot actions, reads its clip payload and compares the marker's baked track and registered door transform with the authored track requests.
-   * @evidence contracts/development/testing.md#independent-expectations The declaration supplies an attached marker without a separate clip, so it needs a baked contribution. Each explicitly registered transform remains present beside that clip, and the authored door hinge determines its lowered part identity.
    */
   test("a realized shot retains baked attachments and its registered object clips", (): void => {
     const nodes: IAutoMovieSceneNode[] = ["doorway", "panel"].map(
@@ -252,10 +244,6 @@ describe("AutoMovieCoreShot.performShot", (): void => {
    * 1. A second light on the same prop does not reread its clip duration. Both
    *    emitters follow the prop while retaining their own keys and offsets.
    * 2. An already prepared prop still requires explicit samples for a later light.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the shared preparation, separate emitters, and moving-prop refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Performs the same shot with one and two practical bindings, observes a real authored clip accessor, and checks the produced light tracks and binding-specific refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The staged prop stands at x = 10 before the motion starts at 1/4, then at x = 2. Each fixed emitter adds its own constant local offset to those positions.
    */
   test("practical lights share the preparation of their moving prop in a shot", (): void => {
     const first: IAutoMoviePracticalLightBinding = {
@@ -432,10 +420,6 @@ describe("AutoMovieCoreShot.resolvePerformShotTarget", (): void => {
    * 2. Missing nodes and bones, incomplete groups, and relative directions never
    *    invoke the live lookup.
    * 3. A formation-only group requires a framing request and a staged formation.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify live lookups with their shot clock, stage fallback and the incomplete target references that never reach a reader.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls positional target resolution with staged cameras, a moving bone and group forms, using observed reader calls and returned values to check both accepted and refused inputs.
-   * @evidence contracts/development/testing.md#independent-expectations The staged records fix which subjects, joints and formations exist. The valid bone receives the requested shot second, while missing or incomplete references cannot yield a live lookup. The fixture enables a formation-only group only for the framing route.
    */
   test("positional target admission checks every referenced subject before a live lookup and uses a staged placement when the live lookup returns no point", (): void => {
     const out: AutoMovieCoreViolationCollector =
@@ -530,10 +514,6 @@ describe("AutoMovieCoreShot.resolveTargetPoint", (): void => {
    * 4. Formations carry one member's weight beside each node, regardless of mass.
    * 5. Large finite same-sign coordinates average without summation overflow.
    * 6. Relative direction/offscreen goals and live bones need other context.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Directly calls resolveTargetPoint and asserts complete-group centroids and null for every missing member; catches silently discarded nodes/formations and overflow of a finite centroid while allowing staged and literal point resolution.
-   * @evidence contracts/development/testing.md#independent-expectations Hand-authored x coordinates 1 and 3 average to 2, and adding a formation at 8 yields 4 under equal member weights; identical 1e308 coordinates average to that same finite value without relying on the implementation's accumulation order. Original vclose component tolerance remains; the unit does not check vector alias identity, malformed/nonfinite shape admission or a different accumulation-rounding bound.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 6 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Node and literal-point targets resolve; an absent node returns null.).
    */
   test("positional resolution preserves every authored group member", (): void => {
     const nodes: Map<string, IAutoMovieVector3> = new Map([

@@ -119,10 +119,6 @@ describe("AutoMovieCoreMotionPlanting.preparePlantStanceFeet", (): void => {
    * 2. The foot holds its rotated opening contact for the full climb.
    * 3. The unplanted path skates, and the planted stance holds and clears the
    *    same height plane.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Checks raw and corrected motion with the public skate and penetration validators.
-   * @evidence contracts/development/testing.md#independent-expectations The authored incline gives midpoint elevation as half the horizontal travel times its slope. The two fixture representations specify that plane independently. Skate and penetration are evaluated by the public validators against the same synthetic leg.
-   * @evidence contracts/development/common.md#meaningful-documentation Compares raw and planted motion against one inclined plane. Exercises a heightfield and an equivalent pair of ramp anchors and checks midpoint support height and contact motion.
    */
   test("a bent leg plants against the same ramp as the path it follows", (): void => {
     const relief: IAutoMovieSpace = {
@@ -233,10 +229,6 @@ describe("AutoMovieCoreMotionPlanting.prepareContactMask", (): void => {
    *    give contact, contact, no contact.
    * 2. A frame without the effector is not in contact.
    * 3. A negative tolerance is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the contact threshold and its equality case, missing effector, and invalid tolerance.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `contactMask` with typed effector frames, flat ground, and explicit tolerances. It checks the whole returned mask and the diagnostic for a negative tolerance.
-   * @evidence contracts/development/testing.md#independent-expectations With a ground height of 0 m and tolerance 0.05 m, 0.04 and 0.05 m qualify and 0.06 m does not. A missing left foot produces false because the frame contains no point to compare.
    */
   test("marks each sample at or below the ground plus a tolerance", (): void => {
     const contact: ReturnType<

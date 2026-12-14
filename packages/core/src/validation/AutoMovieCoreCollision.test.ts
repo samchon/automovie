@@ -233,10 +233,6 @@ describe("AutoMovieCoreCollision.detectBodyCollision", (): void => {
    *    restitutions 0.8 and 0.75 bounce with impulse 0.192 and velocities 0.004
    *    and 0.064 m/s; restitution 0 deflects with impulse 0.12 and both 0.04 m/s;
    *    both keep the momentum 2 (0) + 3 (0) + 2 (0.1) = 0.2 kg m/s.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers capsule contact, static and moving impact, suppressed advisory output, separation and an invalid rate.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls detectBodyCollision on literal static capsule carriers and a linearly moving actor. It checks events and computed impacts under two restitution choices.
-   * @evidence contracts/development/testing.md#independent-expectations At one hertz the static overlap yields two contacts. The 2 and 3 kilogram masses and 0.1 metre-per-second closing speed give impulses 0.192 and 0.12. The resulting velocities preserve momentum 0.2.
    */
   test("detectBodyCollision reports two actors' capsule overlap as advisory warnings with contact events, and suggests a response from their authored bodies; a malformed sample rate is an error", (): void => {
     function A(
@@ -399,10 +395,6 @@ describe("AutoMovieCoreCollision.measurePlacedContinuity", (): void => {
   /**
    * Check malformed placed facts and authored transform and custody boundaries
    * independently of seeking or review order.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers placed TRS admission, intentional or unavailable boundaries, continuous steps and declared custody changes.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls measurePlacedContinuity with raw transforms and independent endpoint and holder facts. It checks measured distance and angle, exact finding paths and unsupported states.
-   * @evidence contracts/development/testing.md#independent-expectations The half-metre move exceeds its quarter-metre limit and opposite quaternion signs have zero angle. A same-time quarter turn gives pi/2. Explicit allowed holders distinguish early receipt, drop and an authorized null release.
    */
   test("check malformed placed facts and authored transform and custody boundaries independently of seeking or review order", (): void => {
     const transform: ITransformCheck = {
@@ -726,10 +718,6 @@ describe("AutoMovieCoreCollision.measureSceneCollision", (): void => {
    *    post.
    * 6. A shared solid binds its contact geometry once within each evaluated
    *    scene and supplies the same colliders to injected queries.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers search equivalence, geometry witness kinds, timed collision permissions, order and budget and managed exclusions.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls measureSceneCollision for two candidate searches and closed-solid fixtures, then changes permission windows, geometry certainty and work budget.
-   * @evidence contracts/development/testing.md#independent-expectations An exhaustive sphere oracle fixes eligible pairs. The confirmed contained sphere has half a metre to the closest face. Permission intervals are end-exclusive and scope-specific, while a proxy or unresolved pair cannot certify displayed contact.
    */
   test("compare two candidate searches against known closed solids and named permission", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =

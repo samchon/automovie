@@ -31,19 +31,11 @@ function blade(wall: number): Float64Array {
   return posed;
 }
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Advance a landmark behind the tip by twice its distance to the next section.
- * @evidence contracts/development/testing.md#independent-expectations The next section starts in front of the landmark and must still be in front after the slide.
- */
 test("the forward blade does not reverse at the contact landmark", (): void => {
   const points: Float64Array = blade(0.04);
   assert.ok(points[6]! > points[3]!);
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Advance past a vertical wall where changing only the height cannot find the air side.
- * @evidence contracts/development/testing.md#independent-expectations The entire blade starts on the near side of the plane and no vertex may cross it.
- */
 test("the advance stops when the entire translated column is outside", (): void => {
   const points: Float64Array = blade(0.018);
   for (let i: number = 0; i < points.length; i += 3)

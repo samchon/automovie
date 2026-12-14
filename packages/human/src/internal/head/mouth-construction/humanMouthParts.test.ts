@@ -149,9 +149,6 @@ describe("humanMouthParts", (): void => {
   /**
    * The tip is the foremost pole on the tongue. Its height is prescribed by
    * the lower incisors even if the tongue body has different proportions.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Read the closed loft's front pole on the realized triangles.
-   * @evidence contracts/development/testing.md#independent-expectations The placement contract supplies the height independently of the tongue outline and its section law.
    */
   test("the tongue tip follows the height placed by the lower incisors", (): void => {
     const positions: number[] = realize(parts.at(-1)!).mesh.positions;

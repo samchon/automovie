@@ -49,10 +49,6 @@ function createGroup(
   return requireMotionValue(AutoMovieMotionHumanGroup.create(input));
 }
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Plays four seeded reactions against one moving focus and inspects their cues, displayed bones and rhythm findings.
- * @evidence contracts/development/testing.md#independent-expectations The shared cue sets the lower time bound, its analytic trajectory gives the look direction, and the idle entry fixes grounded support and relaxed hand height.
- */
 test("a moving focus carries four distinct reactions and returns their arms to rest", async () => {
   const body = await humanFixtureBody("m-average");
   const cue: number = 0.25;
@@ -160,10 +156,6 @@ test("a moving focus carries four distinct reactions and returns their arms to r
  * 2. The two motion stations place the displayed feet at distinct finish marks.
  * 3. An obstruction on the outer member's mark, intersecting group marks, and
  *    a duplicate member each give a refusal at the owning command.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the distinct station and refusal paths.
- * @evidence contracts/development/testing.md#behavioral-verification Steers through the public group command and resolves the prepared travel's displayed ankles.
- * @evidence contracts/development/testing.md#independent-expectations The authored lateral spacing fixes both tracks' difference and lets a short post obstruct only the outer mark.
  */
 describe("group crowd contact", () => {
   /** Check one group frame through the same prepared travel the caller displays. */
@@ -323,10 +315,6 @@ describe("group crowd contact", () => {
  * 2. A persistent overlap between two shoulder discs refuses human travel
  *    even when a pressure law is present.
  * 3. An invalid pressure coefficient refuses on its input axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transient overlap, persistent refusal, and coefficient boundary.
- * @evidence contracts/development/testing.md#behavioral-verification Reads prepared travel frames and refusals from the public group command.
- * @evidence contracts/development/testing.md#independent-expectations The authored shoulder breadth and wall motion fix the overlap and its outward normal. Coincident starts force persistent overlap independently of the pace draw.
  */
 describe("group crowd pressure", () => {
   test("Pins prepared human steering with an authored planar contact response", async () => {
@@ -428,10 +416,6 @@ describe("group crowd pressure", () => {
  *    compression enabled. All later output samples clear both shoulder discs.
  * 2. At exact touching distance the same setting adds no motion.
  * 3. A deeper overlap between distinct marks still refuses public travel.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes shallow release, the zero-depth boundary, and persistent overlap.
- * @evidence contracts/development/testing.md#behavioral-verification Reads both prepared human travel frames through the public group command.
- * @evidence contracts/development/testing.md#independent-expectations Authored shoulder breadth and opposing marks determine the contact depth, outward directions and clearance. The control holds the desired speed and all other inputs fixed.
  */
 describe("group crowd pressure pair", () => {
   test("Pins the prepared travel of two people releasing a shallow shoulder contact", async () => {
@@ -530,10 +514,6 @@ describe("group crowd pressure pair", () => {
  *    feet stay fixed through the rest phase.
  * 3. Calm steering refuses overlapping members. Panic requires an authored
  *    response even when the marks and goals are admissible.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the film-clock handoff, displayed landing, and two refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Feeds the public group command's trajectory into the public station and travel commands and resolves displayed feet by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations The parallel authored marks fix the frame order and lateral coordinates, the station's last sample fixes the finishing mark, and the authored rest requires both closing plants.
  */
 describe("group crowd station", () => {
   test("Pins the handoff from calm crowd steering to displayed human travel", async () => {
@@ -699,10 +679,6 @@ describe("group crowd station", () => {
  * 1. Resolve one performer and formation station per member.
  * 2. Advance two straight queue ranks into their vacated marks.
  * 3. Steer one performer to an unobstructed goal and refuse an empty list.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the formation and queue decisions.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the Group entry with a fixed formation and typed goals.
- * @evidence contracts/development/testing.md#independent-expectations The vacated marks follow from the authored queue, and the unobstructed goal is fixed in world coordinates.
  */
 describe("group travel", () => {
   test("Pins the public commands for laying out and moving an ensemble", async () => {
@@ -808,10 +784,6 @@ describe("group travel", () => {
  * 2. Generate `other.0` at x = 30 m. Refuse an empty cast on `cast.count`.
  * 3. Keep indexed places and role picks equivalent across shorthand and tagged
  *    inputs. Read each rule placement once. Refuse a formation and places together.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases specify ensemble names, placement spacing and empty input.
- * @evidence contracts/development/testing.md#behavioral-verification The public group constructor receives a canonical body, authored places and a morale distribution. The repeat changes the count to check the first member's keyed draw.
- * @evidence contracts/development/testing.md#independent-expectations The identity pattern and callback's one-metre indexing determine the expected names and locations.
  */
 describe("ensemble human ensemble", () => {
   function refusal(

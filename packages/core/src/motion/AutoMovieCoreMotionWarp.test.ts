@@ -25,10 +25,6 @@ describe("AutoMovieCoreMotionWarp.admit", (): void => {
    * 3. A 20 degree turn within the stretch limit is refused as `turn`, asked 20,
    *    limit 15.
    * 4. Exact bounds are admitted. Stretch takes priority if both limits fail.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both limits, their boundaries and the order of refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public admit operation with feasible and infeasible displacements and checks the reported violated bound.
-   * @evidence contracts/development/testing.md#independent-expectations Uses a 3-4-5 displacement, the known travel times the stated share and the absolute yaw.
    */
   test("`AutoMovieCoreMotionWarp.admit` refuses a warp that bends its authored path further than the declared share of its travel or the declared turn, with the asked amount and the limit, and admits one within both", (): void => {
     const limits: AutoMovieCoreMotionWarp.IAdmitLimits = {
@@ -117,10 +113,6 @@ describe("AutoMovieCoreMotionWarp", (): void => {
    *    travel, as residual.
    * 7. A prepared displacement stays bound while applying weights to live
    *    points and rotations. Turning about world +Y preserves pitch.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the wrap, the pivot, the facing turn, the mask, the shares, the skew over a halt, the scale and the application.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls each public member on stated frames and paths and reads the results.
-   * @evidence contracts/development/testing.md#independent-expectations Expected values are differences of the stated headings and points, the minimum-jerk polynomial, path lengths summed by hand and the ratios of travels.
    */
   test("computes, shares and applies a masked displacement onto a target", (): void => {
     const yaw: (degrees: number) => IAutoMovieQuaternion =

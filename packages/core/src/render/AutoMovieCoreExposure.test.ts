@@ -284,10 +284,6 @@ describe("AutoMovieCoreExposure", (): void => {
    *    part of it lies below the plane, meters within 0.5 % of a direct
    *    quadrature of `L cos θr cos θe / r²` over the panel's area restricted to
    *    the plane's upper side.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the exported meter with an area light and compares its total with closed forms and an independent area quadrature; a missing clip, a wrong winding sign or a two-sided panel changes the value well beyond the tolerance.
-   * @evidence contracts/development/testing.md#independent-expectations The square case is the issue's closed form for a centred square; the straddling case integrates the radiometric definition of irradiance from a Lambertian emitter over a 400 × 200 midpoint grid, which shares no code with the polygon formula; 0.5 % bounds that grid's discretisation error.
-   * @evidence contracts/development/common.md#meaningful-documentation A front-facing square panel supplies a hand-computed illuminance witness. The back face reads zero, and a tilted panel exercises integration across the plane.
    */
   test("meter an area panel by Lambert's polygon formula, clipped to the measured plane's upper half-space", (): void => {
     const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -362,10 +358,6 @@ describe("AutoMovieCoreExposure", (): void => {
    *    value; one with `image: null`, or none, lists nothing.
    * 6. `incidentEv100(100000)` is log2(40000) = 15.288; zero lux is refused; a zero
    *    normal is refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the exported meter and EV100 function on explicit lights and reads totals, per-light contributions and unmetered entries; a wrong cosine sign, a missing range window, a cone measured from the wrong axis, an ignored colour or a dropped image entry changes a value.
-   * @evidence contracts/development/testing.md#independent-expectations Values are the issue's hand computations from the cosine law, the inverse square law, the renderer's documented range window and the ISO 2720 meter equation; the luma weights are Rec. 709's.
-   * @evidence contracts/development/common.md#meaningful-documentation Directional, point and spot sources exercise angle, range and cone rules. Luma, an unmetered environment image and EV100 conversion provide independent output cases.
    */
   test("meter the punctual light terms the beauty pass draws, the unitless image lighting, and the incident-light EV100", (): void => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -521,10 +513,6 @@ describe("AutoMovieCoreExposure daylight metering", (): void => {
    *    count, and the total excludes it.
    * 3. The same instant with no light meters 0 lux and still lists `daylightSky` at
    *    20000 lux.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the meter and the daylight study on one declared site and compares totals and unmetered entries; adding the instant's beam would give 80000, and adding the sky would give 60000.
-   * @evidence contracts/development/testing.md#independent-expectations 40000 is the cosine law at 30 degrees elevation; 20000 is the declared DHI an unobstructed upward plane sees whole, and the study's own metric is an independent run of the shared sky term through the study's request path.
-   * @evidence contracts/development/common.md#meaningful-documentation Direct and diffuse daylight produce separate meter outputs at the authored solar angle. Removing the light yields zero measured lux while retaining the reported sky term.
    */
   test("meter a daylight exterior so the sun counts once, through its staged light, and the declared sky is reported but left out of the total", (): void => {
     const elevation: number = (30 * Math.PI) / 180;

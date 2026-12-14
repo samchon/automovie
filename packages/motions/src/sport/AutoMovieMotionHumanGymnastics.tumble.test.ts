@@ -22,10 +22,6 @@ import { AutoMovieMotionHumanGymnastics } from "./AutoMovieMotionHumanGymnastics
 
 /**
  * Every tumbling form owns its ordered named contacts and unsupported intervals.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish the staggered hand and foot contacts and the two airborne spans of the vault.
- * @evidence contracts/development/testing.md#behavioral-verification Intercepts the template's public support command to inspect its clock, contacts and flight requests.
- * @evidence contracts/development/testing.md#independent-expectations Each of the vault's two flights has its own launch and landing. A cartwheel stays on sequential supports.
  */
 test("lays out the four tumbling courses with the correct palm and airborne windows", async () => {
   const body = await humanFixtureBody("m-average");

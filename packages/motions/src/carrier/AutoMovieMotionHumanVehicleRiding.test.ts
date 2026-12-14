@@ -98,10 +98,6 @@ test("admits the free hand on a one-handed ride even while the other holds a pro
  * 4. Unicycle pedal sites move independently in opposing phases while the
  *    seat follows the carrier. A standing entry refuses the seated rider.
  * 5. The carrier rows replay in the same pose at out-of-order and repeated seconds.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the entry, support and timing differences between all variants.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares each exported variant on a minimal stored body and live in-memory carrier or worn runners, and reads its plan and pose by time.
- * @evidence contracts/development/testing.md#independent-expectations Uses fixed phase lengths, two metres of route, the material site's linear displacement, and the two opposing pedal phases as independent expectations.
  */
 describe("riding rows", () => {
   /** Read the same closed sole and thigh placement through a turning carrier. */

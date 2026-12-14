@@ -115,11 +115,6 @@ const posed: IAutoMovieResolvedBone[] = [
 ];
 
 describe("prepareMeshContact", () => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Validate the source before creating either projection workspace.
-   * @evidence contracts/development/testing.md#behavioral-verification Remove the skin from a valid pair of contact fields and run model preparation.
-   * @evidence contracts/development/testing.md#independent-expectations The field carriers cannot supply the missing vertex weights, so preparation must reject the model immediately.
-   */
   test("rejects an unbound contact mesh during preparation", (): void => {
     const source: IAutoMovieMesh = mesh("linear");
     assert.throws(
@@ -128,11 +123,6 @@ describe("prepareMeshContact", () => {
     );
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The CPU reader needs the posed contact regardless of whether that displacement has a unique preimage.
-   * @evidence contracts/development/testing.md#behavioral-verification Press the two tubes together and turn the chest by exactly half a turn. Give each point on the upper tube equal weight on the two carriers.
-   * @evidence contracts/development/testing.md#independent-expectations The two transverse coordinates collapse to the centre of the chest under the equal blend. The Z component translates by the carrier motion. Compare every projected coordinate to the independently positioned tubes at 1 nm, then return to rest. The inverse route must reject this singular blend.
-   */
   test("places contacting points without inverting a singular blend", (): void => {
     const source: IAutoMovieMesh = mesh("linear");
     for (let v: number = count; v < 2 * count; ++v) {
@@ -191,11 +181,6 @@ describe("prepareMeshContact", () => {
   });
 
   for (const method of ["linear", "dual-quaternion"] as const)
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation A separately weighted expression can open a gap between carriers that remain pressed.
-     * @evidence contracts/development/testing.md#behavioral-verification Move a complete tube by sparse and dense targets without joint drivers. Alternate pressed and separated inputs through the same projector with each blend.
-     * @evidence contracts/development/testing.md#independent-expectations Two 30 mm radii overlap by 8 mm at 52 mm centre spacing. Moving the lower tube down 18 mm restores the original 10 mm gap, so no contact shift is needed.
-     */
     test(`uses resolved morph weights for ${method} contact`, (): void => {
       const source: IAutoMovieMesh = mesh(method);
       const spacing: number = 2 * TEST_CAPSULE_RADIUS - 0.008;
@@ -236,11 +221,6 @@ describe("prepareMeshContact", () => {
       );
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A post-strain expression must affect the normals on the corrected faces without entering the strain energy.
-   * @evidence contracts/development/testing.md#behavioral-verification Leave one right triangle's base fixed. Lift the mixed apex through a driven target and give it an independent depth delta. Read the sparse strain displacement and all three base normals.
-   * @evidence contracts/development/testing.md#independent-expectations On a 100 mm right triangle, stiffness 1/2 and screen 1/6 reduce the driven 10 mm height change to 2.5 mm. The entire 20 mm expression remains in depth. The normal is parallel to (0, −20, 102.5) in millimetres. A tolerance of 1e−12 covers roundoff in the one-row solve.
-   */
   test("reconstructs driven positions before expression normals", (): void => {
     const source: IAutoMovieMesh = {
       positions: [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0],
@@ -315,11 +295,6 @@ describe("prepareMeshContact", () => {
   });
 
   for (const side of [1, -1])
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation A translation of one carrier can turn a triangle over without making either principal stretch large.
-     * @evidence contracts/development/testing.md#behavioral-verification Project a reflected mixed patch whose two joints have equal rotations. The front must stay on the original side even when the unsigned length test passes.
-     * @evidence contracts/development/testing.md#independent-expectations The two rigid translations differ by 250 mm, and the weight difference is 0.8. This takes a 100 mm edge to minus 100 mm. The signed area must return to positive in the common frame, also after a half turn around Y.
-     */
     test(`repairs unit-stretch reflection with the front facing ${side} Z`, (): void => {
       const source: IAutoMovieMesh = {
         positions: [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0],
@@ -363,11 +338,6 @@ describe("prepareMeshContact", () => {
       }
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Two triangles can face away from each other while retaining their winding and a stretch below two in every direction.
-   * @evidence contracts/development/testing.md#behavioral-verification Lift both edges of a flat strip with a shared translating carrier. Test the angle between the adjacent normals after projection.
-   * @evidence contracts/development/testing.md#independent-expectations The free points rise by half of 260 mm at a distance of 100 mm from the crease. Before projection the two unit normals have dot product (1 − 1.3²) / (1 + 1.3²). The interval from 1/2 to 2 has center 1.25 and radius 0.75. A ball of that radius centered 1.25 from the origin subtends a half-angle arcsin(0.75 / 1.25). Twice this angle bounds the angle between normals, hence their dot product is at least 1 − 2 × 0.6².
-   */
   test("bounds the bend across two positively oriented triangles", (): void => {
     const source: IAutoMovieMesh = {
       positions: [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, -0.1, 0],
@@ -407,11 +377,6 @@ describe("prepareMeshContact", () => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A pair of fixed edges can require incompatible tangent directions even when every principal stretch can stay at or below the limit.
-   * @evidence contracts/development/testing.md#behavioral-verification Stretch the bottom edge of a 100 mm square to 200 mm and shorten its top edge to 70 mm. The shared free point must resolve the stretch conflict.
-   * @evidence contracts/development/testing.md#independent-expectations The fixed bottom edge already attains the limit. Any horizontal shear makes its triangle exceed two, so the free point must end at x = 100 mm. With y = 50 mm this gives the other triangle a gradient with columns (0.7, 0) and (−1.3, 1). Its squared Frobenius norm is 3.18, strictly below four. Its shear alone exceeds the tangent ball's 0.75 radius.
-   */
   test("keeps the length bound when an anchor prevents the preferred bend", (): void => {
     const source: IAutoMovieMesh = {
       positions: [
@@ -460,11 +425,6 @@ describe("prepareMeshContact", () => {
   });
 
   for (const [height, share] of [[0.01, 0.49], [0.1, 0.500001]] as const)
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation Two rigid endpoints move 500 mm apart on a 100 mm base. This makes the requested stretch of two infeasible.
-     * @evidence contracts/development/testing.md#behavioral-verification Drive the free apex almost halfway. Its slight horizontal error must relax even though the fixed edge remains long.
-     * @evidence contracts/development/testing.md#independent-expectations The squared stretch along the base is already 25. Any horizontal offset at the apex introduces shear and increases the largest singular value above five, so minimum residual places it at the midpoint.
-     */
     test(`relaxes an apex ${height} m above an overstretched rigid edge`, (): void => {
       const triangle: IAutoMovieMesh = {
         positions: [0, 0, 0, 0.1, 0, 0, 0.05, height, 0],
@@ -491,11 +451,6 @@ describe("prepareMeshContact", () => {
     });
 
   for (const [width, radius] of [[0.1, 0.1], [1e-5, 0.01]] as const)
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation A square and a long narrow strip have the same change of skin weights along their 100 mm edges.
-     * @evidence contracts/development/testing.md#behavioral-verification Move one carrier away, reset and repeat. The driven skin must limit strain without a contact field or a history.
-     * @evidence contracts/development/testing.md#independent-expectations A stretch limit of two allows each long edge to reach at most 200 mm. Both free ends of the narrow strip can meet that limit exactly without compressing the strip. A common translation changes no edge and the seam must coincide exactly.
-     */
     test(`limits a stretched quad across an attribute seam at width ${width} m`, (): void => {
       const source: IAutoMovieMesh = {
         positions: [0, 0, 0, 0.1, 0, 0, 0, width, 0, 0.1, width, 0, 0.1, 0, 0],
@@ -552,11 +507,6 @@ describe("prepareMeshContact", () => {
       assert.deepEqual(project(separate), result);
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation An isosceles right triangle has one mixed apex and two rigid anchors.
-   * @evidence contracts/development/testing.md#behavioral-verification Translate the apex's second joint by 20 mm, giving the apex a 10 mm change before reconstruction.
-   * @evidence contracts/development/testing.md#independent-expectations The opposite angle is 45 degrees for the leg and 90 degrees for the hypotenuse. Stiffness is one half and the area penalty is one sixth, so the leg recovers three quarters of its extension. Compare at the renderer's one-micrometre tolerance.
-   */
   test("reconstructs a screened triangle to the analytic displacement", (): void => {
     const source: IAutoMovieMesh = {
       positions: [0, 0, 0, 0.1, 0, 0, 0, 0.1, 0],
@@ -598,11 +548,6 @@ describe("prepareMeshContact", () => {
     assert.equal(prepareMeshContact(source, rest).instantiate()(raised).vertices.length, 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A nonuniformly weighted tube presses against a rigid one.
-   * @evidence contracts/development/testing.md#behavioral-verification Skin the combined sparse result from rest and compare it with two consecutive posed projections.
-   * @evidence contracts/development/testing.md#independent-expectations The contact-only reader sees the reconstructed surface. A shared vertex must include both shifts exactly once to picometre precision.
-   */
   test("resolves contact on the reconstructed surface", (): void => {
     const source: IAutoMovieMesh = mesh("dual-quaternion");
     source.skin!.strain = { maximum: 2, radii: [0, 0.02, 0.02] };
@@ -718,11 +663,6 @@ describe("prepareMeshContact", () => {
       assert.equal(crossings(landed), 0);
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Separate instances see a press, separation and repeated contact.
-   * @evidence contracts/development/testing.md#behavioral-verification The separated pose has a getter on a joint that influences skin without carrying a field. Reading it fails the test.
-   * @evidence contracts/development/testing.md#independent-expectations The separated bounds cannot overlap. Replaying the same pose restores its sparse membership and displacement within one picometre, well below the projection stopping distance.
-   */
   test("gates skinning by posed bounds and isolates two projectors", (): void => {
     const source: IAutoMovieMesh = mesh("linear");
     const prepared: AutoMovieCoreImplicitSkinning.IMeshContact =

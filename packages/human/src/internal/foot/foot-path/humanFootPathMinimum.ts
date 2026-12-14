@@ -10,14 +10,6 @@ import type {
  * Returns the lowest score among those evaluations. An arbitrary objective
  * need not be unimodal, so neither the bracket nor the global minimum is
  * certified. The caller names a display objective; no loft point is moved.
- *
- * @evidence contracts/common.md#principled-implementation Reads the engine's loft sampler directly and returns the best actually evaluated objective value, without claiming a continuous extremum.
- * @evidence contracts/common.md#clear-and-simple-design One material-address query is shared by anatomical landmarks and retained footprint extrema.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No floor projection, fitted point or geometry cache replaces source evaluation.
- * @evidence contracts/common.md#meaningful-documentation States the sample/refinement budget and lack of a global guarantee for arbitrary objectives; this is display-only metadata.
- * @evidence contracts/performance.md#efficient-algorithms Uses 64 initial and at most 80 refinement evaluations per path, with constant retained state.
- * @evidence contracts/performance.md#reuse-equivalent-work One engine sampler serves all evaluations of the same path query.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Retains only the best point and current bracket during one synchronous query.
  */
 export function humanFootPathMinimum(
   address: IAutoMovieHumanFootPath.IAddress,

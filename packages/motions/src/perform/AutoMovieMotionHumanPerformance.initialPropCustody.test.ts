@@ -128,10 +128,6 @@ function perform(
  *    upper arm's flexion and twist. Abduction clears the forearm and hand.
  * 2. Two pan tosses keep the opening grip at their events and pass the audit.
  * 3. A left-handed carton carry keeps its grip into set-down and passes the audit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the opening posture, two tosses and left-hand set-down.
- * @evidence contracts/development/testing.md#behavioral-verification Plays both templates from initial holds and reads the placed entry, displayed bones, prop frames and 24 Hz take verdicts.
- * @evidence contracts/development/testing.md#independent-expectations The carry default and relaxed joint angles set the entry. Convex separation must be nonnegative and the world floor is at Y = 0. A rigid grip preserves the hand-local prop transform within the engine's film bounds.
  */
 test("guards the initial carry pose and the two full takes that use it", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

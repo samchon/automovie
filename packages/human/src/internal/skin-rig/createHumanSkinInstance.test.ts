@@ -78,11 +78,6 @@ test("self-contact appends eye and tooth triangles in the same order at rest and
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The test distinguishes per-part reads from the first request for the posed body in each revision.
- * @evidence contracts/development/testing.md#behavioral-verification Count body projection requests across independent readers of two pose revisions.
- * @evidence contracts/development/testing.md#independent-expectations The lower teeth ride the jaw. Neither they nor the joint and weight readers consume the projected body. Only the first body read in each revision needs a solve.
- */
 test("reading a mouth part does not project the whole body", (): void => {
   const prepared: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   let calls: number = 0;
@@ -114,11 +109,6 @@ test("reading a mouth part does not project the whole body", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Reading the globe leaves the teeth untouched. Reading the teeth binds them once across jaw poses.
- * @evidence contracts/development/testing.md#behavioral-verification Observe reads of two meshes through the prepared shape, including repeated queries and a pose update.
- * @evidence contracts/development/testing.md#independent-expectations Resolving bones and placing a globe do not use the lower teeth. The unposed lower teeth lie at the input points and retain their own buffer after jaw motion.
- */
 test("binds each independent part only when first read", (): void => {
   const positions: number[] = teethPositions;
   const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
@@ -153,11 +143,6 @@ test("binds each independent part only when first read", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A morph moves the skin under contact even while the carrier angles stay fixed.
- * @evidence contracts/development/testing.md#behavioral-verification Adduct both legs on a prepared tube. Move one thigh by an expression and the other by a speech shape, then restore the same fold without the shapes.
- * @evidence contracts/development/testing.md#independent-expectations Project the actual shaped points directly against the two fields. The two double precision routes must agree to one nanometre at every point.
- */
 test("contact follows the expressed surface through speech and restore", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
@@ -235,11 +220,6 @@ test("contact follows the expressed surface through speech and restore", (): voi
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A viewer can draw a restored model without ever asking Human for body points.
- * @evidence contracts/development/testing.md#behavioral-verification Observe the contact carriers through two independently posed instances. Read the jaw and its teeth before requesting either body.
- * @evidence contracts/development/testing.md#independent-expectations The carrier table is a setup input. It must remain untouched through the independent oral queries, then be consumed by one shared preparation for both poses.
- */
 test("body contact is prepared on the first body query across instances", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
@@ -274,11 +254,6 @@ test("body contact is prepared on the first body query across instances", (): vo
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A CPU client needs one full expression table even when the same pose also requires strain.
- * @evidence contracts/development/testing.md#behavioral-verification Translate a smooth tube after reconstruction at full, zero and half weight. Count sparse-table preparations through the source deltas.
- * @evidence contracts/development/testing.md#independent-expectations A rigid post-strain translation of 20 mm moves every measured depth by exactly its weight times 20 mm. One change of pose cannot require the immutable source a second time. One nanometre covers double-precision roundoff.
- */
 test("one expression table serves reconstruction and the final posed body", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {

@@ -69,10 +69,6 @@ describe("createRacketArchetype", (): void => {
     for (const id of ["head-rim", "head-strings"]) assert(racket.parts.some((part) => part.id === id), id);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the support frame, grip size and authored placement from the stock tennis fork.
-   * @evidence contracts/development/testing.md#independent-expectations Checks the selected arm slopes toward the left shoulder and the site is absent from the fixed-head table tennis bat.
-   */
   test("places the tennis support grip on a solid fork arm", (): void => {
     const tennis = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }));
     const throat = tennis.affordance("throat");

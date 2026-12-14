@@ -27,13 +27,6 @@ import { humanF1SegmentLengthsStretch } from "../internal/calibration/f1-segment
 export namespace AutoMovieHumanF1SegmentLengths {
   /**
    * f1's own lengths, read from her chain and datums.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each length is the norm or projection of the stored offset its definition names.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One reading per field.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No length is a stored literal; an absent joint is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work over the chain.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one plain record.
    */
   export function reference(): IAutoMovieHumanF1SegmentLengths.IFields {
     return humanF1SegmentLengthsReference();
@@ -48,13 +41,6 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * by the foot's length. The trunk's and the neck's lengths move suprasternale and the head along the trunk's path, and the thorax's
    * children below suprasternale follow the trunk's material map (`AutoMovieHumanF1TrunkLength`). The pelvis then stands the figure on
    * the floor (`stand`). f1's lengths return the stored chain itself.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The limb law's chain: a segment's length moves its far joint along the segment; the hand's and the foot's spread their children by along and across ratios.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One scale table handed to the shared chain edit.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive lengths are refused by the edit; rotations are never touched.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the chain's length.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work An unchanged person borrows the stored chain.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored chain or one edited array.
    */
   export function chain(
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
@@ -81,13 +67,6 @@ export namespace AutoMovieHumanF1SegmentLengths {
   /**
    * A stored datum's local coordinates at a person's lengths: a datum of the hand or the foot spread with its segment, a digit's end by its
    * last bone's ratio (a toe's by the foot's length); every other datum as stored.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The limb law's `extremityFrames.local`, so paths ending in the hand, the foot and the digits follow their segments.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One branch per kind of segment.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An unknown datum is refused.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The stored local is borrowed at ratio one.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
    */
   export function local(
     fields: IAutoMovieHumanF1SegmentLengths.IFields,

@@ -50,10 +50,6 @@ describe("AutoMovieCorePhysicalRecoverySupportGoals.prepareCompute", (): void =>
    *    most 1 degree. The foot follows the plan within 0.01 rad on its free
    *    ankle axes and the hip carries its yaw (Kajita et al., Introduction to
    *    Humanoid Robotics, Section 2.5; TSID `ex_4_walking`).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes lift-off pose and velocity continuity, shared endpoint clearance and foot hang, and a stable repeated leg fit.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples two-link references from lift-off through fade, checks a pitched foot's planned versus observed hang, and repeats the fit on an in-memory two-link leg.
-   * @evidence contracts/development/testing.md#independent-expectations Declared share zero and one fix the endpoint joint references. The halfway velocity is their mean, and a level planned foot avoids the independently measured pitched-toe lift.
    */
   test("a lifted swing's joint references are one path, continuous at lift-off", (): void => {
     const failures: string[] = [];

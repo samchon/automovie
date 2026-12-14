@@ -3,11 +3,6 @@ import { test } from "vitest";
 
 import { prepareSkinFixedEdge } from "./prepareSkinFixedEdge";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The feasible free column becomes a disk as the fixed column reaches the stretch limit.
- * @evidence contracts/development/testing.md#behavioral-verification Exercise zero length, interior and exterior inputs, exact saturation and an impossible fixed stretch. Reuse the projection for a second input in each case.
- * @evidence contracts/development/testing.md#independent-expectations For semiaxes √3 and 2, the point (3√3/5, 8/5) is on the ellipse. Adding twelve times its outward half-gradient gives (3√3, 32/5). Its closest point remains the original boundary point. The other two shapes project the 3–4–5 vector onto a radius-two ball or disk. A tolerance of 1e−12 covers the scalar root rounding.
- */
 test("projects one free column onto the exact section of the stretch ball", (): void => {
   const residual: Float64Array = new Float64Array(3);
   const root: number = Math.sqrt(3);

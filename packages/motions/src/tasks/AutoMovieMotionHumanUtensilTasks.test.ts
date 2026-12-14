@@ -61,9 +61,6 @@ describe("tasks utensil template plan", () => {
 
   /**
    * Author the service sequence with physical custody passed between its named actions.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public service composition binds each intended motion directly.
-   * @evidence contracts/development/testing.md#independent-expectations The wheel cannot be withdrawn before the lift or tightened before it has been refitted.
    */
   test("Wheel service schedules tool operation, lifting and wheel custody in order", () => {
     const stroke: AutoMovieMotionHumanUtensilTasks.IWheelStroke = {
@@ -123,9 +120,6 @@ describe("tasks utensil template plan", () => {
 
   /**
    * Turn the separate receiver while the wrench is carried by the working hand.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public fastener template prepares the dynamic socket goal and never transfers the wrench's custody.
-   * @evidence contracts/development/testing.md#independent-expectations The fastener advances by the authored quarter turn and holds its travel across the return.
    */
   test("The held wrench drives the separate fastener through an authored quarter turn", async () => {
     const { body, posture, rightFrame }: IUtensils = await utensils();
@@ -200,9 +194,6 @@ describe("tasks utensil template plan", () => {
 
   /**
    * The jack's actual handle drives its recorded lift without taking custody.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public crank template drives the stock jack by its material handle.
-   * @evidence contracts/development/testing.md#independent-expectations A quarter turn advances one quarter of the jack's lift while the hand releases the handle at the return.
    */
   test("The jack handle advances its lift for the authored turn", async () => {
     const { body, posture, rightFrame }: IUtensils = await utensils();
@@ -242,9 +233,6 @@ describe("tasks utensil template plan", () => {
 
   /**
    * Keep the secondary grasp through withdrawal and return to the same hub.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public reseat template ends the two hand contacts at its mount cue.
-   * @evidence contracts/development/testing.md#independent-expectations The wheel's identity and socket name are carried into the mount and the entered hand consumes the authored durations.
    */
   test("Both wheel grips release when the wheel returns to the hub", async () => {
     const { body, posture, rightFrame }: IUtensils = await utensils();
@@ -319,9 +307,6 @@ describe("tasks utensil template plan", () => {
 
   /**
    * Preserve the spoon's grip and transfer the portion at the authored cue.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public scoop uses held entry custody and refuses a loading phase with no time.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's 0.25 s loading and 0.5 s lift give fixed cue times independent of its arm fit.
    */
   test("Scoop transfers food at the loading cue and keeps the entered grip", async () => {
     const { body, posture, right, rightFrame }: IUtensils = await utensils();

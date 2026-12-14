@@ -121,10 +121,6 @@ function verifyOpenedSample(
  *    independent. Shifting the action to 1 s keeps one read at 0.125 s and two
  *    at the rounded 0.11 s event.
  * 7. Prepared leg seeds replay in shuffled order without source reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names overlapping follow windows, exact and rounded placement, and shuffled replay.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares placed limb fits with counted full and channel-specific readers. Named events expose the boundary reads, and the returned seeds expose repeated and shuffled playback.
- * @evidence contracts/development/testing.md#independent-expectations The two follow intervals determine channel demand. The two fit passes start at zero. Adding and subtracting 1 preserves 0.125 exactly and changes 0.11. The leg goal comes from a separately posed bent stance.
  */
 describe("fitHumanSegment", () => {
   test("leaves a live follower its channels and shares placed reads with replayed leg seeds", async () => {

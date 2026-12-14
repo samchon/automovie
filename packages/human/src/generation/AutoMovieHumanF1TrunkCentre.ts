@@ -35,11 +35,6 @@ import { humanF1TrunkCentreRecentre } from "../internal/trunk/f1-trunk-centre/hu
 export namespace AutoMovieHumanF1TrunkCentre {
   /**
    * A family re-expressed about a centre line.
-   *
-   * @evidence contracts/development/design.md#principled-representation The origin line, the knot values about it and the path moved onto it are one consistent set: lofting the values on any other path is another surface.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Five members, what a loft of the re-expressed wall reads.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts Not an `IFamily`: its values cannot be handed to a consumer that would chart them about the base path.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state frames and units.
    */
   export interface IRecentred {
     /** The origin line's shift from the base path at each knot, in the section chart, mm. */
@@ -72,13 +67,6 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * In polar form about that point the area is `A = (1/2) integral r^2 dt` and its first moments are `(1/3) integral r^3 cos t dt` and
    * `(1/3) integral r^3 sin t dt` (the triangle from the origin to an element of the boundary has area `r^2 dt / 2` and its centroid at
    * two thirds of `r`), integrated by the trapezoid rule over uniform phases, which converges fast on a periodic integrand.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The polar area and first-moment integrals of a star-shaped region, read on the engine's own chain radius.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over uniform phases accumulating three sums.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A section the engine does not admit is refused; the mean of a few guide points is not used in place of the area's centroid.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the phases, a fixed count.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement of one section coordinates no shared work.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one pair.
    */
   export function centroid(section: IAutoMovieViewChain.ISection): [number, number] {
     return humanF1TrunkCentreCentroid(section);
@@ -88,13 +76,6 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * A family's centre line as its shift from the family's path at each knot: the sections' area centroids, averaged along the path by
    * a Gaussian of `share` of the family's mean guide reach over the knots (each weighted by the stretch of path it stands for), to a
    * hundredth of a millimetre, the precision the family's own knot values are stored at. A family on its median line keeps `v = 0`.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The section's own centre is its area's centroid; a normalized Gaussian average over arclength; the natural cubic through the knots is drawn by `AutoMovieHumanConicRecentre.axis`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One centroid and one reach per knot, then one weighted average per knot.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A negative share is refused, and a share of zero returns the centroids unsmoothed; a bilateral family's `v` is exactly zero, not a small average.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Quadratic in the knot count, a few dozen, after one section read per knot.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Each knot's section is resolved once for its centroid and its reach.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
   export function line(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, share?: number): IAutoMovieHumanConicRecentre.ILine {
     return humanF1TrunkCentreLine(family, share);
@@ -106,13 +87,6 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * `AutoMovieHumanConicRecentre.axis`. The wall is the stored wall: the same world points at every station, because the natural cubic is
    * linear in its knot values. A closed tip and the reliefs are not carried: a tip shrinks about the path point and a relief's window is
    * a rectangle of the chart, so both are laid again on this wall.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation An exact adapter: coordinates about a moved origin are the coordinates less the move, on a path moved by the same line.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One `shift` and one `axis` on one line.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Every refusal of `shift` is passed on; no value is rounded or clamped.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in fields times knots beside `shift`'s own admission.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work The line is computed once when the caller gives none and serves both the values and the path.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
   export function recentre(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
     return humanF1TrunkCentreRecentre(family, origin);

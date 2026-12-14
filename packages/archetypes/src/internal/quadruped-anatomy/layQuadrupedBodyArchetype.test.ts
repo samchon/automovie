@@ -190,9 +190,6 @@ describe("layQuadrupedBodyArchetype", (): void => {
     assert.ok((built.masses["trunk"] ?? 0) > 0);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The rest glenoid and elbow give the collar plane. The fixture's upper limb gauge at 1.6 m withers gives its section radius independently of the mesh.
-   */
   test("keeps the fore collar at the upper bone's anatomical section", (): void => {
     const { positions, skin } = skinOf(built);
     const [root, elbow] = rig.limbs.leftFore;

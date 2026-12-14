@@ -92,10 +92,6 @@ describe("AutoMovieCoreKinematics.prepareFitDigitToTarget prepared baseline", ()
    *    original-target residual must still hold through prepared and raw paths.
    * 3. Earlier caller-result mutation cannot alter replay.
    * 4. A requested effector outside the rig refuses at the live read.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the isolated unit-link metre rig, degree/normal equations, fixed versus current solve inputs, absent/positive rate source-admission difference, existing0.5mm digit contact precision and four actual-consumer scenarios.
-   * @evidence contracts/development/testing.md#behavioral-verification Reuses each prepared fit across goal and hand changes, substitutes returned joints into raw FK and checks displayed point, normal, residual and ROM. Mutates a returned result before replay and reads an unreachable effector to check refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The tip is the fixed proximal offset plus three unit vectors at cumulative finger angles, rotated by root30 plus current hand. The normal applies their cumulative final angle to plus Y. Trigonometric targets never call FK. A separate full raw FK of the explicitly authored interior angles is only a feasibility witness for that same independently calculated point/normal; it does not replace the expected target with an achieved solver answer. The returned world quaternion independently gives displayed normal(-sin(z),cos(z),0); the reported normal must match this actual articulation before its physical error is trusted. Position retains the existing5e-4m digit bound; the displayed normal's chord bound is three declared AutoMovieCoreRomTolerance angular steps in radians, the triangle bound for these three planar hinge contributions.
    */
   test("the actual digit task-priority solver may prepare its fixed non-digit pose while every Jacobian probe still applies the current complete finger edits", (): void => {
     const axes: IAutoMovieJointAxes = {
@@ -362,10 +358,6 @@ describe("AutoMovieCoreKinematics.prepareArticulatedRig", (): void => {
    * 3. Explicit degree boxes include endpoints and reject an overshoot or an
    *    immobile-axis turn. Malformed trees, scales, rotations, axes and intervals
    *    refuse without a substitute pose.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers unordered named forward kinematics, prepared ownership, live joint values and axis, graph or range admission.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a code-authored three-link rig and resolves it under explicit root and joint changes. The same owner receives malformed definitions and out-of-range queries.
-   * @evidence contracts/development/testing.md#independent-expectations The neutral links lie along +X. A base quarter turn maps both offsets to +Y, while a link turn changes only its descendant. Exact range endpoints and graph structure distinguish valid poses from admission refusals.
    */
   test("named rigid FK admits its graph and computes current parent-space rotations", (): void => {
     const findings: string[] = [];
@@ -671,10 +663,6 @@ describe("AutoMovieCoreKinematics.prepareResolveLookAt", (): void => {
    *    joint.
    * 7. The default range of motion admits a horizontal gaze on the eyes' twist and
    *    refuses an eye roll on their abduction.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers per-eye horizontal and vertical gaze, intensity, overrides, expression ownership, bypass and default ROM.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls prepareResolveLookAt's reader on a synthetic eye rig and tests the resulting clinical joints and resolved directions. It also checks expression preservation and the validator's gaze/roll decisions.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture's asymmetric bounds and authored intensities fix the independent eye angles. Cardinal axes establish movement signs. A channel override replaces its own weight only, while a bypass returns the original sample.
    */
   test("pins how a bone gaze turns the eye joints: which channels move which eye, along which clinical axis and sign, by how much, and what is left on the expression", (): void => {
     const resolveGaze = AutoMovieCoreKinematics.prepareResolveLookAt(LOOK_AT);
@@ -1006,10 +994,6 @@ describe("AutoMovieCoreKinematics momentum intervals", (): void => {
    *    outer result survives its nested query; an owned getter exception
    *    propagates unchanged and the next query retains the numeric answer without
    *    more live-moment reads than its ordinary positive baseline.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains current dynamic mass, inertia, clock and positions with reusable rotation algebra, including reentrance and failure.
-   * @evidence contracts/development/testing.md#behavioral-verification Changes interval endpoints and mass records in place, performs getter-triggered nested reads across three consumers and observes post-throw results.
-   * @evidence contracts/development/testing.md#independent-expectations Cardinal spin follows Iθ/Δt. The outer and inner fixtures yield 2X and 8Z, and opposite point travel yields -2Z before doubling displacement and mass.
    */
   test("prepared interval momentum reads each pair of endpoint poses", (): void => {
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -1288,10 +1272,6 @@ describe("AutoMovieCoreKinematics momentum", (): void => {
    *    6, -4), the angular momentum read from the displayed bones (the shape
    *    turned by the integrated orientation) equals the take-off momentum within
    *    1e-3 relative at 20 instants.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers centre, tensor, interval and pose-based momentum, including a numerical integration read-back and zero interval.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the momentum readers on an explicit ring pair and on sampled displayed numerical bones from a variable-shape flight fixture.
-   * @evidence contracts/development/testing.md#independent-expectations Two rings supply angular momentum of one kg m squared/s. The intrinsic and parallel-axis terms sum to four times the identity. The flight read-back uses the imposed take-off momentum as its tolerance reference.
    */
   test("AutoMovieCoreKinematics.prepareResolveAutoMovieMomentum reduces posed parts to a centre of mass, an inertia tensor and, between two poses, a linear and angular momentum", (): void => {
     const bones: ReturnType<typeof prepareRings> = prepareRings();
@@ -1369,10 +1349,6 @@ describe("AutoMovieCoreKinematics.prepareClampJointRom", (): void => {
    *    10..90 with abduction 90 under a 20 degree cap stays at or above 10, and
    *    the result validates, as does the mirrored max < 0 box.
    * 6. An immobile axis is forced to 0 and the lone flexion is pulled to 100.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both interval ends, unchanged interior, cone projection, null and immobile axes, and boxes excluding neutral.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public Kinematics.prepareClampJointRom with authored bounds and joint records, comparing interval results directly and checking gated box feasibility.
-   * @evidence contracts/development/testing.md#independent-expectations Clipping each scalar gives the literal bounds. At an equal-angle cone corner, the half-angle quaternion equation gives 2 acos(sqrt(cos 50 degrees)). Lone flexion lands at 100, and each neutral-excluding box retains its signed limit.
    */
   test("prepareClampJointRom clamps angles to declared intervals and an optional swing cone", (): void => {
     const clampHinge = AutoMovieCoreKinematics.prepareClampJointRom(
@@ -1709,10 +1685,6 @@ describe("AutoMovieCoreKinematics.prepareClampPose", (): void => {
    *    names flexion, the chest first names abduction) and on an unconstrained
    *    joint are not admitted; an empty pose keeps its root reference and a null
    *    root stays null.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names override, default and unconstrained cases, seeded idempotence, precedence, independent reads and ordered invalid-axis failures.
-   * @evidence contracts/development/testing.md#behavioral-verification Clamps typed poses through the prepared reader on synthetic skeletons. Checks angle records, preserved input identity, root values and exact failure paths.
-   * @evidence contracts/development/testing.md#independent-expectations The declared and default interval limits give literal clips such as 120 to 90 and -200 to -80. The first duplicate record supplies bounds [-10,20], so ordered duplicate pose joints retain their separate clipped records. Applying the result again tests idempotence against edited input.
    */
   test("clamp joint angles into intervals, force immobile axes to zero and preserve unconstrained values", (): void => {
     duplicates();
@@ -1808,10 +1780,6 @@ describe("AutoMovieCoreKinematics.getConstraint", (): void => {
    *    shoulder's 180 degree swing cap whose maximal flexion corner stays inside
    *    it, and the hip's 120 degree cone, which pure flexion 120 reaches and the
    *    corner of maximal flexion and abduction exceeds.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names override and table identity, conditional absence and the tested hinge and cone limits.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads constraints through the public Kinematics resolver and checks the selected record, bilateral caps and sampled cone bounds.
-   * @evidence contracts/development/testing.md#independent-expectations Literal elbow and knee bounds fix the hinge checks. One axis reaches the 180-degree or 120-degree cap at the tested flexion. Adding the hip corner's second axis produces a larger composed angle.
    */
   test("getConstraint answers the override when given, else the default humanoid table entry, else null", (): void => {
     assert.ok(AutoMovieCoreKinematics.getConstraint("leftUpperArm", OVERRIDE) === OVERRIDE, "the override");
@@ -1879,10 +1847,6 @@ describe("AutoMovieCoreKinematics.restRelativeConstraint", (): void => {
    *    shifts.
    * 6. A 100 degree cap on wide axes, with the frame abduction +30, keeps the 100
    *    and shifts abduction -180..180 to [-210, 150].
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names shifted and mirrored bounds, missing frame and axis behavior, and numeric, null and absent cone caps.
-   * @evidence contracts/development/testing.md#behavioral-verification Applies the public rest-frame conversion to authored shoulder constraints and observes both built-in shoulder frame records and returned intervals.
-   * @evidence contracts/development/testing.md#independent-expectations Subtracting neutral 90 from [-30,180] yields [-120,90]. Applying sign -1 and sorting gives [-90,120]. A neutral 30 maps [-180,180] to [-210,150], while the separate 100-degree cap retains its value.
    */
   test("reconcile declared degree intervals into rest-relative coordinates using clinical = sign * pose + neutral, while retaining the existing rest-deviation cone policy", (): void => {
     // 1. sign +1
@@ -2017,10 +1981,6 @@ describe("AutoMovieCoreKinematics.prepareValidateJointRom", (): void => {
    *    rest) files exactly a twist fault.
    * 9. The gated shoulder accepts the same sub-microdegree edge as clamping. A turn
    *    beyond that numerical boundary still files a twist fault.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names admitted flexion, high and low excess, immobility, excluded zero, multiple faults and both cone policies.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.prepareValidateJointRom on authored elbow and shoulder poses and compares produced paths, collection length and numeric overshoot.
-   * @evidence contracts/development/testing.md#independent-expectations Subtracting the interval limits gives flexion excesses 25 and 10, and a 20-degree move on an immobile axis has excess 20. Orthogonal 90-degree rotations compose to 120, exceeding the cap by 20. The 170-degree gated shoulder twist exceeds its rest allowance.
    */
   test("prepareValidateJointRom files a violation for each axis outside its interval, with the degrees past the nearest bound as the overshoot", (): void => {
     const elbowFaults = prepareFaults("leftLowerArm", ELBOW);
@@ -2136,10 +2096,6 @@ describe("AutoMovieCoreKinematics.bodyRegionBones", (): void => {
    * 3. `fullBody` is exactly their concatenation, element for element. Nothing here
    *    asserts independent vocabulary completeness; the unique population is
    *    additionally fixed at 55.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls bodyRegionBones for all five regions and inspects literal lengths, selected membership, pairwise disjointness, concatenation order and the unique fullBody size. This observes the product's mask vocabulary, not only test fixture arrangement.
-   * @evidence contracts/development/testing.md#independent-expectations Literal counts 9/41/5/0/55 and named hips/foot/spine/hand/finger/neck/jaw expectations independently constrain the returned lists. Concatenation agreement alone can share an omitted vocabulary member, so no complete union enumeration or current compiler exhaustiveness check is claimed.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each sentence naming the input and the behavior it pins (first: Each region owns the expected bones (lower = hips+legs, upper = torso+arms+).
    */
   test("observe literal region sizes, selected semantic membership, disjointness and fullBody concatenation", (): void => {
     const lower: readonly AutoMovieHumanoidBone[] =

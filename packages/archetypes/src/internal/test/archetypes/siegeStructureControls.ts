@@ -22,14 +22,6 @@ import { requireStockArchetype } from "../../seeded-parameters/requireStockArche
  * @param angle Arm travel in degrees.
  * @param label Complete kind/seed/angle identity.
  * @param findings Whole-round failure collector.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines actual source/current primitives, independent degree-to-crank relation, metre control envelopes, pin extraction on local X, cocked-tip catch, fixed guide/base joins and crosshead support throughout the slider interval.
- * @evidence contracts/development/implementation.md#principled-implementation A radial crank about model X has endpoint Y=hubY+R*cos(turn), Z=R*sin(turn); its real axial grip joins that endpoint. Actual shaft/drum endpoints meet post faces. The independent cocked-arm formula supplies the release drawbar's catch, while actual slider +Z moves the pin, drawbar and crosshead together and leaves guides/rails fixed. Actual guide axes and bed faces must contain and touch both crosshead ends at zero, middle and full travel, while the centre opening clears the drawbar. Constant transverse coordinates and containment at both translation endpoints establish support throughout the interval.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Inspect windlass hub/radius/grip/drum, pull the actual pin, inspect both rod ends and drawbar/catch, then compare fixed trestle joins and the complete supported slider interval.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads no production fitting/clearance calculation, substitutes no affordance marker for a solid and changes no source/output method. Literal control stock is the existing authored specification, not a claimed historical measurement.
- * @evidence contracts/development/implementation.md#efficient-algorithms A fixed number of actual part scans and endpoint observations plus one actual public articulation, independent of film duration.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Reuses the independent actual-cylinder endpoint observer and nclose scalar predicate; the same real source/current records serve all coupled-control concerns.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Retains no source, posed model or external resource after this call.
  */
 export function siegeStructureControls(
   source: Engine,

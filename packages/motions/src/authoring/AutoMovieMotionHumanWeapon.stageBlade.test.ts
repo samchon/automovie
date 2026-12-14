@@ -131,10 +131,6 @@ const GUARDS: Record<IAutoMovieMotionHumanSwordGuard.Guard, IGuardExpectation> =
  * 3. A cut from above and one from below each stage and move the hand.
  * 4. A cut from below winds the hand lower and a cut from above higher than
  *    the other, and a cut with no line is the cut from above.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name every guard's figure and the cut's two lines.
- * @evidence contracts/development/testing.md#behavioral-verification Each beat is prepared through the public `Weapon.stageBlade` entry and sampled with the public evaluator.
- * @evidence contracts/development/testing.md#independent-expectations The hand heights and blade directions are read off the treatises' figures, not the guard table's numbers.
  */
 describe("AutoMovieMotionHumanWeapon.stageBlade guards and cut lines", () => {
   for (const [guard, expected] of Object.entries(GUARDS) as [IAutoMovieMotionHumanSwordGuard.Guard, IGuardExpectation][])

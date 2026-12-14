@@ -55,10 +55,6 @@ import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
  *    release at the contact, both aimed phases still taking the aimed time.
  * 6. Each named pause (`none`, `brief`, `beat`, `long`) is its timing table's
  *    seconds, `none` none at all and each longer than the one before.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the instants, the aimed time, the progress and the events.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
- * @evidence contracts/development/testing.md#independent-expectations The aimed time is the performer's own aimed time for the reach and the handle (`AutoMovieMotionHumanVariation.accuracy`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 describe("phases", () => {
   test("a slower opening borrows from the hold and keeps its minimum", async (): Promise<void> => {
@@ -194,10 +190,6 @@ describe("phases", () => {
  * 2. Two pinned phases in a row (0.8 s, then 1.0 s) end at their seconds.
  * 3. A fixed 1.2 s `track` before a phase pinned at 1.0 s is refused on
  *    `phases[1].length`, accepting a second from 1.2 s on.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the pin under the manner, chained pins and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds phases from performers' contexts and reads their instants and the refusal.
- * @evidence contracts/development/testing.md#independent-expectations The pinned seconds are the inputs; the refusal's lower bound is the fixed track's 1.2 s.
  */
 describe("phases at", () => {
   test("A phase pinned to end at an action second ends there whatever the phases before it drew under the manner, and is refused when it would open after that second", async () => {
@@ -270,10 +262,6 @@ describe("phases at", () => {
  * 4. A cycle halted at the action's start, whose phase stays and whose period
  *    is unbounded, never reaches the closing share and is refused as
  *    `participant` on `phases[0].length`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the span's length, the lock under the manner and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds phases from a context whose entity reader publishes a constant-period cycle, and reads their instants and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The lengths are the share differences times the 0.8 s period, from the stride phase at the action's start computed by hand.
  */
 describe("phases cycle", () => {
   /** The horse's stride period, seconds, and its phase at film second 0. */
@@ -448,10 +436,6 @@ describe("phases cycle", () => {
  *    scale (the flat side's are 0).
  * 4. A peak of 0.6 with no rise steps the weight to 0.6 at the window's
  *    opening and keeps it there until the fall.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the defaults, the values, the corner smoothness and the step.
- * @evidence contracts/development/testing.md#behavioral-verification Builds an influence from a performer's phases and reads its weight over time.
- * @evidence contracts/development/testing.md#independent-expectations The ramp shares and the half-peak midpoints follow from the window and the minimum-jerk profile's symmetry; the corner derivatives of 10u³ − 15u⁴ + 6u⁵ vanish at u = 0 and u = 1.
  */
 describe("phases influence", () => {
   test("The phases' influence weighs a modifier over two of their instants: 0 outside its window, its peak between the ramps, and minimum-jerk on each ramp, so the weight and its first two derivatives are continuous at all four corners", async () => {
@@ -533,10 +517,6 @@ describe("phases influence", () => {
  *    `rise`, accepting up to the window less the fall; a peak of 1.2 on
  *    `peak`, accepting 0 to 1.
  * 4. Every refusal's fix is one sentence.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each refused axis, its feasible range and the repair.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the builder with each faulty input and reads the refusal's fields.
- * @evidence contracts/development/testing.md#independent-expectations The axes and ranges are read from the inputs: the fall's default is 0.1 of the window, so a rise may take at most 0.9 of it.
  */
 describe("phases refusal", (): void => {
   test("The phase builder refuses phases it cannot lay out as `parameter` refusals on the axis at fault, each with one repair, whatever the seed", async (): Promise<void> => {
@@ -702,10 +682,6 @@ describe("phases refusal", (): void => {
  *    four-second action. The touch is complete at that exact second.
  * 8. A phase set by action tempo keeps its measured seconds under a separate
  *    manner, while a neighboring ordinary phase also takes the manner's pace.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the running sum, the still, fixed and timed phases, the progress, the events and names, and the repeat.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the phases from a performer's context and reads their instants, progress and events.
- * @evidence contracts/development/testing.md#independent-expectations The running sums are added by hand from the lengths and the performer's own aimed and free-space times (`AutoMovieMotionHumanVariation`); minimum-jerk progress is one half at a window's midpoint by its symmetry.
  */
 describe("phases sequence", () => {
   /** The walk to a ladder's base and the steady hold on it, seconds. */
@@ -932,10 +908,6 @@ describe("phases sequence", () => {
  *    from the first value to the second there.
  * 6. No key is refused on `keys`, and a key before the one listed before it
  *    on `keys[1].time`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held ends, the exact keys, the midpoints, the rest at the keys, the single key, the step and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds shapes over fixed phases and reads them over time.
- * @evidence contracts/development/testing.md#independent-expectations The keys' seconds are the running sums of the fixed lengths; minimum-jerk is one half at a ramp's midpoint and at rest at both ends.
  */
 describe("phases shape", () => {
   test("A shape is a scalar keyed at instants: held before its first key and after its last, a quintic via-point spline between them that never overshoots its keys; progress over a non-time scalar is the same profile over a span of values", async () => {

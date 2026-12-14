@@ -15,10 +15,6 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
  * The capture families' shared kit: a bone's drift from a moving point, an
  * action's event second, the drawn instants, and a refused case standing in for
  * a refused performance.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines reusable capture drift reads, event and frame selection, and refused case recording.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the shared kit against a moving point and action, an authored frame grid, and a throwing builder.
- * @evidence contracts/development/testing.md#independent-expectations The 0.5 m drift, event at 3.25 s and 0.25 s frame grid supply separate oracles. A refused case keeps the thrown message and has no figure.
  */
 describe("FamilyCaseKit", () => {
   test("measures 0.5 m of drift for a hand moving along +X at 1 m/s over 0 to 0.5 s", () => {

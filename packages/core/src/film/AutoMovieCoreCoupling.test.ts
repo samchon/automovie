@@ -167,10 +167,6 @@ describe("AutoMovieCoreCoupling.compileAttach", (): void => {
    * 2. A ridden parent's current frame replaces the staged frame at each key.
    * 3. A key count without an exact integer representation refuses before any reader
    *    is called.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios state expected axes and quarter-turn order, a time-varying ridden transform and the refused unrepresentable key count.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles a real attachment clip, samples translation and rotation at its interval ends and samples a ridden parent twice. It also observes that a refused key count invokes no reader.
-   * @evidence contracts/development/testing.md#independent-expectations A positive Y quarter turn maps local +X to world -Z, and multiplying the authored X and Y turns in that order fixes the orientation. The ridden fixture supplies known different parent frames at 0.5 and 1.5 seconds, so using a held parent fails.
    */
   test("a child offset composes in the parent's posed bone before world placement", (): void => {
     const parent: IAutoMovieTransform = {
@@ -257,10 +253,6 @@ describe("AutoMovieCoreCoupling.compileAttach", (): void => {
    * 2. Flex the elbow and compare its marker to a rotating forearm, then compare a
    *    raw and clinical shoulder frame.
    * 3. Reject sampling clocks that cannot produce ordered finite keys.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The numbered cases distinguish resting and flexed attachment markers, raw versus clinical frames and malformed sampling clocks.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles the actual attachment clip and observes its translation and orientation through native sequence sampling. It applies a rest frame override and calls the same owner with invalid duration or rate.
-   * @evidence contracts/development/testing.md#independent-expectations The staged quarter turn and flexing elbow determine known marker points, including the raw result [1, 1.4, 2.35] at half a second. A raw and clinical shoulder frame produce distinct expected placements. Invalid clocks cannot yield a finite increasing key sequence.
    */
   test("attachment sampling follows staged world placement and the active rest frame", (): void => {
     const args: IAutoMovieCompileAttach.IProps = {
@@ -350,10 +342,6 @@ describe("AutoMovieCoreCoupling.coupleObjects", (): void => {
    *    rigs and missing mount bones.
    * 3. Supply clinical rest frames to both an explicit and a persistent hand
    *    attachment.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The numbered cases describe nested followers, delayed parent authority, distinct mount branches and admission of clinical frame inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification The test couples prepared motion objects, samples resulting clips and reads reported violations. It varies staged and moving parents, persistent and explicit mounts, cycles and missing geometry.
-   * @evidence contracts/development/testing.md#independent-expectations The authored chain and attachment offsets establish the three-level marker position. Staged placement holds until its motion starts. The declared absent rig or mount bone cannot supply a valid attachment target, and the fixture's explicit versus persistent hand options choose their own resting frames.
    */
   test("coupled attachments resolve nested, persistent and explicit motion in order", (): void => {
     const rig: IAutoMovieSkeleton = createSkeleton();
@@ -505,10 +493,6 @@ describe("AutoMovieCoreCoupling.coupleObjects", (): void => {
    * 2. Compare persistent binding and the active history of a rider just before,
    *    exactly at and just after its own start.
    * 3. Submit malformed attachment calls to the public action admission path.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The numbered cases identify follower history before and after a handoff, placement authority at the exact start and malformed attachment input.
-   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates and samples a marker attached to consecutive rigs, observing beat-end position and velocity. It compares the incoming rider history at adjacent times and checks invalid stage-action admissions.
-   * @evidence contracts/development/testing.md#independent-expectations The first rig is stationary and the second has independently prepared movement, so only the later interval determines the final active trajectory. The rider's known start is the boundary between persistent and active mounted inputs.
    */
   test("attachment history switches to the incoming rig on its authored clock", (): void => {
     const rig: IAutoMovieSkeleton = createSkeleton();

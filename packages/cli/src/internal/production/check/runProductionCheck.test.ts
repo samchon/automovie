@@ -90,9 +90,6 @@ describe("runProductionCheck", () => {
 
   /**
    * Preserve a refusal's findings and fallback in the check report.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Executes a headless check, reloads its receipt and exercises both receipt and source invalidation through the same entry.
-   * @evidence contracts/development/testing.md#independent-expectations Two errors, one warning and a declared fallback retain their authored order and payload. Older receipts and changed input bytes are stale.
    */
   test("retains the headless validation report and invalidates earlier receipts and changed inputs", async (): Promise<void> => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {

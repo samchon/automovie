@@ -30,10 +30,6 @@ describe("AutoMovieCoreMotionChain.wave", (): void => {
    *    one predicted distance per cycle. Link rates agree with position slopes.
    * 3. Reversing the frequency reverses the rates and advance. A stopped
    *    wave and a fully anchored wave hold their positions.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the spatial integral, contact plateau, signed advance and stationary boundaries.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the public wave's anchored frames, stretch and rates.
-   * @evidence contracts/development/testing.md#independent-expectations Half of the mobile lobe has mean one half. The lobe occupies half the cycle, so one period advances four metres times one half strain times one quarter mean extension.
    */
   test("a shortening wave advances a chain while its compressed points stay still", (): void => {
     const course: IAutoMovieCoreMotionChainWavePeristaltic = {
@@ -123,10 +119,6 @@ describe("AutoMovieCoreMotionChain.wave", (): void => {
    * 2. Leading positions and velocities sum the preceding links' contributions.
    * 3. Reversed time, a still phase and edits to returned values preserve replay.
    * 4. A negative anchor duty and unrepresentable motion return typed refusals.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the sampled motion and the three refusal causes.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the exported wave on an in-memory three-link chain.
-   * @evidence contracts/development/testing.md#independent-expectations Uses half-turn and quarter-turn cosine values, their exact slopes, and adjacent anchor duties.
    */
   test("pins the axial wave and its anchoring boundary", (): void => {
     const props: IAutoMovieCoreMotionChainWavePeristaltic = {
@@ -526,10 +518,6 @@ describe("AutoMovieCoreMotionChain.prepareAim", (): void => {
    *    180-degree residual without an up axis.
    * 9. A 1 m offset aiming at a 2 m target requires a 30-degree turn. A target
    *    inside the offset radius leaves the ray unchanged and reports its miss.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name swing sharing, limits, antiparallel turns, replay, weights, offset rays and refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the kernel on synthetic chains and reads its rotations and residuals.
-   * @evidence contracts/development/testing.md#independent-expectations The swing reach and weights give the shares of the turn and the limits give the residual. The offset ray forms right triangles whose sides give the 30-degree turn and the arctangent residual.
    */
   test("points a tip axis at a target by each link's swing reach", (): void => {
     const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -910,10 +898,6 @@ describe("AutoMovieCoreMotionChain.alongCurve", (): void => {
    * 3. A path that doubles back admits in preparation and refuses the timed
    *    read where the endpoints coincide.
    * 4. Head reads outside the open range, an infinite one included, refuse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the spacing, cant, full-lap and sample refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepare and read the chain on straight and square public path producers with authored head and twist callbacks.
-   * @evidence contracts/development/testing.md#independent-expectations Subtract cumulative lengths on the line, use opposite square corners for half-lap offsets, and use Cartesian chord directions and a 30-degree roll for the frames.
    */
   test("lays contiguous links at the limits of open and closed paths", (): void => {
     const along: typeof AutoMovieCoreMotionChain.alongCurve =
@@ -1161,10 +1145,6 @@ describe("AutoMovieCoreMotionChain.prepareReach", (): void => {
    *    throw a `RangeError`.
    * 10. Two one-metre segments retain their local span at a world offset of
    *     2^54 m, after an intervening read and edits to the authored geometry.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed form, the out-of-reach rule, the hinge roll, the limit stops, both iterative solvers, the attitude, determinism and the refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the kernel on synthetic legs and chains and reads its rotations, residuals, spans and attitude misses.
-   * @evidence contracts/development/testing.md#independent-expectations The law of cosines gives the knee pose. The 135-degree triangle gives the folded residual. Two one-metre local segments give a 0 to 2 m span even where a one-metre displacement rounds away in world space.
    */
   test("brings a tip point onto a world target within link limits", (): void => {
     const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

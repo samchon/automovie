@@ -15,14 +15,6 @@ import { humanHeadCanonicalPrepare } from "../head-canonical/humanHeadCanonicalP
 /**
  * Prepare the canonical mass and neck before any regional source is
  * requested.
- *
- * @evidence contracts/common.md#principled-implementation Uses the same neck law, selected tragion, caliper closure and mass source as full composition.
- * @evidence contracts/common.md#clear-and-simple-design Separates canonical material preparation from optional regional authoring.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts A later regional failure cannot create a substitute mass, and this stage claims no completed head tree.
- * @evidence contracts/common.md#meaningful-documentation Input layout and optional original placement laws retain calibration-mm meanings.
- * @evidence contracts/performance.md#efficient-algorithms Caliper and guide preparation run eagerly; the upper tape solve, lower adapter loft and full raw loft run only at their respective explicit demands.
- * @evidence contracts/performance.md#reuse-equivalent-work Original consumers and tree authoring borrow this source directly; selected raw consumers request its single call-owned lazy loft without rebuilding mass or neck.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the original source, closed plan and lazy closure; a requested loft is retained only by that same preparation, without a global cache.
  */
 export function humanHeadComposerPrepare(
   skeleton: IAutoMovieHumanHeadLayout,

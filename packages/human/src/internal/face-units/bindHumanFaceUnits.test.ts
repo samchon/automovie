@@ -73,9 +73,6 @@ function plane(n: number, spacing: number): IHumanFaceUnits {
 describe("bindHumanFaceUnits", (): void => {
   /**
    * Bind points above and beside a flat, uniformly subdivided region.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The binding operation weighs the subdivided vertices of a real Catmull-Clark subdivision for skin points off its sample lattice, at heights a registered face keeps from HM08.
-   * @evidence contracts/development/testing.md#independent-expectations On a plane an affine shift field is reproduced exactly only if the weights sum to one and their tangential first moment about the point's foot vanishes. Shepard weights alone leave a moment of a fraction of the sample spacing, which flattens the carried shift at each sample and steepens it between them.
    */
   test.each([0.0002, 0.002])(
     "reproduces the foot point of a point %s m off a planar region",

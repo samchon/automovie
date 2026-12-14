@@ -41,9 +41,6 @@ const contest: IAutoMovieMotionHumanArmWrestle.IContest = {
 };
 
 describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Plans both public roles, then samples their tableside contacts and shared cues without preparing a film.
-   */
   test("shares the clasp, elbow bearings and pin across unequal starting times", async () => {
     const body = await humanFixtureBody("m-average");
     const table = AutoMovieMotionHumanObject.prop("table", requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" })), {

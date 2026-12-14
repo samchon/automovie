@@ -459,10 +459,6 @@ describe("AutoMovieCoreMotionSecondary.prepare", (): void => {
    *    Shuffled reads include knots, intervals and both sides of the window.
    * 2. Still air gives the same tip as an omitted wind on an accelerating anchor.
    * 3. A joint with zero damping stays on a stationary carriage in moving air.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the wind, frame and boundary cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a single hanging joint through the engine entry.
-   * @evidence contracts/development/testing.md#independent-expectations Solves the scalar critical ramp and homogeneous release independently.
    */
   test("carries a tip in wind sampled along the world", (): void => {
     const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

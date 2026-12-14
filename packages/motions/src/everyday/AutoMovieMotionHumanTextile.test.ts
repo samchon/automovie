@@ -79,11 +79,6 @@ function refusal(
   assert.equal(finding.path, path);
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The five scenarios name their authored strokes, material contacts and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Each public template returns its events, limb tracks and contact windows before any take is built.
- * @evidence contracts/development/testing.md#independent-expectations The authored quarter seconds, material particle indices and flag hoist ownership fix the expected plan.
- */
 describe("AutoMovieMotionHumanTextile", () => {
   test("returns a located finding for each invalid textile lattice dimension", () => {
     const model = requireArchetypeFixture(AutoMovieArchetypeCloth.create({ model: "towel" }));

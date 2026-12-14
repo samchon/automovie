@@ -10,11 +10,6 @@ import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysi
 import { preparePhysicalPropFlutter } from "./preparePhysicalPropFlutter";
 
 describe("preparePhysicalPropFlutter", () => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the updraft, spanwise motion and missing landing.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads retained flutter through the original solve window after its landing check fails.
-   * @evidence contracts/development/testing.md#independent-expectations Pure spanwise velocity coasts at 0.2 metres per second. An updraft faster than the plate's still-air terminal descent prevents contact.
-   */
   it("retains the solved movement when wind keeps the plate airborne", (): void => {
     const result: ReturnType<typeof preparePhysicalPropFlutter> = preparePhysicalPropFlutter({
       chord: 0.2, thickness: 0.002, density: 350,

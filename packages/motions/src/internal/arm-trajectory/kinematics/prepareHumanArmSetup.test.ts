@@ -30,10 +30,6 @@ import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryCon
  * inside the other. A copied record of the first hull still aliases it. Both
  * orders keep separate shape and corner parts. Only the declared rest's part
  * belongs to the rest set, and the other hull obstructs the arm.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes equal coarse geometry, opposite signed clearance and the duplicate alias.
- * @evidence contracts/development/testing.md#behavioral-verification Builds both orderings through the trajectory context and reads the placed frame, corners, exact distances and collision pairs.
- * @evidence contracts/development/testing.md#independent-expectations The tetrahedra's opposite diagonal planes give signed distances of minus one half and plus two and one half half-widths divided by the normal's length.
  */
 describe("prepareHumanArmSetup partner hulls", () => {
   test("keeps two partner hulls on one carrier bone as separate obstructing parts", async () => {
@@ -137,10 +133,6 @@ describe("prepareHumanArmSetup partner hulls", () => {
  *    shoulder and tip still agree with an independently prepared frame.
  * 2. A separate right-arm base and alternate fingertip pose keep their own
  *    reads. Translating that base moves only the right shoulder.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the shared placement and separately resolved arm and fingertip frames.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares trajectory contexts with independent, shared and explicitly sided poses and checks the reported shoulder and tip frames.
- * @evidence contracts/development/testing.md#independent-expectations Two arms and three keys give six independent reads, and the authored 125 mm translation moves only the independently placed right shoulder.
  */
 describe("prepareHumanArmSetup shared pose", () => {
   test("reads one placed skeleton for both arms without merging their bases or tips", async () => {

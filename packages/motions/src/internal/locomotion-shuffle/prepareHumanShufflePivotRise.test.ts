@@ -20,10 +20,6 @@ describe("prepareHumanShufflePivotRise", () => {
    *    the last step.
    * 3. The top lifts the heel the clearance about the ball: the arcsine of the
    *    clearance over the heel's distance from the ball.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the rise's three spans and its top.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the rise of one-step and three-step shuffles at their ends, halves and landings.
-   * @evidence contracts/development/testing.md#independent-expectations The top is computed from the body's heel and ball sockets and the clearance; the ends are flat because a turn at rest needs no rise.
    */
   test("rises onto the ball as the turn starts, keeps it through the landings and comes down as it ends", async () => {
     const body = await humanFixtureBody("m-average");

@@ -209,10 +209,6 @@ describe("AutoMovieCoreWorld.assertPlacements", (): void => {
    * 2. A landmark on a ground edge and a landmark on a route each pass.
    * 3. Overlap, overhang, a float, widened route obstruction and an unreachable
    *    landmark each produce their own refusal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes two supported base heights, access at a ground edge or along a route, and five distinct reasons to refuse placement.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes explicit box bounds, support polygons, route segments, and landmarks to `AutoMovieCoreWorld.assertPlacements`. The valid arrangements complete and each isolated contradiction throws its expected diagnostic.
-   * @evidence contracts/development/testing.md#independent-expectations The block spans X and Z from 2 to 4 m, so a square support from 2.5 to 3.5 m misses its corners. The elevated base at 1 m needs the platform. The road at Z 0 clears the block with its 1 m padding, while Z 1.25 enters the padded footprint starting at Z 1. The point at X 11 is exactly on the ground's edge.
    */
   test("world placement checks the support of box bases, route clearance, and landmark access through either walkable terrain or a route", (): void => {
     const a: IAutoMovieWorldBlock = box(
@@ -342,10 +338,6 @@ describe("AutoMovieCoreWorld.block", (): void => {
    *    center and top round. A center that lands on an exterior face or moves the
    *    bottom beyond contact precision refuses.
    * 4. A decimal base remains admissible when rounding moves it only one ulp.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the placed model and bounds for ordinary, coarse-coordinate, and decimal bases, plus invalid geometry and color.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `AutoMovieCoreWorld.block` with authored records and reads its box size, model and material links, node center, and world bounds. Each invalid size, offset, or color is checked separately against its diagnostic.
-   * @evidence contracts/development/testing.md#independent-expectations A 3 by 4 by 5 m box with base (8, 1, 8) has center (8, 3, 8) and corners (6.5, 1, 5.5) and (9.5, 5, 10.5). Binary64 rounding at 2^53 puts the center of the 6 m box at base plus 4 and its top at base plus 8. At 2^54 the 1 m width cannot separate its edges. The 0.3 m base shifts by one unit in its last place when reconstructed from the represented center 0.4.
    */
   test("A grounded block supplies exact occupied bounds and a matching placed box", (): void => {
     const input: IAutoMovieWorldBlock.IInput = {
@@ -435,10 +427,6 @@ describe("AutoMovieCoreWorld.ramp", (): void => {
    * 3. Power-of-two centerlines retain their width and unit rise when squared
    *    separation would overflow or underflow.
    * 4. A footprint lost to rounding or an overflowing end height refuses.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the footprint, plane, extreme spans, and separate geometry and height refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the ramp builder with typed centerlines and checks its walkable flag, corners, and plane coefficients. Degenerate endpoints and width, rounded-away width, and an overflowing top are checked as distinct invalid inputs.
-   * @evidence contracts/development/testing.md#independent-expectations A 4 m width centered at X -4 has sides at -6 and -2. A 2 m rise over 8 m from Z -4 sets the Z slope to 0.25 and origin height to 1 m. The 2^-800 and 2^800 X spans with a unit rise have exact reciprocal slopes and a 2 m width at Z ±1.
    */
   test("A ramp's rectangular footprint and plane come from its authored centerline", (): void => {
     const input: IAutoMovieWorldRamp.IInput = {
@@ -554,10 +542,6 @@ describe("AutoMovieCoreWorld prepared surface heights", (): void => {
    *    extreme samples still interpolate to zero at their center.
    * 6. Ground hits pair height and the selected cell's normal at overlap, lattice
    *    seams, clamped axes, and rounded sample positions.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names constant, planar, and lattice reads, clamping, missing samples, precision cases, and first-containing ground selection.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares `prepareSurfaceHeight`, `prepareGroundSurface`, `prepareGroundHeight` and `prepareGroundSample` readers from typed resident records. Only the query point varies within each prepared case. Queries exercise clamping, missing samples, large magnitudes, overlap order, seams, footprint edges and absent ground.
-   * @evidence contracts/development/testing.md#independent-expectations The (-4, -6) grid with 10 m pitches and samples 0, 1, 4, and 10 has center 3.75, partial derivatives 0.35 and 0.65, and edge means 0.5 and 2. Opposite finite extremes cancel at the midpoint. The represented knot offsets around 2^53 give heights 18, 6, 11, and 40. At X -11/8 the local cell fraction rounds to 1 - 2^-53, yielding 2^53 - 1.
    */
   test("prepared world readers sample height rules and select ground in authored order", (): void => {
     const flat: IAutoMovieWorldSurface = {

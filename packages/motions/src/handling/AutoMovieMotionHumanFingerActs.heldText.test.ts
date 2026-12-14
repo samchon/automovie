@@ -38,10 +38,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
  * 1. The displayed thumb lies on the authored phone material through the
  *    dwell, in shuffled reads, and the key cues stay on the authored clock.
  * 2. A tap outside the finite screen or a tap by the holder is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the held device, timed taps, material hold and both refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares public FingerActs.text with a stock phone and reads the displayed bones and pad at both dwells.
- * @evidence contracts/development/testing.md#independent-expectations Reconstructs the screen from the displayed holding hand and its measured entry offset, then applies each authored key in that moving screen.
  */
 test("The free thumb follows a held screen across both text dwells", async () => {
   const body = await humanFixtureBody("m-average");

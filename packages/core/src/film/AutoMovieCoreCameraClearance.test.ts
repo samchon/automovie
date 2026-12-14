@@ -80,10 +80,6 @@ describe("AutoMovieCoreCameraClearance.evaluateCameraClearance", (): void => {
    *    take.
    * 5. Adjacent intervals use each part's placed center once per sample. In the
    *    first interval only the rig hits. In the next both parts hit in order.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name an existing collector finding, an absent staged camera, code-unit order, zero- or invalid-clock behavior, and placement work across adjacent intervals.
-   * @evidence contracts/development/testing.md#behavioral-verification The test compiles coverage reports against the prepared scene and checks changes in the collector. It evaluates direct contacts and clock boundary values and compares sample reads, ordered contacts and diagnostic paths.
-   * @evidence contracts/development/testing.md#independent-expectations The initial collector item belongs to another stage, so a clear take contributes no finding. The missing camera is known by its absent scene ID. The literal case-differing keys define UTF-16 order independently of locale. Duration zero has one fixed instant. At unit scale the two distinct part centers cross the literal obstacle positions in their respective intervals, requiring one placement per part at each of three samples.
    */
   test("camera clearance answers for its own work only, addresses a coverage take whose camera is not staged, and orders findings the same on every host", (): void => {
     const hero: IAutoMovieCamera = {
@@ -372,10 +368,6 @@ describe("AutoMovieCoreCameraClearance.evaluateCameraClearance", (): void => {
    *     diagnostic string coercion.
    * 12. Overshooting interpolation and open loop seams are refused rather than
    *     trusted as endpoint-bounded motion.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify static, moving and parent-envelope contacts, clearance reporting, revision gates, malformed inputs and the limits on interpolation.
-   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates clearance over the supplied camera and obstacle motions. It observes contact intervals, addressed failures and publishability, and runs the compiled report and artifact checks against those represented inputs.
-   * @evidence contracts/development/testing.md#independent-expectations The tangency, midpoint wall and rotated offset positions are fixed by the fixture geometry. Matching revision stamps and fixed-clock samples determine report admission independently. The stale and zero-duration cases change only their clock or revision premise.
    */
   test("camera body and parent-rig clearance use sampled interval bounds and a current-revision gate over the represented portable geometry", (): void => {
     assertFilmCameraClearanceEvaluation({
@@ -757,10 +749,6 @@ describe("AutoMovieCoreCameraClearance.evaluateAutoMovieCameraDepthPrecision", (
    *    null code/step measurements, and serialize with null fields.
    * 6. A required point on the near plane has codes 0/0 and zero step.
    * 7. Repeated input preserves the report; camera and time remain addressed.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the finite depth-cell measurement, tolerance equality, near and far limits, invalid serialized results and stable camera attribution.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the depth precision evaluator with controlled bit counts and ranges, then reads addressed depth codes, measured steps and pass states across valid and malformed inputs.
-   * @evidence contracts/development/testing.md#independent-expectations The independently derived fixed-point projection for 1 to 101 metres and eight bits brackets depth 50 by codes 252 and 253, with step 10.198990198990188 metres. Equality fits the stated maximum and half the step fails. The near plane is an exact code-zero endpoint.
    */
   test("standard fixed-point depth precision reports an addressed far-end cell", (): void => {
     const valid: ReturnType<typeof evaluate> = evaluate();

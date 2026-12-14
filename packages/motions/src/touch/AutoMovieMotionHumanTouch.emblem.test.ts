@@ -31,10 +31,6 @@ describe("AutoMovieMotionHumanTouch emblem rows", () => {
    *    up and 0.254 of it ahead, facing down.
    *
    * Each row's end, events and contacts equal `touch`'s for those values.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States what a row inherits and why its plan must equal its template's.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares each public row and the public `touch` on one body and context.
-   * @evidence contracts/development/testing.md#independent-expectations The fixed values are written out from each row's documentation, not read from its preset.
    */
   test("plays touch with each row's fixed values", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

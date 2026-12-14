@@ -437,10 +437,6 @@ describe("everyday gesture geometry", () => {
    * 1. A wave of either hand keeps its 1.2 s stroke and transports the hand
    *    and forearm at up to 2.5 m/s, including with seeded variation.
    * 2. A stop palm of either hand faces forward at the displayed shoulder height.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The rendered wave transports the hand continuously, and the stop palm reaches shoulder level.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples the wave and stop through their motion entry points and reads the displayed positions from pose evaluation.
-   * @evidence contracts/development/testing.md#independent-expectations Successive world positions determine the wave's transport rates, and the posed shoulder supplies an independent height for the stop palm.
    */
   test("The wave's transport rates and the shoulder level of the displayed stop palm", () => {
     const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
@@ -490,9 +486,6 @@ describe("everyday gesture geometry", () => {
    *    the wrist than its knuckle: the finger is folded into a fist.
    * 2. In each third of the stroke the wrist drops and then rises at least a
    *    tenth of the arm, to above the shoulder.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples the pump through the gesture entry point and reads the posed bones.
-   * @evidence contracts/development/testing.md#independent-expectations The posed shoulder and finger joints give the heights and distances the stroke is checked against.
    */
   test("A fist pump closes the hand and raises the wrist above the shoulder on each pump", () => {
     const { body }: FamilyCaseKit.IBody = FamilyCaseKit.body("m-average");
@@ -649,10 +642,6 @@ describe("perform mutual gaze", () => {
    *    displayed face within 3 degrees. The cap leaves out the partner's own
    *    head aim, which moves the face by a few millimetres at 2 m, far inside
    *    3 degrees.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the two looks at each other, the offset that makes each turn, the play and the landing.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans two stock looks at each other in one performance and reads the displayed eye bones and the face site.
-   * @evidence contracts/development/testing.md#independent-expectations Each eye's line is its bone's forward axis; the face is where the performance displays the other's face, so a landing within 3 degrees is the look's own aim.
    */
   test("Two performers who look at each other's face at once each see the other through the other's modifier stages before their own look (A3 §2.16d): the performance evaluates a look that reads a partner whose own look reads it back, the reads end, and both gazes land", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -758,10 +747,6 @@ describe("actions stand take", () => {
    * 2. A stand of 0 s is refused as a `parameter` on `hold`.
    * 3. One occupied hand keeps its grip while the free arm still settles.
    * 4. Two occupied hands keep both grips while both feet remain planted.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names duration, refusal and the loaded stands.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays quiet stand with one and two held props and reads the motion tracks and displayed wrist-relative placements.
-   * @evidence contracts/development/testing.md#independent-expectations A rigid grip preserves the prop transform measured in the opening displayed wrist frame within the film's site and attitude tolerances.
    */
   test("A stand holds for its authored seconds, and refuses a hold that is not positive on its `hold` parameter", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

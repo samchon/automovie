@@ -41,10 +41,6 @@ export namespace AutoMovieMotionWave {
 
   /**
    * A prepared water patch and its start on the film clock.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the borrowed solver snapshots and their time origin.
-   * @evidence contracts/development/design.md#principled-representation A domain and consecutive solved steps are checked together before the film window is bound.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses the Engine domain and state and adds only a film origin.
    */
   export interface ISpray {
     /** World lattice and authored emitters. Keep it unchanged during playback. */
@@ -62,10 +58,6 @@ export namespace AutoMovieMotionWave {
 
   /**
    * Read world-space spray and surface geometry inside a placed water window.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines exact window ownership, distance units and the sample clock.
-   * @evidence contracts/development/design.md#principled-representation Distinguishes an inactive window from an active step with no live particles or drawable triangles.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Reuses both Engine read results under one film window.
    */
   export interface IPreparedSpray {
     /** Included start on the film clock, seconds. */
@@ -104,9 +96,6 @@ export namespace AutoMovieMotionWave {
    * @returns Placed spray and surface readers, or null with located domain, state or clock violations.
    * @see {@link AutoMovieCoreFluid.prepareFluidSpray}
    * @see {@link AutoMovieCoreFluid.prepareFluidSurfaceGeometry}
-   * @evidence contracts/development/common.md#meaningful-documentation Specifies the cue, half-open stepping, solver clock and refusals.
-   * @evidence contracts/development/implementation.md#principled-implementation Validates the domain and consecutive source steps, then selects the owner of each film second and reuses the Engine spray law.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Prepares film keys, spray emitters and the surface grid once. Each active read projects only the selected state.
    */
   export function spray(
     props: ISpray,

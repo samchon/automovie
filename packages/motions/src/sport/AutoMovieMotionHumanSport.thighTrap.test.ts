@@ -13,10 +13,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
 
 /**
  * The ball meets the active thigh and the other sole stays planted.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The fixture names the raised side and defines the approach, receive and return.
- * @evidence contracts/development/testing.md#behavioral-verification The plan composes the public support and strike commands and publishes its trap cue.
- * @evidence contracts/development/testing.md#independent-expectations The first three authored durations total 0.5 s and the concrete front surface lies on the right upper leg.
  */
 test("fits a left bearing sole while the right thigh damps the ball at the trap cue", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

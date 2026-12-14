@@ -22,10 +22,6 @@ describe("HumanAidWalk", () => {
 
   /**
    * Stage the ordinary and braced cane with the same physical grip.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The ordinary pause remains available, the braced station separates planting from loading, and a floating entry refuses.
-   * @evidence contracts/development/testing.md#behavioral-verification The braced station plays through the public aidWalk and prepareAidTrack entries on a stored body and a typed cane.
-   * @evidence contracts/development/testing.md#independent-expectations The given durations place aid contact at 0.78 s, loading at 0.96 s and unloading at 2 s. The same grip persists between those events and during the pause.
    */
   test("stages a synchronized cane track and body gait with ordinary and braced stations", async () => {
     const body = await humanFixtureBody("m-average");
@@ -167,9 +163,6 @@ describe("HumanAidWalk", () => {
 
   /**
    * Each aid's braced course reaches the authored station before its steps.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification The public track reader is bound for all three old aid kinds and an invalid second-step span.
-   * @evidence contracts/development/testing.md#independent-expectations A two-second station opens with the existing 0.5 s ready span. After its authored 0.4 s aid advance, each kind stays at the same floor mark.
    */
   test("keeps cane, walker and crutch at the authored braced mark", () => {
     const frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity };

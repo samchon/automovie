@@ -120,13 +120,6 @@ export namespace AutoMovieHumanF1Bind {
    * @param joints The joints to bind, child before parent.
    * @returns The moved positions, metres, and per joint the count of vertices
    *   it moved and moved fully.
-   * @evidence contracts/development/implementation.md#principled-implementation A capsule contest of the figure's own chains with quintic steps fitted to MPFB2's weights, each joint's rigid turn blended linearly.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One share rule; each joint states only its chains, owners and two steps.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No vertex is moved by hand; a joint moves only its owners' skin, and the twin takes the mirrored turn.
-   * @evidence contracts/development/common.md#meaningful-documentation States the share's sources and its estimates.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Per joint one pass for the capsule depths and one for the shares.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work Both sides read the stored side's capsules.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns call-owned arrays and leaves the mesh untouched.
    */
   export function apply(
     built: IAutoMovieHumanF1.IAssembly,

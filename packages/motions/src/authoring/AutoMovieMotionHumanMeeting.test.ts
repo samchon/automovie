@@ -78,10 +78,6 @@ import {
  *    1e-9 m, the tolerance for composing the rigid transforms.
  * 3. The earlier subject's offered digits stay open. The later closes at
  *    least one digit by more than 0.1 degree, the tolerance for joint angles.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Gives the two hand reads, the clearance agreement and the independent palm and finger tolerances.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Meeting.clasp on two standing entries from a stored body and reads the returned wrist and digit keys.
- * @evidence contracts/development/testing.md#independent-expectations Reconstructs both palm points from the body's socket and returned rigid transforms. Subject order fixes the choice regardless of the input order. Closing changes an offered digit angle.
  */
 describe("meeting clasp", () => {
   test("Fit an authored clasp for two standing partners 0.75 m apart", async () => {
@@ -382,10 +378,6 @@ describe("meeting group mesh", () => {
  * Points compare within 1e-9 m, the round-off of the closed-form solve; the
  * two performers' reads compare exactly, since they resolve one meeting from
  * the same inputs.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared point, the equal share, the band heights, the facings, the bow sphere, the hold and each refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner's `share` for each role on stored bodies, with the meeting resolved by the performance's meeting over both roles.
- * @evidence contracts/development/testing.md#independent-expectations The heights are each body's measured waist, hip and chest heights above its standing root; the shares are each contact's distance from its role's shoulder over upper arm, forearm and half the hand; the palms' facing is the horizontal perpendicular of the line between the shoulders; the bow sphere's radius is the hips-to-mouth distance at rest; the feasible gap is the sum of `sqrt(R^2 - dy^2)` over both arms.
  */
 describe("meeting kinds", () => {
   /*
@@ -713,10 +705,6 @@ describe("meeting kinds", () => {
  * 3. A missing or self partner, reversed window, repeated hand, occupied
  *    hand, bad region, unreachable boundary, phase key or footfall, forearm
  *    effector, spring request and follower role report the blocking axis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the walking hold, release and reach refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Plans the walking and linked parts through the public commands, then compares displayed frames through the hold.
- * @evidence contracts/development/testing.md#independent-expectations The partner follows an independently posed mark relative to the travel root. The wrist bound follows from the cosine rule at 30 degrees of elbow flexion.
  */
 describe("meeting link", () => {
   test("A linked hand follows the partner's current region over an independent walking base", async () => {
@@ -1072,10 +1060,6 @@ describe("meeting link", () => {
  * Scenarios:
  * 1. Both displayed surfaces coincide with opposing normals while the soles stay planted.
  * 2. A separated site, another target region, or missing held base refuses the link.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the staged material regions, bearing window and refusal boundaries.
- * @evidence contracts/development/testing.md#behavioral-verification Reads both torso surfaces, their colliders and fixed feet through a placed public Meeting.
- * @evidence contracts/development/testing.md#independent-expectations Aligns the two published surface points in the authored pose, reads collider gap independently, and separates the test pair by twice the film site's tolerance.
  */
 describe("meeting link chest", () => {
   test("Keeps a staged sternum on a standing partner's upper back without load", async () => {
@@ -1092,10 +1076,6 @@ describe("meeting link chest", () => {
  * Scenarios:
  * 1. The opposed elbow sites and exterior colliders meet while the displayed joint angle and ground plants stay fixed.
  * 2. The limb keeps no load, and a missed site, a grip or an anchor ending inside the hold refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the observed elbow surface and the bounded interval.
- * @evidence contracts/development/testing.md#behavioral-verification Reads placed limb motion, collider separation, support, and refusals from the public link.
- * @evidence contracts/development/testing.md#independent-expectations Positions the bodies from their published region frames, measures the elbow angle from three displayed joints, and reads collider separation independently from the prepared contact.
  */
 describe("meeting link elbow", () => {
   test("Retains the actual posterior surface of the elbow on another standing body", async () => {
@@ -1113,10 +1093,6 @@ describe("meeting link elbow", () => {
  * 1. With bent elbows, opposed forearms meet during a half-open bearing window and keep the feet planted.
  * 2. Separating the actors or naming an unsupported hold refuses preparation.
  * 3. Hanging arms overlap beyond the material bound even with coincident sites.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the material hold, film interval and refused cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads actual public Performance bones and the placed contact window.
- * @evidence contracts/development/testing.md#independent-expectations Places fixed body frames from the measured region points and offsets the separate case by twice the film site's tolerance.
  */
 describe("meeting link forearm", () => {
   test("Retains a measured forearm contact on two displayed standing bodies", async () => {
@@ -1133,10 +1109,6 @@ describe("meeting link forearm", () => {
  * Scenarios:
  * 1. The placed roots use separate action clocks and keep the displayed surfaces and shell in contact throughout the hold.
  * 2. A shorter stop-to-stop root curve meets the same opening and release positions but separates inside the hold and refuses the link.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transported sites, independent clocks and endpoint-matched refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Places two fixed poses with the public root and Meeting commands and reads the material points, shell gap and timed zero-load contact from Performance.
- * @evidence contracts/development/testing.md#independent-expectations Uses the closed-form quintic 10u³ − 15u⁴ + 6u⁵ for travel and compares the unlinked control at both endpoints and an interior time.
  */
 describe("meeting link minimum jerk chest", () => {
   test("Retains a sternum contact on two independently keyed minimum-jerk roots", async () => {
@@ -1155,10 +1127,6 @@ describe("meeting link minimum jerk chest", () => {
  * 1. The independently staged torsos keep their material contact over the exact film window.
  * 2. A substituted torso region, unequal or curved travel, and a cut or shifted window refuse the hold.
  * 3. Coincident sternum and back sites on the unstaged bodies refuse inter-body penetration.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transported torso surfaces, exact contact window and refusal causes.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public Performance's placed contact, bone frames and chest collider distances, and requires typed refusals from the placed link.
- * @evidence contracts/development/testing.md#independent-expectations Aligns the staged sternum and upper back using their published surface frames, reads their world displacement against the authored affine rate, and measures the shell gap independently of the contact.
  */
 describe("meeting link moving chest", () => {
   test("Retains no-load sternum bearing on the upper back during shared transport", async () => {
@@ -1176,10 +1144,6 @@ describe("meeting link moving chest", () => {
  * 1. The displayed elbows keep their opposed material witnesses and a zero-load contact over the half-open film window.
  * 2. A different affine velocity, a separated witness, and a substituted forearm site each refuse the hold.
  * 3. The opposite-side elbow placement meets at the sites but puts the bodies into collision and refuses the hold.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transported elbow material, film interval and distinct refusal causes.
- * @evidence contracts/development/testing.md#behavioral-verification Reads displayed bones and timed contacts through the public Meeting and Performance operations.
- * @evidence contracts/development/testing.md#independent-expectations Places the canonical elbow sites using the published surface frames and compares their world displacement with the authored velocity. The off-velocity fixture has coincident opening positions. Signed distances measure the displayed material pair and identify the penetrating pair in the opposite-side fixture.
  */
 describe("meeting link moving elbow", () => {
   test("Retains the posterior lower-arm surface during a shared world translation", async () => {
@@ -1198,10 +1162,6 @@ describe("meeting link moving elbow", () => {
  * 2. A bowed course returns to the same endpoints but refuses the hold.
  * 3. Matching the sites of hanging forearms still refuses their material overlap.
  * 3. A short anchor, cut at opening, shifted interval, missing or replaced base, and separated surface each refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared transport and the timed, geometric and displayed-base refusal cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the public Performance bones, material gaps and half-open contact window and asserts typed link refusals.
- * @evidence contracts/development/testing.md#independent-expectations Uses a world velocity over two independent clocks. The curved control's quadratic term vanishes on both film endpoints and differs at the midpoint. Material separation comes from placed segment shapes.
  */
 describe("meeting link moving forearm", () => {
   test("Retains forearm bearing during the same straight world transport", async () => {
@@ -1219,10 +1179,6 @@ describe("meeting link moving forearm", () => {
  * 1. The half-open contact starts and ends inside different minimum-jerk cells on two film-aligned action clocks.
  * 2. The material sites and collider gap persist on either side of, and at, the shared interior stop.
  * 3. Different travel, a displaced stop time, a jump at the join, a changed attitude, a placed pose writer, or a cut refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the cell boundaries, material observations and the conditions the certificate must reject.
- * @evidence contracts/development/testing.md#behavioral-verification Uses Pose.keys with an explicit interior stop and reads Meeting's contacts, bones and colliders from the placed Performance.
- * @evidence contracts/development/testing.md#independent-expectations Computes separate closed-form quintics on the two film intervals and measures a different unlinked path with coincident opening and closing sites but a gap at the interior stop.
  */
 describe("meeting link multiple stops", () => {
   test("Retains a sternum bearing contact across a shared interior stop", async () => {
@@ -1241,10 +1197,6 @@ describe("meeting link multiple stops", () => {
  * 1. Two independent clocks retain the placed no-load contact during one quadratic translation, even with a cut at release.
  * 2. Unequal acceleration with matching opening position and rate, or unequal travel that agrees at both endpoints, refuses the hold.
  * 3. A rate difference hidden by rounded rebasing, replacement of the admitted base, or a cut inside the window refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the transported material sites, the exact interval and the rate and cut refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads simultaneous bones, region witnesses, shell distances and placed contact from the public Performance.
- * @evidence contracts/development/testing.md#independent-expectations Evaluates film-time displacement from the authored acceleration and measures the changed unlinked bodies at both endpoints and halfway between them.
  */
 describe("meeting link quadratic chest", () => {
   test("Retains opposed sternum and upper-back surfaces during shared acceleration", async () => {
@@ -1263,10 +1215,6 @@ describe("meeting link quadratic chest", () => {
  *
  * 1. Preparing both holds samples the partner once at each authored key.
  * 2. Each displayed palm stays on its matching partner palm during seeks.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the shared reads and displayed contact.
- * @evidence contracts/development/testing.md#behavioral-verification Counts calls to the partner fixture through public link preparation and samples both world-space contacts.
- * @evidence contracts/development/testing.md#independent-expectations Phase boundaries specify the expected reads. The separately placed partner fixes the two world-space palm points.
  */
 describe("meeting link two hands", () => {
   test("Pins paired hand holds to distinct sites read from one pose per key", async () => {
@@ -1422,10 +1370,6 @@ describe("meeting link two hands", () => {
  * 4. Both roles one name, a role without a key pose, a contact on a joint the
  *    lead's or the follower's key pose lacks, and a meeting without the
  *    follower are each refused on their axis with one repair.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines key-pose adaptation by interaction mesh, frame placement, per-role records and refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Adapts a standing two-person key pose to the reference bodies and to the sweep's extremes from each performer's context, and submits each faulty input.
- * @evidence contracts/development/testing.md#independent-expectations A 90 degree heading carries local (x, y, z) to (2 + z, y, 1 - x) about origin (2, 0, 1); target bone lengths come from each body's rest joints; the contact offset is the key pose's own.
  */
 describe("meeting mesh", () => {
   /**
@@ -1722,10 +1666,6 @@ describe("meeting mesh", () => {
  * 2. The follower, its native walk entrained to the leader's step times, uses
  *    the leader's ordered footfalls at the declared lag.
  * 3. A different opening foot refuses on the authored follower walk.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the independent gait geometry, retained palm contact and lagged schedule.
- * @evidence contracts/development/testing.md#behavioral-verification Reads both displayed bodies through public prepare and playback, including sole sockets at the start and midpoint of each checked rocker.
- * @evidence contracts/development/testing.md#independent-expectations The independent native walks establish ankle positions; the two measured masses and the critically damped step response fix the expected root displacements.
  */
 describe("meeting mixed rig link", () => {
   function prepareMotion(context: IAutoMovieMotionHumanActionContext, motion: IAutoMovieMotionHumanPrepared): (time: number) => IAutoMovieMotionHumanPosture {
@@ -2228,10 +2168,6 @@ describe("meeting share", () => {
  * 1. Two performers assigned `first` refuse on the second role name.
  * 2. One performer assigned both `first` and `second` refuses on the second
  *    subject.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two invalid cast assignments and their refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Meeting.share through the public entry on a stored body. The isolated context requires explicit setup for every meeting read.
- * @evidence contracts/development/testing.md#independent-expectations Varies the role name and performer independently, so each second entry violates exactly one cast constraint.
  */
 describe("meeting share cast", () => {
   test("A back-to-back meeting requires a distinct role and performer for each back", async () => {
@@ -2283,10 +2219,6 @@ describe("meeting share cast", () => {
  * 4. A role whose action starts at 5 s reads a meeting its partner planned from 0
  *    s, whose contact falls before 5 s: it is refused as `participant` on
  *    `roles`, its value the contact's second.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Explains how the authored time and dwell interact with a meeting's natural timing.
- * @evidence contracts/development/testing.md#behavioral-verification Observes returned contact and release instants and an incompatible role entry through the public share command.
- * @evidence contracts/development/testing.md#independent-expectations The authored window and dwell determine their expected timing, and the fist bump's published rebound bounds its default dwell.
  */
 describe("meeting share window", () => {
   test("`AutoMovieMotionHumanMeeting.share` with a given second keeps the kind's dwell: the roles meet no earlier than `at` and part after `hold`, or after the entry's dwell when no hold is given", async () => {

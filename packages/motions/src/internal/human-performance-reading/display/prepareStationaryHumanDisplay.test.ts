@@ -223,10 +223,6 @@ function site(
  * 4. A post-composition writer or an overlay defeats the same certificate.
  * 5. Two opposed sphere pairs give finite points and clearance from one pose
  *    per performer. An off-region witness and a moving partner fail admission.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the placement, half-open hold, held endpoint and writers the case covers, including the finite witnesses and failed region admission.
- * @evidence contracts/development/testing.md#behavioral-verification Demands hips on the composed person's requested interval and observes a moving root on the same display reader. It counts pose reads while resolving two material pairs.
- * @evidence contracts/development/testing.md#independent-expectations The film offset is 2 s, a second entry wins from 5 s, and the native track keys are 0, 0.15 and 0 metres of lateral travel. Two 0.1 m spheres 0.205 m apart have a 0.005 m gap and their witnesses lie 0.1 m along the line of centres within 0.1 mm, allowing for the iterative witness.
  */
 describe("prepareStationaryHumanDisplay", () => {
   test("a breathing hold keeps the planted feet still but moves the head", async (): Promise<void> => {

@@ -159,10 +159,6 @@ describe("AutoMovieCoreFraming.computeRestHeight", (): void => {
    *    bones[0].bone.
    * 4. A spine whose parent hips is absent is refused naming the missing bone.
    * 5. A hips and spine parent cycle is refused instead of recursing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the independent 1.2-metre joint span, empty skeleton and missing, duplicate or cyclic bone identities.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls computeRestHeight for both valid fixtures and each malformed hierarchy, then checks the span and refusal addresses.
-   * @evidence contracts/development/testing.md#independent-expectations Identity rest rotations make world height the sum of local Y offsets. The authored highest joint is at 1.7 and the lowest at 0.5, giving 1.2 metres. An empty skeleton has no span and invalid identity graphs cannot be traversed.
    */
   test("`computeRestHeight` is the rig's joint span", (): void => {
     function bone(
@@ -228,10 +224,6 @@ describe("AutoMovieCoreFraming.createPerformShotSubjectFramer", (): void => {
    * 4. Two instances of a shared box use one geometry realization per group and
    *    keep their own placements. A later group sees the borrowed model's new
    *    width, while the first group still follows with its prepared width.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the opening fit, later center sampling, paired transform authority and read counts for fallback rigs and shared geometry.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the group framer on prepared subjects and samples its opening and live positions in both orders. Counted inputs observe fallback rig requests and native geometry reads for shared instances, including a later request after the model changes.
-   * @evidence contracts/development/testing.md#independent-expectations Two subjects six metres apart have half-span three and stand-in height 1.7. Translation alone cannot supply the baked frame before rotation starts. The shared boxes initially span nine metres across one metre of depth, with one instance scaled to twice its width. After the source width doubles the next group spans twelve metres.
    */
   test("group framing keeps the opening fit and reads the current union's center", (): void => {
     const moving: IAutoMovieClip = {
@@ -531,10 +523,6 @@ describe("AutoMovieCoreFraming.formationSubjectBox", (): void => {
    *    under the cue playing at that instant.
    * 7. A group's box is the union of what its members occupy, so a node standing
    *    behind the line widens the same subject.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe live formation bounds, stand-in height, flank and inside views, a cue-driven move and group union.
-   * @evidence contracts/development/testing.md#behavioral-verification The test measures an authored formation and its direct framed box, then checks sampled box, segment and moving-view intersections. Its final group check adds a subject outside the formation.
-   * @evidence contracts/development/testing.md#independent-expectations The authored 100-metre footprint gains a 0.5-metre radius on each edge and extends vertically from 0.2 to 2.4 metres. A view at the flank can intersect that box while missing the centered segment. Moving the formation 500 metres shifts its current box out of the same look.
    */
   test("a formation is a subject with an extent", (): void => {
     const rest: ReturnType<typeof AutoMovieCoreFraming.formationSubjectBox> =
@@ -747,10 +735,6 @@ describe("AutoMovieCoreFraming.nodeSubjectExtent", (): void => {
    *
    * Every box is compared as a whole record with its coordinates snapped to a
    * micrometre, so a field beside the two corners is a difference.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios trace the rest and world boxes through width-driven framing, frustum probes, grading and the unmeasured and thin geometry controls.
-   * @evidence contracts/development/testing.md#behavioral-verification The test measures authored primitives and mesh vertices, frames their node extents, and compares required body positions against the generated cameras. It exercises staged orientations, moved geometry and missing or degenerate extents.
-   * @evidence contracts/development/testing.md#independent-expectations The authored facade is 60 metres wide, two deep and 24 high. A quarter turn about Y exchanges X and Z magnitudes, and the independent 1.15-span pinhole fit is determined by the larger projected extent. Height-only and offset geometry controls lose the documented probes.
    */
   test("a required node subject is framed and graded on the width its geometry actually fills, at the place that geometry actually stands", (): void => {
     const model: IAutoMovieModel = facade("facade-model", WIDTH / 2);
@@ -965,10 +949,6 @@ describe("AutoMovieCoreFraming.computeModelRestExtent", (): void => {
    * 4. A model with no skeleton still measures, since a prop is framed too.
    * 5. A model with no parts measures nothing and returns null, leaving the caller's
    *    own fallback in charge instead of inventing a height.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish measured joint span, portable visible height, the implied framing band, a prop and missing parts.
-   * @evidence contracts/development/testing.md#behavioral-verification The test reads skeleton and model-rest measurements directly and computes an illustrative band from the returned sizes. It repeats the extent calculation for a skeletonless prop and empty parts.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture places floor and crown at zero and 1.72 metres while joints cover 0.24 through 0.92 of that height. Their 0.68 fraction must differ from visible height. Substituting each into the public framing fractions determines the illustrative floor and crown coverage.
    */
   test("portable part bounds include geometry beyond the skeleton's extreme joints, which a subject-height consumer needs for full-body framing", (): void => {
     const jointSpan: number = AutoMovieCoreFraming.computeRestHeight(
@@ -1056,10 +1036,6 @@ describe("AutoMovieCoreFraming.computeModelRestExtent", (): void => {
    *    already in model space. Each contributes different extrema.
    * 2. The first mesh's trailing incomplete vertex leaves the box unchanged.
    * 3. Measuring the box reads no triangle index data.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios describe rest placement, incomplete triples, and the vertex-only bounds read.
-   * @evidence contracts/development/testing.md#behavioral-verification The public rest extent measures two authored meshes and a counted triangle-index accessor observes unused topology.
-   * @evidence contracts/development/testing.md#independent-expectations The mirrored vertices span X from -1 to 5 and reach 4 metres above the spine base in Y. The unbound mesh extends the lows to X -5, Y 0, Z 0.
    */
   test("rest extents visit the complete placed vertices of every part", (): void => {
     let indexReads: number = 0;

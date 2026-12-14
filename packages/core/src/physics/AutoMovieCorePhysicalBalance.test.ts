@@ -116,10 +116,6 @@ describe("AutoMovieCorePhysicalBalance.prepareBracing", (): void => {
    * 1. Centre at height 1: full root strength and a shift of -0.2 along x (towards
    *    the polygon, at the cap), none in y or z.
    * 2. Centre at height 0.3, below the minimum: the strength is withdrawn to 0.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines capped root bracing under exhausted recovery and withdrawal below the minimum center height.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls bracing with one unrecoverable support fixture and centers at 1 m and 0.3 m above the floor.
-   * @evidence contracts/development/testing.md#independent-expectations The stance is behind the capture point, so the 0.2 m cap fixes the x correction at -0.2 with y and z zero. The 0.3 m center falls below the 0.4 m threshold.
    */
   test("`physicalBalanceBracing` keeps bounded effort while the body can still stand and withdraws it on collapse", (): void => {
     const point: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
@@ -174,10 +170,6 @@ describe("AutoMovieCorePhysicalBalance.exhaustion", (): void => {
    * 4. Tracking is withdrawn at strength 0 (also with a zero explicit joint
    *    strength) and kept with a positive joint strength 1 or a body strength of
    *    1e-9.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines the unrecoverable tick clock, immediate failed-landing exhaustion and strength-dependent tracking withdrawal.
-   * @evidence contracts/development/testing.md#behavioral-verification Advances the balance and tracking state at 1, 1.24 and 1.25 s, resets via recovery, and checks failed landing and explicit strengths.
-   * @evidence contracts/development/testing.md#independent-expectations The declared 0.25 s loss duration exhausts at 1.25 s after onset at 1. Positive explicit joint and body strength retain effort, including a body strength of 1e-9.
    */
   test("exhausted support recovery withdraws default tracking, while an explicit joint strength keeps its own effort", (): void => {
     const duration: number = 0.25;
@@ -230,10 +222,6 @@ describe("AutoMovieCorePhysicalBalance.assess", (): void => {
    * Assesses a body over four fixed supports. Increasing forward speed from rest
    * to 2 m/s and then 20 m/s passes through supported, recovery and unrecoverable
    * states.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Checks the supported, recovery and unrecoverable states for increasing forward velocity over four point supports.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls balance assessment directly at 0, 2 and 20 m/s using a rectangular stance, a 1 m center height and a 0.7 m step limit.
-   * @evidence contracts/development/testing.md#independent-expectations Zero speed leaves the capture point inside. The same geometry and finite reach admit recovery at 2 m/s and rule it out at 20 m/s.
    */
   test("assesses a body over four fixed supports", (): void => {
     const pattern: IAutoMovieFootfallPattern = supports(4);
@@ -285,10 +273,6 @@ describe("AutoMovieCorePhysicalBalance.preparePlan", (): void => {
    *    on.
    * 3. Failed landing: the same push after a failed landing is unrecoverable, and
    *    the failure is kept.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains capture state, outside distance and failure history when a planted body is quiet or pushed.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans balance for two fixed soles and a center above them at rest, with forward velocity and after a failed landing.
-   * @evidence contracts/development/testing.md#independent-expectations At rest the capture point is the center's floor projection and frequency is √(g/h). At 1 m/s and 3 Hz the forward lead is 1/3 m and the explicit landing failure remains.
    */
   test("the plan phase keeps a body supported while its capture point stands over its planted soles (`AutoMovieCorePhysicalBalance.plan`)", (): void => {
     const failures: string[] = [];
@@ -412,10 +396,6 @@ describe("AutoMovieCorePhysicalBalance.preparePlanTargets", (): void => {
    *    allowed value instead of claiming the relationship was satisfied.
    * 3. An elevated point that already matches its XYZ goal still has to meet the
    *    declared planted floor or report the outstanding floor error.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains how floor and contact fitting retain planted world goals and expose impossible projection and hover.
-   * @evidence contracts/development/testing.md#behavioral-verification Tilts two primitive patches before successive floor and coupled contact fits, and adds unreachable projection and elevated endpoint goals.
-   * @evidence contracts/development/testing.md#independent-expectations Authored tilt creates more than 10 mm separation against the 0.2 mm visible limit. Feasible flat poses meet the plane, while incompatible goals report their measured excess.
    */
   test("planted geometry stays on its declared plane through floor and contact fitting", async (): Promise<void> => {
     const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
@@ -793,10 +773,6 @@ describe("AutoMovieCorePhysicalBalance.prepareDisturbanceSpan", (): void => {
    *     push, trigger, touchdown, standing, end. 3.5 m/s falls. Every span starts
    *     at the push, puts each touchdown straight after its trigger, runs in time
    *     order and joins its capture point and centre of mass across each branch.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes a pure sampled push response, branch timing and continuity, floor reactions, and replay for varied support counts.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares in-place, one-step, two-step and fall paths, permutes reads, and repeats preparation over two through eight contacts.
-   * @evidence contracts/development/testing.md#independent-expectations The stance-edge LIPM expression predicts whether a 1.2 m/s push can capture after immediate or delayed reaction. Exponential return, mg and planted shares independently bound the resulting path.
    */
   test("a biped's push response is prepared once and sampled as a pure function of time (`preparePhysicalDisturbanceSpan`)", (): void => {
     const omega: number = Math.sqrt(9.81 / 0.9);
@@ -1284,10 +1260,6 @@ describe("AutoMovieCorePhysicalBalance.assess", (): void => {
    * 4. After a diagonal step the left foot steps without crossing the right; a
    *    capture point behind the feet is stepped back to; a four-support body
    *    whose capture point is at its centre holds.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes capture-point trigger, reach-limited placement, timed landing, side constraints and viability.
-   * @evidence contracts/development/testing.md#behavioral-verification Assesses biped points at inset margins and beyond reach, then checks same-side, backward and four-support placement.
-   * @evidence contracts/development/testing.md#independent-expectations A 5 mm excursion past the inset holds while 15 mm triggers. The exponential landing point and 0.5 m reach distinguish feasible, clamped and unviable cases.
    */
   test("`AutoMovieCorePhysicalBalance.assess` triggers, places and times a biped's recovery step by the capture-point rules, checked against their closed forms", (): void => {
     const omega: number = Math.sqrt(S.G / S.HEIGHT);
@@ -1433,10 +1405,6 @@ describe("AutoMovieCorePhysicalBalance.retarget", (): void => {
    * 7. A pair's two steps are one landed swing phase; a step armed before the pair
    *    resolved overlaps it, one armed after does not; the divergence verdict
    *    reads a growing excursion, and leaves one or no landing to capture alone.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies limb choice from remaining pressure support, committed swings, diagonal pairs and least-violation fallback.
-   * @evidence contracts/development/testing.md#behavioral-verification Assesses biped and four-support stances, switches commanded pressure, and retargets before and during committed single and paired swings.
-   * @evidence contracts/development/testing.md#independent-expectations The fixed contact polygons determine whether removing a limb leaves pressure supported. Explicit side, pair motion and postlanding labels distinguish viable selection from minimum residual fallback.
    */
   test("which limb `AutoMovieCorePhysicalBalance.assess` steps, and how `retarget` keeps a committed request", (): void => {
     const biped: IAutoMoviePhysicalSupportPatch[] = [

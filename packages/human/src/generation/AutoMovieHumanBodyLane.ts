@@ -52,14 +52,6 @@ export namespace AutoMovieHumanBodyLane {
 
   /**
    * Realize the exact production root without redefining its originals.
-   *
-   * @evidence contracts/common.md#principled-implementation Sends the supplied definition's identical root and limits to the existing body-tree realizer.
-   * @evidence contracts/common.md#clear-and-simple-design Keeps full solid realization separate from source construction.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts A missing trunk retains its real failure and empty publication; no fixture or substitute surface is made.
-   * @evidence contracts/common.md#meaningful-documentation Distinguishes definition diagnostics from new final-realization diagnostics.
-   * @evidence contracts/performance.md#efficient-algorithms Requests one engine realization of the source leaves rather than preceding it with unrequested body raw lofts. Explicit inspection raw is separate and is not an engine preloft cache.
-   * @evidence contracts/performance.md#reuse-equivalent-work Consumes the already assembled tree and source diagnostics.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Copies diagnostics before realization so the borrowed definition remains unmodified.
    */
   export function realize(
     definition: IAutoMovieHumanBodyLane.IDefinition,
@@ -70,14 +62,6 @@ export namespace AutoMovieHumanBodyLane {
   /**
    * Build the production source parts and tree, without realizing joins or
    * final skin.
-   *
-   * @evidence contracts/common.md#principled-implementation Runs the same anatomical source builders and fold declarations that create fully realizes.
-   * @evidence contracts/common.md#clear-and-simple-design Returns one explicit production definition rather than a partial calibration.
-   * @evidence contracts/common.md#prohibited-implementation-shortcuts Uses no alternative geometry, fixture, intermediate throw or fake successful body.
-   * @evidence contracts/common.md#meaningful-documentation A null root and source diagnostics preserve construction failures; final joins have not run.
-   * @evidence contracts/performance.md#efficient-algorithms Constructs each required source part once and assembles a linear-size tree.
-   * @evidence contracts/performance.md#reuse-equivalent-work Source inspection and full production realization share this exact stage.
-   * @evidence contracts/performance.md#bound-retention-and-release-resources Returns call-owned definition records without caching a person or mesh.
    */
   export function define(
     input: IAutoMovieHumanBodyLane.IInput,

@@ -7,10 +7,6 @@ import { test } from "vitest";
 
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification A constraint one period away must be tested on the probe's sheet, including when both endpoints are outside the triangle.
- * @evidence contracts/development/testing.md#independent-expectations The triangle spans ordinates zero through one. A segment across its full width crosses both legs at half height, touches its apex at one and misses it at the next representable ordinate.
- */
 test("periodic witnesses keep the closed bounds of the lifted triangle", (): void => {
   const base: IAutoMovieSolidMeshConstraints.ISegment = { a: 0, b: 1, turn: 0 };
   const across: IAutoMovieSolidMeshConstraints.ISegment = { a: 2, b: 3, turn: 0 };

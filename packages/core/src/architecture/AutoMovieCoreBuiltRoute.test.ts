@@ -492,11 +492,6 @@ describe("AutoMovieCoreBuiltRoute.plan", (): void => {
     );
   }
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check both dimensions individually and together, then allow zero headroom.
-   * @evidence contracts/development/testing.md#behavioral-verification The public route returns both authored violations without preparing connectors and still creates the point-to-itself route.
-   * @evidence contracts/development/testing.md#independent-expectations A zero radius cannot give edge clearance and a negative height cannot represent required headroom.
-   */
   test("reports independent authored dimensions before placement", (): void => {
     const environment: IAutoMovieBuiltEnvironment = levels();
     const unprepared: IAutoMovieBuiltEnvironment = {
@@ -564,11 +559,6 @@ describe("AutoMovieCoreBuiltRoute.plan", (): void => {
     assert.ok(nclose(zeroHeight.value.route.length, 0));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check the largest finite and unbounded radius against a bounded floor.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans through the public route owner with the same point on the same floor.
-   * @evidence contracts/development/testing.md#independent-expectations A disc wider than the entire floor fits neither endpoint. The request still has the route domain's ordinary cramped finding.
-   */
   test("reports both cramped endpoints when the radius exceeds the whole floor", (): void => {
     const environment: IAutoMovieBuiltEnvironment = levels();
     const point: IAutoMovieVector3 = { x: 13, y: 0, z: 3 };
@@ -594,11 +584,6 @@ describe("AutoMovieCoreBuiltRoute.plan", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Address the missing start and goal independently.
-   * @evidence contracts/development/testing.md#behavioral-verification Both references throw through the route owner with admitted and refused dimensions.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture has no logical space named missing, so the thrown message must name the environment and that id.
-   */
   test("an undeclared endpoint space remains a programmer error", (): void => {
     const environment: IAutoMovieBuiltEnvironment = levels();
     const point: IAutoMovieVector3 = { x: 13, y: 0, z: 3 };

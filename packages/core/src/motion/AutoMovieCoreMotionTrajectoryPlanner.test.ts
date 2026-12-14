@@ -62,10 +62,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
    * 6. A transition longer than a leg can give is refused with the longest that
    *    fits; a timed trajectory reports the knots where its cubic pieces meet with
    *    different curvature.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Plans trajectories through the public owner and samples their states; a curvature jump left by a transition, a step not published, a clothoid misplaced, a heading or length changed by easing, a broken symmetry or an order-dependent read is caught.
-   * @evidence contracts/development/testing.md#independent-expectations The clothoid's end is computed from the Fresnel power series (DLMF 7.6.4 and 7.6.6), independent of the code's quadrature; the step size, the easement rate and the preserved heading follow from the trajectory's numbers by hand.
-   * @evidence contracts/development/common.md#meaningful-documentation Names each trajectory, the failing-before case for G12 and the invariants checked after easing.
    */
   test("the engine trajectory lays clothoids exactly, keeps curvature continuous where a transition asks, and publishes the jumps that remain (#4329, K6 and G12)", (): void => {
     const findings: string[] = [];
@@ -304,10 +300,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
    * 5. A start or end in motion, a non-positive cap and a pause shorter than the
    *    window are refused at their fields.
    * 6. Without a cap the plan is the trapezoid's.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the trajectory, the cap and window and the six behaviours: the first ramp, continuity under the cap, start, distance and arrival, a mapped instant, the refusals and the uncapped default.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans real trajectories through `AutoMovieCoreMotionTrajectoryPlanner.plan` and reads only their states, instants and refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The ramp `2 (t − t0) / τ`, the window `3 / 6` s, the arrival `τ` late and the jerk bound come from the filter's closed form; a stepped acceleration, a lost distance or an early arrival fails them.
    */
   test("a trajectory's jerk cap ramps every change of acceleration over the window its greatest step asks, by averaging the trapezoid profile over that window, so acceleration is continuous and every distance kept", (): void => {
     const base: IAutoMovieMotionTrajectory.ITrajectory = {
@@ -456,10 +448,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.timed", (): void => {
    * 2. There, `jerk` equals the change of `acceleration` per second across the same
    *    microseconds.
    * 3. Before the trajectory begins and after it ends, the jerk is 0.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the timed trajectory, the two derivatives and the rest outside it.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans a real timed trajectory through `AutoMovieCoreMotionTrajectoryPlanner.timed` and reads only its states.
-   * @evidence contracts/development/testing.md#independent-expectations Each closed form is held to the central difference of the quantity it differentiates, read from the same plan's published states; a wrong sign, a missing term or a per-second rate read as per-metre fails them.
    */
   test("a timed trajectory's state carries the curvature's second rate along the path and the jerk along it, read from its cubic path in closed form", (): void => {
     const result: IAutoMovieMotionTrajectory.IResult =
@@ -556,10 +544,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
    * 5. An explicit Bloss clothoid leg runs from the curvature before it to its own
    *    on the same cubic, its rate 0 at both ends.
    * 6. Two plans of one trajectory read the same states, bit for bit, in any order.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the trajectory, the Bloss shape and the six behaviours it pins: default, closed forms, rate continuity, total turn, an explicit leg and determinism.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans real trajectories through `AutoMovieCoreMotionTrajectoryPlanner.plan` and reads their states; no internal row or shape is touched.
-   * @evidence contracts/development/testing.md#independent-expectations Curvature, rate and heading come from Bloss's cubic and its integral computed here, the rate's greatest value from `6t(1 − t)` at the middle, and the total turn from the clothoid trajectory; a linear easement or a reset heading fails them.
    */
   test("eases curvature joins on a Bloss transition when asked", (): void => {
     const R: number = 15;
@@ -746,10 +730,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.plan", (): void => {
    * 3. Large and subnormal grades keep both projections and the descent's sign.
    * 4. A second leg whose station overflows or rounds onto the first's is refused on
    *    `trajectory.legs[1]`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes a graded leg, a reverse turn, scaled projection and distinct finite station boundaries, all through the public trajectory owner.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans and samples actual trajectories over ordinary, very steep, large and subnormal inputs; both total overflow and a next station that rounds onto the previous one are refused on `trajectory.legs[1]`.
-   * @evidence contracts/development/testing.md#independent-expectations A 3-4-5 grade takes five metres and a quarter circle of radius two takes pi metres. Similar triangles give the intermediate projections and keep the authored signs even where intermediate products leave binary64.
    */
   test("measures a graded leg and drives a reverse turn along its travel", (): void => {
     const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
@@ -877,10 +857,6 @@ describe("AutoMovieCoreMotionTrajectoryPlanner.timed", (): void => {
    *    facing is the motion's.
    * 4. A repeated or decreasing sample time reports the offending sample's
    *    `time` field before reading geometry.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the monotone region, the sample passes, the no-dip property and the facing after a hold.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans a timed trajectory through the public owner and samples its states densely.
-   * @evidence contracts/development/testing.md#independent-expectations A path monotone between collinear samples ordered along +X has non-decreasing x and faces +X wherever it moves.
    */
   test("never runs back along a sample interval", (): void => {
     const samples: IAutoMovieMotionTrajectory.ISample[] = [

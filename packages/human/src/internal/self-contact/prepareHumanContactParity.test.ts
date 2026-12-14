@@ -5,11 +5,6 @@ import { test } from "vitest";
 import type { HumanContactPieceVisitor } from "./HumanContactPieceVisitor";
 import { prepareHumanContactParity } from "./prepareHumanContactParity";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A complete body read cannot hide a missing oral part on a later pose.
- * @evidence contracts/development/testing.md#behavioral-verification Compare two pieces sharing a seam and a separate non-indexed tongue, then omit one source at a time.
- * @evidence contracts/development/testing.md#independent-expectations Both triangles require four distinct corners. The unused fifth body position never appears. Every tongue corner must appear in every reading. A two-micrometre shift exceeds the one-micrometre allowance.
- */
 test("contact parity requires every drawn source of every skinned part on each pose", (): void => {
   const bodyMesh: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 2, 2, 2],

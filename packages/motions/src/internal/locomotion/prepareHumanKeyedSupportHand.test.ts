@@ -23,10 +23,6 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 /**
  * An exact palm has a stationary wrist channel between fitted posture keys.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The supported palm is on a plane through the displayed entry palm while the head changes pose.
- * @evidence contracts/development/testing.md#behavioral-verification The public support command emits an arm track whose wrist stays at one point through the fixed palm window.
- * @evidence contracts/development/testing.md#independent-expectations The whole held hand keeps the original wrist position on its observed entry plane between the posture keys.
  */
 test.each(["bear", "grip"] as const)("pins a fixed hand between keyed postures during %s", async (kind) => {
   const body = await humanFixtureBody("m-average");

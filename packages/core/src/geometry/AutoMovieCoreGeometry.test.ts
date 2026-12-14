@@ -526,10 +526,6 @@ describe("AutoMovieCoreGeometry.createEllipticLoftAtlas", (): void => {
    * 5. A zero radius control, a gap between spans, a reversed interval, unequal z
    *    radii at the seam and a zero vertex budget are refused; one cell of budget
    *    realizes incomplete.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names angular and axial coefficient sharing, ellipse fit and normals, crease limits and incomplete work or refused recipes.
-   * @evidence contracts/development/testing.md#behavioral-verification Creates and realizes the two-span atlas, examining control IDs, retained metre vertices, crease normals, malformed spans and exhausted work.
-   * @evidence contracts/development/testing.md#independent-expectations Four quarter arcs cover every span. The independent cubic circle-arc bound scaled by 0.02 constrains radial error. A changed x-radius slope at the shared layer gives two normal limits.
    */
   test("`createEllipticLoftAtlas` turns cubic ellipse profiles into an open bicubic atlas whose patches share their boundary controls, outward facing", (): void => {
     function make(): Input {
@@ -664,10 +660,6 @@ describe("AutoMovieCoreGeometry.measureFeatureEdges", (): void => {
    *    1000 fixed surface points its convex distance equals the plain box's
    *    within 1e-9, including (0.495, 0.5, -0.002) in a triangle touching the
    *    edge at one vertex only (0.005).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names welded sharp-edge classification across tessellations, rim edges, reach and reproducibility.
-   * @evidence contracts/development/testing.md#behavioral-verification Measures independently generated coarse and gridded boxes and a cylinder, then compares distances on fixed faces and edge probes.
-   * @evidence contracts/development/testing.md#independent-expectations Box faces have twelve unit sharp edges and flat diagonals. The cylinder's 22.5-degree wall bends lie below 30 degrees. Its two rings supply 32 qualifying side-to-cap edges.
    */
   test("`measureFeatureEdges` finds a welded mesh's sharp bends (30 degrees or more), independent of how finely flat faces are tessellated", (): void => {
     function close(a: number, b: number, e: number): boolean {
@@ -849,10 +841,6 @@ describe("AutoMovieCoreGeometry.buildMeshQueryHierarchy", (): void => {
    *    with recomputed boxes, the root now [8, 21] in x, even when the branch
    *    also carries a stray `triangles` field that presence-based dispatch would
    *    read as a leaf.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names median partition, axis and centre ties, leaf size, enclosure and refit ownership.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds small slab hierarchies along each axis, compares whole topology records and refits moved boxes without repartitioning.
-   * @evidence contracts/development/testing.md#independent-expectations Sorted centres fix the 6/7 split of 13 entries. A declared tie uses x before y. A translation by 10 changes the enclosing x interval from [−2, 11] to [8, 21].
    */
   test("`buildMeshQueryHierarchy(entries)` splits boxes at the median of their centres along the node's widest axis (x before y before z on ties, stable among equal centres) down to leaves of at most 12, every node enclosing its entries", (): void => {
     function box(id: number, axis: number): IBox {
@@ -1006,10 +994,6 @@ describe("AutoMovieCoreGeometry.buildMeshQueryHierarchy", (): void => {
 describe("AutoMovieCoreGeometry.createMeshRayCaster", (): void => {
   /**
    * Every face remains reachable across a sampled median partition.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation A permutation of 607 separated faces exercises the large-range selection branch.
-   * @evidence contracts/development/testing.md#behavioral-verification Casts through each face of one prepared public caster at an inclusive distance.
-   * @evidence contracts/development/testing.md#independent-expectations Each ray starts one metre above the interior of exactly one horizontal triangle, whose input ordinal is known.
    */
   test("every face remains reachable across a sampled median partition", (): void => {
     const positions: number[] = [];
@@ -1055,10 +1039,6 @@ describe("AutoMovieCoreGeometry.createMeshDeformer", (): void => {
    *    matches the partition.
    * 5. A reference -1 is refused by both; a zero-area triangle is refused despite
    *    its sources ("nonzero source and output area without overflow").
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names alias preservation through placement and deformation, mirrors, legacy recomputation and malformed influence.
-   * @evidence contracts/development/testing.md#behavioral-verification Places and deforms explicit-lineage and mixed legacy triangles, then observes winding, source partition and alias disagreement refusals.
-   * @evidence contracts/development/testing.md#independent-expectations An x mirror reverses triangle winding. Tenfold stretch carries 0.49 nm beyond its original grid cell. Equal field samples preserve aliases and deliberately different samples separate them.
    */
   test("placement (`transformMesh`) and deformation (`createMeshDeformer`) keep each vertex's physical source and refuse to separate declared aliases", (): void => {
     const mesh: IAutoMovieMesh = createPhysicalMesh(
@@ -1180,10 +1160,6 @@ describe("AutoMovieCoreGeometry.mergeMeshes", (): void => {
    *    disagree"); a member with a negative reference is refused.
    * 5. Editing the merged lineage changes no member's; legacy-only and empty merges
    *    carry no lineage.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names shared and disjoint domains, grouping, legacy behaviour, ownership and malformed lineage.
-   * @evidence contracts/development/testing.md#behavioral-verification Merges related, independent and legacy meshes and reads actual physical vertices and topology, then changes placement and returned lineage.
-   * @evidence contracts/development/testing.md#independent-expectations Equal source IDs in one domain share the literal edge with opposite traversal. Other domains retain distinct entries. A declared alias moved 2 m no longer shares its required grid cell.
    */
   test("`mergeMeshes` keeps each member's physical source lineage, and legacy (source-less) vertices stay a position-derived cohort", (): void => {
     const a: IAutoMovieMesh = createPhysicalMesh(
@@ -1291,10 +1267,6 @@ describe("AutoMovieCoreGeometry.realizeGeometry", (): void => {
    * 4. An eight-patch elliptic loft atlas limited to one cell is incomplete: shown
    *    for "display", refused for "complete" ("Bicubic atlas processing is
    *    incomplete").
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names dispatch to each recipe owner, mesh reference identity and the difference between display and complete processing.
-   * @evidence contracts/development/testing.md#behavioral-verification Dispatches primitive, mesh and atlas inputs, comparing the generated data with the direct owner and querying both policies on an exhausted atlas.
-   * @evidence contracts/development/testing.md#independent-expectations Dispatch should return the exact mesh input reference or the matched owner's result. A one-cell budget cannot process every patch of the eight-patch fixture.
    */
   test("realizeGeometry resolves a geometry recipe through its owner", (): void => {
     // 1.

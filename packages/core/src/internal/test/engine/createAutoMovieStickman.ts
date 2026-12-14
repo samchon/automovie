@@ -22,13 +22,6 @@ import { IAutoMovieStickmanProps } from "./IAutoMovieStickmanProps";
  *   whose only material is `props.material`.
  * @throws Error naming the correction when the id is blank or a dimension is
  *   non-finite or outside its documented range.
- * @evidence contracts/development/implementation.md#principled-implementation Height scales every bone offset and most part dimensions, while the head and limb radii set thickness and lower-bound the torso and limb lengths through `max`, so a thick limb never exceeds its own segment. The inclusive ranges are the ones the retired parameter schema admitted, checked before any geometry is built.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One producer returns the whole `IAutoMovieModel` group, the type films already reference, so no registry, parameter plan or materializer stands between an author and the figure; placement, LOD and profiles stay with their owners.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Range refusals apply to every figure and throw before output instead of clamping, and no id or production is special-cased.
- * @evidence contracts/development/common.md#meaningful-documentation States the part and bone inventory, metre units, schematic proportions, the skeleton id rule, material adoption and the refusal behavior.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work: three range checks, thirteen bones and thirteen parts with their transforms, allocated once per call.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work Each call must hand its caller an unshared mutable model, so equal props are rebuilt rather than served from a cache.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The producer retains nothing; the returned model, which references the caller's material record, transfers to the caller at return.
  */
 export function createAutoMovieStickman(
   props: IAutoMovieStickmanProps,

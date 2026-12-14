@@ -112,9 +112,6 @@ describe("AutoMovieCoreMotionRotorcraft.prepare", (): void => {
    * 2. The body stays level facing +X, and waypoint instants are at 0 and 2 s.
    * 3. Reversed reads and edits to returned records leave the plan unchanged.
    * 4. Inadequate rotor speed, unbalanced geometry, motion and invalid timing refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public rotorcraft entry and its frame, rotor speed and turn readers.
-   * @evidence contracts/development/testing.md#independent-expectations Uses matched steady hover forces, unit conversion and the exact level heading quaternion.
    */
   test("pins stationary hover equilibrium, clocks, and admission through the engine SDK", (): void => {
     const position: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };

@@ -60,10 +60,6 @@ describe("handling held tool work plan", () => {
    * 3. The display keeps the working pose while the clamp is actuated.
    * 4. An instantaneous placement, zero squeeze, a site with no drive and a
    *    working pose beyond arm reach with no recourse each refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepare both branches of the public clamp template and read the displayed holding hand.
-   * @evidence contracts/development/testing.md#independent-expectations Verify the authored placement and drive clocks, expected retained position, zero-dwell boundary and refusal axes.
-   * @evidence contracts/development/common.md#meaningful-documentation Covers clamp placement with a retained grip, digit drive stages and refusals.
    */
   test("The held clamp's slider follows the tool cycle and keeps its grip", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -206,10 +202,6 @@ describe("handling held tool write plan", () => {
    * 2. The hand keeps the pen across the self-cut at the end of the lift.
    * 3. The displayed nib follows the page points and replays after a backward read.
    * 4. A missing tip, a zero-duration segment and a lift on the page each refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepare the public writing template and read its displayed hand at authored action seconds.
-   * @evidence contracts/development/testing.md#independent-expectations Compare the displayed nib to literal page coordinates and check entry, lift, custody and adjacent refusals.
-   * @evidence contracts/development/common.md#meaningful-documentation Covers the writing clock, displayed waypoints, retained grip and typed refusals.
    */
   test("Writing joins pen-down and lift cues to one retained-grip trace", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

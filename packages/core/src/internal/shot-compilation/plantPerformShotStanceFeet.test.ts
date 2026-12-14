@@ -58,8 +58,6 @@ describe("plantPerformShotStanceFeet", (): void => {
 
   /**
    * Root-only stage support keeps the sampled path and a held post-clip root.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations The authored root is x = t through second 1, then holds at x = 1. The 24 Hz grid first clears the path at second 1/3 when support switches at 3/8 rather than the exact seam of 5/16.
    */
   test("checks a root-only clip against its support windows without planting it", (): void => {
     let jointReads: number = 0;

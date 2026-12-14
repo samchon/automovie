@@ -18,11 +18,6 @@ function device(kind: Kind, seed: number): Extract<ReturnType<typeof createDevic
 }
 
 describe("createDeviceArchetype", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A saved camera recipe carries an out-of-range height and a tablet model.
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the failure value, both original input paths, and both observed values.
-   * @evidence contracts/development/testing.md#independent-expectations The expected paths and input values are stated explicitly from the saved recipe.
-   */
   test("returns independent catalogue and dimension findings in a saved camera recipe", (): void => {
     const saved = { kind: "camera", model: "wifi", height: -1 } as unknown as
       AutoMovieArchetypeDevice.IParams;

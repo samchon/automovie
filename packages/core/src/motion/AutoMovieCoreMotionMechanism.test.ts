@@ -138,10 +138,6 @@ describe("AutoMovieCoreMotionMechanism.prepareAlong", (): void => {
    * 5. A cam's table stays within its tolerance of the lift at every half degree
    *    and keeps two points for a linear lift.
    * 6. A part along a path stands at the offset plus the ratio times the value.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the mechanism couplings, drive directions and distinct refusal cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds typed public couplings and drives a two-joint rig through its public reader.
-   * @evidence contracts/development/testing.md#independent-expectations Uses the tooth and pulley ratios, and distinguishes a physical 0.10 m crank-slider stroke from the pin reflected at a 0.50 m retreat.
    */
   test("mechanism couplings keep their closed forms through the articulated rig", (): void => {
     const findings: string[] = [];

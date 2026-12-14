@@ -24,10 +24,6 @@ import { AutoMovieTemplateScaffold } from "./AutoMovieTemplateScaffold";
  *    and for a workspace with one member production under `movies/shorts/` hold
  *    no broken link. Every installed skill page is reachable from `AGENTS.md`
  *    and no chain of links leads back to a page already on it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the link and anchor rules and the two generated layouts they cover.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the scaffold for a standalone production and for a workspace with one member. Traverses the returned Markdown links from the generated AGENTS.md.
- * @evidence contracts/development/testing.md#independent-expectations Relative link targets and Markdown heading anchors must resolve in each installed file map. Every installed skill must be reachable from AGENTS.md without a cycle.
  */
 describe("AutoMovieTemplateScaffold.create", (): void => {
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {

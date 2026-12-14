@@ -19,10 +19,6 @@ import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixtur
  * 1. The first A-skip lands on the opposite foot, and the second reverses it.
  * 2. Two cable crossings split their flight intervals and turn the physical crank once per hop.
  * 3. A period that leaves no grounded recovery refuses before a fit.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the alternating bearings, cable rhythm and refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls both public templates and reads their prepared events, contacts and drive.
- * @evidence contracts/development/testing.md#independent-expectations A hop's underpass bisects its flight and the cable turns a half revolution by that instant.
  */
 test("A-skips change the landing foot and the rope reaches bottom in flight", async () => {
   const body = await humanFixtureBody("m-average");

@@ -40,10 +40,6 @@ describe("rigQuadrupedBodyArchetype", (): void => {
     assert.ok(near(rig.dock, { x: 0, y: rig.quarters.y + dock, z: rig.quarters.z - dock }, 1e-12));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the stock pet dog and reads the hindquarters collider and coat vertices in their model frame.
-   * @evidence contracts/development/testing.md#independent-expectations The cap reaches the measured rump landmark, its shoulder stays rearward of the trunk join, and the tail retains the measured cohort height.
-   */
   test("fits the stock dog's rump cap behind the trunk on both coat and collider", (): void => {
     const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 }));
     const body = buildDogBody("pet");

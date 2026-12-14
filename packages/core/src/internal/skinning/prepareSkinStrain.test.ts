@@ -5,11 +5,6 @@ import { test } from "vitest";
 import { prepareSkinStrain } from "./prepareSkinStrain";
 import { prepareStretchLimit } from "./prepareStretchLimit";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation An in-plane turn and a reflection have identical principal stretches. Only one reverses the face in a fixed tangent frame.
- * @evidence contracts/development/testing.md#behavioral-verification Feed a single workspace rotated and reflected copies of an equilateral face with identity and rank-deficient transport, then repeat the first pose.
- * @evidence contracts/development/testing.md#independent-expectations The screen preserves the centroid. On an equilateral face of circumradius r the two zero-mean stiffness modes have eigenvalue √3/2. The lumped mass is √3 r²/4 per vertex. With screening length r/32 this weights the predicted map by 1/513 and the supplied map by 512/513. A 45° turn keeps positive winding. A reflection gives negative winding unless the orientation constraint acts. A rank-one transport determines no front.
- */
 test("preserves a regular in-plane turn and repairs reversed winding only in a defined frame", (): void => {
   const r: number = 0.1;
   const height: number = r * Math.sqrt(3) / 2;
@@ -68,11 +63,6 @@ test("preserves a regular in-plane turn and repairs reversed winding only in a d
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Clipping extension alone can undo an inclination bound on the same face, so both are projected together. A fixed corner still leaves both columns free.
- * @evidence contracts/development/testing.md#behavioral-verification Reconstruct the unit right triangle with the origin fixed. Require the symmetric minimum and the largest singular value of the final map to satisfy their respective bounds.
- * @evidence contracts/development/testing.md#independent-expectations Each free row has cotangent stiffness 1/2 and screening mass (1/6)/(1/3) = 1/2. The screened mean of identity and a quarter turn scaled by four has diagonal 1/2, off-diagonals ±2 and norm √17/2. Spectral clipping alone lowers the diagonal to 2/√17. Identity is feasible. Allow 1e−10 for the scalar projections and the two by two eigenvalues.
- */
 test("keeps the inclination bound under the extension limit", (): void => {
   const radius: number = 1 / Math.sqrt(3);
   const mesh: IAutoMovieMesh = {

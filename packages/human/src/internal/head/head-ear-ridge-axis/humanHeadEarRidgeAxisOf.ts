@@ -17,14 +17,6 @@ import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Keep path points while a borrowed fork owns its entire initial plane.
- *
- * @evidence contracts/common.md#principled-implementation Original coordinate outlines share the parent's actual coordinate2 at the fork; its frame supplies the common normal before the branch turns toward its own remaining path points.
- * @evidence contracts/common.md#clear-and-simple-design One set of three source curves supplies positions, path tangents and subsequent port readers.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not refit a completed surface or fabricate analytic jets for numerical transported frames.
- * @evidence contracts/common.md#meaningful-documentation Fork coordinate2 uses the same physical-mm clock; normalized outline jets are converted once at authoring.
- * @evidence contracts/performance.md#efficient-algorithms Three linear coordinate admissions precede logarithmic bound-axis outline reads and fixed frame arithmetic. The unbound path additionally prepares the engine minimal axis and retains its own transport-query costs.
- * @evidence contracts/performance.md#reuse-equivalent-work The same admitted coordinates provide branch frames and all later port readings.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Only the returned axis and coordinate preparations retain the immutable parent port.
  */
 export function humanHeadEarRidgeAxisOf(
   name: string,

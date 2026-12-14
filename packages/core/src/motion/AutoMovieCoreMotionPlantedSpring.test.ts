@@ -15,10 +15,6 @@ describe("AutoMovieCoreMotionPlantedSpring.prepare", (): void => {
    * 2. Position and velocity agree at the release under shuffled reads and the
    *    strut stops carrying the mass beyond that event.
    * 3. An outward plant and a response that remains loaded past the interval refuse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the compression, unloading, release and refusal observations.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the public preparation and time reader from synthetic plant states.
-   * @evidence contracts/development/testing.md#independent-expectations Derives each expected state and the final crossing from constant acceleration and the source force and energy equations.
    */
   test("the planted spring releases at the unloaded chord with the velocity on the same trajectory as the displayed end", (): void => {
     const props: AutoMovieCoreMotionPlantedSpring.IProps = {

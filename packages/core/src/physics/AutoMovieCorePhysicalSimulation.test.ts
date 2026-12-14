@@ -271,10 +271,6 @@ describe("AutoMovieCorePhysicalSimulation.auditOutcomes", (): void => {
   /**
    * A long episode cannot borrow a later impulse to fulfill an earlier screenplay
    * contact or contradict an earlier deliberate miss.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains that a contact promise or deliberate miss may use only impulse observed inside its own time window.
-   * @evidence contracts/development/testing.md#behavioral-verification Audits one contact episode with early and late samples, changing the screenplay action between early contact, early miss and later contact.
-   * @evidence contracts/development/testing.md#independent-expectations The episode's later positive impulse cannot satisfy an earlier contact or disprove an earlier miss. Including its actual time gives a satisfied contact.
    */
   test("a long episode cannot borrow a later impulse to fulfill an earlier screenplay contact or contradict an earlier deliberate miss", (): void => {
     const receipt: Receipt = {
@@ -352,10 +348,6 @@ describe("AutoMovieCorePhysicalSimulation.auditOutcomes", (): void => {
    * 1. A genuine finite floor violation is independently observable.
    * 2. Negative tolerances, missing references and an inconsistent clock refuse.
    * 3. Negative fall tolerances and fall times refuse.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes refusal of invalid promises and observations for floor overlap, fall and material-side policies.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs a real falling-sphere audit, changes tolerances, clocks and body references, then audits explicit fall and material overlap cases.
-   * @evidence contracts/development/testing.md#independent-expectations A finite floor violation must remain visible. Declared soft depth, rigid geometry and undeformed geometry give distinct outcomes, while negative tolerances and noncausal timing are refused.
    */
   test("invalid numeric promises and observations never become a successful audit", async (): Promise<void> => {
     function fixture(): IAutoMovieMotionAudit.IInput {
@@ -632,10 +624,6 @@ describe("AutoMovieCorePhysicalSimulation.captureCheckpoint", (): void => {
    * 3. The controller record restored at 20 holds the open pair, the softened
    *    tracking, the release set, the recovery plan, the settled pose and the
    *    stillness count as they stood at 20.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines what a captured checkpoint owns before and inside a contact episode while later simulation state changes.
-   * @evidence contracts/development/testing.md#behavioral-verification Captures typed runs at intervals 10 and 20, grows the open episode and changes ownership, recovery and binding state, then restores both.
-   * @evidence contracts/development/testing.md#independent-expectations The declared timeline fixes which receipts and samples exist at each capture. Open-pair, tracking, release and recovery values must match the interval-20 fixture.
    */
   test("a captured checkpoint restores the run as it stood when it was captured, whatever the run did after (`AutoMovieCorePhysicalSimulation.captureCheckpoint`, then `restorePhysicalSimulationCheckpoint`)", (): void => {
     const input: IAutoMoviePhysicalSimulationInput.IInput =
@@ -836,10 +824,6 @@ describe("AutoMovieCorePhysicalSimulation.checkpoint", (): void => {
    * 3. With a snapshot at every interval an edit at 25 resumes from 24, and so does
    *    a push stated at 25.
    * 4. A film twice as long over the same first 30 intervals resumes from 30.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States checkpoint selection before the first edited interval, plus restart when identity or substeps change.
-   * @evidence contracts/development/testing.md#behavioral-verification Edits one body's tracking strength and adds a push at known ticks in a 30-interval fixture with cadence 10 or 1.
-   * @evidence contracts/development/testing.md#independent-expectations With cadence 10, edits at 25, 20 and 0 resume at 20, 10 and 0. Cadence 1 resumes at 24, and a pure extension reuses the unchanged prefix through 30.
    */
   test("`checkpointPhysicalSimulation` chooses where an edited run resumes", (): void => {
     const original: IAutoMoviePhysicalSimulationInput.IInput = workload(COUNT);
@@ -894,10 +878,6 @@ describe("AutoMovieCorePhysicalSimulation.resolvePerformanceMode", (): void => {
    * 2. A body override wins over the scene.
    * 3. An exaggerated mode with a zero impulse, a negative gravity or a blank reason
    *    is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines body override precedence, a copied scene fallback and validation of exaggerated modes.
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves typed scene and body policies and submits zero impulse, negative gravity and a blank exaggeration reason.
-   * @evidence contracts/development/testing.md#independent-expectations The actual body policy wins whenever supplied. A scene fallback has equal fields with distinct identity, while all three malformed policies must fail.
    */
   test("`resolvePhysicalPerformanceMode` takes the body's mode over the scene's and refuses an invalid exaggeration", (): void => {
     const scene: IAutoMoviePerformanceMode = { kind: "simulated" };
@@ -956,10 +936,6 @@ describe("AutoMovieCorePhysicalSimulation.compute", (): void => {
    *    miss, leaves it `authored`.
    * 2. A ball returning toward a kinematic sphere in its way is refused with
    *    "Physical return intersects receiver".
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States that positive contact with the named receiver releases the whole body and that a blocked return fails.
-   * @evidence contracts/development/testing.md#behavioral-verification Solves a kinematic strike and an otherwise identical sweep 3 m higher, then advances a separate sphere toward a blocking receiver.
-   * @evidence contracts/development/testing.md#independent-expectations The actual child strike makes the root dynamic at 0.5 s, the miss leaves it authored, and the blocked return identifies receiver intersection.
    */
   test("a body's `releaseOnContact` hands the whole body to the solver on positive solver contact with the named shapes, irreversibly, and a return the receiver blocks is refused rather than passed through it", async (): Promise<void> => {
     // 1. A hit and a miss.
@@ -1054,10 +1030,6 @@ describe("AutoMovieCorePhysicalSimulation.compute", (): void => {
    * 4. The archive, decoded under the solve's identity and budgets, reads every body
    *    at the end, the start, the contact and the midpoint (out of time order)
    *    exactly as the live cache does.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Documents first contact and momentum of a free-space ball and pin, and playback archive reads across the solve clock.
-   * @evidence contracts/development/testing.md#behavioral-verification Solves the two-body system, reads positive solver contacts, and decodes its real archive for out-of-order replay against the live cache.
-   * @evidence contracts/development/testing.md#independent-expectations A 0.35 m gap at 2 m/s closes at 0.175 s. No external force fixes total z momentum at 2 kg·m/s and symmetry forbids transverse drift beyond the stated tolerance.
    */
   test("`AutoMovieCorePhysicalSimulation.compute` solves a minimal pin rack, one ball striking one pin head-on in free space, and `AutoMovieCorePhysicalPlayback` replays the solve from its archive", async (): Promise<void> => {
     const material: IAutoMoviePhysicalMaterial = {
@@ -1267,10 +1239,6 @@ describe("AutoMovieCorePhysicalSimulation.restoreCheckpoint", (): void => {
    *    with its samples up to 20; the later one is dropped.
    * 3. Support wrenches and diagnostics up to 20 / 120 s and the ownership changes
    *    the checkpoint counted are kept, the later ones dropped.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the snapshot-bounded prefix of the controller, recovery, contacts, support forces, diagnostics and ownership ledgers.
-   * @evidence contracts/development/testing.md#behavioral-verification Restores a typed checkpoint at interval 20 from a longer bake with closed, open and later episodes plus receipts on both sides of the cut.
-   * @evidence contracts/development/testing.md#independent-expectations The closed episode remains whole, the open episode keeps only its captured samples and the later episode is absent. Time 20/120 and the captured ownership count set the other cuts.
    */
   test("a resume restores each causal ledger as the bake held it at its snapshot, so the resumed run's contacts and records equal a fresh bake's (`restorePhysicalSimulationCheckpoint`)", (): void => {
     const input: IAutoMoviePhysicalSimulationInput.IInput =
@@ -1478,10 +1446,6 @@ describe("AutoMovieCorePhysicalSimulation.restoreCheckpoint", (): void => {
    *    independent solver world.
    * 2. A failing controller clone is reported before a deliberately unusable
    *    snapshot can be restored.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States that a very large ordered frame prefix is restored before building the independent solver world.
-   * @evidence contracts/development/testing.md#behavioral-verification Restores a real snapshot with 200001 frame references and triggers a controller clone failure on a deliberately unusable solver snapshot.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture determines complete ordered reference identity and a separate world. The exact controller failure takes precedence over the unusable snapshot.
    */
   test("checkpoint-prefix copying has no call-argument ceiling and finishes before the solver world is rebuilt", async (): Promise<void> => {
     const start: number = 200000;
@@ -1588,10 +1552,6 @@ describe("AutoMovieCorePhysicalSimulation.prepareTargetSampler", (): void => {
    * 2. The linear velocity is the displacement times the rate: (20, 0, 0).
    * 3. The angular velocity is the quarter turn times the rate about z: 5 pi.
    * 4. With equal rotations the angular velocity is zero.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes fractional goal position and shortest-arc rotation with world linear and angular velocities.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples midway between an identity pose and a translated quarter turn, then repeats with rotation held constant.
-   * @evidence contracts/development/testing.md#independent-expectations Linear interpolation gives x = 1 and velocity x = 20 at 10 Hz. Half a quarter turn gives quaternion z = sin 22.5°, while angular speed is 5π or zero.
    */
   test("`samplePhysicalTarget` interpolates two goal poses and derives world velocities from the same shortest arc", (): void => {
     const h: number = Math.SQRT1_2;
@@ -1649,10 +1609,6 @@ describe("AutoMovieCorePhysicalSimulation.prepareFitWholeBodyTarget", (): void =
    * 5. A declared shin approach turns the shin toward it, and the report splits the
    *    point and approach residuals; the fit is local, so a weighted approach
    *    trades point error for direction.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes rerooting for a held contact, reach from additional joints, original range and anchor limits, and the optional approach direction.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits the same ankle target first with a single leg and then with the pelvis and opposite leg free, tests approach weighting and verifies the restored joint tree.
-   * @evidence contracts/development/testing.md#independent-expectations The ankle target requires 133° against the lone hip's 120° limit. Whole-body motion reaches within 5 mm while declared anchors and the planted point remain fixed.
    */
   test("reroots a profile and fits the whole body to a held goal", (): void => {
     const { profile } = PhysicalModelFixtures.stickman();

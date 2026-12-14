@@ -52,8 +52,6 @@ it("keeps the signed sphere support and refuses lateral separation for either ou
 /**
  * Read actual solid clearance against finite supports in one metre-scale world
  * frame.
- *
- * @evidence contracts/development/testing.md#independent-expectations Uses authored planes and extents with analytic sphere or box distances. The broad sole's expected penetration is 0.05 metres, and the disconnected lobe fixture touches without penetration.
  */
 describe("preparePhysicalShapeFaceContact finite supports", () => {
   const IDENTITY: IAutoMovieRigidTransform = {

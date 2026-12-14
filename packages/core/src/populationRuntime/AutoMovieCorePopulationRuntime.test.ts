@@ -297,10 +297,6 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledFormation", (): void
    * 7. Omitted tiers, model groups, radii and terrain compile a record with no
    *    terrain, one near tier and a half-metre radius, and a hero outside the
    *    formation refuses compilation.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs materializeCompiledFormation and asserts chunk/whole bounds, hero placement/count, applicable tiers, measured/fallback radii, terrain selection and canonical digest; wrong chunk folds, default tier policy or selected terrain change observable fields.
-   * @evidence contracts/development/testing.md#independent-expectations The authored 1025-member rank at x=slot-512 gives first-chunk extrema -512..511 and mean -0.5, last point 512 and whole mean zero. Literal hero quaternions, runtime model ids and terrain rectangle overlap anchor geometry/identity. Node SHA checks the portable hash while canonical text is shared; missing-radius expectations pin policy rather than geometric enclosure, and unencodable-group cases check continuation rather than independently verify the fallback marker digest.
-   * @evidence contracts/development/common.md#meaningful-documentation Chunk limits, hero ordering, anonymous tiers, radius selection and terrain snapshots exercise the compiled record. An independent digest and omitted declarations pin its stable data.
    */
   test("A formation compiles to compact placement laws, summaries and repeatable digests", (): void => {
     // 1. Chunks.
@@ -685,10 +681,6 @@ describe("AutoMovieCorePopulationRuntime.compiledFormationSlot", (): void => {
    * 3. The design without its terrain places a member up the bank at the anchor's
    *    own height, which is the flat answer a compiled record does not give.
    * 4. A slot outside the formation refuses.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Materializes the existing dressed/turned 30-member design on a ramp, regenerates every compiled slot and compares its full record to the grounded design path, then checks hero/anonymous identity, terrain relief versus an ungrounded twin, and outside-slot refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The authored bank rises 30 metres over 60 starting at z=-20,y=-10, giving world height y=z/2 independently of formation helpers; all 30 regenerated points must satisfy it. Explicit captain and formation:levy:slot:000003 identities anchor promotion/naming, while an ungrounded member must retain anchor y=1. Design/compiled record parity alone shares formationSlotPosition/formationSlotRecord and is not an independent oracle for their seed or placement formula.
-   * @evidence contracts/development/common.md#meaningful-documentation Terrain-backed slots regenerate from the compiled unit, hero and anonymous IDs differ, and the terrain-free twin uses the anchor height. An outside slot is refused.
    */
   test("A member regenerated from a compiled formation is the member the grounded design places, hero or anonymous", (): void => {
     const design: IAutoMovieFormationDesign = unit();
@@ -877,10 +869,6 @@ describe("AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet", (): vo
    *    tier of the base group at half a metre.
    * 7. Five points are visited once in ascending order, yielding three chunks with
    *    independent centroids and a whole bounds/centroid summary.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs materializeCompiledInstanceSet and the actual shared chunk/global summary seam; asserts compact laws, geometry, prototype/radius policy, refusal and canonical digest, while a callback visit log rejects duplicated slot regeneration.
-   * @evidence contracts/development/testing.md#independent-expectations The authored 1025-point row spans x=-512..512 with first chunk mean -0.5 and final point 512. The five-point callback has positions (s,2s,-s), hence whole mean (2,4,-2) and chunk means (0.5,1,-0.5),(2.5,5,-2.5),(4,8,-4). Literal prototype order/weights and measured/fallback radii anchor policy. Node SHA independently checks hashing, while canonical text is shared and neither fallback enclosure nor every canonicalization decision is independently certified.
-   * @evidence contracts/development/common.md#meaningful-documentation Chunk bounds, prototype defaults and route copies exercise compilation. Missing and empty routes refuse, while an independent digest and a slot-visit trace pin ordering.
    */
   test("an instance set compiles to a compact record that keeps its laws, its route snapshot and one resolved prototype table, with repeatable selected digests", (): void => {
     // 1. Chunks.
@@ -1267,10 +1255,6 @@ describe("AutoMovieCorePopulationRuntime compiled inventories", (): void => {
    *    groups.
    * 3. No formations, and a world that declares no instance sets or an empty list,
    *    compile to empty inventories.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls both population inventory compilers with deliberately unsorted ids, checks complete own-key order and selected radius/terrain forwarding, compares full B/X records with direct compiler calls, and checks absent/empty inventory inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Literal B,a,b and X,x,y key sequences independently distinguish code-unit ordering from declaration order; one retained formation surface and authored radii 0.75/two anchor forwarding. Direct-record parity intentionally shares the underlying compiler and does not independently verify its geometry, canonical digest, seed law or omitted model behavior.
-   * @evidence contracts/development/common.md#meaningful-documentation Formations and instance sets appear in code-unit ID order and match their selected direct records. Missing and empty populations exercise empty inventories.
    */
   test("A production's compiled populations are keyed by id in code-unit order, and selected records match direct kernel calls with the same inputs", (): void => {
     const radii: Map<string, number> = new Map([
@@ -1408,10 +1392,6 @@ describe("AutoMovieCorePopulationRuntime formation geometry queries", (): void =
    * 5. A missing formation, a unit no current shot fully materializes, a shot the
    *    unit is not in, a time outside the shot, a missing camera, and a missing
    *    production frame format each refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Materializes the actual compiled formation and queries representative ground contacts, bounds/centroid, identity motion, route clearance, analytic LOD/hero visibility and correction-bearing participation/time/camera/frame-format refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The authored ramp law, two-by-three layout, literal slots 0/2/5, route width and camera positions supply independent geometry/count expectations. The compiled digest comparison observes propagation, while visibility is the maintained CPU frustum/LOD classification rather than native rendered pixels or exhaustive member contact.
-   * @evidence contracts/development/common.md#meaningful-documentation Grounded and raised units exercise support findings and compiled extents. Route and world absence have distinct results, and unresolved formations or shots refuse.
    */
   test("A formation query reads a unit where its compiled runtime places it, and checks its representative members against the ground under each of them", (): void => {
     const grounded: ReturnType<typeof AutoMovieCorePopulationRuntime.materializeCompiledFormation> =
@@ -1933,10 +1913,6 @@ describe("AutoMovieCorePopulationRuntime prototype distribution", (): void => {
    * 1. Default/tall/short weights 1/2/1 produce 25/50/25 percent within four points.
    * 2. Compilation prepends the default once and retains the same population and
    *    law.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Regenerates all 2000 addressed slots through the actual member owner and repeats through actual compiled instance materialization, observing weighted prototype shares, model linkage and one default entry.
-   * @evidence contracts/development/testing.md#independent-expectations Literal weights 1/2/1 imply shares .25/.5/.25, each under the original strict four-percentage-point bound. This is one fixed-seed population witness rather than an exhaustive probability or independence proof; the share counter only summarizes observed choices.
-   * @evidence contracts/development/common.md#meaningful-documentation A fixed population samples default, tall and short prototypes in their approximate weighted shares. Compilation adds the default once and retains the authored distribution.
    */
   test("A two-thousand-member weighted table accounts for the default once through both direct and compiled instance regeneration", (): void => {
     // 3. Weighted table with the default first.
@@ -2071,10 +2047,6 @@ describe("AutoMovieCorePopulationRuntime.prepareInstanceSlot layouts", (): void 
    * 6. Refusals, each against a twin that is accepted: a slot outside the set, a
    *    missing, renamed or one-point route, a route without positive length, and
    *    an empty palette that an explicit colour then satisfies.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual instance member regenerator over original grid/lattice/scatter/explicit/route laws, observing world placement, carried variation, prototype/default values and named slot/route/palette refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Hand-authored grid/lattice indices, quarter turns, explicit fields and thirty-metre route midpoints determine expected values independently. Scatter containment/rotation and trait intervals constrain generated values without independently reconstructing the seeded distribution; no rendered model or native scene is observed.
-   * @evidence contracts/development/common.md#meaningful-documentation Grid, lattice, scatter, explicit and route slots use their own coordinate rules. Invalid slots and incomplete layout inputs exercise their refusal cases.
    */
   test("one instance member stands where its layout law puts it, from the compiled shape alone", (): void => {
     // 1. Grid at a quarter turn.
@@ -2415,10 +2387,6 @@ describe("AutoMovieCorePopulationRuntime.prepareInstanceSlot range seeds", (): v
    * 1. All 2,000 draws remain in the authored ranges and use every palette entry.
    * 2. A second seed changes more than 90% of scale draws; 64 fixed draws stay exact.
    * 3. The same prepared reader reproduces its full records in reverse slot order.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Regenerates each addressed member through the actual instance-slot owner, observing scale and trait bounds, palette coverage, exact zero-width ranges, changed scales after a seed edit and exact reverse-order replay.
-   * @evidence contracts/development/testing.md#independent-expectations Authored .5..1.5 and -1..1 intervals, three palette entries, 1.2/.25 fixed values and the original greater-than-90-percent threshold define the oracle independently. Two selected seeds witness sensitivity without proving all seeds or statistical independence.
-   * @evidence contracts/development/common.md#meaningful-documentation Two thousand samples exercise authored bounds and palette coverage. A changed seed changes most scales, while fixed cases replay exactly.
    */
   test("two thousand seeded member draws preserve scale, trait and palette ranges; changing the seed changes the same slots, while zero-width ranges retain their exact authored values", (): void => {
     const read = AutoMovieCorePopulationRuntime.prepareInstanceSlot(crowd());
@@ -2537,10 +2505,6 @@ describe("AutoMovieCorePopulationRuntime.prepareInstanceSlot variation", (): voi
    *    `visible: true`.
    * 3. An explicit prototype resolves the named model; its adjacent missing name
    *    refuses.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual member regenerator over every slot of the undeclared set and of each enhanced declaration, compares each slot's complete own-key population, reads the undeclared set's four defaults slot by slot, then observes explicit prototype model selection and the missing-id refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The literal twelve keys supply the shape oracle; the half turn about +Y is the quaternion (0, 1, 0, 0) up to sign, and the scalar scale repeated on three axes, `visible: true` and prototype `default` are the contract's stated defaults. A literal short body and missing-name error define prototype outcomes. Key-set checks do not establish the declared fields' values, which their transform, visibility and distribution units own.
-   * @evidence contracts/development/common.md#meaningful-documentation Each record exposes the four fields whether or not its set declares them. An explicit prototype resolves its cited model, while the neighbouring missing name refuses.
    */
   test("every slot of every set carries its prototype, rotation, scale3 and visibility; explicit members select the declared prototype and refuse an unavailable identity", (): void => {
     const table: ReturnType<typeof crowd> = crowd({
@@ -2738,10 +2702,6 @@ describe("AutoMovieCorePopulationRuntime instance transform axes", (): void => {
    * Scenarios:
    * 1. Sixteen fixed quaternion twins follow the hand-derived quarter-turn and 30-degree offset.
    * 2. All 2,000 axis draws stay in range, most axis pairs differ, and the uniform twin repeats exactly.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Regenerates actual member rotations and scales, observing heading-then-offset quaternion composition, per-axis interval bounds, differing axis draws and exact uniform-scale replication.
-   * @evidence contracts/development/testing.md#independent-expectations Hand-derived quarter-turn and 30-degree offset quaternion components determine the transform oracle. Literal axis ranges and the original >90-percent differing-axis threshold witness this fixed seeded population without proving statistical independence for every input.
-   * @evidence contracts/development/common.md#meaningful-documentation Fixed yaw cases pin quaternion composition. Axis-wise sampled scales remain within bounds and differ on the tested pairs, while uniform scaling repeats.
    */
   test("instance rotations compose the authored heading before fixed offsets, while seeded per-axis draws differ and uniform scale remains the same value on all axes", (): void => {
     // 7. Rotation composes the heading, then the seeded offset.
@@ -2857,10 +2817,6 @@ describe("AutoMovieCorePopulationRuntime instance visibility", (): void => {
    *
    * 1. Zero hides all and one shows all; omission shows every enhanced member.
    * 2. Probability .3 stays within the original four percentage point bound.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Regenerates all 2000 slots under zero/one/interior/omitted visibility declarations and observes the actual extended member visibility flag rather than a separate probability implementation.
-   * @evidence contracts/development/testing.md#independent-expectations Probability endpoints independently require no/all visible members, and omission requires all visible enhanced members. The literal .3 expectation keeps the original strict .04 share bound for this fixed-seed witness without claiming exhaustive random-law or rendering proof.
-   * @evidence contracts/development/common.md#meaningful-documentation Zero, one and omitted probabilities exercise exact visibility defaults. A fixed population at 0.3 checks the declared frequency tolerance.
    */
   test("visibility admission and omission retain their exact laws over the original two-thousand-member population; probability zero and one are deterministic endpoints", (): void => {
     // 6. Visibility.
@@ -2901,10 +2857,6 @@ describe("AutoMovieCorePopulationRuntime.selectInstancePrototype empty tables", 
    * Scenarios:
    * 1. Empty tables reject both weighted selection and explicit default selection.
    * 2. A singleton table returns its borrowed entry for weighted and explicit selection.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the empty-table refusal and the identity preserved for a singleton table.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls public selectInstancePrototype and requires an Error for empty tables while observing singleton object identity.
-   * @evidence contracts/development/testing.md#independent-expectations An empty authored table contains no selectable member, and a singleton has exactly one possible answer. No seeded output is copied into an oracle.
    */
   test("A supplied empty prototype table refuses selection instead of returning undefined", (): void => {
     const base: Omit<
@@ -3034,10 +2986,6 @@ describe("AutoMovieCorePopulationRuntime.selectInstancePrototype", (): void => {
    * 4. An explicit member takes the entry it names, even one of weight zero. A
    *    name the table lacks refuses that slot by name, while the twin naming a
    *    present entry is answered.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the real weighted prototype selector over the original 2000 slots and explicit-name paths, observing lone identity, fixed-seed shares, skipped zero weights, all-zero final-choice policy, power-of-two scale invariance, repeatability/reseeding and named refusal.
-   * @evidence contracts/development/testing.md#independent-expectations Literal weights 1:2:1 and equal-weight twins imply .25/.5/.25 and one-third target shares without replaying the selector. Distribution predicates retain their strict .04 boundary alongside nclose; original exact zero/one shares use zero tolerance. This finite fixed-seed witness is not a proof of arbitrary-seed statistical independence.
-   * @evidence contracts/development/common.md#meaningful-documentation Weighted samples distinguish each choice and skip zero weights, and seed changes alter output. Explicit slots may name an otherwise unweighted prototype.
    */
   test("one instance slot draws its prototype by the weights its table declares, or takes the one an explicit member names", (): void => {
     const lone: IChoice = choice("lone", 3);
@@ -3266,10 +3214,6 @@ describe("AutoMovieCorePopulationRuntime source oracle", (): void => {
    * 5. Unknown and inherited instance set ids refuse when binding the reader.
    *    A slot past the count refuses when reading. Unknown and inherited
    *    formation ids also refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Builds actual compiled formation/instance records and calls the real source oracle over every authored slot, comparing complete regenerated records and observing Euclidean distance, sloped/absent ground, hero identity, prototype shares and missing/inherited-id refusals.
-   * @evidence contracts/development/testing.md#independent-expectations The 3-4-12 offset implies13, the authored ramp midpoint implies3 and default/tall/short weights1:2:1 imply .25/.5/.25 independently. Delegated slot comparisons establish adapter consistency rather than independently reprove slot algorithms; literal distribution/terrain/refusal checks complement them. Former exact numeric records use the existing shape-preserving zero-tolerance comparator.
-   * @evidence contracts/development/common.md#meaningful-documentation Distance and ground height have literal geometric witnesses. Compiled formation and instance records provide identity and weighted prototypes, and absent records refuse by name.
    */
   test("A shot source's deterministic helpers answer from the compiled runtime the production holds", (): void => {
     const oracle: ReturnType<

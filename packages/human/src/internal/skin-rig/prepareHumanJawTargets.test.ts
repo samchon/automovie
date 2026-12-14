@@ -137,10 +137,6 @@ const POSITIONS: number[] = [0.09, 1.47, 0.01, 0.1, 1.5, -0.02, 0.08, 1.46, 0];
 const WEIGHTS: Float64Array = Float64Array.of(1, 0.5, 0);
 
 describe("the jaw share across the oral patch", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Two translated sheets have the same area and the same material paths when the endpoints are exchanged. Reversing a uniform opening must reverse the transferred displacement.
-   * @evidence contracts/development/testing.md#behavioral-verification Fit a near-contact pair both from the closed state and from the separated state. Compare the stored motion at each corner.
-   */
   test("opening and closing use the same material neighbours", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(1);
     const x: number = mouth.vestibule.x / 1000;
@@ -171,10 +167,6 @@ describe("the jaw share across the oral patch", (): void => {
       assert.ok(Math.abs(forward[k]! + backward[k]!) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Two quarter shares of one joint outweigh every other influence even when the jaw keeps its current share.
-   * @evidence contracts/development/testing.md#behavioral-verification Combine a repeated primary entry and inspect all four influence slots.
-   */
   test("keeps the dominant joint first when merging a split influence", (): void => {
     const bones: number[] = [2, 0, 0, 1];
     const weights: number[] = [0.375, 0.25, 0.25, 0.125];
@@ -221,10 +213,6 @@ const about = (
 };
 
 describe("prepareHumanJawTargets", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Pull a chin triangle over a raised point of the attached lining. Repeat the same tissue load under speech, each jaw excursion and a direct skin shape at two anatomical scales.
-   * @evidence contracts/development/testing.md#independent-expectations The three equally spaced corners surround the peak. Their barycentre must remain in front of the peak after subtracting the common rigid slide. The attached peak follows the slide exactly.
-   */
   test.each([
     ["viseme_FF", 0, 0],
     ["jawForward", 1, 0],
@@ -277,14 +265,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Carry two shapes on the same detached forehead, one combined with a
-   * lower facial shift. Only the mixed shape needs a new normal fan.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * A point above the entire oral patch must retain its prescribed shift
-   * regardless of the motion applied to the lip triangle.
-   */
   test("direct targets retain their support outside the oral field", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.front / 1000;
@@ -314,10 +294,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.equal(face[1], forehead);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations A fixed upper lip has no jaw translation. Its first lining edge retains its rest vector under an upper shift and when a second target omits that shift.
-   * @evidence contracts/development/testing.md#behavioral-verification Store two channels in order from one rim with a welded copy, no jaw weight and no free interior.
-   */
   test("a stationary upper rim clears the preceding channel on every lining copy", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const positions: number[] = [
@@ -398,10 +374,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations At halfway along VocalTractLab's rational quadratic the three homogeneous weights are 1, 3 and 1. Only the corner is common to the lips. Four fifths of the central opening remain.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure separation after turning the lower lip. Only one upper midpoint occurs in the donor. Both must follow the common path even with zero jaw weight.
-   */
   test("the two lip arcs retain their separation halfway to each corner", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
@@ -435,10 +407,6 @@ describe("prepareHumanJawTargets", (): void => {
       `halfway gaps ${gaps.join(", ")} m, expected ${expectedGap} m`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Adding a lateral jaw channel should require no extra reads of a stationary upper lip outside its donor support.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the same fixed rest point with and without a lateral channel. Give that channel its own donor and check the stored displacement.
-   */
   test("a lateral shift visits a fixed lip only for its own carried target", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.front / 1000;
@@ -471,10 +439,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.ok(Math.abs(shiftOf(side, 0)[2]! - 0.001) < 1e-10);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Open a lower rim and the next vertex on its outer surface with the same jaw. Offset the fitted slit by a quarter millimetre so that the construction line lies below both vertices.
-   * @evidence contracts/development/testing.md#independent-expectations An edge one tenth of a lining thickness beside the lower rim should remain shorter than one thickness as the mouth opens.
-   */
   test("skin immediately below the fitted slit travels with the lower rim", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const contact: number = mouth.contact[0]! + 0.25;
@@ -510,9 +474,6 @@ describe("prepareHumanJawTargets", (): void => {
    * The lower free edge should track its own incisors when the mouth opens.
    * At 20 degrees, adding this donor's extra 10 mm of downward travel
    * used to carry the rim 10.058 mm farther down than the incisor.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations A 10 mm soft-tissue pull on a 10 mm lip consumes its full height. The neutral central rim lies over the lower incisors, and their difference in travel should stay within a mucosal thickness.
-   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the target after the jaw turn, with a donor displacement directed through the lower vestibule.
    */
   test("the lower rim follows the incisor without folding through the vestibule", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
@@ -545,10 +506,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.ok(miss < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip drifted ${miss} mm from the incisor`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Pull two free lining layers back through the placed incisor with the same speech shift, at two different face sizes.
-   * @evidence contracts/development/testing.md#independent-expectations The labial extreme of a held crown section bounds the lip from behind. The inner and outer points must stay ordered and the donor still compresses the tissue.
-   */
   test("the inner lip compresses against the placed upper incisor in speech", (): void => {
     for (const scale of [0.9, 1.1]) {
       const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(scale);
@@ -578,10 +535,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification A moving lower vestibule carries its attached mucosa. The same speech shape pulls the outer skin inward by three tissue thicknesses.
-   * @evidence contracts/development/testing.md#independent-expectations Measure the two layers against the translated triangle. Neither may reach it, reverse their depth order or lose the donor's compression.
-   */
   test("speech cannot pull the chin through the moving lower lining", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.vestibule.x / 1000;

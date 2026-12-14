@@ -320,10 +320,6 @@ describe("affordance operate lean", () => {
    *    stroke-derived seconds.
    * 3. After the borrowed slider point moves out of reach, reading the
    *    opening reports a located target error through the action context.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The cases name the timed reads, fixed geometry and unreachable endpoint.
-   * @evidence contracts/development/testing.md#behavioral-verification The public affordance prepares its normal posture track from typed stationary and articulated slider inputs. The first case counts the track's actual shoulder FK demand.
-   * @evidence contracts/development/testing.md#independent-expectations The zero-tip root follows a rotation about the hip. The carrier's quarter progress follows the minimum-jerk polynomial. A changing part frame changes the lean at constant final progress.
    */
   test("Read the lean through the public prepared operation", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -352,10 +348,6 @@ describe("affordance operate washer stop", () => {
    * 1. A relative close on a later action clock returns the handle to its rest
    *    position, within the hinge's range before, at and after the final stop.
    * 2. An explicitly negative authored travel still refuses at the model.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the placed hinge, later stroke and strict lower travel bound.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs a public operation and reads the resulting film's articulation and posed handle.
-   * @evidence contracts/development/testing.md#independent-expectations A 94-degree closing displacement cancels the held opening. A half-stroke minimum-jerk share reaches 47 degrees, and closing the hinge returns its handle to the model's rest frame.
    */
   test("Close a washer door from its previously open articulation through playback", async () => {
     const body = await humanFixtureBody("m-average");

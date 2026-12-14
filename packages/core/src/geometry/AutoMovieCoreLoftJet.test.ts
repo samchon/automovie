@@ -87,10 +87,6 @@ describe("AutoMovieCoreLoftJet.at", (): void => {
    * 4. Original-source reads agree with the same closed form across repeated and
    *    shuffled stations. A retained point reader keeps its station, and direct
    *    reads continue to obtain their own world axis.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names full second-order jets, knot brackets and consistent point/sampler routes.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the six derivative vectors and public samplers on a polynomial-radius chain and its original source at authored and interior stations. The source case shuffles stations, retains a point reader, and counts calls to the supplied world axis.
-   * @evidence contracts/development/testing.md#independent-expectations Differentiating (r cos φ, y, r sin φ) with r = 3+y+y² gives the six expected vectors. The three stated layer stations separately determine the two brackets.
    */
   test("a loft chain of the polynomial circle r(y) = 3 + y + y^2 (a circle about the y axis whose radius is that polynomial in the station y, authored with exact first and second station derivatives) is read by `AutoMovieCoreLoftChain`, `AutoMovieCoreLoftJet` and `AutoMovieCoreLoftPoint` against the closed form", (): void => {
     const source: IAutoMovieViewPart = Made.source("circle", 64, 40, 0);
@@ -217,8 +213,6 @@ describe("AutoMovieCoreLoftJet.carries", (): void => {
    *    differences of its points in all five derivatives.
    * 4. A field without its turn direction, or with a net of another size than
    *    the heights, is refused where the height is read.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Each scenario reads the public chain readers against an independent closed form; a field ignored, read at the wrong phase, missing its station derivatives in the jet, or admitted without its frame is caught.
    */
   test("a relief whose height stands along a direction field of its window (`IAutoMovieLoftRelief.bearing`) stands that height off its wall where one axis, or one axis turned with the phase, cannot", (): void => {
     const outline = (sign: number): IAutoMovieViewPart.IOutline => ({

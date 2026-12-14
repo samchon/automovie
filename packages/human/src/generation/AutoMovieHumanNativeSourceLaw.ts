@@ -42,14 +42,6 @@ import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeSca
  * offsets, and at a closing pole, where every radial coordinate is 0, the
  * centre must stand on the path or the ratio be 1: both are refused
  * otherwise.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Affine coordinate scaling carries every extreme, touch and split point. atan2(b*sin(theta),a*cos(theta)) with analytic first/second chain rules defines the new tangent knots and preserves the original winding branch. A varying scale uses the product rule g' = c'f + cf', g'' = c''f + 2c'f' + cf'' in the outline's own parameter, with the station chain rule c_x = c' s_x, c_xx = c'' s_x^2 + c' s_xx.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One complete-source pass retains actual scalar parameters, cap/domain and shared feature definitions; no loft or boundary rediscovery occurs. Constant and varying scales share the outline selection and differ only in the per-outline law.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts All native pieces are transformed, not four extremes; malformed or unavailable original angle parameter2 is refused rather than replaced with zero. A requested range under a varying scale is refused rather than given an unproven bound; no finite difference is taken.
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes exact coordinate scaling, new native angle interpolation, the varying law's product rule and break knots, actual cap/domain and fixed feature ownership.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear coordinate-control passes and one native scalar preparation per changed outline use O(n) retained storage plus O(log n) scalar reads per knot.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Unit coordinate factors and uniform-scale angle/shoulder owners are borrowed exactly; a constant profile takes the constant path; the supplied feature list is shared with the emitted source.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned definition owns changed scalar controls and borrows immutable originals/features for its invocation lifetime without a global cache.
  */
 export namespace AutoMovieHumanNativeSourceLaw {
   /**

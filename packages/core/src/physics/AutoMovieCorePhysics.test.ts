@@ -785,10 +785,6 @@ describe("AutoMovieCorePhysics.prepareAccumulatePhysicalMotorTorques", (): void 
    *    virtual-work direction.
    * 3. A translated, rotated world and an independent 90-degree joint frame preserve
    *    the analytic local moments.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies a contact Jacobian's carrier ancestry, including rotated parent frames and the virtual-work sign on either link.
-   * @evidence contracts/development/testing.md#behavioral-verification Accumulates motor torques for points carried by each hinge of a typed two-joint assembly with transformed world and joint frames.
-   * @evidence contracts/development/testing.md#independent-expectations Analytic lever arms give zero on the distal joint for a proximal point and both columns for a distal point under either virtual-work direction.
    */
   test("a contact point only has Jacobian columns on its actual carrier's ancestor path", (): void => {
     const identity: IAutoMovieRigidTransform["rotation"] = {
@@ -915,10 +911,6 @@ describe("AutoMovieCorePhysics.derivePhysicalActuators", (): void => {
    * 2. Torque budget includes the downstream payload's mass.
    * 3. Active axial gains retain the transverse load bound for later bent poses.
    * 4. Passive damping is independent from active tracking gains.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies how downstream attached mass and inertia influence a joint's torque budget and gain axes.
-   * @evidence contracts/development/testing.md#behavioral-verification Derives actuators from a short carrier and its payload, checking active and passive outputs at the owning solver entry.
-   * @evidence contracts/development/testing.md#independent-expectations The downstream sum uses Icom + mr² about the hinge. Independently declared mass and passive friction determine torque scale and damping, while an axial gain retains the transverse bound.
    */
   test("joint gains include an attached payload through a tiny intermediate carrier", (): void => {
     const profile: P = PhysicalFixtures.sphere();
@@ -1003,10 +995,6 @@ describe("AutoMovieCorePhysics.derivePhysicalProfile", (): void => {
    *    placement.
    * 2. Explicit segment replacement changes total mass by its declared difference.
    * 3. A four-support primitive assembly has analytic total mass and neutral centre.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Documents profile mass and neutral center from primitives and joint placement, plus explicit mass replacement.
-   * @evidence contracts/development/testing.md#behavioral-verification Derives a profile for the catalog stickman, overrides a complete segment and uses a four-support assembly with rotated and unbound parts.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture sums primitive masses and applies neutral transforms independently. Replacing a segment changes total mass by the declared difference.
    */
   test("primitive model provider and override consistency", (): void => {
     const { model, profile }: ReturnType<typeof Fixtures.stickman> =
@@ -1142,10 +1130,6 @@ describe("AutoMovieCorePhysics.prepareImpactRecoil", (): void => {
    *    twist push leaves flexion and abduction at rest and forces the twist to 0;
    *    an explicit zero push rests too; (200, 1) clamps to (145, 5); a falloff of
    *    0 leaves the next link at rest, not at its minimum.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains chain falloff and joint range clipping, including authored rest on inactive axes and validation of the resulting pose.
-   * @evidence contracts/development/testing.md#behavioral-verification Applies direct recoil pushes to small spine and elbow chains and to humanoid elbow and hip ranges, then validates their output poses.
-   * @evidence contracts/development/testing.md#independent-expectations Authored bounds give the spine (40, 15, 10), the negative flexion limit -30, and an elbow pushed on two axes (145, 5). Falloff 0, falloff 1 and invalid values separate propagation decisions.
    */
   test("`impactRecoil` spreads a push down a bone chain, attenuated by `falloff` per link, each joint yielding only within its range of motion", (): void => {
     // 1. The falloff.
@@ -1349,10 +1333,6 @@ describe("AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits", (): void => {
    * 3. Two independent sole patches pitched up and four pitched down land at their
    *    actual box surfaces.
    * 4. An unreachable endpoint retains a large residual and the root-drop budget.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes coordinated native fitting of joint limits, separated anchors and sole height, including observable infeasibility.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits articulated trees and pitched sole patches under multiple constraints and checks actual floor contacts and the unreachable case.
-   * @evidence contracts/development/testing.md#independent-expectations Fixed pitch, box surfaces and locked axes provide independent expectations. The unreachable endpoint retains a large residual while staying inside the root-drop budget.
    */
   test("native-coordinate target admission and geometry-derived support height", (): void => {
     const profile: P = PhysicalModelFixtures.quadrupod();
@@ -1656,10 +1636,6 @@ describe("AutoMovieCorePhysics.preparePlanPhysicalContactTargets", (): void => {
    * 6. Twenty-four independent joints declare 72 axes but admit 48 or 64 active
    *    coordinates; 65 active coordinates refuse while 25 floor and 276 self-pair
    *    rows stay below their separate budget.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the independently enforced relationship, geometry row and active-coordinate budgets including motion on sparse axes.
-   * @evidence contracts/development/testing.md#behavioral-verification Submits typed relationships to the real fitter with default and explicit caps, exercises the geometry row boundary and adds point bounds to 64 active collider chains.
-   * @evidence contracts/development/testing.md#independent-expectations Counted fixtures distinguish 16/17 relationships, 256/257 absolute cap, 1024/1025 rows and 64/65 active coordinates. An inactive relationship consumes no coordinate.
    */
   test("explicit relationship budgets bound the actual simultaneous geometry consumer", async (): Promise<void> => {
     const profile: P = PhysicalModelFixtures.quadrupod();
@@ -1986,10 +1962,6 @@ describe("AutoMovieCorePhysics.preparePhysicalContactSupportGoals", (): void => 
    *    claiming planted contact.
    * 3. Independent policies on the same bone retain different local endpoints; no
    *    fitted output is rebound as a goal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies when a stationary support declares a plane, how original local endpoints are retained, and how recovery translation adjusts them.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds goals for planted, reserved, moving and elevated endpoints and fits distinct policies on one bone.
-   * @evidence contracts/development/testing.md#independent-expectations Authored endpoint and accepted translation determine the final goal independently of the fitted pose. The unplanted cases retain their path without gaining a plane.
    */
   test("native coupled fitting retains original support intent and the correct optional plane authority", (): void => {
     const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
@@ -2106,10 +2078,6 @@ describe("AutoMovieCorePhysics.preparePhysicalContactSupportRows", (): void => {
    *    plane equality.
    * 3. Invalid endpoint or patch declarations refuse without mutating the borrowed
    *    profile, goals or poses.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains separate XYZ, witness and whole-patch plane residuals, including nonpenetrating but unplanted geometry and invalid declarations.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds rows for touching, lowered and raised spherical patches with and without witnesses, then tries malformed endpoint and patch inputs.
-   * @evidence contracts/development/testing.md#independent-expectations Original geometry gives zero at contact and a decimetre mismatch when lowered. A raised patch still owes the planted equality, and witness-free contact retains a surface equality.
    */
   test("a real spherical patch preserves the original XYZ endpoint and its actual plane witnesses", async (): Promise<void> => {
     const profile: IAutoMoviePhysicalProfile = PhysicalFixtures.sphere(0.1);
@@ -2215,10 +2183,6 @@ describe("AutoMovieCorePhysics.preparePhysicalGravityTorques", (): void => {
    * 2. A 90 degree frame rotation maps that moment onto the declared local z axis.
    * 3. The fixed distal attachment contributes to its ancestor without a separate
    *    actuator.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Documents posed subtree gravity in the motor frame, including force application and load from a fixed distal carrier.
-   * @evidence contracts/development/testing.md#behavioral-verification Computes feed-forward for a link with payload in a rotated joint frame and reads both local torque and root counter-moment.
-   * @evidence contracts/development/testing.md#independent-expectations The 1 kg at 0.5 m and 2 kg at 1 m give 24.525 N·m. The 90-degree frame maps that moment to the declared motor axis.
    */
   test("actual posed subtree mass supplies gravitational feed-forward in the motor's frame", async (): Promise<void> => {
     const profile: P = PhysicalFixtures.sphere();
@@ -2323,10 +2287,6 @@ describe("AutoMovieCorePhysics.hullMass", (): void => {
    *    refuses instead of manufacturing a closed solid.
    * 5. Mutating a source vertex after reflection but before the first hull read
    *    cannot move the already returned independent reflected geometry.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains reflected hull winding, source and output ownership, and admission after either side changes.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds exact reflected cuboids, edits an unread result and an independent source, and attempts mass admission on a reflected flat rectangle.
-   * @evidence contracts/development/testing.md#independent-expectations Independent planes and the 2 × 3 × 4 dimensions give volume 24 and moments (13, 20, 25)/12. Doubling the reflected x extent gives volume 48 and centroid x = -4.
    */
   test("producer-owned hull reflection preserves actual support geometry and winding while fresh output edited before first use receives ordinary admission", (): void => {
     const source: IAutoMovieVector3[] = [];
@@ -2515,10 +2475,6 @@ describe("AutoMovieCorePhysics.preparePhysicalShapeNearest", (): void => {
    *    1e-12 m; each segment end reads its brute-force signed distance within
    *    1e-12 m, at a surface point that far from it. The point-set entry and the
    *    prepared shape agree at the first segment's endpoints on each hull.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a point's signed distance from the least signed distance along a segment, including surface and interior readings.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads points and segments over a known box hull and deterministic seeded hulls, then compares against a separately implemented face and edge search.
-   * @evidence contracts/development/testing.md#independent-expectations The box distances are 0.3 m, -0.1 m and 0.5 m. A brute-force point oracle with two endpoints and a 44-step golden-section search bounds the seeded segment comparison.
    */
   test("a point's and a segment's readings against a convex hull are exact", (): void => {
     const still: IAutoMovieRigidTransform = {
@@ -2843,10 +2799,6 @@ describe("AutoMovieCorePhysics.preparePhysicalJointInertia", (): void => {
    * bodies have harmonic relative inertia, independently of segment labels. A
    * translating/rotating authored target supplies the same velocities at
    * intermediate samples; a wrapped quaternion takes the short physical arc.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies both bodies' combined world-axis inertia and authored point and angular velocities from the same shortest interpolation.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads joint inertia after a 90-degree rotation and samples a translating and rotating target with a wrapped quaternion.
-   * @evidence contracts/development/testing.md#independent-expectations Known axis moments exchange under the quarter turn and combine harmonically. Fixed endpoint displacement and the short physical turn determine velocities.
    */
   test("a ninety-degree frame exchanges two unequal world inertia axes", async (): Promise<void> => {
     const world: AutoMovieCoreXpbdWorld = new AutoMovieCoreXpbdWorld({
@@ -2910,10 +2862,6 @@ describe("AutoMovieCorePhysics.prepareSamplePhysicalRecoverySupport", (): void =
    *    refuse.
    * 5. Recovery histories require chronological steps, landings and handoffs; early
    *    cancellation remains distinct from early claimed landing/failure.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains archived performance identity, causal contact and recovery history, owned bytes and refusal boundaries.
-   * @evidence contracts/development/testing.md#behavioral-verification Encodes an actual simulation, seeks it at sampled and fractional times, mutates the input bytes, and submits bad identity, sizes and causal records.
-   * @evidence contracts/development/testing.md#independent-expectations Live reads are the exact transport reference. The fixture's newest valid landing retains its endpoint offset, while stale, truncated, excessive and temporally invalid archives fail, each with the codec's own refusal type and message, so a crash cannot pass as a refusal.
    */
   test("a Node-computed archive replays the same performance without stepping a solver", async (): Promise<void> => {
     const input: IAutoMoviePhysicalSimulationInput.IInput =
@@ -3223,10 +3171,6 @@ describe("AutoMovieCorePhysics.prepareSamplePhysicalRecoveryGoal", (): void => {
    *    h / T^2 at mid-swing, and its acceleration peaks at
    *    `AutoMovieCorePhysicalBalance.CLEARANCE` h / T^2 at lift-off.
    * 4. Before and after the swing the acceleration is zero.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies swing-path acceleration, its relation to sampled velocity and the zero acceleration outside the span.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples horizontal and vertical feed-forward at interior phases, lift-off, midpoint and before and after the swing.
-   * @evidence contracts/development/testing.md#independent-expectations Central velocity differences check both axes. Minimum jerk peaks at 10√3 d/(3T²), and the clearance quartic gives midpoint acceleration −16h/T².
    */
   test("the recovery swing's path supplies the acceleration its tracking feeds forward (Khadiv et al", (): void => {
     const failures: string[] = [];
@@ -3325,10 +3269,6 @@ describe("AutoMovieCorePhysics.suggestCollisionResponse", (): void => {
    * 2. The push flexion is |impulse| x gain = 10.
    * 3. With the chain `head`, the flinch deflects `head` by 10 degrees.
    * 4. Without a chain the recoil is null.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines collision response composition through normal impulse, converted recoil and optional bounded bone flinch.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the response on two equal bodies with and without a struck head chain under the same material and gain.
-   * @evidence contracts/development/testing.md#independent-expectations Closing speed 1 divided by combined inverse mass 1 gives impulse (1, 0, 0). Gain 10 gives a 10-degree push and head flinch, and no chain yields null recoil.
    */
   test("`suggestCollisionResponse` composes the resolved impact, the recoil push its impulse maps to, and, when a struck chain is given, the bounded flinch", (): void => {
     function bodyAt(mass: number, vx: number): IAutoMovieImpactBodyState {
@@ -3385,10 +3325,6 @@ describe("AutoMovieCorePhysics.preparePhysicalContactHooks", (): void => {
    * 4. Real colliders exercise both argument orders of the world's pair filter,
    *    which serves contact response and sensor overlaps alike, and the public
    *    lookup reads a later mutable declaration.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Documents exclusion of declared overlapping neighbors across response, sensor queries and checkpoint replay.
-   * @evidence contracts/development/testing.md#behavioral-verification Steps equal overlapping spheres with and without exclusion, compares an impulse resume to continuous frames, and probes both collider orders and mutable declarations.
-   * @evidence contracts/development/testing.md#independent-expectations An excluded unloaded fixture stays at rest, an admitted overlap supplies physical displacement, and resumed motion matches continuous frames bit for bit.
    */
   test("declared overlapping pivot neighbours exert no spurious self-contact impulse", async (): Promise<void> => {
     const profile: P = PhysicalFixtures.sphere();
@@ -3515,10 +3451,6 @@ describe("AutoMovieCorePhysics.distributePhysicalSupportWrench", (): void => {
    * 3. Diagonal demand cannot exploit the corners of a circumscribed friction box.
    * 4. Pulling, point-contact yaw and unsupported flight retain explicit wrench
    *    residuals.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines actual-point allocation with feasible pressure, friction and yaw, plus residual for unsupported force.
-   * @evidence contracts/development/testing.md#behavioral-verification Allocates weight on finite patches and point supports, adds horizontal and torsional demand, and exercises diagonal, downward and flight cases.
-   * @evidence contracts/development/testing.md#independent-expectations Nonnegative normal forces and the circular Coulomb cone constrain achievable force. Coplanar moments balance full weight, and a single point or airborne body lacks the relevant support authority.
    */
   test("distributes a demanded wrench over supports within friction", (): void => {
     const origin: V = { x: 0, y: 1, z: 0 };
@@ -3744,10 +3676,6 @@ describe("AutoMovieCorePhysics.prepareSolvePhysicalArticulationTargets rows", ()
    * 2. A common rotation preserves self distance while changing world-axis and
    *    fixed-world-start rows; omitted, partial and unrelated movement
    *    declarations retain their actual semantics.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains preserved published candidates, fixed anchors and which residuals depend on shared, partial or omitted native motion.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits an articulated unit link while capturing trial poses, and probes distance, world-axis and fixed-origin rows after common and partial movement.
-   * @evidence contracts/development/testing.md#independent-expectations The unit link needs a 30-degree turn to reach the endpoint. A common rigid turn preserves its self distance but may change world-dependent residuals.
    */
   test("linearizes target rows in native coordinates", (): void => {
     const profile: P = PhysicalPointFixtures.profile();
@@ -3986,10 +3914,6 @@ describe("AutoMovieCorePhysics joint motor command", (): void => {
    *    demand above the cap (6 N m against 3) forecasts saturation, an actual
    *    speed at the commanded one does not.
    * 6. A joint at its twist limit is not driven further out.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines the implicit PD command and torque and twist bounds, including passive effort, target velocity and feed-forward.
-   * @evidence contracts/development/testing.md#behavioral-verification Commands direct motor state for a single axis, a compound and wrapped rotation, zero strength, a torque cap and an occupied limit.
-   * @evidence contracts/development/testing.md#independent-expectations Implicit speed is ke/(c + kdt). A 6 N·m demand exceeds the stated 3 N·m cap, and the geodesic rotation vector determines the compound error.
    */
   test("commands an implicit PD speed along the geodesic error", (): void => {
     const joint: IAutoMoviePhysicalJoint = hinge();
@@ -4144,10 +4068,6 @@ describe("AutoMovieCorePhysics point projection", (): void => {
    *    support in both directions, for candidate and external references.
    * 4. Numeric-looking string identities remain valid; a missing shape selector
    *    refuses without mutating borrowed input.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains directional support in arbitrary reference frames and admission of exact shape identities.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits projected support against displaced external spheres and a moving same-body ancestor, queries capsule and box support and tries an absent selector.
-   * @evidence contracts/development/testing.md#independent-expectations Sine inversion gives the expected hinge angles. Capsule endpoints and eight transformed box corners independently give support extrema in each direction.
    */
   test("projects support points of moved shapes", async (): Promise<void> => {
     const profile: P = PhysicalPointFixtures.profile();
@@ -4409,10 +4329,6 @@ describe("AutoMovieCorePhysics.preparePlanPhysicalContactTargets self-avoidance"
    * 2. Coupled fitting reduces that penetration while retaining the actual root.
    * 3. Direct neighbours and explicitly excluded overlapping pivot regions stay
    *    excluded.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains profile-wide pair admission from geometry and joint adjacency, with fixed-root avoidance and explicit exclusions.
-   * @evidence contracts/development/testing.md#behavioral-verification Creates a folded branch that intersects the trunk, fits it with root feedback, and inspects neighbors and a declared excluded pivot pair.
-   * @evidence contracts/development/testing.md#independent-expectations Native distance establishes the penetration and the fitter must reduce it. The authored root, original attachment structure and explicit exclusion remain observable.
    */
   test("reduces a folded branch's self-penetration", async (): Promise<void> => {
     const profile: P = PhysicalModelFixtures.quadrupod();
@@ -4588,10 +4504,6 @@ describe("AutoMovieCorePhysics separation derivative", (): void => {
    *    change the linear model as native signed distance changes.
    * 4. A slide that removes the overlap exposes the frozen witness as local only;
    *    re-linearizing at the new pose follows native distance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes linearized separation at clear, tangent and deeply overlapping shape pairs and the local validity of frozen witnesses.
-   * @evidence contracts/development/testing.md#behavioral-verification Probes sphere, capsule and box pairs under rigid translations and rotations, then relinearizes after a slide clears overlap.
-   * @evidence contracts/development/testing.md#independent-expectations Clear pairs keep a zero row. An independent axis-to-box minimization less the radius resolves near tangency. Native distance gives the comparison for local derivatives.
    */
   test("linearizes shape separation like native signed distance", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
@@ -4869,10 +4781,6 @@ describe("AutoMovieCorePhysics.preparePlanPhysicalContactTargets", (): void => {
    *    the overlap, the lock kept.
    * 3. With every coordinate of legs 0 and 2 locked the targets and the penetration
    *    stay as they were.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes native self-contact fitting with fixed root, anchor and joint-lock constraints.
-   * @evidence contracts/development/testing.md#behavioral-verification Folds one branch of a quadrupod into another, repeats with boxes, capsules and spheres, and progressively locks the relevant joints.
-   * @evidence contracts/development/testing.md#independent-expectations Original native overlap exceeds 2 cm. Available coordinates must at least halve it; a fully locked pair keeps the original targets and penetration.
    */
   test("resolves a folded leg's own overlap through its free coordinates", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
@@ -5131,10 +5039,6 @@ describe("AutoMovieCorePhysics.preparePlanPhysicalRootSupportTargets", (): void 
    *
    * 1. A displaced actual root stays fixed while every planted endpoint remains
    *    near its authored position and the borrowed targets stay intact.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes compensating actual root displacement while retaining planted world endpoints and borrowed goals.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans support on a typed quadrupod after shifting the actual root 0.03 m in x and reads each returned planted segment.
-   * @evidence contracts/development/testing.md#independent-expectations The actual root position is the unmodified premise. Each planted segment must stay within 0.003 m of its original target and the source targets must remain identical.
    */
   test("keeps a displaced root while planted endpoints stay", (): void => {
     const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
@@ -5239,10 +5143,6 @@ describe("AutoMovieCorePhysics.preparePlanPhysicalSupportTargets", (): void => {
    *    by `max(0, (hip - ankle) - sqrt(0.9^2 - reach^2))` from the fixture's own
    *    bent-knee anchors, none at 0.2 m and some at 0.45 m; every support ends on
    *    its goal and the joints stay articulated.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Defines distal endpoint fitting per support and root lowering only where remaining chain reach requires it.
-   * @evidence contracts/development/testing.md#behavioral-verification Reaches a posed stickman shin and two quadrupod reaches with fixed other supports, then checks endpoint and articulated anchors.
-   * @evidence contracts/development/testing.md#independent-expectations The quadrupod's 0.9 m reach gives a vertical allowance √(0.9² − reach²). The 0.2 m reach needs no drop while 0.45 m does.
    */
   test("moves supports to their targets through the body", (): void => {
     // 1. The stickman's shin tips.
@@ -5396,10 +5296,6 @@ describe("AutoMovieCorePhysics.prepareProjectPhysicalJointVelocity", (): void =>
    * 1. A bend at a transverse limit rejects outward coupled velocity, including
    *    quaternion sign equivalence.
    * 2. An interior velocity remains unchanged, and a full-turn axis remains free.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains coupled boundary projection for compound twist and equivalent quaternion signs, while interior and full-turn axes remain free.
-   * @evidence contracts/development/testing.md#behavioral-verification Projects an outward bend at a transverse limit and repeats with the quaternion negated, an interior fixture and a full-turn limit.
-   * @evidence contracts/development/testing.md#independent-expectations The independently perturbed compound coordinate goes outward before projection. The projected derivative stays tangent and the unconstrained command stays equal.
    */
   test("rejects outward coupled velocity at a limit", (): void => {
     const axis: IAutoMoviePhysicalJointAxis = {
@@ -5503,10 +5399,6 @@ describe("AutoMovieCorePhysics.prepareSolvePhysicalArticulationTargets", (): voi
    * 1. A quarter-millimetre hinge endpoint reaches its admissible target within 0.1
    *    mm.
    * 2. The original goals, fixed pivot and locked rotation axes remain unchanged.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains convergence at a small physical scale and preservation of authored goals, fixed anchor and locked axes.
-   * @evidence contracts/development/testing.md#behavioral-verification Fits a hinge with a quarter-millimetre endpoint and checks both the resulting residual and original goal data.
-   * @evidence contracts/development/testing.md#independent-expectations The independently reachable target has a 0.1 mm tolerance. A solver stopping merely because each improvement is small leaves an observable residual above that threshold.
    */
   test("reaches an admissible hinge target and keeps its goals", (): void => {
     const sphere: P = PhysicalFixtures.sphere();
@@ -5653,10 +5545,6 @@ describe("AutoMovieCorePhysics.prepareWarmPhysicalSupportTargets", (): void => {
    *    about 0.48 mm, within the fit's 1 mm tolerance, so returning it is cheaper
    *    than the fit already accepts and the seed returns fully to authored. Red:
    *    a rank cutoff keeps it because its singular value is large.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains carrying earlier task-space correction while restoring authored motion in the null space and within the fit tolerance.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds warm seeds with a redundant leg's zig-zag, a mixed hip correction, a nonredundant fit and a sub-tolerance previous displacement.
-   * @evidence contracts/development/testing.md#independent-expectations An independent cross product constructs the endpoint Jacobian's null direction. The 1 mm budget preserves significant task correction but lets a 0.48 mm displacement return to authored.
    */
   test("carries a previous fit into the next", (): void => {
     const profile: P = PhysicalModelFixtures.quadrupod();

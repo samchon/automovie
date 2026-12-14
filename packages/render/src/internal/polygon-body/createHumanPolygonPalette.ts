@@ -33,22 +33,6 @@ export function createHumanPolygonPalette(
 
   /**
    * Preserve complete palette replacement before retiring the previous pool.
-   *
-   * Principled implementation: Admits RGB values, builds all assignments with
-   * one clone per distinct matched colour, publishes the new pool and then
-   * attempts all previous materials; failures remain sticky with bounded
-   * uncertain owners. Clear and simple design: Palette material ownership
-   * remains separate from original shape/pose and the drawing's outer disposal
-   * guard. Prohibited implementation shortcuts: Changes actual part materials
-   * without geometry edits, source scaling or fixture-specific palettes.
-   * Meaningful documentation: States replacement-before-retirement and sticky
-   * failure semantics. Efficient algorithms: O(P+C) work for P emitted parts
-   * and C previous colours, with at most one new material per distinct matched
-   * RGB. Reuse equivalent work: Equal current RGBs share one clone;
-   * unmatched/omitted parts reuse the borrowed clay. Bound retention and
-   * release resources: Successful replacement releases the previous pool;
-   * terminal failure retains only bounded current/uncertain pools for the
-   * drawing's one-attempt retirement policy.
    */
   function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (colorFailure !== undefined) throw colorFailure.error;

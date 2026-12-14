@@ -32,11 +32,6 @@ import { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
 const HOLD: number = 0.744;
 const TURN: number = 0.36;
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The historical #4873 key has a reachable glass bottle grip, a 0.36-degree starting wrist error and an impossible neighbouring request used to check refusal.
- * @evidence contracts/development/testing.md#behavioral-verification The native hold search corrects a displaced seed at the historical 0.744 s key. Forward kinematics read the resulting key and the search reports the reachable envelope for an out-of-range site.
- * @evidence contracts/development/testing.md#independent-expectations The glass capsule's named centre and the reachable wrist rotation are held together. The existing solver position and angle bounds grade the corrected configuration.
- */
 test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", async () => {
   const body = await humanFixtureBody("m-average");
   const params: IAutoMovieMotionHumanPickUp.IParams = {

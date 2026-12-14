@@ -40,10 +40,6 @@ describe("AutoMovieMotionHumanHandling.bring", () => {
    *    movement's time grows with its distance (Fitts's law).
    * 3. No named hand, a negative width and a negative hold each refuse on
    *    their own axis.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the nib's entry, its arrival and hold, the kept grip, the distance-timed arrival and the refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification The public template is prepared and the displayed nib is read by action second.
-   * @evidence contracts/development/testing.md#independent-expectations The page points are literal offsets of the page frame, and Fitts's law only orders the two arrivals.
    */
   test("brings the held nib to its page point and holds it", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

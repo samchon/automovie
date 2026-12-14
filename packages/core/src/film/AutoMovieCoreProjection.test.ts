@@ -389,10 +389,6 @@ describe("AutoMovieCoreProjection.resolveAutoMovieDeliveryCrop", (): void => {
    * 4. A bottom-half crop respects top-origin vertical edges and their negatives.
    * 5. Boxes and zero-radius spheres share the off-axis crop boundary.
    * 6. Four out-of-range, empty, or reversed crops throw.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios cover the whole-gate default, detached crop edges, remapped coordinates, adjacent frustum boundaries and refused crop definitions.
-   * @evidence contracts/development/testing.md#behavioral-verification The test resolves crops and projects points, boxes and spheres through public camera methods. It checks full and cropped twins, both horizontal edges, top-origin vertical behavior and illegal windows.
-   * @evidence contracts/development/testing.md#independent-expectations The normalized right half includes both declared horizontal edges and excludes the neighboring positions beyond them. Remapping its interval to output NDC follows an affine map. A zero-radius sphere and degenerate box at the same authored location share the crop boundary.
    */
   test("delivery crop is one validated gate across point and bounded projection", (): void => {
     const whole: ReturnType<
@@ -579,10 +575,6 @@ describe("AutoMovieCoreProjection.intersectsPerspectiveFrustumSphere", (): void 
    * 3. Near/far tangent spheres intersect and separated spheres do not.
    * 4. Camera translation/rotation resolves the same local-space result.
    * 5. A negative radius fails closed.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name horizontal, vertical and depth tangent and separated spheres, world-to-camera motion and invalid-radius refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification The test calls the perspective sphere intersection method at explicit centers and radii, then repeats a matched case under camera transform and probes invalid sizes.
-   * @evidence contracts/development/testing.md#independent-expectations The tangent positions come from signed distance along the unit frustum plane normals, so enlarging the center distance past radius must lose intersection. The near and far walls admit a tangent radius and the camera-local position survives the rigid world transform.
    */
   test("perspective sphere visibility uses normalized frustum-plane distances", (): void => {
     const horizontalTangent: number = 5 + Math.SQRT2;
@@ -660,10 +652,6 @@ describe("AutoMovieCoreProjection.preparePerspectiveFrustumSphere", (): void => 
    * 2. Repeated and out-of-order reads reuse the one camera and crop binding.
    * 3. A malformed crop still refuses on a side-plane read. Negative radius and
    *    depth-rejected spheres return false without raising that crop failure.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names crop contact, depth exclusion, repeated reads and failure ordering.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the same typed camera and crop through the single-sphere and prepared operations. Uses input accessors to witness common preparation and probes a malformed delivery window.
-   * @evidence contracts/development/testing.md#independent-expectations At depth five the cropped gate starts at world x zero, including that boundary, and its right slope of one takes a unit-radius sphere tangent at x = 5 + sqrt(2). A point at depth zero is in front of the one-metre near plane. The rotation is needed once per one-shot query, and side admission needs the crop only for the four depth-admitted queries.
    */
   test("reuse the fixed camera and crop across conservative sphere tests", (): void => {
     let rotations: number = 0;
@@ -743,10 +731,6 @@ describe("AutoMovieCoreProjection.resolvePoseKeypoints", (): void => {
    *    Compare the default demand with an explicit empty one.
    * 7. Scale, rotate and translate a node-local hip. Reuse its placement through
    *    a second camera and revisit the first.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify crop and clip boundaries, sparse demands, staged placement and sampled cameras.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls direct resolution on a two-joint rig and supplies canonical bones to the public world and scene readers.
-   * @evidence contracts/development/testing.md#independent-expectations A one-metre head at five metres projects one fifth of the inverse half-field tangent above the hip in NDC. A square 90-degree lens divides transverse position by depth and the half crop doubles horizontal distance from its left edge. Scaling, turning and translating (0.5, 0, -2) in the scene fixture gives (1, 0, -2).
    */
   test("project posed joints, scene-world bones and node-local bones through a lens", (): void => {
     verifyDirectProjection();

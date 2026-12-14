@@ -53,10 +53,6 @@ describe("AutoMovieCoreMotionChainTwist.prepareSplit", (): void => {
    * 2. A prepared chain gives the same 5-degree result on its bound frame.
    *    A prescribed 65-degree twist is clamped to 50 with no paired query.
    * 3. A proximal mid joint returns the original pose unchanged.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the placed frame, exact twist limit, replay, and prescribed outcome.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises both public split readers and observes one fixed ROM field across repeated pose reads.
-   * @evidence contracts/development/testing.md#independent-expectations Adds coaxial turns before the wrist and evaluates its local target by the scalar Hamilton product.
    */
   test("the distal split binds its rig and reads the intermediate rotation of each pose", (): void => {
     const axes: IAutoMovieJointAxes = {

@@ -50,14 +50,6 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param depth The section's whole extent along `u`, mm.
    * @param breadth Its whole extent along `v`, mm.
    * @param shares The split about the centre.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A depth is the sum of the front and the back reach and a breadth of the two side reaches, by the calipers' definitions; the split is the stated share. Premise: both extents are measured in the section's own plane.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Four products.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Nonpositive extents and shares outside (0, 1) are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States units, the chart's directions and what a share is a share of.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function split(depth: number, breadth: number, shares: IShares): IReaches {
     return humanNativeSiteReachesSplit(depth, breadth, shares);
@@ -69,14 +61,6 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param reaches The reaches before, mm.
    * @param bone The bony part of each reach, mm, zero where no bony breadth is published and at most the reach.
    * @param ratio The tissue's ratio, 1 for none.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation A caliper on a limb reads bone plus the tissue over it; a change of tissue leaves the bone. Premise: the bony part is measured from the same centre along the same direction.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One expression a direction.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A bony part that is negative or past its reach and a nonpositive ratio are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States what zero bone and a ratio of one mean.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function tissue(reaches: IReaches, bone: IReaches, ratio: number): IReaches {
     return humanNativeSiteReachesTissue(reaches, bone, ratio);
@@ -90,14 +74,6 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @param centre The centre the reaches are measured from, a chart point, mm.
    * @param from The reaches the extreme was laid at.
    * @param to The reaches it is carried to.
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation The extreme's own coordinate, measured from the centre, takes the ratio of the reach on its side; its coordinate across takes the mean ratio of the two reaches across it, so an extreme that stands off the centre line keeps its share of the section's extent there. Premise: the extreme is the layout's `u` or `v` anchor, whose tangent the layout fixes by rule and an axis-aligned map keeps.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Two ratios, chosen by the extreme's kind and side.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No point of the section but an extreme is moved here, since a map with one ratio a side would crease the outline where the sides meet; nonpositive reaches are refused.
-   * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units and which coordinate takes which ratio.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
-   * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
    */
   export function extreme(point: AutoMovieVector2Tuple, kind: "u" | "v", centre: AutoMovieVector2Tuple, from: IReaches, to: IReaches): AutoMovieVector2Tuple {
     return humanNativeSiteReachesExtreme(point, kind, centre, from, to);

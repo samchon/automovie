@@ -42,11 +42,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
 
   /**
    * A wall without its reliefs, as a chart the conversion can read.
-   *
-   * @evidence contracts/development/design.md#principled-representation The path whose frames chart the wall and the wall's world point at a chart address are the two things a relief is composed on.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Three members; the caller supplies the engine's own loft or a closed form.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts No section model is assumed: a cap, a roll and an origin line are whatever `point` reads.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state frames and units.
    */
   export interface ISkin {
     /** The path the wall is charted about: at a station, the chart's origin and its `u` and `v`. */
@@ -61,11 +56,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
 
   /**
    * What a conversion reads.
-   *
-   * @evidence contracts/development/design.md#principled-representation The stored wall with its nets is the skin to keep; the made wall is the chart to write it in.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Two walls, the stored nets, the sampling and two hooks for the stored precision.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts The made wall need not be the stored wall: where a cap is laid again the nets carry the difference, as targets, not as an assumption.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state order and defaults.
    */
   export interface IProps {
     /** The stored wall, about the stored origin. */
@@ -89,11 +79,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
 
   /**
    * One converted net with how it was converted.
-   *
-   * @evidence contracts/development/design.md#principled-representation The net as the engine reads it, beside the facts a caller needs to judge it: its law, what it could not observe and what its spline left.
-   * @evidence contracts/development/design.md#minimal-and-owned-surface Five members.
-   * @evidence contracts/development/design.md#prohibited-design-shortcuts Unobserved rows are counted, never filled silently.
-   * @evidence contracts/development/common.md#meaningful-documentation Members state units.
    */
   export interface INet {
     /** The converted net, on the made wall's chart. */
@@ -141,12 +126,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
    *
    * @param props The conversion's inputs.
    * @param index The net's place in the stored order.
-   * @evidence contracts/development/implementation.md#principled-implementation A window's edge is a line of zero height, so it lies on the skin before the net, and its new chart angle is that point's polar angle about the new origin; `cos(t - c) a + sin(t - c) b` equals `cos(t - c') a' + sin(t - c') b'` for `(a', b')` the pair turned by `c' - c`.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the window's stations for both edges, then the middle and the pair.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A window with no station on the wall, a station map, and a whole turn whose edge does not map to itself are refused; an edge is never clipped inward.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the sampled stations times the nets before.
-   * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work One net's two edges coordinate no shared work beyond the pass they share.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh net of zero heights.
    */
   export function lay(props: IProps, index: number): IAutoMovieLoftRelief {
     return humanConicReliefRecentreLay(props, index);
@@ -154,13 +133,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
 
   /**
    * Every stored net re-expressed on the made wall, in the stored order (the namespace's text).
-   *
-   * @evidence contracts/development/implementation.md#principled-implementation Each target is the one height that puts the new figure's point on the stored skin (or, for a kept axis, the stored height of the same skin point); the net is the least squares of a tensor spline on a tensor grid, which separates into one solve per direction.
-   * @evidence contracts/development/implementation.md#clear-and-simple-structure Per net: lay the window, read the targets row by row, solve along the phases and along the stations.
-   * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A row without a target is left out and counted; a kept axis on skin that left its section plane is refused; no height is clamped and no residual hidden.
-   * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the samples times the nets before, with two dense solves of at most a net's columns.
-   * @evidence contracts/development/implementation.md#reuse-equivalent-work A net's two normal matrices are factored once and serve every row and column; each target reads the nets already converted.
-   * @evidence contracts/development/implementation.md#bound-retention-and-release-resources One target grid lives per net; the result holds the nets alone.
    */
   export function convert(props: IProps): INet[] {
     return humanConicReliefRecentreConvert(props);

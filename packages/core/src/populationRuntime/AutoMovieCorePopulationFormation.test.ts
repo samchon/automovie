@@ -38,10 +38,6 @@ describe("AutoMovieCorePopulationFormation.formationSlotRecord", (): void => {
    * 4. The selected neighbouring slot and changed seed draw different phases, while
    *    another actor, position, model or heading at the same slot and seed leaves
    *    the phase unchanged within [0, 1).
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Invokes the actual record owner and observes actor-or-padded-slot identity, carried model/position/heading and phase laws; wrong carrier fields, padding, actor override or seed/slot dependence changes the result.
-   * @evidence contracts/development/testing.md#independent-expectations Literal node names and supplied record fields define the carrier oracle. The phase is read once from the owner to isolate carrier consistency, then checked by repeatability, selected seed/slot differences, unrelated-input invariance and interval bounds; this does not independently certify its exact seeded numeric value.
-   * @evidence contracts/development/common.md#meaningful-documentation Anonymous and hero slots carry their authored identity and share phase. Slot padding, a neighbouring slot, a changed seed and placement-only changes distinguish name construction from phase identity.
    */
   test("one formation slot regenerates to the member record its identity law names", (): void => {
     const phase: number = AutoMovieCorePopulationFormation.formationSlotRecord(
@@ -243,10 +239,6 @@ describe("AutoMovieCorePopulationFormation reform", (): void => {
    * 6. A second layout cue starts from the previous completed arrangement, holds it
    *    in the gap and carries its new arrangement through a later layout-free
    *    cue.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the source layout, target layout, cue interval, fixed-heading consistency, target dressing, and the retention of completed layouts through later cues.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples typed layout cues with `sampleFormationMotion` and applies their reform to `formationSlotPosition`. It verifies every slot at the first endpoint, compares the dressed endpoint with a design in the same layout, and reads a second reform before, within, and after its window.
-   * @evidence contracts/development/testing.md#independent-expectations Slot 6 occupies (1, 3) in the first line, (0, 6) in the column, and (2, 1) in the final line. The second midpoint must be (1, 3.5) within 1e-12 m. Direct layout calls supply comparison points for the first blend and its dressing, and a quarter turn of the unturned midpoint checks heading consistency.
    */
   test("A crowd can change the arrangement it stands in, not only its spacing", (): void => {
     const cues: IAutoMovieFormationMotion[] = [reform(column)];
@@ -487,10 +479,6 @@ describe("AutoMovieCorePopulationFormation.formationSlotPosition", (): void => {
    *    comes from the turned member's world position and retains clearance.
    * 3. A nonplanar ridge, an uncovered member and a missing anchor datum distinguish
    *    per-member relief from a shared or extrapolated offset.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names seed-based dressing, the relation between unit heading and the world slope, the terrain coverage required at the anchor and member and per-member terrain.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `formationSlotPosition` on a twelve-slot line and a three-slot rank with literal ground records. Cloned inputs check replay, a different seed must move slot zero, and the terrain assertions check absolute placement or preserved staging where a datum is absent.
-   * @evidence contracts/development/testing.md#independent-expectations The lattice has X values -4, 0, and 4 m and increases Z by 3 m per rank. Dressing is bounded by 0.25 m laterally and 0.4 m in depth. A quarter turn maps the outer files to Z ±4 m, yielding Y ±2 m on a 0.5 slope within 1e-12 m for rotation roundoff. The ridge samples 4, 5, and 4 m give 4.5 m halfway between adjacent knots.
    */
   test("A formation slot applies bounded seeded dressing, yaw and terrain relief", (): void => {
     const layout: Extract<
@@ -826,10 +814,6 @@ describe("AutoMovieCorePopulationFormation.compileFormationStageMarks", (): void
    *    rest placement.
    * 3. Compiled cues and raw shared-slot cues enter an ordinary shot. Invalid slots
    *    fail through both compilation and raw cue admission.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes anchor-relative marks from slot displacement. Held marks, late assignments, block orientation and raw and compiled shot admission have separate cases.
-   * @evidence contracts/development/testing.md#behavioral-verification Compiles typed mark sets and places the resulting slots through the public formation pipeline. It checks compiled and independently authored cue admission, the actual reading of a valid shared cue, and located refusal of empty, repeated or out-of-range raw slot lists. The compiler refusals include conflicting sets and promoted or out-of-range slots.
-   * @evidence contracts/development/testing.md#independent-expectations At 90-degree yaw the first mark lies at (14, 2, 22), the second at (16, 2, 23). Halfway time advances by one-half with linear easing and one-quarter with ease-in. A retained 45-degree offset gives facing 135 degrees. The raw group names only slots 0 and 2, and only those two read the destination. A unique slot below count is required for each slot.
    */
   test("A quarter-turned ensemble holds the correct individual marks through multiple sets", (): void => {
     const motions = AutoMovieCorePopulationFormation.compileFormationStageMarks(

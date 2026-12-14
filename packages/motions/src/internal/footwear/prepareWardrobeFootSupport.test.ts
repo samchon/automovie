@@ -73,10 +73,6 @@ function socketPoint(
  * 3. At the placed opening at 2.1552 s, match the wrist solver's opposite thigh
  *    obstacle to the displayed bone. Read the poles prepared from that support,
  *    the toe passage and the seated heel in reverse order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the isolated seated passage and the placed diagnostic instant.
- * @evidence contracts/development/testing.md#behavioral-verification Passes the actual lower-body plan through the prepared posture and goal tracks.
- * @evidence contracts/development/testing.md#independent-expectations Compares the displayed seat, ankle, heel and ball with their independently read entry positions.
  */
 describe("prepareWardrobeFootSupport", () => {
   test("reproduces the placed footwear support apart from its hand trajectory", async () => {

@@ -93,10 +93,6 @@ function offLine(p: IAutoMovieVector3, a: IAutoMovieVector3, b: IAutoMovieVector
  *    seconds and stands. Midway through the hold the hips lie on the line
  *    from the shoulders to the ankles and the wrists are near the mat.
  * 4. A fractional or zero count and a zero hold refuse on their parameters.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each cue the mat rows publish, the descent, the repetitions, the hold, the rise, the sampled pose outcomes and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public pushUp and plank templates with a stored body from a standing entry, inspects the cue times and contact windows, and samples the prepared posture at the cues.
- * @evidence contracts/development/testing.md#independent-expectations Each stance's authored move is one second, so the cue times are the running sum of whole stances: three to go down, two a repetition, three to stand. The pose bounds come from the body's own forearm length, the mat at height zero and the straight line a plank holds the body in.
  */
 describe("exercise mat template plan", () => {
   test("Two push-ups go down, lower and press on a one-second cadence and stand", async () => {
@@ -209,10 +205,6 @@ async function standing<P extends object>(params: P): Promise<{
  *    and lifts the left ankle to the hips' height at `reachRight1`.
  * 8. A mountain climber drives the left knee ahead of the right at `left1`.
  * 9. A negative hold refuses on its parameter.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names each row's cues and the pose each reaches.
- * @evidence contracts/development/testing.md#behavioral-verification Calls each public mat template from a standing entry and samples the prepared posture at its cues.
- * @evidence contracts/development/testing.md#independent-expectations Cue times are running sums of the authored move seconds; pose bounds come from the body's own heights and segment lengths at the entry and the mat at height zero.
  */
 describe("exercise mat floor rows", () => {
   test("A crunch lies back from standing, curls the shoulders and lays them down", async () => {
@@ -315,11 +307,6 @@ function bench(z: number): IAutoMovieMotionHumanProp {
   };
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The bench supports the back across both repetitions, the hips rise at the authored cues and the performer stands after the release.
- * @evidence contracts/development/testing.md#behavioral-verification The public hip thrust template is prepared from standing with a bench edge behind the performer.
- * @evidence contracts/development/testing.md#independent-expectations The authored duration separates the extension and return cues, the two feet and back are supported through the work, and the hips are higher at extension.
- */
 test("hip thrust repeats on the bench with both feet bearing", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const params: AutoMovieMotionHumanMat.IHipThrust = {
@@ -377,10 +364,6 @@ test("hip thrust repeats on the bench with both feet bearing", async () => {
  *    steps in at `stepIn` and `folded`, and rises at `reached` and `stood`;
  *    one that stays ends at the downward dog's hold, and a negative hold
  *    refuses on its parameter.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the cue order each variant publishes and the refusals on its surface and hold.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public pushUp and sidePlank templates from a standing entry and reads only the published cues, contacts and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The cue orders follow from the stances each variant names in its documentation; the hold spans the authored seconds since the planner moves into a stance over its stated duration.
  */
 describe("exercise mat template plan variants", () => {
   test("Each push-up variant publishes its descent, repetitions and rise in order", async () => {

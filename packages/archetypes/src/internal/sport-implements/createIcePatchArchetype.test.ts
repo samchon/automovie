@@ -5,11 +5,6 @@ import { AutoMovieArchetypeIcePatch } from "../../sport/AutoMovieArchetypeIcePat
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The ice patch's stage plane and finite extents come from its actual slab.
- * @evidence contracts/development/testing.md#behavioral-verification Checks the named contact, supporting shape and the material pair used by shoes.
- * @evidence contracts/development/testing.md#independent-expectations Projects the actual collider extents and reads the measured ice–sole friction row.
- */
 test("sets the ice bearing to the upper face of its finite contact slab", () => {
   const ice = requireArchetypeFixture(AutoMovieArchetypeIcePatch.create({
     width: 2.4,

@@ -65,10 +65,6 @@ describe("AutoMovieCoreSweep.locateSurfaceVertices", (): void => {
    * 2. A cage of another network ("not sampled from this network"), a face out of
    *    range, a non-quad corner ("not a quad") and u = 1.5 ("outside 0 to 1") are
    *    refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the subdivided surface coordinates, sweep versus Coons records, swapped-coordinate control and malformed source locations.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds and subdivides real networks, locates their vertices and checks public sweep evaluations plus mismatch and range diagnostics.
-   * @evidence contracts/development/testing.md#independent-expectations A located domain point must revisit the same swept neighbourhood while the swapped pair does not. The selected 1 cm bound separates the measured chart error from that wrong-frame control.
    */
   test("`locateSurfaceVertices` locates every vertex of a subdivided network by patch, patch coordinates and, on a sweep or transition patch, the sweep's domain point, which lies on the sweep near the vertex", (): void => {
     // 1.
@@ -177,10 +173,6 @@ describe("AutoMovieCoreSweep", (): void => {
    * Prepared offsets and cage layout inputs must publish complete in-range
    * surface addresses. A transition inverse must actually recover its chart
    * coordinate.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes placement, regular and singular lookup, finite narrow charts, dense output and atomic layout preflight.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual frame placement, surface inverse, vertex lookup and cage layout owners with shaped malformed and positive controls. Checks wrapped geometry and UV seams and verifies rejected emissions preserve earlier buffers.
-   * @evidence contracts/development/testing.md#independent-expectations The warped chart has s=u(1+v)/2 and t=v. A narrow rectangle scales back to the same unit coordinates, while a line has no regular two-dimensional inverse. An affine UV midpoint between opposite endpoints is zero. A seam can reuse a geometry vertex while owning separate UV slots.
    */
   test("prepared offsets and cage layout inputs must publish complete in-range surface addresses", (): void => {
     const geometry = AutoMovieCoreGeometry;
@@ -418,10 +410,6 @@ describe("AutoMovieCoreSweep.registerSurfaceVertices", (): void => {
    * 2. One reach 0.25 mirrors to its missing partner, (0.25, 0.25, 0, 0); none
    *    reached is all zero; a key never admitted binds null and adds no vertex.
    * 3. A failing binding escapes finalization, runs once and is not retried.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names finalization, per-side minima, missing or one-sided supports and callback failure lifetime.
-   * @evidence contracts/development/testing.md#behavioral-verification Admits the same sample reaches in different orders, binds writers and observes final vertices, missing callbacks and failed finalization.
-   * @evidence contracts/development/testing.md#independent-expectations Taking the minimum finite reach on each side gives the four written supports independent of admission order. An unadmitted key has no vertex and a missing opposite side follows the explicit mirror rule.
    */
   test("`registerSurfaceVertices` binds each sweep dependent once, at finalization, to the final geometric cell of its key, and writes the same point the emitted vertex writes", (): void => {
     const sweep: IAutoMovieSweep = {
@@ -578,10 +566,6 @@ describe("AutoMovieCoreSweep.rigSurfaceNetwork", (): void => {
    *    volume correction is active (targets differ from the unpreserved rig's by
    *    more than 1e-5); the arm moves by more than 0.05 m; the construction stays
    *    at rest.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names neutral construction ownership, posed cage equality and active volume-preserving control.
-   * @evidence contracts/development/testing.md#behavioral-verification Poses observed and plain surface rigs on the same body and arm, comparing control and target arrays and the saved construction.
-   * @evidence contracts/development/testing.md#independent-expectations An observer should not affect geometry, so the plain rig supplies a separate reference. The authored joint angles must move targets, and the construction snapshot remains at its saved rest positions.
    */
   test("a surface rig's construction snapshot (`construction` sampling of `rigSurfaceNetwork`) observes without changing the posed cage", (): void => {
     const network: IAutoMovieSurfaceNetwork = sweepBranchedBody();
@@ -730,10 +714,6 @@ describe("AutoMovieCoreSweep.rigSurfaceNetwork", (): void => {
    * 1. At the lowest and high tiers the rig's targets and controls equal the posed
    *    network's sample within 1e-9 m, and the pose moves the targets by more
    *    than 0.2 m.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names two tiers, authored articulation and agreement with independently sampled posed networks.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the rig update and the pose-then-sample route on the same skeleton, measuring controls, targets and actual movement.
-   * @evidence contracts/development/testing.md#independent-expectations Both routes represent the same authored geometry and joint pose at each tier. Their buffers should agree within one nanometre, and significant motion rules out an unposed comparison.
    */
   test("a surface rig's per-pose update (`rigSurfaceNetwork`) writes the cage that sampling the posed network (`poseSurfaceNetwork`, then `sampleSurfaceNetwork`) gives", (): void => {
     function turn(
@@ -813,10 +793,6 @@ describe("AutoMovieCoreSweep.mapSurfaceTier", (): void => {
    *    published corner coordinate.
    * 3. Tiers of different networks, a face out of range, u = 1.5, t = -0.1 and a
    *    patch the cage lacks are refused by their own diagnostics.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names transfer through the shared surface coordinate, endpoint identity and unrelated or invalid cages.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples all four tiers and maps interior and corner points between every ordered pair, then submits malformed coordinates and mismatched networks.
-   * @evidence contracts/development/testing.md#independent-expectations A chart coordinate belongs to the same source surface across tiers, so mapping back must recover the original face coordinate. A mismatched network or out-of-domain value cannot establish that identity.
    */
   test("`mapSurfaceTier` carries a point bound to one tier's cage to another tier through its surface coordinate (patch, s, t), and `locateSurfaceCoordinate` admits such a coordinate", (): void => {
     const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
@@ -967,10 +943,6 @@ describe("AutoMovieCoreSweep.compileSweep", (): void => {
    * 3. Rings at u 0.375, 0.5 and 0.625 declaring 3 percent more, the same and 2
    *    percent less than the sweep's own perimeters, a row apart at the medium
    *    tier, all hold together.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the subdivided perimeter tolerance, three sampling tiers and simultaneous different requested lengths.
-   * @evidence contracts/development/testing.md#behavioral-verification Compiles real elliptic and rounded-rectangle sections and measures the resulting subdivided limit rings against authored targets across tiers.
-   * @evidence contracts/development/testing.md#independent-expectations A dense 4096-edge polyline supplies independent source perimeter. The declared percentages alter it by known factors, and the 0.5 mm bound tests each ring separately.
    */
   test("a ring that declares a perimeter holds the subdivided limit surface's perimeter along it, to 0.5 mm, at 8, 12 and 16 columns (lowest, low and medium tiers)", (): void => {
     const held: number = 0.0005;
@@ -1038,10 +1010,6 @@ describe("AutoMovieCoreSweep.compileSweep", (): void => {
    *    once round ("once round one sweep at one u"), on the open end's ring and
    *    beside a count-changing band's corners ("not a regular interior vertex"),
    *    and two rings at one u ("share one u") are refused at the medium tier.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names shrinkage without a perimeter and incompatible or invalid ring declarations.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples the plain elliptic tube and then supplies each malformed perimeter to the real network sampler.
-   * @evidence contracts/development/testing.md#independent-expectations The compiled section's dense perimeter gives an independent source reference. A perimeter needs one complete regular interior sweep ring at a distinct station, not an open or ambiguous control.
    */
   test("without a declared perimeter the subdivided limit falls short of a ring's girth, and `sampleSurfaceNetwork` refuses a perimeter on a ring that cannot hold it", (): void => {
     const sweep: IAutoMovieSweepSurface = AutoMovieCoreSweep.compileSweep(
@@ -1209,10 +1177,6 @@ describe("AutoMovieCoreSweep.locateSweepPoint", (): void => {
    *    (u, v), recover u, v and the offset within 1e-6, the planes level though
    *    the spine bends.
    * 4. A point above the straight spine's end takes u = 1; one at the end, u = 1.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names direction-based inversion, explicit and default modes, signed offsets, bent level frames and clamped end queries.
-   * @evidence contracts/development/testing.md#behavioral-verification Evaluates real source points on straight and bent sweeps, modifies them by stated offsets and recovers parameters through locateSweepPoint.
-   * @evidence contracts/development/testing.md#independent-expectations The authored chart values identify each sample before inversion. Radial displacement fixes the signed offset. A point beyond the last straight station resolves to u = 1.
    */
   test("`locateSweepPoint` inverts a swept surface point to its parameters and offset, and admits only direction-corresponded sweeps", (): void => {
     const sweep: IAutoMovieSweep = {
@@ -1393,10 +1357,6 @@ describe("AutoMovieCoreSweep.sampleSurfaceNetwork", (): void => {
    *    within 1e-9, through one involution that carries every face to a face of
    *    opposite winding: points shared by strips of different spacing are where
    *    an order-dependent rule would break it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names manifold cage and ring rules, undeclared mouth, geometry-only reshape and mirrored incidence across tiers.
-   * @evidence contracts/development/testing.md#behavioral-verification Samples bottle, holed and branched surface networks and checks actual edges, vertices, UV topology and reflected controls.
-   * @evidence contracts/development/testing.md#independent-expectations Each interior oriented edge must have its reverse and each single incidence must lie on a declared ring. Symmetric input requires a reflected involution that reverses face winding.
    */
   test("`sampleSurfaceNetwork` samples a surface network into a cage that is a closed 2-manifold except at its declared rings, at every tier", (): void => {
     const tiers: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];
@@ -1521,10 +1481,6 @@ describe("AutoMovieCoreSweep.rigSweep", (): void => {
    * 2. A girth factor of MAX_VALUE fits the rest scale but overflows times that
    *    expansion: the pose refuses ("posed sweep scale is not positive or
    *    overflows") and the scale buffer stays as it was.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the bent-joint scale increase, posed overflow and retention of the previous buffer.
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the actual volume-preserving rig on the rest and bent skeleton under the extreme girth factor and compares scales after refusal.
-   * @evidence contracts/development/testing.md#independent-expectations Multiplying MAX_VALUE by a previously measured expansion above one exceeds the finite range. The prior admitted state must remain readable after that failure.
    */
   test("a volume-preserving sweep rig (`rigSweep`) refuses a posed scale that overflows instead of publishing it, and keeps its prior scales", (): void => {
     const skeleton: ReturnType<typeof sweepBranchedSkeleton> =
@@ -1601,10 +1557,6 @@ describe("AutoMovieCoreSweep.transportSweepSpine", (): void => {
    * 4. Coinciding points, a reversal, a normal along the first tangent, one point
    *    and a frame read without frames are refused.
    * 5. The authored spine reads the same frames as the transport.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names straight, bent, planar and helical frame readings, source binding and invalid spine controls.
-   * @evidence contracts/development/testing.md#behavioral-verification Transports frames along several literal paths and compares their origin, axes and angular rate with the authored-spine reader.
-   * @evidence contracts/development/testing.md#independent-expectations Exact collinear points yield chord length 2 and the written axes. Planar transport keeps its normal and frame twist vanishes under the rotation-minimizing rule.
    */
   test("`transportSweepSpine(count, frames)` compiles a spine into the centripetal Catmull-Rom curve through its points (Yuksel, Schaefer and Keyser 2011), parameterized by chord-length share, and transports its first axis by double reflection (Wang, Juttler, Zheng and Liu 2008)", (): void => {
     function build(
@@ -1812,10 +1764,6 @@ describe("AutoMovieCoreSweep.layoutSurfaceTransition", (): void => {
    *    1e-12.
    * 4. Subdivided twice, the tube stays within each tier's bounds.
    * 5. An odd difference, more than a doubling and zero rows are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names quads and extraordinary vertices, reflected layouts, tier round trips, cylinder tolerances and invalid transitions.
-   * @evidence contracts/development/testing.md#behavioral-verification Lays out count changes, samples and subdivides the actual tube, transports face coordinates and checks cage incidence and geometry at each tier.
-   * @evidence contracts/development/testing.md#independent-expectations The two authored bands imply their specific valence and end-ring counts. A fixed cylinder supplies independent radial and normal error bounds.
    */
   test("`layoutSurfaceTransition` changes a sweep's column count with quads only, and the sampled cage (`sampleSurfaceNetwork`) and tier map (`mapSurfaceTier`) keep it a closed manifold that holds its cylinder", (): void => {
     const cage: IAutoMovieSurfaceCage = AutoMovieCoreSweep.sampleSurfaceNetwork(

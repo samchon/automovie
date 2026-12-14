@@ -18,14 +18,6 @@ import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
  * owns n-sn, not the deepest nasofrontal point (sellion). Ear roots are
  * absent until the realized ear module can publish their actual shared
  * boundary.
- *
- * @evidence contracts/common.md#principled-implementation Reads the generating n that owns the public n-sn distance, and evaluates P and planned Fourier margins directly for the other observations. The forehead's finite pitch remains an observation limit; a profile minimum is not renamed nasion.
- * @evidence contracts/common.md#clear-and-simple-design Returns only sites later consumers actually read and omits unavailable ear roots.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not reconstruct old head chains, project onto triangles, or disguise an absent lid as a realized opening.
- * @evidence contracts/common.md#meaningful-documentation Gives units, window definitions, sampling limits and the meaning of absent ear roots.
- * @evidence contracts/performance.md#efficient-algorithms Evaluates a fixed 51 mm window at 0.25 mm and two 720-phase order-three curves, independent of mesh density.
- * @evidence contracts/performance.md#reuse-equivalent-work Consumes the lane's single layout and already placed globe records.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Profile and margin samples are call-owned; the returned record contains five attachment sites.
  */
 export function humanHeadAnchorsOf(
   plan: IAutoMovieHumanHeadLayout,

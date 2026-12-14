@@ -267,10 +267,6 @@ describe("fall", () => {
  *    during the arc is refused. At the end the landing takes over, even when
  *    the arc spans adjacent representable seconds.
  * 7. Two reads of the same second agree exactly in either order.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed forms, the refusals, the flight record and sample order.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the owner's solves and parts and evaluates their prepared postures and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Positions and rates follow the drag-free projectile equations. The rotation hits its authored yaw at a named key. The interior jump exceeds the angular bound on either side of any continuous curve.
  */
 describe("flight", () => {
   test("The flight owner solves a ballistic take-off in closed form and moves the root along its parabola", async () => {
@@ -665,10 +661,6 @@ describe("flight", () => {
  * 2. Dry shape changes keep the ballistic hip path and meet immersion on the
  *    same displayed limb positions and hip rate.
  * 3. A line-up at or after the water crossing is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the release, dry flight and fixed-shape seam.
- * @evidence contracts/development/testing.md#behavioral-verification The exported Flight commands build the dry and immersed parts and public playback reads their displayed pose.
- * @evidence contracts/development/testing.md#independent-expectations Authored velocity and gravitational acceleration independently predict the incoming hip trajectory, while rig FK observes the seam's wrists and ankles.
  */
 describe("flight dive lineup", () => {
   test("Pins the tail of a moving release and its splice into a hands-first entry", async () => {
@@ -779,10 +771,6 @@ describe("flight dive lineup", () => {
  * 2. The dry keys and terminal flight meet on the same action clock, and the
  *    entry and stop preserve the expected one-sided rates.
  * 3. A shallow stop, a late line-up, a tilted launch and drift outside the patch are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the placed release, shared contact clock and finite-patch refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public Flight command and samples the composed display on a stored body.
- * @evidence contracts/development/testing.md#independent-expectations The displayed shape offset and constant-acceleration equations locate the contact and stop within ten micrometres, while one-sided differences check their rates within one millimetre per second.
  */
 describe("flight feet first immersion", () => {
   const FEET = [
@@ -1102,10 +1090,6 @@ describe("flight feet first immersion", () => {
  * 2. The key placement and its tangent agree with a uniformly accelerated flight.
  * 3. Inverted shapes, off-patch entry, off-patch stops and insufficient dry
  *    line-up clearance give typed refusals.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the rendered marker, its release and its admissible geometry.
- * @evidence contracts/development/testing.md#behavioral-verification The marker measurement reads a real motion carrier and the displayed posture is resolved independently by the public FK reader.
- * @evidence contracts/development/testing.md#independent-expectations The foot socket's displayed offset and the analytic acceleration predict both the crossing and its tangent.
  */
 describe("flight feet first water entry", () => {
   function refusal(run: () => IAutoMovieResult<unknown, IAutoMovieMotionError> | undefined): string {
@@ -1281,10 +1265,6 @@ describe("flight feet first water entry", () => {
  * 2. The arriving material point's angular rate contributes to the inward
  *    speed that both the displayed performer and mat layer receive.
  * 3. Moving only the finite mat aside refuses the same approach.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify finite arrival, rotation and a missed face.
- * @evidence contracts/development/testing.md#behavioral-verification The public Flight command binds a real material face and public playback reads its prepared human track.
- * @evidence contracts/development/testing.md#independent-expectations The rotation of a material point about the root and the closed critical-damping equation predict the recorded compression independently.
  */
 describe("flight mat arrival", () => {
   test("Pins the finite receiving layer's first arrival and normal compression", async () => {
@@ -1474,10 +1454,6 @@ describe("flight mat arrival", () => {
  * 2. A standing push leaves at the requested rate and joins the free arc.
  * 3. A downward entry absorbs impact and plants both feet at the floor cue.
  * 4. A seat leap inherits carrier velocity and lands on the measured clock.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name the cue or contact that each neutral flight command owns.
- * @evidence contracts/development/testing.md#behavioral-verification Public Flight and Authoring entries measure and prepare the displayed courses.
- * @evidence contracts/development/testing.md#independent-expectations Spring energy, gravity, the supplied release rate and carrier travel bound the displayed samples.
  */
 describe("flight neutral", () => {
   /**
@@ -1487,10 +1463,6 @@ describe("flight neutral", () => {
    * 1. Combine a ballistic drop and the undamped oscillator at the named cue.
    * 2. Replay before and after the lowest point in either order.
    * 3. Refuse an anchor off the vertical axis and a path through the scene floor.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The fixture uses a vertical world anchor on a delayed clock.
-   * @evidence contracts/development/testing.md#behavioral-verification Both measurement and playback enter through Flight.
-   * @evidence contracts/development/testing.md#independent-expectations Spring energy fixes the peak and standard gravity fixes the slack interval.
    */
   async function checkTether(): Promise<void> {
     const body = await humanFixtureBody("m-average");
@@ -1574,10 +1546,6 @@ describe("flight neutral", () => {
    *    velocity, its hips released ahead of the feet by the level speed's
    *    least course (its speed times the propulsion over 2.5) and lower than
    *    the vertical push's; a level 20 m/s refuses on `velocity`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The named cue and root samples describe the push and release.
-   * @evidence contracts/development/testing.md#behavioral-verification The public Flight and Authoring operations prepare the two parts.
-   * @evidence contracts/development/testing.md#independent-expectations The terminal derivative is the supplied vertical velocity and the pre-release contact is a pivot.
    */
   async function checkTakeoff(): Promise<void> {
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
@@ -1669,10 +1637,6 @@ describe("flight neutral", () => {
    * 1. Absorb a downward airborne entry before rising onto its two fixed feet.
    * 2. Launch a held shape under gravity and plant at the descending floor cue.
    * 3. Refuse staggered feet and a non-foot impact request.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The stationary shape isolates root compression and simultaneous contacts.
-   * @evidence contracts/development/testing.md#behavioral-verification Land and impact are tested through their public operations.
-   * @evidence contracts/development/testing.md#independent-expectations The incoming rate and free-flight gravity determine the observed join.
    */
   async function checkLanding(): Promise<void> {
     const body = await humanFixtureBody("m-average");
@@ -1748,10 +1712,6 @@ describe("flight neutral", () => {
    * 1. Read the seat in film seconds and add the local push to its linear speed.
    * 2. Reuse the measured seconds for the touchdown on the action clock.
    * 3. Refuse the wrong seat and a mistimed touchdown.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The translating seat isolates film placement and inherited rate.
-   * @evidence contracts/development/testing.md#behavioral-verification Flight measures and prepares the dismount with a synthetic prop reader.
-   * @evidence contracts/development/testing.md#independent-expectations Constant carrier rate and the supplied push determine horizontal release and travel.
    */
   async function checkLeap(): Promise<void> {
     const body = await humanFixtureBody("m-average");
@@ -1889,10 +1849,6 @@ describe("flight neutral", () => {
  * 3. A push at the placed action's last instant hands off its release pose
  *    and rate with no foot still bearing.
  * 4. A missed receiving plane and a release beyond leg reach are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the incoming, bearing and outgoing seams.
- * @evidence contracts/development/testing.md#behavioral-verification The assertions read a composed, displayed posture and the contact windows on its actual action clock.
- * @evidence contracts/development/testing.md#independent-expectations World FK of the stock heel, sole and ball independently constrains each support and the analytic coasts constrain the root rates.
  */
 describe("flight one foot support", () => {
   test("Pins moving right-foot support between distinct airborne trajectories", async () => {
@@ -2387,10 +2343,6 @@ describe("flight one foot transitions", () => {
  * 2. The dropped root meets the braking and held states at the authored seconds.
  * 3. A pendulum releases on its tangent and transfers rope grips to foot plants.
  * 4. A backwards turn follows a ballistic centre and conserves angular momentum.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name the spring, catch, swing and rotating flight transitions.
- * @evidence contracts/development/testing.md#behavioral-verification The cases prepare the public flight commands and sample their displayed root and contacts.
- * @evidence contracts/development/testing.md#independent-expectations Apex heights, braking rates, pendulum period and ballistic motion constrain the displayed transitions.
  */
 describe("flight transitions", () => {
   /**
@@ -2972,10 +2924,6 @@ describe("flight transitions", () => {
  * 3. Keep one timed event, the velocity and both foot releases on one clock.
  * 4. Display the terminal airborne path and carry the same pose and velocity into immersion.
  * 5. Refuse an early line-up, a shallow stop, an unknown support and an unreachable crossing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify support binding, crossing, clock and refusal behavior.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the exported Flight command on a stored body and an in-memory launch prop and composes and displays the returned part.
- * @evidence contracts/development/testing.md#independent-expectations The key offsets and constant-acceleration equations predict positions within one nanometre. One-sided position differences bound the displayed entry rates within 0.1 mm/s.
  */
 describe("water entry", () => {
   test("Pins the first descending wrist crossing from a declared launch support", async () => {
@@ -3290,10 +3238,6 @@ describe("water entry", () => {
  * 3. Cutting to a stationary successor at the quarter turn preserves position,
  *    attitude and incoming translational and angular rates.
  * 4. An ordinary two-foot landing refuses a half somersault on `turns`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the delayed rotating flight, world mass centre, held endpoints, incoming rates and planted-landing refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Plays an entered hold and Flight.rotate through the public performance chain, resolves mass from displayed bones, and compares displayed joint angles across the flight and holds and the displayed poses on both sides of a declared cut. Calls the ground jump's own landing gate.
- * @evidence contracts/development/testing.md#independent-expectations The displayed stock stance supplies the origin and straight-flight joints. Standard gravity and the supplied velocity give a one-second arc and its derivative. One rigid revolution gives the quarter and apex attitudes and a world angular rate of 2 pi about +X on both sides of the cut. A half revolution leaves the up axis inverted at touchdown.
  */
 describe("perform flight rotation", () => {
   const START: number = 1;
@@ -3535,10 +3479,6 @@ describe("perform flight rotation", () => {
  *    take-off leg shape follows the resulting parabola without foot plants.
  * 2. The next action absorbs the incoming rate on two planted feet and
  *    hands their fixed positions to the following standing action.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names both support transitions and the rate passed to the landing.
- * @evidence contracts/development/testing.md#behavioral-verification Places ordinary Flight and Base actions through Performance and reads the displayed poses and supports at both seams.
- * @evidence contracts/development/testing.md#independent-expectations A vertical launch at half gravity times the flight duration returns to its original height with the opposite velocity; planted feet keep their world locations through landing and stance.
  */
 describe("perform flight successor landing", () => {
   test("A complete arc hands its displayed pose and velocity to a separate landing", async () => {

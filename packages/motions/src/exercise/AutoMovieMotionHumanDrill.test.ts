@@ -63,10 +63,6 @@ function bearing(plan: IAutoMovieMotionHumanPrepared): string[] {
  *    knee's height and holds both wrists above the head.
  * 4. A quad stretch lifts the right ankle behind and above the left knee.
  * 5. A zero count and a negative hold refuse on their parameters.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the rows' cues, bearing feet, mirrored side, sampled pose outcomes and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public drill template with a stored body on a standing entry, inspects cue order and times and the plant windows, and samples the prepared posture at the arrivals.
- * @evidence contracts/development/testing.md#independent-expectations Cue times are running sums of the row's authored seconds. Pose bounds come from the displayed entry joints and the body's own leg length, not from the row's angles.
  */
 describe("exercise drill template plan", () => {
   test("Two squats lower and rise on the row's seconds", async () => {

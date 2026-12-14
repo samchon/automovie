@@ -23,10 +23,6 @@ const ROUNDING: number = 8 * 100 * Number.EPSILON;
  *    coordinates use base 5 for the first arm and 43 for the second.
  * 2. Both arms keep locked coordinates fixed and the sampler delivers the promised
  *    number of deterministic starts.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes separate Halton bases per arm, chart mapping, locked joints and restart budget.
- * @evidence contracts/development/testing.md#behavioral-verification Enumerates deterministic starts for two typed arms with chart discs, bounded coordinates and locks.
- * @evidence contracts/development/testing.md#independent-expectations First radical inverses are 1/base for explicit bases 29/31 and 73/79; direct bounds and polar coordinates constrain every sample.
  */
 describe("prepareHumanArmSeedRestarts", () => {
   test("draws each arm's starts from its own Halton bases and keeps locked coordinates", () => {

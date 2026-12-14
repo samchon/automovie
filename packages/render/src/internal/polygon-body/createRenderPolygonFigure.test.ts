@@ -160,9 +160,6 @@ describe("createRenderPolygonFigure", (): void => {
 
   /**
    * Verify the placed driven face through its collision geometry.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Samples the public driver around a blink and jaw transition, then reads the placed figure through the production collision observer.
-   * @evidence contracts/development/testing.md#independent-expectations Checks that every drawn mark enters collection with a surface before accepting zero open-surface rows and no penetration against its fitted head.
    */
   test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =

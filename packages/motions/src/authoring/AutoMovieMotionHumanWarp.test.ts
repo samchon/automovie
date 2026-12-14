@@ -71,10 +71,6 @@ import { requireMotionValue } from "../internal/test/motions/requireMotionValue"
  * 5. Reading the seconds in another order gives the same postures.
  * 6. A head effector and a weight below 0 are refused on `effector` and
  *    `mask`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the landing, the share, the root frame, the posed limb, the foot, order independence and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes acts of the effector warp over synthetic plans and reads their goals and the posed palm and sole.
- * @evidence contracts/development/testing.md#independent-expectations The landing points are the authored places plus the stated offsets; the share is the minimum-jerk polynomial and the carried displacement the stated offset turned by the body's turn since the landing.
  */
 describe("warp effector", () => {
   /** The window: it opens at 0.5 s and lands at 1.5 s of a 2 s action. */
@@ -428,10 +424,6 @@ describe("warp effector", () => {
  *     rate of 0.5 are refused on `time`, `mask` and `mask.rotationRate`.
  * 11. After those seeks, exact end-to-end root travel is the authored travel
  *     plus the held displacement.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the landing, the share, the plants, the mask, the live target, the point, the modes, the turned posture, order independence and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes the public warp over a synthetic gliding plan and observes its displayed roots and bone frames through the prepared evaluator.
- * @evidence contracts/development/testing.md#independent-expectations Expected roots, headings and goals are the target, the minimum-jerk polynomial, the rigid turn about the root and the scale factor computed by hand from the authored path.
  */
 describe("warp root", () => {
   /** The authored root's forward speed along +Z, metres per second. */

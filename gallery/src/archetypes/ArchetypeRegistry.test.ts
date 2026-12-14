@@ -24,10 +24,6 @@ import { ArchetypeRegistry } from "./ArchetypeRegistry";
  *    `.create`, except the owners whose `create` composes other models or
  *    yields a scene environment. A producer that lands without a stable ID
  *    would otherwise stay off the gallery while nothing fails.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the three resolutions and the stale or missing record each catches.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `ArchetypeRegistry.families`, `rootIds` and `get` on the installed package.
- * @evidence contracts/development/testing.md#independent-expectations Each expected binding is read from the package's exports by name, never from the registry; the composing owners are named here from their signatures.
  */
 describe("ArchetypeRegistry", (): void => {
   /**

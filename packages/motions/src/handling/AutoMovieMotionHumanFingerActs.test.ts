@@ -320,10 +320,6 @@ describe("handling finger acts plan", () => {
    * 2. The page claims only the leaf edge. Grip and drive events share the
    *    authored boundaries, and the leaf stays turned while the hand recovers.
    *    The page hinge admits 180 degrees and rejects a greater angle.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the paired cues, held leaf and adjacent hinge refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls public FingerActs templates and reads the prepared plans, thumb targets, and the book's placed articulation.
-   * @evidence contracts/development/testing.md#independent-expectations Derives the cue seconds from the authored phases, and the leaf's halfway angle and held stop from the 180-degree swing with an open cover.
    */
   test("Plan keyed thumb taps and a page swing through the handling entry", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -343,10 +339,6 @@ describe("handling finger regrasp plan", () => {
    * 2. Another seed keeps the cue and the grip window.
    * 3. A move that takes no time refuses on `duration` beside the admitted 0.5 s, and
    *    the free left hand refuses on `prop` beside the holding right hand.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the two moves, the cue, the window and each refusal beside its admitted value.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public FingerActs template and reads only its prepared plan.
-   * @evidence contracts/development/testing.md#independent-expectations The cue second is the authored length, and the window spans the whole act.
    */
   test("Plan a held cylinder's in-hand moves on the authored length", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -468,10 +460,6 @@ describe("handling finger piece placement plan", () => {
    * 1. A dealt card and a counted note keep their grip through a short dwell.
    * 2. A counted coin lands and releases together using its origin.
    * 3. Each piece meets the same static mark in shuffled reads. The free hand refuses.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify the held pieces and the timing boundary.
-   * @evidence contracts/development/testing.md#behavioral-verification Public templates and pose readers run on one prepared body and small props.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture supplies exact clock cues and an independent world-space bearing mark.
    */
   test("Pin the landing and release of each already-held tabletop piece", async () => {
     const body = await humanFixtureBody("m-average");

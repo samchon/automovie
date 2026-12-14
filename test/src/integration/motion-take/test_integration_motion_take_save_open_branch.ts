@@ -28,10 +28,6 @@ import { humanFixture } from "../../internal/human/fixtures/humanFixture";
  *    1 s.
  * 4. A second `save` to the same destination, and `open` after the lockfile or
  *    an authored file changed, are refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the save, reopen and branch commands, the retimed boundary and the three refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Runs `AutoMovieCliMotionTake` against a real production folder whose authored source the CLI loads natively with the installed motions bundle.
- * @evidence contracts/development/testing.md#independent-expectations Expects the boundary and branch times the authored source declares, the file list the production holds, and refusals naming the exact changed install or file.
  */
 export async function test_integration_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";

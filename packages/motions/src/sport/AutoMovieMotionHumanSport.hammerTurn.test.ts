@@ -15,10 +15,6 @@ import { AutoMovieMotionHumanSport } from "./AutoMovieMotionHumanSport";
 
 /**
  * Each full hammer turn transfers through a heel and a ball before release.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The fixture names the entered implement, fixed sockets and unwrapped body yaw.
- * @evidence contracts/development/testing.md#behavioral-verification The public template composes distinct planted and pivot support windows and releases the implement with the fitted motion.
- * @evidence contracts/development/testing.md#independent-expectations One 0.25 s wind-up and six 0.125 s phases put the two-turn release at 1 s.
  */
 test("lays heel-ball turns and releases the implement at the grip's measured rate", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

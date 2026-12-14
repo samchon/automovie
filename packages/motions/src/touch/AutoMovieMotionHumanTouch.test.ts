@@ -138,10 +138,6 @@ describe("touch self shoulder", () => {
  *    forearm is presented to it: at the hold's middle the forearm's middle
  *    lies more than half a forearm ahead of the hips, and the right palm
  *    within 10 mm of it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the region, the dominance, the hand each picks, the presented arm and the instant read.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the public Chain and Performance from a standing body and measures only the displayed palms against the body's own surface regions.
- * @evidence contracts/development/testing.md#independent-expectations The hand follows from the stated dominance and the region's side, the 10 mm reach from the hold's contact, and the presented forearm's place from the body's own forearm length, not from the plan.
  */
 describe("touch self hand by region", () => {
   async function held(
@@ -613,10 +609,6 @@ describe("touch observed prop", () => {
    *    sample no future prop position there, and land on the moved site.
    * 3. A cut before contact abandons it. A cut on contact preserves the contact
    *    and still refuses an unreachable site, as does the uncut action.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names both tracking modes, the stationary control, early and late motion, played contact and abandonment.
-   * @evidence contracts/development/testing.md#behavioral-verification Drives public Chain and Performance with a stock tote and a stored actor. Measures the displayed fingertip and the actual tote site, including reverse time reads and real flinch cuts.
-   * @evidence contracts/development/testing.md#independent-expectations The tote has authored translation of 0.06 m or 1.1 m over 0.2 s. Before its cue the observed approach matches the static take, after a successful stroke the fingertip meets the moved interior, and the distant target is beyond the arm.
    */
   test("A hand can follow observed prop motion without redirecting its prior reach", async () => {
     const body = await humanFixtureBody("m-average");
