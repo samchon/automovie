@@ -1060,13 +1060,17 @@ export function prepareWardrobeFoot(
         AutoMovieCoreVector3.subtract(wrist.point, shoulder),
         bodyHeading,
       );
-      if (forwardRoom >= body.measure.forearm) return best;
+      // The uncorrected lift still uses the release attitude. Even when
+      // no extension is needed, its forward alternative has the resting
+      // rotation and must be fitted before discarding this route.
+      const extension: number = Math.max(0, body.measure.forearm - forwardRoom);
+      if (extension === 0 && forwardExit !== undefined) return best;
       const extended: IWardrobeFootFreeKey | undefined = bind({
         ...ahead,
         position: AutoMovieCoreVector3.addScaled(
           ahead.position,
           bodyHeading,
-          body.measure.forearm - forwardRoom,
+          extension,
         ),
       });
       return extended !== undefined && extended.room > best.room ? extended : best;
