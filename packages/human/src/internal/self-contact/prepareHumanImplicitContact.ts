@@ -33,12 +33,15 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * mouth's lining belongs to none.
  *
  * Own: the pairs are the contacts `f1@contact-matrix` declares (#5093). The
- * elbow, the knee, the hip and the head each fold two regions together by one
- * joint's flexion, so their contact is a function of that angle and is baked;
- * the arm on the torso, the limbs on each other and the hand on the face
- * depend on several joints and are resolved per pose. Each baked contact is
- * sampled from extension to the joint's flexion limit until linear
- * interpolation between samples stays within `TOLERANCE`.
+ * elbow and the knee are single-axis hinges whose flexion folds two regions
+ * together, so their contact is a 1D function of that flexion angle and is
+ * baked; multi-DOF joints (the hip and the head-neck junction, whose contact
+ * depends on abduction, twist and parent trunk/neck flexion), the arm on the
+ * torso, the limbs on each other and the hand on the face are resolved per
+ * pose so a 1D neutral-abduction bake never stamps phantom indentations into
+ * abducted or twisted poses. Each baked contact is sampled from extension to
+ * the joint's flexion limit until linear interpolation between samples stays
+ * within `TOLERANCE`.
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
@@ -416,25 +419,11 @@ function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
             bone: `${side}LowerLeg` as const,
             pairs: [[`${side}LowerLeg`, `${side}UpperLeg`]],
           },
-          {
-            bone: `${side}UpperLeg` as const,
-            pairs: [
-              [`${side}UpperLeg`, "hips"],
-              [`${side}UpperLeg`, "spine"],
-            ],
-          },
         ] as {
           bone: AutoMovieHumanoidBone;
           pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
         }[],
     ),
-    {
-      bone: "head",
-      pairs: [
-        ["head", "neck"],
-        ["jaw", "neck"],
-      ],
-    },
   ];
   const hand = (side: "left" | "right"): AutoMovieHumanoidBone[] =>
     skeleton.bones
@@ -482,12 +471,20 @@ function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
         ];
       },
     ),
+    // The thighs on the pelvis and lower spine (3-DOF ball-and-socket hip;
+    // resolving per pose accounts for abduction, twist and trunk flexion).
+    ["leftUpperLeg", "hips"],
+    ["leftUpperLeg", "spine"],
+    ["rightUpperLeg", "hips"],
+    ["rightUpperLeg", "spine"],
     // The legs on each other.
     ["leftUpperLeg", "rightUpperLeg"],
     ["leftLowerLeg", "rightLowerLeg"],
     ["leftUpperLeg", "rightLowerLeg"],
     ["leftLowerLeg", "rightUpperLeg"],
-    // The chin on the chest.
+    // The head and jaw on the neck and chest (3-DOF cervical flexion/tilt/twist).
+    ["head", "neck"],
+    ["jaw", "neck"],
     ["head", "upperChest"],
     ["jaw", "upperChest"],
   ];

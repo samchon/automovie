@@ -249,7 +249,11 @@ function buildContext(
  * - spine -> chest at u = 0.28 (half 0.18)
  * - chest -> upperChest at u = 0.66 (half 0.18)
  * - upperChest -> neck at u = 0.96 (half 0.12)
- * - neck -> head at 0.30 of neckSpan above neck base (half 0.22)
+ * - neck -> head along the menton-inion skull-base plane (`y + 0.60 * (x - head.x)`),
+ *   centred at 0.60 of `neckSpan` above neck base (half 0.30) relative to the
+ *   OC-C2 head pivot: full head/jaw (`rHead = 1`) on the anterior chin (menton)
+ *   and occiput (inion), zero head leak onto the medial trapezius/shoulder, and
+ *   50% at the upper lateral neck matching MPFB2 CC0 `weights.default.json` on HM08.
  * - the lining past the fornices: its bone's (`prepareHumanMouthLiningBinding`)
  */
 function addAxialWeights(
@@ -265,8 +269,14 @@ function addAxialWeights(
   const rChest: number = ramp(u, 0.28, 0.18);
   const rUpperChest: number = ramp(u, 0.66, 0.18);
   const rNeck: number = ramp(u, 0.96, 0.12);
-  const vNeck: number = (p[1] - ctx.neck[1]) / ctx.neckSpan;
-  const rHead: number = ramp(vNeck, 0.3, 0.22);
+  // Menton-inion skull-base slant: the inferior head boundary slopes upward
+  // from the anterior chin (menton) to the external occipital protuberance
+  // (inion, ~31 deg -> slope 0.60), giving full head/jaw weight (`rHead = 1`)
+  // across the mandible while keeping the medial trapezius below `vNeck = 0.30`
+  // completely free of head weight.
+  const ySkull: number = p[1] + 0.6 * (p[0] - ctx.head[0]);
+  const vNeck: number = (ySkull - ctx.neck[1]) / ctx.neckSpan;
+  const rHead: number = ramp(vNeck, 0.6, 0.3);
 
   const wHips: number = 1 - rSpine;
   const wSpine: number = rSpine * (1 - rChest);

@@ -123,3 +123,26 @@ test("places the articulated head pivot at Chancey et al. 2007 OC-C2 scaled by h
     assert.equal(headOrigin[2], 0);
   }
 });
+
+test("places sternoclavicular shoulder pivots at 8% of glenohumeral half-span with bilateral symmetry", (): void => {
+  for (const scale of [0.75, 1, 1.2]) {
+    const frames: Map<string, IAutoMovieHumanSegmentFrame> =
+      createHumanSkinTubeFrames(scale);
+    const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+      frames,
+      deriveHumanJawRig(
+        frames.get("eye")!.origin,
+        createHumanSkinTubeFace().mouth,
+      ),
+    );
+    const rUA = rig.jointPositions.get("rightUpperArm")!;
+    const rSh = rig.jointPositions.get("rightShoulder")!;
+    const lSh = rig.jointPositions.get("leftShoulder")!;
+    assert.ok(Math.abs(rSh[0] - rUA[0]) < 1e-12);
+    assert.ok(Math.abs(rSh[1] - (rUA[1] + 0.015)) < 1e-12);
+    assert.ok(Math.abs(rSh[2] - rUA[2] * 0.08) < 1e-12);
+    assert.ok(Math.abs(lSh[0] - rSh[0]) < 1e-12);
+    assert.ok(Math.abs(lSh[1] - rSh[1]) < 1e-12);
+    assert.ok(Math.abs(lSh[2] + rSh[2]) < 1e-12);
+  }
+});

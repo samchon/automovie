@@ -175,12 +175,16 @@ export function deriveHumanSkinSkeleton(
     abduction = Math.max(abduction, Math.abs(channel.abduction));
     twist = Math.max(twist, Math.abs(channel.twist));
   }
-  // Sternoclavicular pivot on upperChest toward glenohumeral joint (MPFB2 clavicle proportions).
+  // Sternoclavicular pivot at the superolateral manubrium border, aligned in
+  // the coronal humeral plane and ~8% of the glenohumeral half-span from the
+  // sagittal midline (Wu et al. 2005 ISB shoulder JCS, J. Biomech. 38(5):981-992).
+  // Placing the pivot near the midline preserves the full clavicular lever arm
+  // during overhead elevation rather than hinging at mid-clavicle.
   const clavicleRight: IAutoMovieHumanSegmentFrame = {
     origin: [
-      spineTop[0] * 0.5 + humerusRight.origin[0] * 0.5,
+      humerusRight.origin[0],
       humerusRight.origin[1] + 0.015,
-      humerusRight.origin[2] * 0.22,
+      humerusRight.origin[2] * 0.08,
     ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };

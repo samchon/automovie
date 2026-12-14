@@ -356,3 +356,48 @@ test("head contact field does not let a recurved jaw child cull the face and for
     `expected head centres to reach crown/forehead (> ${headCy + 0.05}), got max y = ${maxCentreY}`,
   );
 });
+
+test("multi-DOF hip and head-neck contacts resolve per pose instead of baking 1D flexion morphs", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(),
+    createHumanSkinTubeFrames(),
+    createHumanSkinTubeFace(),
+  );
+  const targetNames: string[] = (prepared.bodyMesh.targets ?? []).map(
+    (t: IAutoMovieMeshMorphTarget): string => t.name,
+  );
+  // 1-DOF hinges (elbow, knee) bake into 1D flexion morphs; 3-DOF ball-and-socket
+  // hip and multi-joint head-neck pairs must never bake 1D flexion-only morphs
+  // that would stamp neutral-abduction indentations into abducted/twisted poses.
+  assert.ok(
+    targetNames.some((n: string): boolean => n.startsWith("contact.leftLowerLeg.") || n.startsWith("contact.leftLowerArm.")),
+    "expected at least one 1-DOF hinge contact bake",
+  );
+  for (const multiDof of ["contact.leftUpperLeg.", "contact.rightUpperLeg.", "contact.head."]) {
+    assert.equal(
+      targetNames.some((n: string): boolean => n.startsWith(multiDof)),
+      false,
+      `multi-DOF contact ${multiDof}* must resolve per pose, not bake as 1D flexion`,
+    );
+  }
+  const contact = prepared.bodyMesh.contact;
+  assert.ok(contact !== null && contact !== undefined);
+  const pairNames: Set<string> = new Set(
+    contact.pairs.map(([a, b]): string =>
+      [contact.carriers[a]!, contact.carriers[b]!].sort().join(":"),
+    ),
+  );
+  for (const expected of [
+    "hips:leftUpperLeg",
+    "leftUpperLeg:spine",
+    "hips:rightUpperLeg",
+    "rightUpperLeg:spine",
+    "head:neck",
+    "jaw:neck",
+  ]) {
+    assert.ok(
+      pairNames.has(expected),
+      `expected ${expected} in per-pose resolved contact.pairs`,
+    );
+  }
+});
