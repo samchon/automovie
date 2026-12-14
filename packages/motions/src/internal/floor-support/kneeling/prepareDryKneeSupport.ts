@@ -22,9 +22,12 @@ import type {
 
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
+import { prepareDirectLegIk } from "../../support-contacts/prepareDirectLegIk";
 import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
@@ -178,12 +181,45 @@ function correctKnees(
   );
   const knees: IAutoMovieMotionHumanActionPlan.Read =
     plan.preparePosture?.(CHANNELS) ?? plan.posture;
-  const resolve = prepareResolveHumanPosture(context.body, [
+  const trunkBones = prepareStrikingTrunkBones(context.body, [
+    "hips",
+    "leftUpperLeg",
     "leftLowerLeg",
-    "leftFoot",
+    "rightUpperLeg",
     "rightLowerLeg",
-    "rightFoot",
   ]);
+  const directLeg = prepareDirectLegIk(context.body);
+  const assemble = prepareAssembleHumanPosture(context.body);
+  let resolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
+  function resolveLegsPose(posture: IAutoMovieMotionHumanPosture) {
+    const limbs = posture.limbs;
+    if (limbs.leftLeg === undefined && limbs.rightLeg === undefined)
+      return assemble(posture).pose;
+    const bones = trunkBones({ ...posture, limbs: {} });
+    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+    let fallback: boolean = false;
+    const remaining: IAutoMovieMotionHumanPosture["limbs"] = {};
+    for (const side of ["left", "right"] as const) {
+      const key = side === "left" ? "leftLeg" : "rightLeg";
+      const goal = limbs[key];
+      if (goal === undefined) continue;
+      if (
+        goal.rotation === undefined ||
+        goal.bend === undefined ||
+        !directLeg(side, bones, goal.point, goal.rotation, goal.bend, joints)
+      ) {
+        remaining[key] = goal;
+        fallback = true;
+      }
+    }
+    if (!fallback) return assemble({ ...posture, joints, limbs: {} }).pose;
+    return (resolve ??= prepareResolveHumanPosture(context.body, [
+      "leftLowerLeg",
+      "leftFoot",
+      "rightLowerLeg",
+      "rightFoot",
+    ]))({ ...posture, joints, limbs: remaining }).pose;
+  }
   /** Keep only the active bearing leg goal(s) so unused limbs never run IK. */
   function activeLegsOnly(
     posture: IAutoMovieMotionHumanPosture,
@@ -257,7 +293,7 @@ function correctKnees(
       const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
       const place: IHumanPoseBones =
         active.length === 1 || pair === undefined ? active[0]!.bones : pair;
-      const bones: IAutoMovieResolvedBones = place(resolve(moved).pose);
+      const bones: IAutoMovieResolvedBones = place(resolveLegsPose(moved));
       const clearances: number[] = active.flatMap(
         (contact: IContact): number[] => {
           const result: Measure | undefined = contact.sample(bones);
@@ -393,7 +429,7 @@ function correctKnees(
         contact.end,
         (t: number): number => {
           const bones: IAutoMovieResolvedBones = contact.bones(
-            resolve(posedSide(t, contact.side)).pose,
+            resolveLegsPose(posedSide(t, contact.side)),
           );
           const candidate: Measure | undefined = contact.sample(bones);
           return candidate === undefined
@@ -409,7 +445,7 @@ function correctKnees(
           const ankleBone: AutoMovieHumanoidBone = `${contact.side}Foot`;
           const place: IHumanPoseBones = bearingFrames.get(contact.side)!;
           const posture: IAutoMovieMotionHumanPosture = posedSide((start + end) / 2, contact.side);
-          const bones: IAutoMovieResolvedBones = place(resolve(posture).pose);
+          const bones: IAutoMovieResolvedBones = place(resolveLegsPose(posture));
           const bearing: Measure = contact.sample(bones)!;
           const knee: IAutoMovieVector3 =
             bones[AutoMovieEngineBoneIndex[kneeBone]]!.worldPosition;
