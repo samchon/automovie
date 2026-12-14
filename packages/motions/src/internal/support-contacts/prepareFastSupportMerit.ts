@@ -4,10 +4,13 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -33,6 +36,7 @@ import type { ICandidate } from "../body-kinematics/prepare-human-floor-reading/
 import type { IOfBox } from "../body-kinematics/prepare-human-floor-reading/IOfBox";
 import type { IPad } from "../body-kinematics/prepare-human-floor-reading/IPad";
 import type { ITarget } from "../body-kinematics/prepare-human-floor-reading/ITarget";
+import { prepareAssembleSelectedHumanPosture } from "../body-kinematics/prepareAssembleSelectedHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
@@ -173,9 +177,6 @@ export function prepareFastSupportMerit(
     angleTolerance:
       target.required === true ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE : angleTolerance,
   }));
-  const gapsAt = pairs.map((pair: IHumanFitPairsPair) =>
-    prepareHumanFitPairGap(pair),
-  );
   // Filter self-collision pairs at the seed to those within 15 cm of contact;
   // `runFastDescent` validates the converged pose once against the full merit
   // (checking every pair) before admitting it.
@@ -189,6 +190,10 @@ export function prepareFastSupportMerit(
       : seedEvaluation.gaps.map(
           (gap: IHumanFitPairsGap): boolean => gap.distance <= 0.15,
         );
+  const gapsAt: readonly (ReturnType<typeof prepareHumanFitPairGap> | undefined)[] =
+    pairs.map((pair: IHumanFitPairsPair, i: number): ReturnType<typeof prepareHumanFitPairGap> | undefined =>
+      activePairs === undefined || activePairs[i] ? prepareHumanFitPairGap(pair) : undefined,
+    );
 
   // Only the seeded descent has a reduced demand. The full-body admission
   // and its fallback solve keep the original reader.
@@ -218,8 +223,43 @@ export function prepareFastSupportMerit(
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
+  // The variable writer clears limb goals and only changes the named
+  // clinical joints, root and heading. Keep the first projection of every
+  // fixed joint private to this merit. Live digit goals still need a full
+  // fit, and a single evaluation never prepares the second reader.
+  let first: IAutoMoviePose | undefined;
+  let update: ((written: IAutoMovieMotionHumanPosture) => IAutoMoviePose) | undefined;
+  function projected(written: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    if (written.digits !== undefined) return resolve(written).pose;
+    if (first === undefined) return (first = resolve(written).pose);
+    if (update === undefined) {
+      const held: readonly IAutoMovieJointPose[] = first.joints;
+      const changing: Set<AutoMovieHumanoidBone> = new Set();
+      for (const variable of variables)
+        if (variable.kind === "angle") changing.add(variable.bone);
+      const indices: number[] = [];
+      const selected: IAutoMovieBone[] = [];
+      for (let i: number = 0; i < held.length; ++i) {
+        const bone: AutoMovieHumanoidBone = held[i]!.bone;
+        if (!changing.has(bone)) continue;
+        selected.push(body.bones[AutoMovieCoreBoneIndex[bone]]!);
+        indices.push(i);
+      }
+      const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+        prepareAssembleSelectedHumanPosture(body, selected);
+      update = (current: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
+        const moved: IAutoMoviePose = assemble(current).pose;
+        const joints: IAutoMovieJointPose[] = held.slice();
+        for (let i: number = 0; i < indices.length; ++i)
+          joints[indices[i]!] = moved.joints[i]!;
+        return { ...moved, joints };
+      };
+    }
+    return update(written);
+  }
+
   function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
-    const bones: IAutoMovieResolvedBones = posing(resolve(p).pose);
+    const bones: IAutoMovieResolvedBones = posing(projected(p));
     const lows: number[] = new Array<number>(ownerCount).fill(Infinity);
     const heights: number[] = [];
     const spots: IAutoMovieVector3[] = [];
@@ -400,7 +440,7 @@ export function prepareFastSupportMerit(
       for (const goal of goals) residual.push(...goal.misses(r));
       for (let i: number = 0; i < gapsAt.length; ++i)
         residual.push(
-          activePairs === undefined || activePairs[i]
+          gapsAt[i] !== undefined
             ? Math.min(0, gapsAt[i]!(r.bones).distance)
             : 0,
         );
@@ -423,7 +463,7 @@ export function prepareFastSupportMerit(
       );
       for (let i: number = 0; i < gapsAt.length; ++i)
         gaps[i] =
-          activePairs === undefined || activePairs[i]
+          gapsAt[i] !== undefined
             ? gapsAt[i]!(r.bones)
             : clearGap!;
       const floor: number[] = new Array<number>(r.heights.length);
