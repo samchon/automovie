@@ -19,6 +19,7 @@ import { type IProfileEntityPlan, ProfileEntityRefusal, profileEntityFixtures } 
 import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
 import { profileActivityFixtures } from "./profileActivityFixtures";
 import { profileFixtures } from "./profileFixtures";
+import { profileMotionTracks } from "./profileMotionTracks";
 import { profileSportPlans } from "./profileSportPlans";
 import type { IProfileCase, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
@@ -121,6 +122,16 @@ function inventory(): IJob[] {
     covered.add(name);
     jobs.push({ id: "entity:" + id, motions: [name], fps: FILM_FPS, composition: null, prepare });
   }
+  // One round trip exercises both archive operations on the same samples.
+  const tracks: string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
+  for (const name of tracks) covered.add(name);
+  jobs.push({
+    id: "archive:walk",
+    motions: tracks,
+    fps: FILM_FPS,
+    composition: null,
+    prepare: profileMotionTracks,
+  });
   for (const name of [
     ...MotionInventory.templates.keys(),
     ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
