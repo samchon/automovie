@@ -108,6 +108,34 @@ export function gesturePlanned(
     body,
     sides,
   );
+  // Capture each moving hand's entered digit angles once from the entry pose.
+  // Because `prepareStroke` starts each moving arm from `angles(context.entry.pose)`
+  // while `prepareStand` overwrites `posture.joints` with `relaxed` finger curls,
+  // restoring the entered moving-hand digits during preparation (`t < prepare`)
+  // keeps the hand's digits consistent with its entered wrist/arm at `t = 0`
+  // (e.g., a closed fist or flat hip-rest hand entering `thumbsUp`) instead of
+  // snapping digits into `relaxed` and poking them into the hips at frame 0.
+  const enteredDigits: readonly (readonly [
+    keyof IAutoMovieMotionHumanPosture["joints"],
+    readonly [number, number, number],
+  ])[] = sides.length === 0
+    ? []
+    : context.entry.pose.joints
+        .filter((j) =>
+          sides.some(
+            (side: AutoMovieHumanSide): boolean =>
+              j.bone.startsWith(side) &&
+              (j.bone.includes("Thumb") ||
+                j.bone.includes("Index") ||
+                j.bone.includes("Middle") ||
+                j.bone.includes("Ring") ||
+                j.bone.includes("Little")),
+          ),
+        )
+        .map((j) => [
+          j.bone,
+          [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0] as const,
+        ]);
   // Endpoint playback must not perform another live lookup. The initial
   // target was measured for transport before the clock was bound.
   const terminal: ReturnType<NonNullable<typeof scope.aim>> | undefined =
@@ -163,6 +191,9 @@ export function gesturePlanned(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
+    if (t < prepare && enteredDigits.length > 0) {
+      for (const [bone, angles] of enteredDigits) joints[bone] = angles;
+    }
     if (add !== undefined) add(joints, u, envelope);
 
     const requests: IAutoMovieMotionHumanArmTarget.ISided[] = [];
