@@ -84,19 +84,24 @@ export function golfAddress(
   implement: string,
   hold: number,
 ): IAutoMovieMotionHumanRacket.IParams {
+  const putter: boolean = implement === "putter";
   const face = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-  const shaft = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-22);
+  const shaft = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+    putter ? -6 : -22,
+  );
   return {
     kind: "golfAddress",
     implement,
     hold,
     address: {
       ...stance(0.21),
-      lean: 30,
+      lean: putter ? 46 : 30,
       tool: {
         frame: FLOOR,
         pose: {
-          position: { x: 0.08, y: 0.02, z: 0.53 },
+          position: putter
+            ? { x: 0.02, y: 0.06, z: 0.22 }
+            : { x: 0.08, y: 0.02, z: 0.53 },
           rotation: AutoMovieEngineQuaternion.multiply(shaft, face),
         },
         support: "supportGrip",

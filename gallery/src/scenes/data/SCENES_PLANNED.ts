@@ -713,7 +713,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       {
         ...object("dog", "createDog", undefined, -0.92, -0.32, 0, 0, {
           mass: 22,
-          collar: { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 },
+          collar: { width: 0.02, thickness: 0.003, leadLength: 1, leadRadius: 0.004 },
         }),
         trajectory: {
           cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,

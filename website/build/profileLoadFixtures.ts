@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
-import { type IPlaygroundComposition, SCENES, SceneBuild } from "@automovie/gallery";
-import type { IAutoMovieMotionFrameTargetSite, IAutoMovieRigidTransform } from "@automovie/interface";
+import { type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 const { act, person, object, to } = SceneBuild;
 
@@ -77,23 +77,5 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
     objects: [object("cart", "createCart", "trolley", 0, 0)], mutuals: [],
   });
 
-  // Preserve the published motorcycle carrier's entry and trajectory while
-  // exercising the dedicated law on the same seat, grips and foot supports.
-  function site(name: string): IAutoMovieMotionFrameTargetSite {
-    return { type: "site", entity: "vehicle", site: name };
-  }
-  const ride = SCENES.find((scene) => scene.id === "a-motorcycle-ride")!.composition!;
-  const rider = ride.performers[0]!;
-  fixtures.set("rideMotorcycle", {
-    ...ride,
-    performers: [{
-      ...rider,
-      actions: [rider.actions[0]!, act("rideMotorcycle", {
-        site: site("seat"), duration: 10, approach: 0.75,
-        feet: { left: site("leftFootrest"), right: site("rightFootrest") },
-        grips: { left: site("leftGrip"), right: site("rightGrip") },
-      })],
-    }],
-  });
   return fixtures;
 }
