@@ -18,6 +18,14 @@ Group public SDK operations in classes or namespaces, with one namespace block p
 
 A public operation only delegates to package-private functions, which hold all its logic. Declare package-private code as plain functions, constants and types, one declaration per file. Group them in no namespace, class or exported object, such as a `*Data` object of helpers and tables. Organize `src/internal/` by the algorithms and data its functions share, never as a copy of the public tree.
 
+## Design and implementation
+
+Trace each option to a supported use. Represent valid states explicitly and establish remaining invariants at the input boundary. Keep fixture choices and test instrumentation outside public interfaces.
+
+Explain the derivation and limits of non-obvious calculations, including units, frames, clocks, constants and tolerances. Distinguish measurements, fitted values and conventions. Document effects, defaults and failures that change how callers use the operation.
+
+Prepare shared inputs once and keep them in the returned reader. Avoid hidden caches. Bound retained data and identify who releases resources after completion, failure, cancellation or transfer. Compare costs under the same conditions before claiming a speedup.
+
 ## Declarations
 
 - Annotate variable, parameter and return types.

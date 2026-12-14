@@ -400,7 +400,7 @@ const CASES: readonly ICase[] = [
   },
   {
     name: "the docs open",
-    path: "docs/screenplay/evidence-graph/",
+    path: "docs/screenplay/review/",
     shows: ["article h1", "nav"],
     lacks: [],
   },

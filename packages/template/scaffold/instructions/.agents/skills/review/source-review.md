@@ -2,11 +2,11 @@
 
 Review the current inputs in a [separate context](../story/workflow/routes.md#separate-contexts). Label self-review and unperformed checks.
 
-Read the whole change with its callers, inputs, consumers, error paths and tests. Check it against the [development contracts](../contracts/development/SKILL.md) its declarations answer.
+Read the whole change with its callers, inputs, consumers, error paths and tests. Verify that each public option serves a caller and each representation excludes invalid combinations.
 
 ## Truth of answers
 
-Verify each answer against its [contract item](../contracts/items.md#item-structure), the implementation and the sources it cites. Report any behavior, measurement or limit it claims without support.
+Compare each documented behavior with the implementation and the sources it cites. Report any behavior, measurement or limit it claims without support.
 
 ## The actual consumer
 

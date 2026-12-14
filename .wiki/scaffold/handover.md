@@ -115,7 +115,7 @@ When one head is green, each issue's closing line, `Close #n: <title>`, goes in 
 - Goal 9 (audit rounds 6-9): every CLI host, every `JSON.parse` in the CLI, `internal/production/check/`, every counted message in cli and ingest, every command's refusals and every help entry have been read. No finding remains beyond the audit's rows.
 - Goal 6: every public capability has a route in the shipped instructions; the archetypes and motions packages are routed as a whole. tests-ci's integration scenario checks every name the shipped instructions cite.
 - Interface `evidence` cannot run on this machine: Node's fetch fails the pinned parser download without `NODE_OPTIONS=--use-system-ca`, and the tool then stops on V8's 2^24-entry `Map` cap at interface's scale. CI runs no evidence; re-enabling it is the user's decision (`ci/inventory.md`).
-- Ruled out: the checkpoint's renderer identity needs no change, since `--checkpoint-identity` hashes the dependencies per assembly; the CLI's 15 files with inline `@evidence` tags stay, since `packages/cli/evidence.config.ts:1` disables the Evidence workflow.
+- Ruled out: the checkpoint's renderer identity needs no change, since `--checkpoint-identity` hashes the dependencies per assembly. The earlier decision retained 15 CLI files with inline annotations because the package workflow was disabled.
 
 ## Warnings received and corrections
 

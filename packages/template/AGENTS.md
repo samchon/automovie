@@ -1,6 +1,6 @@
 # Template
 
-`@automovie/template` holds what a new production receives; `AutoMovieTemplateScaffold.create` returns the file map the CLI writes. Installing it belongs to `cli`, and checking production claims to `evidence`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/template` holds what a new production receives; `AutoMovieTemplateScaffold.create` returns the file map the CLI writes. Installing it belongs to `cli`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
 ## Shipped files
 

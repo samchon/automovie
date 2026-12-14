@@ -45,7 +45,7 @@ flowchart TB
 
 The story is written in four layers, from the world down to the screenplay.
 
-Each layer cites the facts it uses from the layers above. Evidence, AutoMovie's citation check, fails while any part cites nothing. A short film replaces the settings, treatments and scripts with a single brief.
+Each layer cites the facts it uses from the layers above. A short film replaces the settings, treatments and scripts with a single brief.
 
 - Settings: the world and its rules, the cast, the sets, the camera style and the sound.
 - Treatments: the events, their causes and effects, and when each secret is revealed.
@@ -100,7 +100,6 @@ Check out the documents on the [website](https://automovie.dev/docs/):
 - The screenplay
   - [Deciding the story](https://automovie.dev/docs/screenplay/conversation/)
   - [How the agent writes](https://automovie.dev/docs/screenplay/writing/)
-  - [Evidence](https://automovie.dev/docs/screenplay/evidence/)
   - [Independent review](https://automovie.dev/docs/screenplay/review/)
   - [Reading the screenplay](https://automovie.dev/docs/screenplay/reading/)
 - The film
@@ -130,7 +129,6 @@ Your [donation](https://github.com/sponsors/samchon) supports AutoMovie's develo
 
 - [`three.js`](https://threejs.org): a JavaScript 3D library for the web.
 - [`ttsc`](https://github.com/samchon/ttsc): runs TypeScript with type checking.
-- [`@wrtnlabs/evidence`](https://github.com/wrtnlabs/evidence): makes every requirement and rule an obligation a check enforces.
 
 ## License
 

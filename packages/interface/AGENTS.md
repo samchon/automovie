@@ -8,4 +8,4 @@ Keep all source type-only, with zero runtime dependencies, every import inside `
 
 ## Verify
 
-Check changed contracts with the type-check watch and the affected consumers' unit suites. Use the shared checklists for review. [Contracts](../../.agents/skills/contracts/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Check changed contracts with the type-check watch and the affected consumers' unit suites. [Testing](../../.agents/skills/development/testing/SKILL.md)

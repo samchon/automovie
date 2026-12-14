@@ -52,7 +52,7 @@ Test visual assets in the commissioned use, including promised views and control
 
 ## Narrative records
 
-Use the recorded Evidence revision and narrative verdict under [route completion](../story/workflow/routes.md#completion). For later repairs, follow [closed passes](../story/correction/repair.md#closed-passes). Limit a pilot verdict to its inspected slice.
+Use the recorded screenplay revision and narrative verdict under [route completion](../story/workflow/routes.md#completion). For later repairs, follow [closed passes](../story/correction/repair.md#closed-passes). Limit a pilot verdict to its inspected slice.
 
 ## Acceptance record
 
@@ -67,7 +67,7 @@ Keep one `docs/acceptance/<output>.md` across revisions. For text or a standalon
 
 At handoff, run and record any [required executable checks](../production/checks.md).
 
-Limit retake verdicts to the interval checked. Promote only a cut with current whole-film approval. Retain withdrawn decisions as history. Keep observations [outside the contract graph](../contracts/items.md#outside-the-graph).
+Limit retake verdicts to the interval checked. Promote only a cut with current whole-film approval. Retain withdrawn decisions as history. Keep observations with the revision inspected.
 
 ### Passage observations
 

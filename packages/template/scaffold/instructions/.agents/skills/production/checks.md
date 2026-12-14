@@ -1,6 +1,6 @@
 # Production checks
 
-Define acceptance criteria for the commissioned outputs. For executable checks, create `src/executable/check.ts` with a default export of typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and evidence. List required IDs under `required[stage]`.
+Define acceptance criteria for the commissioned outputs. For executable checks, create `src/executable/check.ts` with a default export of typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and measured result. List required IDs under `required[stage]`.
 
 ## First witness
 

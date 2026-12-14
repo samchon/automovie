@@ -16,7 +16,7 @@ Study a skilled performance even when installed actions cover it. Reuse studies 
 
 ### Performance study
 
-Study a complete passage at the depicted level and in its relevant cultural, historical or genre context. Follow the [research criteria](../../contracts/story/principles/research.md#depicted-practice) for timing, action density and variation. Study its filming when camera choices matter.
+Study a complete passage at the depicted level and in its relevant cultural, historical or genre context. Record how timing, action density and variation change through the passage. Keep measured values separate from estimates. Study its filming when camera choices matter.
 
 ## Sources
 

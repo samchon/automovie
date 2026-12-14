@@ -4,13 +4,13 @@ title: Independent review
 
 # Independent review
 
-Evidence checks that every question has an answer. Independent review checks whether the work reads well to the person it is written for. A reviewer who did not write the text reads it as that person first, then checks it against the decisions above it.
+Independent review checks whether the work reads well to the person it is written for. A reviewer who did not write the text reads it as that person first, then checks it against the decisions above it.
 
 ## A fresh reader
 
 The reviewer reads without the writer's conversation.
 
-It starts in a new session, with the same model as the writer but without the writer's conversation or memory. It receives the task, the intended reader and the text, with no annotations. It sees the Evidence answers, the earlier verdicts and the writer's notes only after its first reading.
+It starts in a new session, with the same model as the writer but without the writer's conversation or memory. It receives the task, the intended reader and the text, with no annotations. It sees earlier verdicts and the writer's notes only after its first reading.
 
 Each layer is read as its next user would read it:
 
@@ -28,7 +28,7 @@ First as the reader, then against what the text inherits.
 
 The reviewer reads every section and records its first response before reading anything else. For every section it quotes the text and gives its location, even where the section reads clearly, so a verdict cannot rest on a passage it never read.
 
-Then it compares the text with what it inherits: the brief or the script, your requirements, the cited studies and the contracts. For the screenplay it reads the dialogue and action in context, and compares recurring forms and voices across the whole film.
+Then it compares the text with what it inherits: the brief or the script, your requirements and the cited studies. For the screenplay it reads the dialogue and action in context, and compares recurring forms and voices across the whole film.
 
 A loss the audience would feel counts even when an earlier layer explains it. A defect that starts in an earlier layer goes back to that layer.
 
@@ -42,7 +42,7 @@ Each finding names the passage, quotes it, and states the loss. The exchange run
 2. The reviewer withdraws a refused finding, or rebuts it.
 3. The writer's final response closes the exchange.
 
-A loss still in dispute goes to the director. A settled finding is reopened only on new evidence from the text, its sources or its parent layers. The writer repairs only accepted findings, and the reviewer rereads the changed sections and the passages that depend on them.
+A loss still in dispute goes to the director. A settled finding is reopened only when the text, its sources or its parent layers justify another reading. The writer repairs only accepted findings, and the reviewer rereads the changed sections and the passages that depend on them.
 
 On the short route, one reviewer reads the screenplay and compares it with the brief. If a repair changes the order of causes or the overall rhythm, the reviewer rereads the whole screenplay. On the long route, each layer runs at most two rounds, each with a fresh reviewer.
 
@@ -52,7 +52,7 @@ The records mirror the text.
 
 There is one review per section, and one verdict per layer that holds the findings and the writer's decisions. They are kept in `docs/review/draft/`, which Git ignores. The acceptance record in `docs/acceptance/` keeps the review coverage and the accepted revision.
 
-A review applies to the exact text it read. When a reviewed section changes, its review expires, and the Evidence check names the section to read again.
+A review applies to the exact text it read. When a reviewed section changes, the reviewer rereads the section and any dependent passages.
 
 ## Review of the film
 

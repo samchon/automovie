@@ -1,6 +1,6 @@
 # Testing
 
-Test the production logic the change adds or affects under the [testing checklist](../contracts/development/testing.md). Keep isolated logic checks fast.
+Test the production logic the change adds or affects using small typed inputs. Derive expectations from the intended behavior or a reference independent of the implementation. Check both sides of a boundary when one side must refuse.
 
 - Check scripted outcomes across seeds, and state hashes across repeated runs.
 - Test a rule or table on its own input domain.
@@ -9,9 +9,9 @@ Test the production logic the change adds or affects under the [testing checklis
 
 ## Motion checks
 
-Use fast tests for deterministic invariants: refusal and timing legality, custody and contact continuity, reach, clearance and camera coverage. Give unit tests of a custom action or row a stored or synthetic prepared body. Assert its timing, contacts and outcome under the testing checklist. Test the production's choices with the installed vocabulary.
+Use fast tests for deterministic invariants: refusal and timing legality, custody and contact continuity, reach, clearance and camera coverage. Give unit tests of a custom action or row a stored or synthetic prepared body. Assert its timing, contacts and outcome. Test the production's choices with the installed vocabulary.
 
-Passing tests and Evidence checks never prove visual quality, practiced realism or readable staging, because numeric assertions do not show silhouette, framing or natural timing. Inspect those firsthand on captured frames, and continuous playback where available, in the commissioned scene or its catalog case.
+Passing tests never prove visual quality, practiced realism or readable staging, because numeric assertions do not show silhouette, framing or natural timing. Inspect those firsthand on captured frames, and continuous playback where available, in the commissioned scene or its catalog case.
 
 ## Real code
 
@@ -31,6 +31,6 @@ Run at most one `ttsc --watch` (`pnpm run watch`) per repository or workspace, a
 
 ## Finishing a change
 
-Finish source work with the production's lint, Evidence and test commands.
+Finish source work with the production's lint and test commands.
 
 Verify preserved and changed behavior in its actual consumer. Inspect the affected stills when a change alters a picture.

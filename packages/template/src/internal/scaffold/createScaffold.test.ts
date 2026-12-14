@@ -68,7 +68,6 @@ describe("createScaffold", (): void => {
         ".gitignore",
         "package.json",
         "pnpm-workspace.yaml",
-        "evidence.config.ts",
       ]);
       // The instruction note goes with one of its blank lines; the production
       // layer's note stays; CRLF becomes LF; the name loses its padding.
@@ -78,7 +77,6 @@ describe("createScaffold", (): void => {
       assert.equal(files[".gitignore"], "node_modules\n");
       assert.equal(files["package.json"], `{"name":"film"}\n`);
       assert.equal(parse(files["pnpm-workspace.yaml"] ?? "").packages, undefined);
-      assert.doesNotMatch(files["evidence.config.ts"] ?? "", /skills:/u);
     });
   });
 
@@ -93,21 +91,16 @@ describe("createScaffold", (): void => {
         "README.md",
         ".gitignore",
         "package.json",
-        "evidence.config.ts",
       ]);
       assert.equal(
         files["README.md"],
         "<!-- @reference kept -->\n../../../.agents/skills\n",
       );
       assert.equal(files["package.json"], `{"name":"$&-{{skills}}"}\n`);
-      assert.match(
-        files["evidence.config.ts"] ?? "",
-        /\n {2}skills: "\.\.\/\.\.\/\.\.\/\.agents\/skills",\n/u,
-      );
     });
   });
 
-  test("assembles a workspace root from its instructions and workspace layer, without Evidence setup", (): void => {
+  test("assembles a workspace root from its instructions and workspace layer", (): void => {
     withPackage({}, (root: string): void => {
       const files: Record<string, string> = createScaffold(
         { kind: "workspace", name: "studio" },

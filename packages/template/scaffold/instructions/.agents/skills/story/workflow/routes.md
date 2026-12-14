@@ -37,12 +37,12 @@ Cite the preceding decisions each stage realizes.
 
 ## Separate contexts
 
-Use separate contexts for the author, Evidence answerer and independent reviewer.
+Use separate contexts for the author and independent reviewer.
 
 Start an authorized fresh context with the author's model. Pass the job and input paths without inherited conversation or memory. Report the task as unperformed if isolation is unavailable.
 
 ## Completion
 
-For each Evidence pass, read the unfiltered report while its required stages are active. Resolve its findings, record the checked revision in `docs/acceptance/<output>.md`, and set the finished stages to `"complete"` before independent review (the same applies to finished development stages and research).
+Record the accepted revision and review coverage in `docs/acceptance/<output>.md`.
 
 Check the reviewer's unit records and verdict against the revision read. Report later changes and open findings under [closed passes](../correction/repair.md#closed-passes).

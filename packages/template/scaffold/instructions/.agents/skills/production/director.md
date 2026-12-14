@@ -12,7 +12,7 @@ Use [separate contexts](../story/workflow/routes.md#separate-contexts) where the
 
 ### Feasibility before short screenplay acceptance
 
-Before Evidence, test each essential cue whose feasibility is uncertain. Use the shortest passage that can show whether the intended picture or sound path carries it.
+Before accepting the screenplay, test each essential cue whose feasibility is uncertain. Use the shortest passage that can show whether the intended picture or sound path carries it.
 
 Give the writer the result and limits from the [passage observations](../review/delivery-review.md#passage-observations).
 
@@ -53,7 +53,7 @@ At each handoff:
   - Follow people and props. Check timing, space and intended effect.
 - Test any standalone asset in its commissioned use. Record your judgment.
 - Locate issues with reports.
-  - Verify each verdict and Evidence result against the revision it inspected.
+  - Verify each verdict against the revision it inspected.
 - Leave unobserved work pending.
 
 Batch findings. Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.

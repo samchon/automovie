@@ -9,21 +9,8 @@ import {
 
 import type { ILandingFilm } from "../../landing/ILandingFilm";
 
-/**
- * The landing page's evidence graph, built from the film's own statements:
- * each beat answers the brief decisions it keeps, each module states how it
- * plays its beats, and the film plays the screenplay file. Pointing at a node
- * lights what it answers to and what answers to it, and shows the written
- * statement. A switch deletes the last module's statement for the last beat,
- * and the report beside the graph turns to the check's failure.
- *
- * The drawing is an image described in words, so its nodes take no focus;
- * the switch is the graph's one control.
- *
- * @param props The film whose documents the graph joins.
- * @returns The figure.
- */
-export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
+/** Trace the brief through the screenplay and let the reader omit one beat in the example. */
+export function SceneGraph(props: { film: ILandingFilm }): ReactElement {
   const { film }: { film: ILandingFilm } = props;
   const [broken, setBroken]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(false);
@@ -91,10 +78,16 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
             }),
           ),
     ),
-    ...film.beats.map(
-      (beat: ILandingFilm.IBeat): IEdge => ({ from: "film", to: beat.anchor }),
+    ...film.modules.map(
+      (module: ILandingFilm["modules"][number]): IEdge => ({
+        from: "film", to: `code:${module.file}`,
+      }),
     ),
   ];
+  const staged: Set<string> = new Set(
+    edges.filter((edge: IEdge): boolean => edge.from.startsWith("code:"))
+      .map((edge: IEdge): string => edge.to),
+  );
   const lit: Set<string> =
     focus === null ? new Set<string>() : reach(focus, edges);
   function x(column: number): number {
@@ -115,7 +108,7 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
           role="img"
           aria-labelledby="am-graph-title am-graph-desc"
         >
-          <title id="am-graph-title">The evidence graph of one scene</title>
+          <title id="am-graph-title">How the screenplay becomes a scene</title>
           <desc id="am-graph-desc">
             {film.beats
               .map(
@@ -126,7 +119,7 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
             {film.modules
               .map(
                 (module: ILandingFilm["modules"][number]): string =>
-                  `${module.file} cites ${module.beats
+                  `${module.file} stages ${module.beats
                     .filter(
                       (a: string): boolean =>
                         !(broken && module === owner && a === last),
@@ -134,8 +127,8 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
                     .join(", ")}.`,
               )
               .join(" ")}{" "}
-            The film plays the screenplay file, every beat in order.
-            {broken ? ` The beat ${last} is cited by no module.` : ""}
+            The film assembles both scene modules.
+            {broken ? ` No module plays beat ${last}.` : ""}
           </desc>
           {["Brief", "Screenplay", "Code", "Film"].map(
             (name: string, column: number): ReactElement => (
@@ -183,20 +176,18 @@ export function EvidenceGraph(props: { film: ILandingFilm }): ReactElement {
           onClick={(): void => setBroken(!broken)}
         >
           {broken
-            ? `Restore the statement for #${last}`
-            : `Delete the statement for #${last}`}
+            ? `Restore beat #${last}`
+            : `Omit beat #${last}`}
         </button>
         <pre className="am-terminal" data-failed={broken} aria-live="polite">
-          {(broken ? film.report.failing : film.report.passing).join("\n")}
-          {"\n"}
-          <span className="am-terminal-exit">exit {broken ? 1 : 0}</span>
+          {`${staged.size} of ${film.beats.length} beats staged`}
+          {broken && `\nMissing scene action for #${last}`}
         </pre>
-        <p className="am-graph-statement" aria-live="polite">
-          {statement(film, focus, broken, last)}
+        <p className="am-graph-passage" aria-live="polite">
+          {passage(film, focus, broken, last)}
         </p>
         <p className="am-graph-note">
-          An abridged report in the format <code>@wrtnlabs/evidence</code>{" "}
-          prints, for this example.
+          This illustration leaves the original take unchanged.
         </p>
       </div>
     </div>
@@ -218,7 +209,7 @@ interface INode {
   label: string;
 }
 
-/** One citation: the citing node and the cited one. */
+/** One dependency in the scene. */
 interface IEdge {
   /** The citing node's id. */
   from: string;
@@ -253,34 +244,36 @@ function reach(start: string, edges: IEdge[]): Set<string> {
   return out;
 }
 
-/**
- * The written statement behind a node: what a decision is answered by, what
- * a beat answers and says, the reasons a module gives for its beats, or what
- * the film plays.
- */
-function statement(
+/** Describe the highlighted decision, beat, module or film. */
+function passage(
   film: ILandingFilm,
   focus: string | null,
   broken: boolean,
   last: string,
 ): string {
   if (focus === null)
-    return "Point at a node to read the statement that answers it.";
+    return "Point at a node to see which part of the scene it shapes.";
   if (focus === "film")
-    return `round.ts plays ${film.file.split("/").at(-1)!}, every beat in order.`;
+    return broken
+      ? `The scene ends before #${last}.`
+      : `round.ts plays all ${film.beats.length} beats in order.`;
   if (focus.startsWith("brief:")) {
     const decision: string = focus.slice("brief:".length);
     const beats: string[] = film.beats
       .filter((b: ILandingFilm.IBeat): boolean => b.cites.includes(decision))
       .map((b: ILandingFilm.IBeat): string => `#${b.anchor}`);
-    return `${decision} is answered by ${beats.join(", ")}.`;
+    return `${decision} shapes ${beats.join(", ")}.`;
   }
   if (focus.startsWith("code:")) {
     const file: string = focus.slice("code:".length);
-    const module = film.modules.find((entry) => entry.file === file);
+    const module: ILandingFilm["modules"][number] | undefined = film.modules.find(
+      (entry: ILandingFilm["modules"][number]): boolean => entry.file === file,
+    );
     return film.beats
-      .filter(({ anchor }) => module?.beats.includes(anchor) && !(broken && anchor === last))
-      .map(({ anchor, text }) => `#${anchor}: ${text}`)
+      .filter(({ anchor }: ILandingFilm.IBeat): boolean =>
+        module?.beats.includes(anchor) === true && !(broken && anchor === last),
+      )
+      .map(({ anchor, text }: ILandingFilm.IBeat): string => `#${anchor}: ${text}`)
       .join(" ");
   }
   const beat: ILandingFilm.IBeat | undefined = film.beats.find(

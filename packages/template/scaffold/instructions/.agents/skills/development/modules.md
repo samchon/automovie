@@ -48,4 +48,4 @@ Write doc comments under the [writing rules](../prompting/documentation.md).
 
 Beside each authored value and relied-on default, name the fact or decision it realizes. Explain a staging choice that changes how a beat reads at the source that owns it. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage. Refer to that decision from dependent values.
 
-Use an example when a module's [documentation](../contracts/development/common.md#meaningful-documentation) needs to show a non-obvious use. Take it from an actual caller.
+Document what a caller must supply, which effects and failures to expect and where the module checks its assumptions. Give units, frames and clock origins for numerical inputs. Show non-obvious usage with an example from an actual caller.

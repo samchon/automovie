@@ -18,7 +18,7 @@ Where music is stated, name its usage, where visual means a source the picture s
 
 ## Identities
 
-A script episode has an H1 for the episode and H2s for scenes. A screenplay scene has an H1 for the scene, H2s for sections and H3s for beats. Give each lower heading an explicit anchor for code, Evidence and review.
+A script episode has an H1 for the episode and H2s for scenes. A screenplay scene has an H1 for the scene, H2s for sections and H3s for beats. Give each lower heading an explicit anchor for staging and review.
 
 Never reuse or renumber an anchor in any layer, or a scene file's number. Number scene files with room for insertions, such as `010-` and `020-`, and record removals and insertions this way:
 

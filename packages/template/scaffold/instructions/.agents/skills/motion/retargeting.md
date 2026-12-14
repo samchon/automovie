@@ -24,6 +24,6 @@ Follow [frame evaluation](frame-evaluation.md) to check interpolation, root path
 
 ## Acceptance
 
-Under the [behaviors contract](../contracts/development/behaviors.md), compare the whole source and result from matched and scene views. Use tolerances from the commission. Record the accepted clip, rig, diagnostics and inputs. Recheck after clip or rig changes.
+Compare the whole source and result from matched and scene views. Use tolerances from the commission. Record the accepted clip, rig, diagnostics and inputs. Recheck after clip or rig changes.
 
 Inspect sliding, self-penetration and infeasible motion in the played clip. For a contact that must bear weight or produce a response, verify it with a supported physical check.

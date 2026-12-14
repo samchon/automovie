@@ -2,9 +2,9 @@
 
 ## Documents
 
-Create only locations the production uses. Select from layouts the installed Evidence package supports.
+Create only locations the production uses.
 
-Commit instructions, bodies and Evidence answers. Keep review records local. Identify each current record by its inputs and record material conclusions there.
+Commit instructions and manuscripts. Keep review records local. Identify each current record by its inputs and record material conclusions there.
 
 | Location, when used | Owns |
 | --- | --- |
@@ -19,16 +19,12 @@ Commit instructions, bodies and Evidence answers. Keep review records local. Ide
 | `docs/research/<discipline>/<topic>.md` | Studies of practices and styles |
 | `references/` | Retained research originals that are permitted copies |
 | Ignored `references/private/` | Retained originals with unconfirmed rights |
-| `docs/contracts/work/...`, `docs/contracts/language/...` | Story contracts |
 | `docs/acceptance/<output>.md` | The output's tracked acceptance record |
 | `docs/acceptance/catalog.md` | The catalog's accepted cases |
-| `docs/evidence/construction/{units,files}/<layer>/...` | Evidence answers |
 | Ignored `docs/review/draft/<layer>/<relative-file>.md` | Unit reviews |
 | Ignored `docs/review/draft/<layer>/verdict/index.md` | Full verdict |
 
 Number treatments by event order and keep the event files flat. Keep first-draft scripts with their release partitions and part indexes.
-
-Keep separate construction answers for units and whole files.
 
 Unit review files mirror the manuscript, and the current verdict covers the full population.
 
@@ -36,9 +32,9 @@ The verdict file also holds the findings and the author's decisions on them.
 
 The screenplay takes one folder per delivered video, from whose path the [film name](../development/source-layout.md#source) derives, and one file per scene, ordered by its number. On the long route the file is `NNN-part/NNN-episode/NNN-<scene>.md`.
 
-The research studies hold laws, limits and measurable targets. Their construction answers are whole-file answers, in `files/research/` of the evidence location.
+The research studies hold laws, limits and measurable targets.
 
-The production's own story contracts supplement the shared ones and are cited as `work/...` and `language/...`. Discovery writes `work/discovery/results.md` among them.
+Record discovery findings with the requirements in `docs/instructions/`.
 
 Use the output's acceptance record for its verdict and the catalog record for its cases. Project context owns `PROJECT.md`. [Media records](../production/media-records.md) own generation requests.
 

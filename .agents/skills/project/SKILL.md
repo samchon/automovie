@@ -68,8 +68,8 @@ Elsewhere the product covers only:
 | `render` | Scene building, drawing, passes, inspection and capture plans |
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator and capture, render and review hosts |
-| `evidence` | Engineering and optional narrative checks for native Evidence |
-| `template` | Shipped production prompts, contracts and config |
+| `evidence` | Optional integration for projects with existing review data |
+| `template` | Shipped production prompts and configuration |
 
 Motion splits three ways:
 

@@ -10,7 +10,7 @@ Preserve fixed premises, meanings, events, reveal order and wording. Mark each r
 
 Write for the commissioned audience and the next layer. Follow the adopted language, voice and form, including fixed quotations and deliberate departures.
 
-Cite instruction sections from the settings and treatments that adopt or realize them, or from a short or directly written screenplay. Cite them from the work contracts they govern. Use [repair](../correction/repair.md) to propagate changed or withdrawn requirements.
+Cite instruction sections from the settings and treatments that adopt or realize them, or from a short or directly written screenplay. Use [repair](../correction/repair.md) to propagate changed or withdrawn requirements.
 
 ## Asking the user
 
@@ -20,7 +20,7 @@ Afterwards, ask only when a discovery checkpoint finds a new such element or two
 
 ## Factual basis
 
-Record a factual basis when presenting real people, events or a source text as true. Identify the covered people, periods, sources and claims for the story contracts.
+Record a factual basis when presenting real people, events or a source text as true. Identify the covered people, periods, sources and claims that need verification.
 
 An adaptation of fiction records instead which of its source's events, people and center must survive, and what may be cut, merged or refocused. It records them as reinterpretation boundaries, as the document layout's intake of existing work sets.
 

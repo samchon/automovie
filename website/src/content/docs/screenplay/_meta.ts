@@ -4,7 +4,6 @@ import type { MetaRecord } from "nextra";
 const meta: MetaRecord = {
   conversation: "Deciding the story",
   writing: "How the agent writes",
-  evidence: "Evidence",
   review: "Independent review",
   reading: "Reading the screenplay",
 };

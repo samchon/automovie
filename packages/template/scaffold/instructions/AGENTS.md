@@ -25,7 +25,7 @@ For commissioned performance, stage the screenplay in code with simple forms.
 - Compute physics only for the response, parts and time the scene needs.
 - [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
 
-Work from evidence and verify the result.
+Check the inputs and verify the result.
 
 - [Study skilled performance](.agents/skills/story/planning/research.md#performance-study) even when using installed motions.
   - Research other uncertainties and refer unresolved choices to the user.
@@ -48,7 +48,7 @@ Work with the user.
 - Answer user questions before resuming work.
 - Write all user-facing material in the user's language.
 
-Directors, writers, reviewers and Evidence answerers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
 
 ## Skills
 
@@ -58,9 +58,7 @@ For a full commission, start with the production skill. For scoped work, open th
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Build, rig or detail a 3D subject |
 | [audio](.agents/skills/audio/SKILL.md) | Make sound or preview a voice |
-| [contracts](.agents/skills/contracts/SKILL.md) | Find a checklist and its respondent |
 | [development](.agents/skills/development/SKILL.md) | Change code or tests |
-| [evidence](.agents/skills/evidence/SKILL.md) | Adopt requirements, configure checks or answer them |
 | [image](.agents/skills/image/SKILL.md) | Make appearance references, shot frames or set views |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, staging, camera or channels |
 | [multi-agent](.agents/skills/multi-agent/SKILL.md) | Resume an interrupted worker |

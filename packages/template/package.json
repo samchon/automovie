@@ -55,7 +55,6 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
-    "@automovie/evidence": "workspace:^",
     "@ttsc/lint": "catalog:samchon",
     "@types/mdast": "4.0.4",
     "@types/node": "catalog:utils",

@@ -10,7 +10,7 @@ export namespace AutoMovieTemplateScaffold {
   /**
    * Assemble the files for one AutoMovie installation.
    *
-   * Standalone productions receive local skills, catalogs and Evidence setup.
+   * Standalone productions receive local skills and catalogs.
    * Workspace roots receive shared skills and member catalogs. Workspace
    * productions receive their project files and read skills from the root.
    *

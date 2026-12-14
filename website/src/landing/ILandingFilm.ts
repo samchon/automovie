@@ -29,7 +29,7 @@ export interface ILandingFilm {
   /** The brief decisions the beats cite, as the graph labels them, such as `ren.md#stance`. */
   decisions: string[];
 
-  /** The scene modules, each with the beats it cites; the first is the one the code panel shows. */
+  /** The scene modules and the beats they stage. The code panel shows the first module. */
   modules: { file: string; beats: string[] }[];
 
   /** The first beat's record, as the screenplay writes it. */
@@ -37,12 +37,6 @@ export interface ILandingFilm {
 
   /** Fragments to mark in the second module's displayed source. */
   marked: string[];
-
-  /** A beat's written answers, as the Evidence pass files them: one heading per principle or decision the beat keeps. */
-  answer: { file: string; text: string[] };
-
-  /** The check's report with one beat left unrealized, and with it realized. */
-  report: { failing: string[]; passing: string[] };
 }
 export namespace ILandingFilm {
   /** One beat and the actions of the take that perform it. */

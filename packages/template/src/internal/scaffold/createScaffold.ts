@@ -45,11 +45,6 @@ export function createScaffold(
       "pnpm-workspace.yaml",
       renderScaffoldWorkspace({ type: "create", kind: props.kind }, packageRoot),
     );
-  if (props.kind !== "workspace")
-    add(
-      "evidence.config.ts",
-      renderEvidenceConfig(props.kind === "workspace-production"),
-    );
   return files;
 }
 
@@ -91,25 +86,6 @@ function readLayer(
         add(`${target}/${toPosix(file)}`, read(path.join(item, file)));
     else add(target, read(item));
   }
-}
-
-/**
- * The `evidence.config.ts` of a production, reading its own skills or, inside a
- * workspace, the root's.
- */
-function renderEvidenceConfig(workspace: boolean): string {
-  return [
-    `import { AutoMovieEvidenceConfig } from "@automovie/evidence";`,
-    ``,
-    workspace
-      ? `/** The default project checks source and tests without selecting a narrative, against the workspace root's skills. */`
-      : `/** The default project checks source and tests without selecting a narrative. */`,
-    `export default AutoMovieEvidenceConfig.create({`,
-    `  location: import.meta.dirname,`,
-    ...(workspace ? [`  skills: "../../../.agents/skills",`] : []),
-    `});`,
-    ``,
-  ].join("\n");
 }
 
 /**
