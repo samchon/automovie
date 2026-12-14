@@ -39,6 +39,17 @@ describe("mergeMeshParts", (): void => {
     assert.deepEqual([first, second], before);
   });
 
+  test("keeps an empty id and an empty part as their own ranges", (): void => {
+    const assembly = mergeMeshParts([
+      { id: "", mesh: triangle(), transform: {} },
+      { id: "empty", mesh: { ...triangle(), positions: [], indices: [] }, transform: {} },
+    ]);
+    assert.deepEqual(assembly.groups, [
+      { id: "", start: 0, count: 3 },
+      { id: "empty", start: 3, count: 0 },
+    ]);
+  });
+
   test("counts an unindexed part by its vertices", (): void => {
     const assembly = mergeMeshParts([{ id: "loose", mesh: { ...triangle(), indices: null } }]);
     assert.deepEqual(assembly.groups, [{ id: "loose", start: 0, count: 3 }]);

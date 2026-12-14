@@ -42,6 +42,27 @@ describe("transformMesh", (): void => {
     assert.deepEqual(transformMesh(triangle(), { scale: { x: -1, y: -1, z: 1 } }).indices, [0, 1, 2]);
   });
 
+  test("mirrors positions, normals and winding together and keeps the source chart", (): void => {
+    const mesh: IAutoMovieMesh = transformMesh(
+      { ...triangle(), normals: [1, 0, 0, 1, 0, 0, 1, 0, 0] },
+      { scale: { x: -2, y: 3, z: 4 }, translation: { x: 2, y: 0, z: 0 } },
+    );
+    assert.deepStrictEqual(
+      [mesh.positions, mesh.indices, mesh.normals, mesh.uvs],
+      [[2, 0, 0, 0, 0, 0, 2, 3, 0], [0, 2, 1], [-1, 0, 0, -1, 0, 0, -1, 0, 0], triangle().uvs],
+    );
+  });
+
+  test("keeps normal directions under a subnormal scale or subnormal components and zero normals at zero", (): void => {
+    const axis: number[] = [1, 0, 0, 1, 0, 0, 1, 0, 0];
+    assert.deepStrictEqual(transformMesh({ ...triangle(), normals: axis }, { scale: { x: Number.MIN_VALUE, y: 1, z: 1 } }).normals, axis);
+    const tiny: number = Number.MIN_VALUE;
+    // (tiny, tiny, 0) divided by (3, 1, 1) points along (1, 3, 0) / sqrt(10).
+    const small: number[] = transformMesh({ ...triangle(), normals: [tiny, tiny, 0, tiny, tiny, 0, tiny, tiny, 0] }, { scale: { x: 3, y: 1, z: 1 } }).normals!;
+    near(small.slice(0, 2), [1 / Math.sqrt(10), 3 / Math.sqrt(10)], "subnormal normal");
+    assert.deepStrictEqual(transformMesh({ ...triangle(), normals: new Array<number>(9).fill(0) }, {}).normals, new Array<number>(9).fill(0));
+  });
+
   test("defaults to the identity and keeps absent normals and texture coordinates absent", (): void => {
     const mesh: IAutoMovieMesh = transformMesh({ ...triangle(), normals: null, uvs: null }, {});
     assert.deepEqual(mesh.positions, triangle().positions);
