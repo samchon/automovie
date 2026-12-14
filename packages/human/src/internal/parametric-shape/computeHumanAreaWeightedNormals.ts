@@ -45,12 +45,20 @@ export function computeHumanAreaWeightedNormals(
     const nx: number = out[v]!;
     const ny: number = out[v + 1]!;
     const nz: number = out[v + 2]!;
-    const mag: number = Math.hypot(nx, ny, nz);
-    if (mag > 0) {
-      const inv: number = 1 / mag;
+    const magSq: number = nx * nx + ny * ny + nz * nz;
+    if (magSq > 0) {
+      const inv: number = 1 / Math.sqrt(magSq);
       out[v] = nx * inv;
       out[v + 1] = ny * inv;
       out[v + 2] = nz * inv;
+    } else if (nx !== 0 || ny !== 0 || nz !== 0) {
+      const mag: number = Math.hypot(nx, ny, nz);
+      if (mag > 0) {
+        const inv: number = 1 / mag;
+        out[v] = nx * inv;
+        out[v + 1] = ny * inv;
+        out[v + 2] = nz * inv;
+      }
     }
   }
   return out;

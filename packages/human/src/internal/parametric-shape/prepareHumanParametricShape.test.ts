@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 
 import type {
+  IAutoMovieHumanPreparedSkin,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieMesh,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanParametricShape } from "../../skeleton/AutoMovieHumanParametricShape";
 import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
+import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
@@ -225,5 +228,68 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
       /no Mode-A/,
     );
     assert.throws(() => bare.evaluate({ modeB: {} }), /no Mode-B/);
+  });
+
+  test("masterFromPreparedSkin reads attached typed buffers without triggering lazy-boxing getters", () => {
+    const tube = buildThreeZoneTube();
+    const posF32: Float32Array = Float32Array.from(tube.positions);
+    const normF32: Float32Array = Float32Array.from(tube.normals);
+    const idxU16: Uint16Array = Uint16Array.from(tube.indices);
+
+    let getterCalls: number = 0;
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: [],
+      uvs: null,
+      indices: [],
+      skin: null,
+    };
+    Object.defineProperties(mesh, {
+      positions: {
+        enumerable: true,
+        get(): number[] {
+          getterCalls += 1;
+          throw new Error("positions lazy-boxing getter must not fire");
+        },
+      },
+      normals: {
+        enumerable: true,
+        get(): number[] {
+          getterCalls += 1;
+          throw new Error("normals lazy-boxing getter must not fire");
+        },
+      },
+      indices: {
+        enumerable: true,
+        get(): number[] {
+          getterCalls += 1;
+          throw new Error("indices lazy-boxing getter must not fire");
+        },
+      },
+    });
+    attachPreparedMeshBuffers(mesh, {
+      positions: posF32,
+      normals: normF32,
+      indices: idxU16,
+    });
+
+    const fakeSkin = {
+      bodyMesh: mesh,
+      coordinates: tube.coordinates,
+      owners: tube.owners,
+    } as unknown as IAutoMovieHumanPreparedSkin;
+
+    const master = AutoMovieHumanParametricShape.masterFromPreparedSkin(fakeSkin);
+    assert.equal(getterCalls, 0);
+    assert.strictEqual(master.positions, posF32);
+    assert.strictEqual(master.normals, normF32);
+    assert.strictEqual(master.indices, idxU16);
+
+    const session: IHumanParametricShapeEvaluator =
+      AutoMovieHumanParametricShape.prepare({ master });
+    assert.equal(getterCalls, 0);
+    assert.equal(session.vertexCount, tube.positions.length / 3);
+    const neutral: IHumanParametricShapeFrame = session.evaluate({});
+    assert.equal(neutral.identity, true);
   });
 });

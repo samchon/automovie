@@ -1,5 +1,6 @@
 import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
 import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
+import type { IHumanNativeModeAAdapter } from "./IHumanNativeModeAAdapter";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
 import type { IHumanParametricShapeRequest } from "./IHumanParametricShapeRequest";
 import type { IHumanTangentFrameTransfer } from "./IHumanTangentFrameTransfer";
@@ -17,6 +18,9 @@ export interface IHumanParametricShapeEvaluator {
 
   /** Underlying Mode-A evaluator, or null when Mode A was not configured. */
   readonly modeA: IHumanModeAEvaluator | null;
+
+  /** Underlying native fields to Mode-A adapter, or null when unconfigured. */
+  readonly nativeAdapter: IHumanNativeModeAAdapter | null;
 
   /** Underlying Mode-B evaluator, or null when Mode B was not configured. */
   readonly modeB: IHumanModeBEvaluator | null;

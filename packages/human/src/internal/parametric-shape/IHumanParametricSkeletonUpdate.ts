@@ -6,6 +6,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
+
 /**
  * Synchronized humanoid skeleton rest state derived from updated anatomical
  * segment frames for live parametric editing (#5154).
@@ -31,4 +33,7 @@ export interface IHumanParametricSkeletonUpdate {
   readonly jointAxes: Readonly<
     Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>
   >;
+
+  /** Head-frame-transported jaw rig (`pivot`, `incisor`, and `facialJaw` in metres). */
+  readonly jaw: IHumanJawRig;
 }

@@ -7,6 +7,7 @@ import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
 import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
 import type { IHumanModeBBasis } from "./IHumanModeBBasis";
+import type { IHumanNativeModeAConfig } from "./IHumanNativeModeAConfig";
 
 /**
  * Preparation input for a unified real-time parametric shape session on one
@@ -31,6 +32,13 @@ export interface IHumanParametricShapeInput {
 
   /** Optional Mode-A analytic wall owner specs by surface owner name. */
   readonly modeAOwners?: ReadonlyMap<string, IHumanModeAOwnerSpec>;
+
+  /**
+   * Optional closed-form native fields adapter configuration. When provided,
+   * `evaluate({ nativeFields })` drives both Mode-A wall scaling and
+   * eye-chamber-coupled skeleton rest-frame sync directly from native fields.
+   */
+  readonly native?: IHumanNativeModeAConfig;
 
   /** Optional Mode-B linear shape basis bank on the same master topology. */
   readonly modeBBasis?: IHumanModeBBasis;

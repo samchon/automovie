@@ -1,8 +1,12 @@
 import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
 import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
+import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
+import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
 import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
+import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
+import type { IHumanNativeModeAAdapter } from "./IHumanNativeModeAAdapter";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
 import type { IHumanParametricShapeInput } from "./IHumanParametricShapeInput";
@@ -17,6 +21,7 @@ import { extractHumanNativeSkeleton } from "./extractHumanNativeSkeleton";
 import { offsetHumanSegmentFrames } from "./offsetHumanSegmentFrames";
 import { prepareHumanModeAEvaluator } from "./prepareHumanModeAEvaluator";
 import { prepareHumanModeBEvaluator } from "./prepareHumanModeBEvaluator";
+import { prepareHumanNativeModeAAdapter } from "./prepareHumanNativeModeAAdapter";
 import { prepareHumanPortBandBlend } from "./prepareHumanPortBandBlend";
 import { prepareHumanTangentFrameTransfer } from "./prepareHumanTangentFrameTransfer";
 import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
@@ -25,11 +30,12 @@ import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
  * Prepare a unified real-time parametric shape session over one fixed master
  * topology (#5154).
  *
- * Precomputes Mode-A section coordinates, C2 quintic Hermite port-band
- * anchors, Mode-B shape basis buffers, and per-vertex TBN morph-delta frames
- * once at preparation, then evaluates every interactive slider update into
- * reused typed arrays with zero topology regeneration, zero skin re-transfer
- * and exact bit-identical reproduction at neutral zero parameters.
+ * Precomputes Mode-A section coordinates (optionally wired directly from
+ * `input.native` via `prepareHumanNativeModeAAdapter`), C2 quintic Hermite
+ * port-band anchors, Mode-B shape basis buffers, and per-vertex TBN morph-delta
+ * frames once at preparation, then evaluates every interactive slider update
+ * into reused typed arrays with zero topology regeneration, zero skin
+ * re-transfer and exact bit-identical reproduction at neutral zero parameters.
  */
 export function prepareHumanParametricShape(
   input: IHumanParametricShapeInput,
@@ -46,9 +52,31 @@ export function prepareHumanParametricShape(
   const masterNormals: Float64Array = Float64Array.from(input.master.normals);
   const indices: Uint32Array = Uint32Array.from(input.master.indices);
 
+  const nativeAdapter: IHumanNativeModeAAdapter | null =
+    input.native !== undefined
+      ? prepareHumanNativeModeAAdapter({
+          ...input.native,
+          servedOwners: input.native.servedOwners ?? input.master.owners,
+        })
+      : null;
+
+  let effectiveModeAOwners: ReadonlyMap<string, IHumanModeAOwnerSpec> | undefined =
+    input.modeAOwners;
+  if (nativeAdapter !== null && nativeAdapter.ownerSpecs.size > 0) {
+    if (effectiveModeAOwners === undefined) {
+      effectiveModeAOwners = nativeAdapter.ownerSpecs;
+    } else {
+      const merged: Map<string, IHumanModeAOwnerSpec> = new Map(
+        nativeAdapter.ownerSpecs,
+      );
+      for (const [name, spec] of effectiveModeAOwners) merged.set(name, spec);
+      effectiveModeAOwners = merged;
+    }
+  }
+
   const modeA: IHumanModeAEvaluator | null =
-    input.modeAOwners !== undefined && input.modeAOwners.size > 0
-      ? prepareHumanModeAEvaluator(input.master, input.modeAOwners)
+    effectiveModeAOwners !== undefined && effectiveModeAOwners.size > 0
+      ? prepareHumanModeAEvaluator(input.master, effectiveModeAOwners)
       : null;
   const portBlend: IHumanPortBandBlend | null =
     modeA !== null && modeA.covered < vertexCount
@@ -98,13 +126,26 @@ export function prepareHumanParametricShape(
     if (request.modeB !== undefined && modeB === null)
       throw new Error("parametric session has no Mode-B basis configured");
 
+    // Adapt native fields once when the native Mode-A adapter is configured.
+    const adaptedNative: IHumanNativeModeAAdaptResult | null =
+      request.nativeFields !== undefined && nativeAdapter !== null
+        ? nativeAdapter.adapt(request.nativeFields)
+        : null;
+
     // Start from the exact neutral master positions.
     outPositions.set(masterPositions);
     let shapeChanged: boolean = false;
 
-    if (request.modeA !== undefined && modeA !== null && modeAScratch !== null) {
+    const effectiveModeA: IHumanModeAUpdate | undefined =
+      request.modeA !== undefined
+        ? request.modeA
+        : adaptedNative !== null && !adaptedNative.identity
+          ? adaptedNative.modeA
+          : undefined;
+
+    if (effectiveModeA !== undefined && modeA !== null && modeAScratch !== null) {
       const scatter: IHumanShapeScatter = modeA.evaluate(
-        request.modeA,
+        effectiveModeA,
         modeAScratch,
       );
       const count: number = scatter.vertices.length;
@@ -136,15 +177,22 @@ export function prepareHumanParametricShape(
       if (!modeBResult.identity) shapeChanged = true;
     }
 
-    // Resolve live skeleton frames when requested or when Mode B shifts joints.
-    const explicitFrames:
+    // Resolve live skeleton frames when requested, adapted from nativeFields,
+    // or shifted by Mode-B joint offsets. Neutral nativeFields reuse the cached
+    // neutral skeleton directly without flagging skeletonChanged.
+    let explicitFrames:
       | ReadonlyMap<string, IAutoMovieHumanSegmentFrame>
-      | undefined =
-      request.skeletonFrames !== undefined
-        ? request.skeletonFrames
-        : request.nativeFields !== undefined
-          ? extractHumanNativeSkeleton(request.nativeFields).frames
-          : undefined;
+      | undefined;
+    if (request.skeletonFrames !== undefined) {
+      explicitFrames = request.skeletonFrames;
+    } else if (adaptedNative !== null) {
+      explicitFrames = adaptedNative.skeletonIdentity
+        ? undefined
+        : adaptedNative.frames;
+    } else if (request.nativeFields !== undefined) {
+      explicitFrames = extractHumanNativeSkeleton(request.nativeFields).frames;
+    }
+
     const hasJointOffsets: boolean =
       modeBResult !== null && modeBResult.jointOffsets.size > 0;
     const skeletonChanged: boolean =
@@ -199,6 +247,7 @@ export function prepareHumanParametricShape(
   return {
     vertexCount,
     modeA,
+    nativeAdapter,
     modeB,
     morphTransfer,
     evaluate,

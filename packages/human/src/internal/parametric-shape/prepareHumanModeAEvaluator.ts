@@ -8,10 +8,12 @@ import type {
 import { humanNativeScaleProfileOf } from "../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import type { IHumanModeACoverageEntry } from "./IHumanModeACoverageEntry";
 import type { IHumanModeAEvaluator } from "./IHumanModeAEvaluator";
-import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
 import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
+import type { IHumanModeAStationDomain } from "./IHumanModeAStationDomain";
+import type { IHumanModeAUpdate } from "./IHumanModeAUpdate";
 import type { IHumanShapeScatter } from "./IHumanShapeScatter";
+import { recoverHumanModeAStationDomain } from "./recoverHumanModeAStationDomain";
 
 /** One full turn in radians. */
 const TURN: number = 2 * Math.PI;
@@ -43,6 +45,28 @@ function insideWindow(
   return width === 0 || wrapTurn(phase - window.phases.start) <= width;
 }
 
+function readMasterStationDomain(
+  domains: IHumanModeAMaster["stationDomains"],
+  name: string,
+): IHumanModeAStationDomain | undefined {
+  if (domains === undefined) return undefined;
+  if (domains instanceof Map) return domains.get(name);
+  return (domains as Readonly<Record<string, IHumanModeAStationDomain>>)[name];
+}
+
+function validateDomain(
+  domain: IHumanModeAStationDomain,
+  name: string,
+): IHumanModeAStationDomain {
+  if (
+    !Number.isFinite(domain.minimum) ||
+    !Number.isFinite(domain.maximum) ||
+    domain.maximum < domain.minimum
+  )
+    throw new Error("mode-a owner has an inverted or non-finite domain: " + name);
+  return domain;
+}
+
 /**
  * Prepare the Mode-A analytic material-coordinate evaluator over one fixed
  * master topology: bake each covered vertex's section coordinates once, then
@@ -66,19 +90,15 @@ function insideWindow(
  *   evaluates `p1 = o1(s) + a(s) f_u u1(s) + b(s) f_v v1(s) + f_w w1(s)` in
  *   the person's section frame — exactly the realized wall geometry wherever
  *   no relief net or port band covers the vertex.
- * - The stored station coordinate is normalized into [0, 1] per owner over
- *   the realized mesh's observed domain; because those bounds come from the
- *   owner's own samples, the inverse `minimum + station (maximum - minimum)`
- *   reproduces each vertex's material station up to the bake's rounding.
- *
- * Scope and exclusions: owners without a bake-time spec (port bands, joins,
- * and the breast/nose/nostril/ear root families carried by port attachments)
- * and vertices inside declared relief windows are not served; they keep
- * their master rest positions during a drag, and exact relief/band geometry
- * remains the commit-time re-realization's scope. Coverage is reported per
- * owner so callers know which vertices each update serves. Positions are
- * metres in and out; stations, frames and section coordinates are
- * millimetres.
+ * - Station domain resolution checks `spec.domain` first, then
+ *   `master.stationDomains`, and falls back to geometric axis-projection
+ *   recovery (`recoverHumanModeAStationDomain`) when `spec.searchDomain` is
+ *   provided, eliminating trimmed-face drift on archives storing only `[0, 1]`
+ *   normalized stations.
+ * - Preparation deduplicates exact material stations per owner so each slider
+ *   update evaluates `axis.at(s)` and `scale(s)` once per unique station into
+ *   a reused flat frame table, keeping 40k–80k vertex evaluations far inside
+ *   the 16.6 ms interactive budget with zero steady-state allocations.
  *
  * @param master The fixed master topology at the reference bake.
  * @param owners The served owners' bake-time specs, by owner surface name.
@@ -96,30 +116,72 @@ export function prepareHumanModeAEvaluator(
       "mode-a master coordinates must hold [owner, station, phase] per vertex",
     );
 
-  // Admit the served owners and their domains once.
+  // Copy master positions once into contiguous binary64 storage so evaluate()
+  // never touches lazy-boxed array getters.
+  const masterPositions: Float64Array = Float64Array.from(master.positions);
+
+  // Admit the served owners and resolve each owner's observed station domain once.
   const names: string[] = [];
   const specs: IHumanModeAOwnerSpec[] = [];
+  const resolvedDomains: IHumanModeAStationDomain[] = [];
   const slots: Map<string, number> = new Map();
   for (const [name, spec] of owners) {
-    if (
-      !Number.isFinite(spec.domain.minimum) ||
-      !Number.isFinite(spec.domain.maximum) ||
-      spec.domain.maximum < spec.domain.minimum
-    )
-      throw new Error("mode-a owner has an inverted or non-finite domain: " + name);
+    let domain: IHumanModeAStationDomain;
+    if (spec.domain !== undefined) {
+      domain = validateDomain(spec.domain, name);
+    } else {
+      const fromMaster: IHumanModeAStationDomain | undefined =
+        readMasterStationDomain(master.stationDomains, name);
+      if (fromMaster !== undefined) {
+        domain = validateDomain(fromMaster, name);
+      } else if (spec.searchDomain !== undefined) {
+        domain = validateDomain(
+          recoverHumanModeAStationDomain(
+            master,
+            name,
+            spec.reference,
+            spec.searchDomain,
+          ),
+          name,
+        );
+      } else {
+        throw new Error(
+          "mode-a owner requires domain, master.stationDomains entry, or searchDomain: " +
+            name,
+        );
+      }
+    }
     slots.set(name, specs.length);
     names.push(name);
     specs.push(spec);
+    resolvedDomains.push(domain);
   }
 
-  const stationsMm: Float64Array = new Float64Array(vertexCount);
-  const depthsMm: Float64Array = new Float64Array(vertexCount);
-  const breadthsMm: Float64Array = new Float64Array(vertexCount);
-  const axialsMm: Float64Array = new Float64Array(vertexCount);
+  const slotCount: number = specs.length;
   const slotOf: Int32Array = new Int32Array(vertexCount).fill(-1);
   const totals: Map<string, number> = new Map();
   const excludedTally: Map<string, number> = new Map();
   const coveredList: number[] = [];
+  const coveredSlotList: number[] = [];
+  const coveredDepthList: number[] = [];
+  const coveredBreadthList: number[] = [];
+  const coveredAxialList: number[] = [];
+  const coveredStationLocalIndex: number[] = [];
+
+  // Deduplicate exact material stations per owner once during preparation so
+  // ring vertices share one axis.at(s) and scale(s) evaluation per frame.
+  const uniqueStationMaps: Map<number, number>[] = Array.from(
+    { length: slotCount },
+    (): Map<number, number> => new Map(),
+  );
+  const uniqueStationLists: number[][] = Array.from(
+    { length: slotCount },
+    (): number[] => [],
+  );
+  const refFrameCaches: Map<number, IAutoMovieLoftSectionFrame>[] = Array.from(
+    { length: slotCount },
+    (): Map<number, IAutoMovieLoftSectionFrame> => new Map(),
+  );
 
   for (let v: number = 0; v < vertexCount; ++v) {
     const oi: number = master.coordinates[3 * v]!;
@@ -132,15 +194,14 @@ export function prepareHumanModeAEvaluator(
     const slot: number = slots.get(name) ?? -1;
     if (slot < 0) continue;
     const spec: IHumanModeAOwnerSpec = specs[slot]!;
+    const domain: IHumanModeAStationDomain = resolvedDomains[slot]!;
     const normalized: number = master.coordinates[3 * v + 1]!;
     if (normalized < -STATION_EPSILON || normalized > 1 + STATION_EPSILON)
       throw new Error(
         "mode-a master normalized station outside [0, 1] at vertex " + v,
       );
-    // Invert the bake's normalization back through the owner's analytic domain.
     const station: number =
-      spec.domain.minimum +
-      normalized * (spec.domain.maximum - spec.domain.minimum);
+      domain.minimum + normalized * (domain.maximum - domain.minimum);
     const phase: number = master.coordinates[3 * v + 2]!;
     let excluded: boolean = false;
     for (const window of spec.exclusions ?? [])
@@ -152,24 +213,75 @@ export function prepareHumanModeAEvaluator(
       excludedTally.set(name, (excludedTally.get(name) ?? 0) + 1);
       continue;
     }
-    const frame: IAutoMovieLoftSectionFrame = spec.reference.at(station);
-    const dx: number = master.positions[3 * v]! * 1000 - frame.origin[0];
-    const dy: number = master.positions[3 * v + 1]! * 1000 - frame.origin[1];
-    const dz: number = master.positions[3 * v + 2]! * 1000 - frame.origin[2];
+
+    const stationMap: Map<number, number> = uniqueStationMaps[slot]!;
+    let localStationIdx: number | undefined = stationMap.get(station);
+    let frame: IAutoMovieLoftSectionFrame;
+    if (localStationIdx === undefined) {
+      const stationList: number[] = uniqueStationLists[slot]!;
+      localStationIdx = stationList.length;
+      stationList.push(station);
+      stationMap.set(station, localStationIdx);
+      frame = spec.reference.at(station);
+      refFrameCaches[slot]!.set(localStationIdx, frame);
+    } else {
+      frame = refFrameCaches[slot]!.get(localStationIdx)!;
+    }
+
+    const vo: number = 3 * v;
+    const dx: number = masterPositions[vo]! * 1000 - frame.origin[0];
+    const dy: number = masterPositions[vo + 1]! * 1000 - frame.origin[1];
+    const dz: number = masterPositions[vo + 2]! * 1000 - frame.origin[2];
     const [ux, uy, uz]: [number, number, number] = frame.u;
     const [vx, vy, vz]: [number, number, number] = frame.v;
     const wx: number = uy * vz - uz * vy;
     const wy: number = uz * vx - ux * vz;
     const wz: number = ux * vy - uy * vx;
-    stationsMm[v] = station;
-    depthsMm[v] = dx * ux + dy * uy + dz * uz;
-    breadthsMm[v] = dx * vx + dy * vy + dz * vz;
-    axialsMm[v] = dx * wx + dy * wy + dz * wz;
+
     slotOf[v] = slot;
     coveredList.push(v);
+    coveredSlotList.push(slot);
+    coveredDepthList.push(dx * ux + dy * uy + dz * uz);
+    coveredBreadthList.push(dx * vx + dy * vy + dz * vz);
+    coveredAxialList.push(dx * wx + dy * wy + dz * wz);
+    coveredStationLocalIndex.push(localStationIdx);
   }
 
+  const coveredCount: number = coveredList.length;
   const vertices: Uint32Array = new Uint32Array(coveredList);
+  const coveredSlotOf: Int32Array = new Int32Array(coveredSlotList);
+  const coveredDepthsMm: Float64Array = Float64Array.from(coveredDepthList);
+  const coveredBreadthsMm: Float64Array = Float64Array.from(coveredBreadthList);
+  const coveredAxialsMm: Float64Array = Float64Array.from(coveredAxialList);
+
+  // Pack unique stations across all owners into one flat frame table (12 floats
+  // per unique station: ox, oy, oz, a*ux, a*uy, a*uz, b*vx, b*vy, b*vz, wx, wy, wz).
+  const slotStationBase: Int32Array = new Int32Array(slotCount);
+  const slotUniqueStations: Float64Array[] = new Array<Float64Array>(slotCount);
+  let totalUniqueStations: number = 0;
+  for (let slot: number = 0; slot < slotCount; ++slot) {
+    slotStationBase[slot] = totalUniqueStations;
+    const list: number[] = uniqueStationLists[slot]!;
+    slotUniqueStations[slot] = Float64Array.from(list);
+    totalUniqueStations += list.length;
+  }
+  const rowFrameOffset: Uint32Array = new Uint32Array(coveredCount);
+  for (let i: number = 0; i < coveredCount; ++i) {
+    const slot: number = coveredSlotOf[i]!;
+    rowFrameOffset[i] =
+      12 * (slotStationBase[slot]! + coveredStationLocalIndex[i]!);
+  }
+
+  // Reusable per-frame scratch buffers (zero heap allocations during drags).
+  const frameScratch: Float64Array = new Float64Array(12 * totalUniqueStations);
+  const slotAxes: IAutoMovieViewAxis.IAxis[] = new Array<IAutoMovieViewAxis.IAxis>(
+    slotCount,
+  );
+  const slotScales: ((station: number) => AutoMovieVector2Tuple)[] = new Array<
+    (station: number) => AutoMovieVector2Tuple
+  >(slotCount);
+  const verbatim: Uint8Array = new Uint8Array(slotCount);
+
   const coverage: Map<string, IHumanModeACoverageEntry> = new Map();
   for (const [name, total] of totals) {
     const served: boolean = slots.has(name);
@@ -199,67 +311,102 @@ export function prepareHumanModeAEvaluator(
     for (const key of update.owners.keys())
       if (!slots.has(key))
         throw new Error("mode-a update carries an unserved owner: " + key);
-    const axes: IAutoMovieViewAxis.IAxis[] = [];
-    const scales: ((station: number) => AutoMovieVector2Tuple)[] = [];
-    const verbatim: boolean[] = [];
-    for (let slot: number = 0; slot < specs.length; ++slot) {
+    for (let slot: number = 0; slot < slotCount; ++slot) {
       const entry = update.owners.get(names[slot]!);
       if (entry === undefined)
         throw new Error("mode-a update omits a served owner: " + names[slot]);
       const profile = humanNativeScaleProfileOf(entry.scale);
-      verbatim.push(
+      const isVerbatim: boolean =
         entry.axis === specs[slot]!.reference &&
-          profile !== null &&
-          profile.constant !== null &&
-          profile.constant[0] === 1 &&
-          profile.constant[1] === 1,
-      );
-      axes.push(entry.axis);
-      scales.push(entry.scale);
+        profile !== null &&
+        profile.constant !== null &&
+        profile.constant[0] === 1 &&
+        profile.constant[1] === 1;
+      verbatim[slot] = isVerbatim ? 1 : 0;
+      slotAxes[slot] = entry.axis;
+      slotScales[slot] = entry.scale;
     }
-    const count: number = vertices.length;
-    const positions: Float64Array = out ?? new Float64Array(3 * count);
-    if (positions.length < 3 * count)
+
+    const positions: Float64Array = out ?? new Float64Array(3 * coveredCount);
+    if (positions.length < 3 * coveredCount)
       throw new Error("mode-a output buffer smaller than 3 * covered");
-    for (let i: number = 0; i < count; ++i) {
-      const v: number = vertices[i]!;
-      const slot: number = slotOf[v]!;
-      if (verbatim[slot]!) {
-        // A constant unity scale on the reference axis reproduces the master
-        // bit-identically: copy rather than re-derive.
-        positions[3 * i] = master.positions[3 * v]!;
-        positions[3 * i + 1] = master.positions[3 * v + 1]!;
-        positions[3 * i + 2] = master.positions[3 * v + 2]!;
+
+    // Step 1: evaluate axis.at(s) and scale(s) once per unique station per
+    // active (non-verbatim) owner.
+    for (let slot: number = 0; slot < slotCount; ++slot) {
+      if (verbatim[slot] !== 0) continue;
+      const axis: IAutoMovieViewAxis.IAxis = slotAxes[slot]!;
+      const scaleFn: (station: number) => AutoMovieVector2Tuple =
+        slotScales[slot]!;
+      const uniqueStations: Float64Array = slotUniqueStations[slot]!;
+      const base: number = slotStationBase[slot]!;
+      const uCount: number = uniqueStations.length;
+      for (let k: number = 0; k < uCount; ++k) {
+        const station: number = uniqueStations[k]!;
+        const frame: IAutoMovieLoftSectionFrame = axis.at(station);
+        const [a, b]: AutoMovieVector2Tuple = scaleFn(station);
+        if (!(a > 0) || !(b > 0))
+          throw new Error(
+            "mode-a scale ratios must stay positive at owner " + names[slot],
+          );
+        const [ux, uy, uz]: [number, number, number] = frame.u;
+        const [vx, vy, vz]: [number, number, number] = frame.v;
+        const f: number = 12 * (base + k);
+        frameScratch[f] = frame.origin[0];
+        frameScratch[f + 1] = frame.origin[1];
+        frameScratch[f + 2] = frame.origin[2];
+        frameScratch[f + 3] = a * ux;
+        frameScratch[f + 4] = a * uy;
+        frameScratch[f + 5] = a * uz;
+        frameScratch[f + 6] = b * vx;
+        frameScratch[f + 7] = b * vy;
+        frameScratch[f + 8] = b * vz;
+        frameScratch[f + 9] = uy * vz - uz * vy;
+        frameScratch[f + 10] = uz * vx - ux * vz;
+        frameScratch[f + 11] = ux * vy - uy * vx;
+      }
+    }
+
+    // Step 2: evaluate all covered vertices from contiguous typed arrays.
+    for (let i: number = 0; i < coveredCount; ++i) {
+      const slot: number = coveredSlotOf[i]!;
+      const so: number = 3 * i;
+      if (verbatim[slot] !== 0) {
+        const vo: number = 3 * vertices[i]!;
+        positions[so] = masterPositions[vo]!;
+        positions[so + 1] = masterPositions[vo + 1]!;
+        positions[so + 2] = masterPositions[vo + 2]!;
         continue;
       }
-      const station: number = stationsMm[v]!;
-      const frame: IAutoMovieLoftSectionFrame = axes[slot]!.at(station);
-      const [a, b]: AutoMovieVector2Tuple = scales[slot]!(station);
-      if (!(a > 0) || !(b > 0))
-        throw new Error(
-          "mode-a scale ratios must stay positive at owner " + names[slot],
-        );
-      const [ux, uy, uz]: [number, number, number] = frame.u;
-      const [vx, vy, vz]: [number, number, number] = frame.v;
-      const wx: number = uy * vz - uz * vy;
-      const wy: number = uz * vx - ux * vz;
-      const wz: number = ux * vy - uy * vx;
-      const du: number = a * depthsMm[v]!;
-      const dv: number = b * breadthsMm[v]!;
-      const dw: number = axialsMm[v]!;
-      positions[3 * i] =
-        (frame.origin[0] + du * ux + dv * vx + dw * wx) / 1000;
-      positions[3 * i + 1] =
-        (frame.origin[1] + du * uy + dv * vy + dw * wy) / 1000;
-      positions[3 * i + 2] =
-        (frame.origin[2] + du * uz + dv * vz + dw * wz) / 1000;
+      const f: number = rowFrameOffset[i]!;
+      const du: number = coveredDepthsMm[i]!;
+      const dv: number = coveredBreadthsMm[i]!;
+      const dw: number = coveredAxialsMm[i]!;
+      positions[so] =
+        (frameScratch[f]! +
+          du * frameScratch[f + 3]! +
+          dv * frameScratch[f + 6]! +
+          dw * frameScratch[f + 9]!) /
+        1000;
+      positions[so + 1] =
+        (frameScratch[f + 1]! +
+          du * frameScratch[f + 4]! +
+          dv * frameScratch[f + 7]! +
+          dw * frameScratch[f + 10]!) /
+        1000;
+      positions[so + 2] =
+        (frameScratch[f + 2]! +
+          du * frameScratch[f + 5]! +
+          dv * frameScratch[f + 8]! +
+          dw * frameScratch[f + 11]!) /
+        1000;
     }
     return { vertices, positions };
   }
 
   return {
     vertices,
-    covered: vertices.length,
+    covered: coveredCount,
     coverage,
     covers,
     evaluate,

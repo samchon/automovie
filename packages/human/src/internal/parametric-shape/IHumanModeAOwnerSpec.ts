@@ -3,11 +3,14 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
+import type { IHumanModeAStationDomain } from "./IHumanModeAStationDomain";
+
 /**
  * Bake-time declaration of one surface owner the analytic evaluator serves:
  * the family's axis at the reference bake, the observed station domain the
- * bake normalized into [0, 1], and the relief windows whose vertices have no
- * per-vertex closed form under wall scaling.
+ * bake normalized into [0, 1] (or an analytic search bracket for geometric
+ * domain recovery when loaded from a normalized skin archive), and the relief
+ * windows whose vertices have no per-vertex closed form under wall scaling.
  *
  * Only trunk and limb wall families qualify: their surfaces scale as
  * `a(s) f_u`, `b(s) f_v` about the section frame under the native source
@@ -27,18 +30,20 @@ export interface IHumanModeAOwnerSpec {
   /**
    * The owner's observed material-station domain in millimetres over the
    * realized master vertices, exactly as used at the bake to normalize each
-   * vertex station into [0, 1]. The evaluator inverts a vertex's normalized
-   * station as `minimum + station * (maximum - minimum)`; because the bounds
-   * come from the owner's own samples, inversion reproduces each vertex's
-   * material station up to the bake's floating-point rounding.
+   * vertex station into [0, 1]. When omitted, Mode A reads `master.stationDomains`
+   * if supplied, or recovers the observed domain geometrically via
+   * `searchDomain`.
    */
-  domain: {
-    /** Observed lowest material station, mm. */
-    minimum: number;
+  domain?: IHumanModeAStationDomain;
 
-    /** Observed highest material station, mm. */
-    maximum: number;
-  };
+  /**
+   * Analytic station bracket in millimetres containing the owner's surviving
+   * vertices, used by `recoverHumanModeAStationDomain` when neither `domain`
+   * nor `master.stationDomains` supplies observed bounds (for example on a
+   * trimmed master LOD restored from an archive that stores only `[0, 1]`
+   * normalized coordinates).
+   */
+  searchDomain?: IHumanModeAStationDomain;
 
   /**
    * Relief and feature windows inside which Mode A does not serve vertices.

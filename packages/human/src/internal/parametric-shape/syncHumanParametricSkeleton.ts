@@ -16,11 +16,12 @@ import type { IHumanParametricSkeletonUpdate } from "./IHumanParametricSkeletonU
  * live anatomical segment frames without re-rigging or re-binding skin weights
  * (#5154).
  *
- * When `baseFrames` is supplied, the jaw pivot and incisor landmarks are
- * transported rigidly with the `head` segment frame (mapping neutral head
- * local coordinates into the updated head frame in metres) so changing trunk
- * or neck height carries the jaw joint seamlessly with the cranium. Passing
- * `frames === baseFrames` leaves the jaw pivot bit-identical.
+ * When `baseFrames` is supplied, the jaw `pivot`, `incisor`, and `facialJaw`
+ * landmarks are transported rigidly with the `head` segment frame (mapping
+ * neutral head local coordinates into the updated head frame in metres) so
+ * changing trunk or neck height carries the jaw joint and facial jaw landmark
+ * seamlessly with the cranium. Passing `frames === baseFrames` leaves the jaw
+ * rig bit-identical.
  *
  * @param frames Live anatomical segment frames in millimetres.
  * @param jaw Neutral jaw rig (pivot and incisor in metres).
@@ -53,6 +54,7 @@ export function syncHumanParametricSkeleton(
     restTransforms,
     restFrames: derived.restFrames,
     jointAxes: derived.jointAxes,
+    jaw: effectiveJaw,
   };
 }
 
@@ -71,6 +73,7 @@ function transportJawWithHead(
     ...jaw,
     pivot: mapPointAcrossFrames(jaw.pivot, baseHead, nextHead),
     incisor: mapPointAcrossFrames(jaw.incisor, baseHead, nextHead),
+    facialJaw: mapPointAcrossFrames(jaw.facialJaw, baseHead, nextHead),
   };
 }
 

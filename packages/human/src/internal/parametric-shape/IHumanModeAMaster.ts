@@ -1,3 +1,5 @@
+import type { IHumanModeAStationDomain } from "./IHumanModeAStationDomain";
+
 /**
  * The fixed master topology at the reference bake: the invariant vertex
  * positions and material coordinates every slider update re-evaluates.
@@ -24,4 +26,13 @@ export interface IHumanModeAMaster {
 
   /** The surface faces' names by owner index. */
   owners: readonly string[];
+
+  /**
+   * Optional per-owner observed millimetre station domains captured before
+   * `[0, 1]` normalization. When present, Mode A uses these exact bounds
+   * whenever an owner spec omits an explicit `domain`.
+   */
+  stationDomains?:
+    | ReadonlyMap<string, IHumanModeAStationDomain>
+    | Readonly<Record<string, IHumanModeAStationDomain>>;
 }

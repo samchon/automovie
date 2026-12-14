@@ -367,7 +367,7 @@ export function prepareHumanTangentFrameTransfer(
       const rawNx: number = normals[vo]!;
       const rawNy: number = normals[vo + 1]!;
       const rawNz: number = normals[vo + 2]!;
-      const nLen: number = Math.hypot(rawNx, rawNy, rawNz);
+      const nLen: number = Math.sqrt(rawNx * rawNx + rawNy * rawNy + rawNz * rawNz);
       const f: number = 9 * slot;
       const nx: number = nLen > MIN_EDGE_LENGTH_M ? rawNx / nLen : refFrames[f + 6]!;
       const ny: number = nLen > MIN_EDGE_LENGTH_M ? rawNy / nLen : refFrames[f + 7]!;
@@ -387,7 +387,7 @@ export function prepareHumanTangentFrameTransfer(
         const rx: number = ex - dotN * nx;
         const ry: number = ey - dotN * ny;
         const rz: number = ez - dotN * nz;
-        const rLen: number = Math.hypot(rx, ry, rz);
+        const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
         if (rLen > MIN_EDGE_LENGTH_M) {
           tx = rx / rLen;
           ty = ry / rLen;
@@ -511,7 +511,7 @@ export function prepareHumanTangentFrameTransfer(
             const rx: number = mt * tx + mb * bx + mn * nx;
             const ry: number = mt * ty + mb * by + mn * ny;
             const rz: number = mt * tz + mb * bz + mn * nz;
-            const rLen: number = Math.hypot(rx, ry, rz);
+            const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
             if (rLen > MIN_EDGE_LENGTH_M) {
               outNorm[o] = rx / rLen - nx;
               outNorm[o + 1] = ry / rLen - ny;

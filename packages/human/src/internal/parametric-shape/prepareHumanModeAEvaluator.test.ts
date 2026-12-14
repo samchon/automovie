@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieCoreViewAxis } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieLoftSectionFrame,
@@ -10,8 +11,11 @@ import { describe, test } from "vitest";
 import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanModeAOwnerSpec } from "./IHumanModeAOwnerSpec";
+import type { IHumanModeAStationDomain } from "./IHumanModeAStationDomain";
 import type { IHumanShapeScatter } from "./IHumanShapeScatter";
+import { extractHumanModeAStationDomains } from "./extractHumanModeAStationDomains";
 import { prepareHumanModeAEvaluator } from "./prepareHumanModeAEvaluator";
+import { recoverHumanModeAStationDomain } from "./recoverHumanModeAStationDomain";
 
 /** One full turn in radians. */
 const TURN: number = 2 * Math.PI;
@@ -524,5 +528,222 @@ describe("prepareHumanModeAEvaluator", () => {
         ]),
       }),
     );
+    // Omitting domain, master.stationDomains, and searchDomain is refused.
+    assert.throws(() =>
+      prepareHumanModeAEvaluator(
+        bake.master,
+        new Map<string, IHumanModeAOwnerSpec>([
+          ["wall-twist", { reference: REFERENCE_TWIST }],
+        ]),
+      ),
+    );
+  });
+
+  test("extracts raw station domains and reads master.stationDomains without spec.domain", () => {
+    const rawCoordinates: number[] = SEEDS.flatMap((seed: IVertexSeed): number[] => [
+      seed.owner,
+      seed.station,
+      seed.phase,
+    ]);
+    const extracted: Map<string, IHumanModeAStationDomain> =
+      extractHumanModeAStationDomains(rawCoordinates, OWNER_NAMES);
+    assert.deepEqual(extracted.get("wall-twist"), {
+      minimum: 100,
+      maximum: 400,
+    });
+    assert.deepEqual(extracted.get("wall-straight"), {
+      minimum: 40,
+      maximum: 240,
+    });
+    assert.deepEqual(extracted.get("port-band"), {
+      minimum: 10,
+      maximum: 30,
+    });
+
+    const bake = freshBake();
+    const masterWithDomains: IHumanModeAMaster = {
+      ...bake.master,
+      stationDomains: extracted,
+    };
+    const evaluator = prepareHumanModeAEvaluator(
+      masterWithDomains,
+      new Map<string, IHumanModeAOwnerSpec>([
+        ["wall-twist", { reference: REFERENCE_TWIST }],
+        ["wall-straight", { reference: REFERENCE_STRAIGHT }],
+      ]),
+    );
+    const scaleTwist = humanNativeScaleProfileCreate([[200, [1.08, 0.92]]]);
+    const scaleStraight = humanNativeScaleProfileCreate([[140, [0.95, 1.07]]]);
+    const scatter: IHumanShapeScatter = evaluator.evaluate({
+      owners: new Map([
+        ["wall-twist", { axis: REFERENCE_TWIST, scale: scaleTwist }],
+        ["wall-straight", { axis: REFERENCE_STRAIGHT, scale: scaleStraight }],
+      ]),
+    });
+    for (let row: number = 0; row < scatter.vertices.length; ++row) {
+      const seed: IVertexSeed = SEEDS[scatter.vertices[row]!]!;
+      const [a, b]: AutoMovieVector2Tuple =
+        seed.owner === 0 ? scaleTwist(seed.station) : scaleStraight(seed.station);
+      const axis: IAutoMovieViewAxis.IAxis =
+        seed.owner === 0 ? REFERENCE_TWIST : REFERENCE_STRAIGHT;
+      const truth: [number, number, number] = pointOn(
+        axis,
+        seed.station,
+        a * seed.du,
+        b * seed.dv,
+        seed.dw,
+      );
+      assert.ok(millimetreError(scatter.positions, row, truth) < 1e-9);
+    }
+  });
+
+  test("recovers trimmed-face observed station domains on curved jointed axes without archived bounds", () => {
+    // Analytic jointed limb axis spans [0, 620] mm; trimming keeps only
+    // [95, 485] mm (simulating #5146 trimmed master LOD) and one boundary row
+    // carries a nonzero out-of-plane remainder f_w = 2.0 mm.
+    const jointedRes = AutoMovieCoreViewAxis.jointed(
+      [
+        [0, 1200, 160],
+        [10, 900, 195],
+        [45, 590, 205],
+      ],
+      [25],
+      [1, 0, 0],
+    );
+    assert.equal(jointedRes.success, true);
+    const limbAxis: IAutoMovieViewAxis.IAxis = jointedRes.value!;
+
+    const trimmedSeeds: IVertexSeed[] = [];
+    const trimmedStations: number[] = [95, 145, 210, 290, 355, 420, 485];
+    for (let sIdx: number = 0; sIdx < trimmedStations.length; ++sIdx) {
+      const station: number = trimmedStations[sIdx]!;
+      for (let m: number = 0; m < 8; ++m) {
+        const phase: number = (TURN * m) / 8;
+        const dw: number = sIdx === 0 && m === 0 ? 2.0 : 0;
+        trimmedSeeds.push({
+          owner: 0,
+          station,
+          phase,
+          du: 44 * Math.cos(phase),
+          dv: 38 * Math.sin(phase),
+          dw,
+        });
+      }
+    }
+    const bake = bakeMaster(["trimmed-limb"], [limbAxis], trimmedSeeds);
+
+    const recovered: IHumanModeAStationDomain = recoverHumanModeAStationDomain(
+      bake.master,
+      "trimmed-limb",
+      limbAxis,
+      { minimum: 0, maximum: 620 },
+    );
+    assert.ok(
+      Math.abs(recovered.minimum - 95) < 1e-6,
+      `recovered minimum drifted: ${recovered.minimum}`,
+    );
+    assert.ok(
+      Math.abs(recovered.maximum - 485) < 1e-6,
+      `recovered maximum drifted: ${recovered.maximum}`,
+    );
+
+    // Prepare Mode A using searchDomain only (no explicit domain), then evaluate
+    // a stretched/scaled person axis and verify sub-micrometre accuracy.
+    const evaluator = prepareHumanModeAEvaluator(
+      bake.master,
+      new Map<string, IHumanModeAOwnerSpec>([
+        [
+          "trimmed-limb",
+          { reference: limbAxis, searchDomain: { minimum: 0, maximum: 620 } },
+        ],
+      ]),
+    );
+    const shiftedRes = AutoMovieCoreViewAxis.jointed(
+      [
+        [4, 1218, 166],
+        [14, 892, 204],
+        [52, 560, 214],
+      ],
+      [25],
+      [1, 0, 0],
+    );
+    assert.equal(shiftedRes.success, true);
+    const personAxis: IAutoMovieViewAxis.IAxis = shiftedRes.value!;
+    const personScale = humanNativeScaleProfileCreate([
+      [100, [1.12, 0.91]],
+      [480, [0.94, 1.09]],
+    ]);
+    const scatter: IHumanShapeScatter = evaluator.evaluate({
+      owners: new Map([
+        ["trimmed-limb", { axis: personAxis, scale: personScale }],
+      ]),
+    });
+    for (let row: number = 0; row < scatter.vertices.length; ++row) {
+      const seed: IVertexSeed = trimmedSeeds[scatter.vertices[row]!]!;
+      const [a, b]: AutoMovieVector2Tuple = personScale(seed.station);
+      const truth: [number, number, number] = pointOn(
+        personAxis,
+        seed.station,
+        a * seed.du,
+        b * seed.dv,
+        seed.dw,
+      );
+      assert.ok(
+        millimetreError(scatter.positions, row, truth) < 1e-5,
+        `trimmed recovery vertex ${row} error exceeded 1e-5 mm`,
+      );
+    }
+  });
+
+  test("evaluates axis.at and scale at most once per unique station (ring work-count guard)", () => {
+    // 5 distinct stations x 16 meridian vertices = 80 covered vertices.
+    const ringStations: number[] = [50, 110, 170, 230, 290];
+    const ringSeeds: IVertexSeed[] = [];
+    for (const station of ringStations) {
+      for (let m: number = 0; m < 16; ++m) {
+        const phase: number = (TURN * m) / 16;
+        ringSeeds.push({
+          owner: 0,
+          station,
+          phase,
+          du: 50 * Math.cos(phase),
+          dv: 42 * Math.sin(phase),
+          dw: 0,
+        });
+      }
+    }
+    const bake = bakeMaster(["ring-wall"], [REFERENCE_TWIST], ringSeeds);
+    const evaluator = prepareHumanModeAEvaluator(
+      bake.master,
+      new Map<string, IHumanModeAOwnerSpec>([
+        ["ring-wall", { reference: REFERENCE_TWIST, domain: bake.domains[0]! }],
+      ]),
+    );
+
+    let axisCalls: number = 0;
+    let scaleCalls: number = 0;
+    const personAxis: IAutoMovieViewAxis.IAxis = {
+      at: (station: number): IAutoMovieLoftSectionFrame => {
+        axisCalls += 1;
+        return REFERENCE_TWIST.at(station);
+      },
+    };
+    const rawScale = humanNativeScaleProfileCreate([
+      [50, [1.1, 0.92]],
+      [290, [0.96, 1.08]],
+    ]);
+    const countingScale = (station: number): AutoMovieVector2Tuple => {
+      scaleCalls += 1;
+      return rawScale(station);
+    };
+
+    const scratch: Float64Array = new Float64Array(3 * evaluator.covered);
+    const scatter: IHumanShapeScatter = evaluator.evaluate(
+      { owners: new Map([["ring-wall", { axis: personAxis, scale: countingScale }]]) },
+      scratch,
+    );
+    assert.strictEqual(scatter.positions, scratch);
+    assert.equal(axisCalls, ringStations.length);
+    assert.equal(scaleCalls, ringStations.length);
   });
 });
