@@ -1,25 +1,17 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreRandom } from "@automovie/core";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieRandom,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanExchange,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanHostage,
-  AutoMovieMotionHumanMelee,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
 import { admitted, origin } from "../profile-entities/plan";
-import { held, humanPlan, pose, site, stage, stock, type HumanCases } from "./stage";
+import { held, humanPlan, inHand, pose, site, stage, stock, type HumanCases } from "./stage";
 
 /** A knife with grip, bladeHandle and point affordances for hostage pairs. */
 function hostageKnife(holder: string): IAutoMovieMotionHumanProp {
@@ -133,101 +125,17 @@ export function combat(cases: HumanCases): void {
     },
   });
 
-  // Melee rows prepared directly with a held weapon matching AutoMovieMotionHumanMelee.test.ts.
+  // Use the performer's actual entry grip and final playback readers.
   function melee(
     name: "knifeSlash" | "knifeBackslash" | "knifeStab" | "stabOverhand" | "clubStrike",
     propName: string,
     producer: "createSword" | "createClub",
     kind: string,
-    siteId?: string,
+    siteId: string = "grip",
   ): void {
-    cases.set(name, {
-      motions: [name],
-      actionCount: 1,
-      prepare: () => {
-        const body = PlaygroundBodies.get("m1").body;
-        const standing = admitted(AutoMovieMotionHumanPerformance.prepare({
-          seed: name,
-          performers: [{
-            subject: "a", body, at: origin.position, yaw: 0,
-            proficiency: { type: "level", level: "trained" },
-          }],
-          composition: { type: "sequence", parts: [] },
-        }));
-        const entryPose = standing.pose("a")(0);
-        const entryPosture = standing.posture("a")(0);
-        const entryBones = standing.bones("a")(0);
-        const foot = (side: AutoMovieHumanSide) => {
-          const b = entryBones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
-          return {
-            ankle: b.worldPosition,
-            rotation: b.worldRotation,
-            planted: true,
-            velocity: origin.position,
-            acceleration: origin.position,
-            spin: origin.position,
-          };
-        };
-        const weapon = stock(propName, producer, pose(-0.25, 0.9, 0.2), { kind });
-        const p = 2 / 3;
-        const params = { blade: propName };
-        const context: IAutoMovieMotionHumanActionContext<typeof params> = {
-          subject: "a",
-          body,
-          params,
-          skill: {
-            p,
-            seed: name,
-            axes: {
-              timing: p, path: p, balance: p, guard: p, power: p,
-              speed: p, recovery: p, reaction: p, anticipation: p, sequencing: p,
-            },
-          },
-          entry: {
-            time: 0,
-            pose: entryPose,
-            velocity: { joints: [], spins: [], linear: origin.position, angular: origin.position },
-            acceleration: origin.position,
-            posture: entryPosture,
-            feet: { left: foot("left"), right: foot("right") },
-            supports: [
-              { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
-              { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
-            ],
-            base: { kind: "standing" },
-            holds: { right: propName },
-            ...(siteId === undefined ? {} : { holdSites: { right: { site: siteId } } }),
-            uses: {},
-          },
-          offset: 0,
-          // The solo fixture has no scheduling pass left. Its aim and prop
-          // readers are final, so prepare the same segments playback uses.
-          settled: true,
-          prepareAim: () => () => ({
-            success: true,
-            value: { point: { x: 0, y: 1.4, z: 1.2 }, normal: { x: 0, y: 0, z: -1 } },
-          }),
-          action: () => ({ success: false, value: null, errors: [] }),
-          performer: () => { throw new Error(`No partner in ${name} fixture`); },
-          prop: () => ({ prop: weapon, frame: () => weapon.frame, state: () => ({}) }),
-          meeting: () => { throw new Error(`No meeting in ${name} fixture`); },
-          cue: () => ({ success: true, value: [] }),
-          obstacles: () => [],
-          random: (channel?: string): IAutoMovieRandom =>
-            AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(name, "a", "unit", "1", channel ?? "")),
-          series: (channel?: string) => ({
-            random: AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(name, "a", "unit", "series", channel ?? "")),
-            index: 1,
-          }),
-        };
-        const plan = admitted(AutoMovieMotionHumanMelee[name](context));
-        const evaluate = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-        return {
-          duration: plan.end,
-          read: (time: number) => evaluate(time, [], undefined, entryPosture),
-        };
-      },
-    });
+    stage(cases, act(name, { blade: propName }), () => [
+      inHand(propName, producer, siteId, "right", { kind }),
+    ]);
   }
   melee("knifeSlash", "knife", "createSword", "knife");
   melee("knifeBackslash", "knife", "createSword", "knife");
