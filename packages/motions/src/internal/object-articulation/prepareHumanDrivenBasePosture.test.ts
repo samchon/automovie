@@ -1,7 +1,10 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedRoot,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -10,7 +13,7 @@ import { preparedMotion } from "../test/motions/preparedMotion";
 import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
 
 describe("prepareHumanDrivenBasePosture", () => {
-  test("lays independent root tracks over the entry posture and returns undefined for overlays or input-coupled roots", async () => {
+  test("lays independent root and root-bearing posture tracks over entry and returns undefined for overlays, input-coupled roots, or live followers", async () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {});
     const rootTrack: IAutoMovieMotionHumanPreparedRoot = {
@@ -45,6 +48,28 @@ describe("prepareHumanDrivenBasePosture", () => {
         1e-9,
       ),
     );
+
+    const postureTrack: IAutoMovieMotionHumanPreparedPosture = {
+      type: "posture",
+      name: "turnBase",
+      slot: 0,
+      over: false,
+      start: 0,
+      end: 2.0,
+      channels: ["root", "trunk", "leftLeg", "rightLeg"],
+      driven: ["root", "trunk", "leftLeg", "rightLeg"],
+      read: (t: number) => ({
+        ...context.entry.posture,
+        root: { x: 0, y: context.entry.posture.root.y, z: 0 },
+        yaw: 45 * t,
+      }),
+    };
+    const readPosture = prepareHumanDrivenBasePosture({
+      context,
+      motion: { ...baseMotion, tracks: [postureTrack] },
+    })!;
+    assert.ok(readPosture !== undefined);
+    assert.equal(readPosture(1.0).yaw, 45);
 
     assert.equal(
       prepareHumanDrivenBasePosture({

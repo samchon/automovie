@@ -1,16 +1,24 @@
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedProp,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
@@ -77,15 +85,43 @@ export function prepareSpan(
   const { transition }: Action = action;
   if (
     own &&
+    base !== undefined &&
     transition?.offset !== undefined &&
     start < Math.min(end, action.end, transition.cut + transition.duration)
-  )
-    return refuse(
-      track,
-      start,
-      "the path starts while the displayed root is blending from the previous action",
-      "start the root-relative path after the entry blend",
+  ) {
+    const sampleAt: IAutoMovieMotionHumanPosture = base(start - offset);
+    const rotationAt: IAutoMovieQuaternion = humanPostureHeading(sampleAt);
+    const rootAt: IAutoMovieTransform = {
+      translation: sampleAt.root,
+      rotation: rotationAt,
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const blended: IAutoMoviePose = transition.offset(
+      Math.max(0, start - transition.cut),
+      {
+        skeleton: action.context.body.skeleton.id,
+        root: rootAt,
+        joints: [],
+      },
     );
+    const movedRoot: boolean =
+      blended.root !== null &&
+      (AutoMovieEngineVector3.distance(
+        blended.root.translation,
+        rootAt.translation,
+      ) > 1e-6 ||
+        AutoMovieEngineQuaternion.angle(
+          blended.root.rotation,
+          rootAt.rotation,
+        ) > 1e-6);
+    if (movedRoot)
+      return refuse(
+        track,
+        start,
+        "the path starts while the displayed root is blending from the previous action",
+        "start the root-relative path after the entry blend",
+      );
+  }
   const placed: ReturnType<NonNullable<typeof live>["at"]> | undefined = fixed === undefined
     ? live?.at(start - offset)
     : prepareExternalHumanFrame(action.context, fixed).at(0);
