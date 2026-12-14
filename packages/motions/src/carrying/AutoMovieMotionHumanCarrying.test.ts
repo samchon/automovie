@@ -4,14 +4,18 @@ import { nclose } from "@automovie/config";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedProp,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -147,6 +151,54 @@ describe("carrying rigid load", () => {
       ],
     };
   }
+
+  test("tabletop moves share one prop course and release only at set-down", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const prop: IAutoMovieMotionHumanProp = load(body);
+    const params: AutoMovieMotionHumanCarrying.ITabletop = {
+      prop: prop.subject, leftSite: "left-handle", rightSite: "right-handle", seconds: 0.6,
+    };
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanCarrying.ITabletop> =
+      motionActionContext(body, params, {
+        props: [prop],
+        posture: gripped(body, prop),
+        holds: { left: prop.subject, right: prop.subject },
+      });
+    const height: number = prop.frame.position.y;
+    const slide: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanCarrying.slideOnSurface({
+        ...context, params: { ...params, to: { x: 0.04, z: 0.36 } },
+      }),
+    );
+    const lift: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanCarrying.liftTwoHand({
+        ...context, params: { ...params, height: height + 0.05 },
+      }),
+    );
+    const lower: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanCarrying.setDownTwoHand({
+        ...context, params: { ...params, height: height - 0.05 },
+      }),
+    );
+    for (const plan of [slide, lift, lower]) {
+      assert.equal(plan.tracks.filter(
+        (track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop",
+      ).length, 1);
+      assert.ok(nclose(plan.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === "arrive",
+      )!.time, 0.6));
+      assert.deepEqual(plan.contacts.filter(
+        (contact: IAutoMovieMotionHumanPreparedContact): boolean => contact.kind === "grip",
+      ).map(
+        (contact: IAutoMovieMotionHumanPreparedContact): string => contact.part,
+      ), ["leftHand", "rightHand"]);
+      assert.deepEqual(plan.holds.map(
+        (hold: IAutoMovieMotionHumanPreparedHold): string => hold.side,
+      ), plan === lower ? [] : ["left", "right"]);
+    }
+    for (const move of [AutoMovieMotionHumanCarrying.liftTwoHand, AutoMovieMotionHumanCarrying.setDownTwoHand])
+      assert.equal(readMotionFinding(move({ ...context, params: { ...params, height } })).axis, "height");
+  });
 
   test("The box and level tray share the walk's clock and keep both entry grips", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -22,6 +22,9 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
   /** One-based occurrence in the performer's chain. Zero for an unscheduled law. */
   readonly instance: number;
 
+  /** First dropped action whose missing cue or entry state this refusal depends on. */
+  readonly causedBy?: IAutoMovieMotionError.IDroppedAction;
+
   /** Action parameter or composition axis that produced the finding. */
   readonly axis: string;
 
@@ -48,6 +51,14 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
 
 /** Categories of a motion finding. */
 export namespace IAutoMovieMotionError {
+  /** The performer and occurrence to repair before retrying a dependent action. */
+  export interface IDroppedAction {
+    readonly performer: string;
+    readonly act: string;
+    readonly instance: number;
+    readonly anchor?: string;
+  }
+
   /** The numerical termination and its original diagnostic. */
   export interface IQuadraticTermination {
     /** Why no step was returned. */

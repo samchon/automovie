@@ -8,6 +8,14 @@ For a generated film, prepare the motion the chosen hint inputs must carry. When
 
 Prepare the [coarse entities](../development/entities.md#coarse-first) and [choose actions](compose/composition.md#selecting-an-implementation) for the promised behavior. Follow [catalog case review](catalog-cases.md) to verify it.
 
+## First beat
+
+<!-- @reference AutoMovieMotionHumanPerformance.prepare and AutoMovieRenderFilm.subjects. -->
+
+Register one actor and one beat with the required props, supports and camera. Choose a beat the actor can perform alone. For a shared contact, check the approach first and add the partner before judging contact.
+
+Run the [motion preflight](compose/refusals.md#motion-preflight) and [inspect the beat](segment-review.md#review-windows) before adding other actions or performers. Repeat both checks on the expanded passage.
+
 ## The decisive passage
 
 <!-- @reference [Disney Animation](https://disneyanimation.com/process/layout/) on staging with the camera. Blender Studio on the [timed edit](https://studio.blender.org/tools/pipeline-overview/pre-production/editorial) and [blocking pass](https://studio.blender.org/tools/artist-guide/shot-production/animation). -->

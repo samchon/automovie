@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePreparationHost,
   IAutoMovieSchedule,
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleContext,
@@ -70,6 +71,8 @@ export function resolveHumanPerformanceSchedule(
   // Cut errors come from the timing callback too. Record them with the
   // attempted placement before the next action at the same film second.
   const recorded: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> = new Set();
+  const missing: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
+  const interrupted: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
   const result = AutoMovieCoreSchedule.resolveResult(composition, {
     skipUnplaced(
       error: IAutoMovieScheduleError,
@@ -79,7 +82,12 @@ export function resolveHumanPerformanceSchedule(
         readHumanPerformancePerson(self, error.subject);
       const finding: IAutoMovieMotionError | undefined = diagnose(error, site.ordinal);
       if (finding === undefined || self.diagnostics === undefined) return false;
-      addFinding({ ...finding, source: error }, site.start);
+      const node: IAutoMovieComposition = site.placement;
+      const root: IAutoMovieMotionError.IDroppedAction | undefined =
+        node.type === "at" ? missing.get(node.anchor) : undefined;
+      if (node.type === "at" && root !== undefined)
+        skipDependent(node.part, root);
+      addFinding({ ...finding, source: error, ...(root === undefined ? {} : { causedBy: root }) }, site.start);
       return true;
     },
     timing: (
@@ -101,7 +109,11 @@ export function resolveHumanPerformanceSchedule(
       self.horizon = context.horizon;
       self.demandAnchor = context.demandAnchor;
       self.meeting = context.meeting;
+      const notify: IAutoMoviePreparationHost["__automovieMotionProgress"] =
+        (globalThis as IAutoMoviePreparationHost).__automovieMotionProgress;
+      const started: number = notify === undefined ? 0 : performance.now();
       try {
+        notify?.({ type: "action", performer: intent.subject, act: intent.capability });
         const placed: ReturnType<ReturnType<typeof preparePlaceHumanIntent>> = preparePlaceHumanIntent(
           self,
           intent,
@@ -114,17 +126,51 @@ export function resolveHumanPerformanceSchedule(
         )(context.start);
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
-        if (!placed.success)
+        if (!placed.success) {
+          const prior: IAutoMovieMotionError.IDroppedAction | undefined =
+            interrupted.get(intent.subject);
+          let root: IAutoMovieMotionError.IDroppedAction | undefined;
           for (const finding of placed.errors) {
-            collect(finding, context.start);
+            const cause: IAutoMovieMotionError.IDroppedAction | undefined =
+              finding.domain === "motion"
+                ? finding.causedBy ?? (
+                    finding.kind === "base" || finding.kind === "reach" || finding.kind === "affordance"
+                      ? prior
+                      : undefined
+                  )
+                : finding.kind === "anchor"
+                  ? missing.get(String(finding.value))
+                  : undefined;
+            root ??= cause;
+            collect(finding, context.start, cause);
             recorded.add(finding);
           }
+          const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
+          root ??= {
+            performer: intent.subject,
+            act: intent.capability,
+            instance: first?.domain === "motion" && first.instance > 0
+              ? first.instance
+              : readHumanPerformanceWhere(self, intent).instance,
+            ...(intent.anchor === undefined ? {} : { anchor: intent.anchor }),
+          };
+          drop(intent, root);
+        } else {
+          if (intent.parameters?.over !== true) interrupted.delete(intent.subject);
+          if (intent.anchor !== undefined) missing.delete(intent.anchor);
+        }
         return placed;
       } finally {
         self.demand = outer;
         self.horizon = outerHorizon;
         self.demandAnchor = outerAnchored;
         self.meeting = outerMeeting;
+        notify?.({
+          type: "action",
+          performer: intent.subject,
+          act: intent.capability,
+          milliseconds: performance.now() - started,
+        });
       }
     },
     until: (
@@ -234,12 +280,26 @@ export function resolveHumanPerformanceSchedule(
     if (!recorded.has(finding)) collect(finding);
   return result.value ?? { entries: [], end: 0 };
 
+  // Only a primary action supplies the next base. A failed overlay can
+  // still remove a cue used by another performer.
+  function drop(intent: IAutoMovieIntent, root: IAutoMovieMotionError.IDroppedAction): void {
+    if (intent.anchor !== undefined) missing.set(intent.anchor, root);
+    if (intent.parameters?.over !== true) interrupted.set(intent.subject, root);
+  }
+
+  function skipDependent(node: IAutoMovieComposition, root: IAutoMovieMotionError.IDroppedAction): void {
+    if (node.type === "intent") drop(node.intent, root);
+    else if (node.type === "at") skipDependent(node.part, root);
+    else for (const part of node.parts) skipDependent(part, root);
+  }
+
   function collect(
     finding: IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"],
     observed?: number,
+    cause?: IAutoMovieMotionError.IDroppedAction,
   ): void {
     if (finding.domain === "motion") {
-      addFinding(finding, finding.location?.filmTime ?? observed ?? 0);
+      addFinding(cause === undefined ? finding : { ...finding, causedBy: cause }, finding.location?.filmTime ?? observed ?? 0);
       return;
     }
     const filmTime: number = observed ?? finding.site.start;
@@ -281,7 +341,7 @@ export function resolveHumanPerformanceSchedule(
       fix: finding.fix,
     }, filmTime, finding.location?.point, finding.severity);
     addFinding(
-      { ...diagnosed, severity: finding.severity, source: finding },
+      { ...diagnosed, severity: finding.severity, source: finding, ...(cause === undefined ? {} : { causedBy: cause }) },
       filmTime,
     );
   }

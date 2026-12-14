@@ -10,6 +10,7 @@ import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
 import { carryingCarryHang } from "../internal/carrying/carryingCarryHang";
 import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
 import { carryingTurn } from "../internal/carrying/carryingTurn";
+import { prepareTabletopMove } from "../internal/carrying/prepareTabletopMove";
 import type { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMotionHumanLocomotion";
 
 /**
@@ -17,6 +18,55 @@ import type { AutoMovieMotionHumanLocomotion } from "../locomotion/AutoMovieMoti
  * load hanging from either hand.
  */
 export namespace AutoMovieMotionHumanCarrying {
+  /** A rigid prop already held by its two sites on a level work surface. */
+  export interface ITabletop extends Pick<IParams, "prop" | "leftSite" | "rightSite"> {
+    /** Fixed seconds from the displayed pose to the destination. */
+    seconds: number;
+  }
+
+  /** Horizontal destination of the prop origin in world metres. */
+  export interface ISlide extends ITabletop {
+    to: Pick<IAutoMovieVector3, "x" | "z">;
+  }
+
+  /** World height of the prop origin at the end of a vertical move, in metres. */
+  export interface IVertical extends ITabletop {
+    height: number;
+  }
+
+  /**
+   * Slide a held object at its entry height and attitude. Both grips persist at `arrive`.
+   * Enter with the base and both grips established. An unreachable grip refuses the course.
+   * @mechanics delegated
+   */
+  export function slideOnSurface(
+    context: IAutoMovieMotionHumanActionContext<ISlide>,
+  ): ReturnType<typeof prepareTabletopMove> {
+    return prepareTabletopMove(context, "slide");
+  }
+
+  /**
+   * Raise the prop from two established grips and retain them at `arrive`.
+   * Its attitude and horizontal position stay fixed. Choose a height above entry.
+   * @mechanics delegated
+   */
+  export function liftTwoHand(
+    context: IAutoMovieMotionHumanActionContext<IVertical>,
+  ): ReturnType<typeof prepareTabletopMove> {
+    return prepareTabletopMove(context, "lift");
+  }
+
+  /**
+   * Lower the held prop vertically and release both grips together at `arrive`.
+   * Supply the origin height that puts the bottom on the support, below entry.
+   * @mechanics delegated
+   */
+  export function setDownTwoHand(
+    context: IAutoMovieMotionHumanActionContext<IVertical>,
+  ): ReturnType<typeof prepareTabletopMove> {
+    return prepareTabletopMove(context, "lower");
+  }
+
   /** The ground destination and the load's separate world-space arrival. */
   export interface IParams {
     /** The prop's attitude follows its keys for a box or stays level for a tray. */

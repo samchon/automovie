@@ -4,6 +4,7 @@ import { AutoMovieArchetypeSword } from "@automovie/archetypes";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPrepared,
@@ -81,6 +82,31 @@ function decisive(plan: IAutoMovieMotionHumanPrepared): number {
  * @evidence contracts/development/testing.md#independent-expectations Hand heights and sides come from the fencer's own shoulder and entry wrist, and the feint's share from its authored half stroke.
  */
 describe("AutoMovieMotionHumanFencing", () => {
+  test("stage travel requires custody and a drop cues release at the end of the hold", async (): Promise<void> => {
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFencing.IArmedTravel> =
+      await fencer<AutoMovieMotionHumanFencing.IArmedTravel>({
+        prop: "sword", mode: "walk", path: [{ x: 0, y: 0, z: 1 }], seconds: 3,
+      });
+    const missing: ReturnType<typeof AutoMovieMotionHumanFencing.armedTravel> =
+      AutoMovieMotionHumanFencing.armedTravel({ ...context, entry: { ...context.entry, holds: {} } });
+    assert.ok(!missing.success && missing.errors[0]!.kind === "affordance");
+    const travel: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanFencing.armedTravel(context),
+    );
+    assert.ok(travel.events.some(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "hold" && event.time === 3,
+    ));
+    const released: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanFencing.dropWeapon({
+        ...context, params: { prop: "sword", side: "right", holdSeconds: 0.25, openSeconds: 0.5 },
+      }),
+    );
+    assert.ok(released.events.some(
+      (event: IAutoMovieMotionEvent): boolean => event.name === "dropped" && event.time === 0.25,
+    ));
+    assert.equal(released.launches.length, 1);
+  });
+
   test("the roof guard holds the hand above the shoulder and the fool below", async () => {
     const rise = async (guard: "high" | "low"): Promise<number> => {
       const context = await fencer({ blade: "sword", guard });

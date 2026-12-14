@@ -20,6 +20,8 @@ Recheck before acceptance if a repair changes the tested cue or how it will be c
 
 ### First programming assignment
 
+Require a [one-actor check](../motion/performance.md#first-beat) before assigning the ensemble. Review the actor's actual entry, action and exit in the registered shot.
+
 At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the people and props that affect contact, placement or visibility. Mark layout-only participants separately.
 
 Have the author stage the passage under [the decisive passage](../motion/performance.md#the-decisive-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).

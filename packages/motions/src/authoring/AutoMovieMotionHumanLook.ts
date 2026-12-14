@@ -66,8 +66,12 @@ export namespace AutoMovieMotionHumanLook {
     /** The stimulus that starts a reaction, immediately when absent. */
     cue?: IAutoMovieMotionHumanLook.IParams["cue"];
 
-    /** Optional horizontal half-width of the uncued field, in degrees. */
-    field?: number;
+    /**
+     * Horizontal half-width in degrees for an uncued look. Use `recruited`
+     * to bound the turn by the combined yaw of the participating segments,
+     * including when a cue starts the look.
+     */
+    field?: number | "recruited";
 
     /** Fixed action seconds, when supplied. */
     duration?: number;

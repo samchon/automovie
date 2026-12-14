@@ -473,6 +473,14 @@ test("collects refusals without publishing an unrealized action or its event", a
   assert.ok(!missingContact.success && missingContact.value === null);
   assert.equal(missingContact.errors[0]?.axis, "of");
   const reach = refused.errors.find(({ kind }) => kind === "reach")!;
+  assert.deepEqual(refused.errors[2]!.causedBy, {
+    performer: performer.subject,
+    act: "unreachable-touch",
+    instance: 1,
+    anchor: "touch",
+  });
+  assert.equal(refused.errors[3]!.causedBy, undefined);
+  assert.equal(refused.errors[4]!.causedBy, undefined);
   assert.equal(reach.performer, performer.subject);
   assert.equal(reach.domain, "motion");
   assert.equal(reach.severity, "error");

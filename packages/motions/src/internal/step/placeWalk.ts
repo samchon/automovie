@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
 
@@ -45,7 +46,7 @@ export function placeWalk<Instant extends string>(
         unit: "s",
       },
       reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
-      fix: "end the window later, by the walk's prepared duration",
+      fix: end === start ? PHASE_END_HINT : "end the window later, by the walk's prepared duration",
     }), value: entered };
   const placed: ReturnType<typeof prepareHumanWalk> = prepareHumanWalk(
     context,

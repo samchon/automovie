@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { admitLocomotionEnd } from "./admitLocomotionEnd";
 import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "../step-authoring/place-step-locomotion/IStepLocomotionStage";
 import { place as placeStepLocomotionPlace } from "../step-authoring/place-step-locomotion/place";
 import { admitStepMovingOpening } from "../step-authoring/prepare-step-locomotion-turn/admitStepMovingOpening";
@@ -29,12 +29,7 @@ export function placeStepped<Instant extends string>(
   }
   const end: number = window.phases.time(window.end);
   const arrival: number = start + stepped.end;
-  const admitted = admitHumanNumericRange("end", end, {
-    kind: "range",
-    minimum: arrival,
-    maximum: null,
-    unit: "s",
-  });
+  const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(start, end, arrival);
   if (!admitted.success)
     return { ...admitted, value: AutoMovieMotionHumanBase.entered(context, { phases: window.phases }) };
   if (stepped.stages.length === 0)
