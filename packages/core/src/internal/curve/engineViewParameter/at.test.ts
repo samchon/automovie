@@ -28,6 +28,14 @@ describe("at", () => {
     assert.equal(at({ type: "root", pole: 1, end: "bottom" }, 1 - 1e-13), 0);
   });
 
+  test("reads a station a hundredth past an end as that end and refuses one farther", () => {
+    assert.equal(at({ type: "angle", bottom: 0, top: 4 }, -0.01), 0);
+    assert.equal(at({ type: "root", pole: 10, end: "bottom" }, 9.99), 0);
+    assert.equal(at({ type: "root", pole: 10, end: "bottom" }, 10 - 1e-14), 0);
+    assert.throws(() => at({ type: "root", pole: 10, end: "bottom" }, 9), /past the bottom root pole 10/);
+    assert.throws(() => at({ type: "angle", bottom: 0, top: 4 }, -1), /outside the angle parameter \[0, 4\]/);
+  });
+
   test("refuses a farther station with its domain", () => {
     assert.throws(
       () => at({ type: "angle", bottom: 0, top: 4 }, 5),

@@ -16,6 +16,14 @@ describe("contains", () => {
     assert.equal(contains({ type: "root", pole: 1, end: "top" }, 1.5), false);
   });
 
+  test("draws the endpoint tolerance between a hundredth and a tenth past the end", () => {
+    assert.equal(contains({ type: "angle", bottom: 0, top: 4 }, -0.01), true);
+    assert.equal(contains({ type: "angle", bottom: 0, top: 4 }, -0.1), false);
+    assert.equal(contains({ type: "root", pole: 10, end: "bottom" }, 9.99), true);
+    assert.equal(contains({ type: "root", pole: 10, end: "bottom" }, 9.9), false);
+    assert.equal(contains(undefined, -5), true);
+  });
+
   test("keeps the closed angle span, endpoint tolerance included", () => {
     const angle = { type: "angle" as const, bottom: 0, top: 4 };
     assert.equal(contains(angle, 0), true);

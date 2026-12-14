@@ -19,6 +19,16 @@ describe("prepare", () => {
     });
   });
 
+  test("reports a refused span as a geometry measurement at the parameter path", () => {
+    const invalid = { type: "angle" as const, bottom: 4, top: 4 };
+    const refused = prepare(invalid);
+    assert.ok(!refused.success);
+    assert.equal(refused.errors[0]?.domain, "geometry");
+    assert.equal(refused.errors[0]?.kind, "measurement");
+    assert.equal(refused.errors[0]?.path, "$input.parameter");
+    assert.deepStrictEqual(refused.errors[0]?.value, invalid);
+  });
+
   test("refuses a nonincreasing or overflowing angle span", () => {
     const reason: string =
       "angle parameter needs increasing endpoints and a representable span";
