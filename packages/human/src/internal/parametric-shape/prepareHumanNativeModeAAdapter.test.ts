@@ -823,13 +823,18 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
 
       for (let sIdx: number = 0; sIdx < check.stations.length; ++sIdx) {
         const station: number = check.stations[sIdx]!;
+        const [a, b]: AutoMovieVector2Tuple =
+          adapted.modeA.owners.get(check.oraclePart.name)!.scale(station);
         const ringVertices: number[] = [];
         for (let m: number = 0; m < sides; ++m) {
           const localIdx: number = sIdx * sides + m;
           const v: number = startV + localIdx;
           ringVertices.push(v);
           const phase: number = samples[localIdx]!.phase;
-          const truthRes = reader.point(station, phase);
+          // The reader takes a polar ray. Follow the original material point
+          // as directional scaling changes the direction of that ray.
+          const ray: number = Math.atan2(b * Math.sin(phase), a * Math.cos(phase));
+          const truthRes = reader.point(station, ray < 0 ? ray + TURN : ray);
           assert.equal(truthRes.success, true);
           const truthMm: AutoMovieVector3Tuple = truthRes.value!;
           const ptErrMm: number = Math.hypot(

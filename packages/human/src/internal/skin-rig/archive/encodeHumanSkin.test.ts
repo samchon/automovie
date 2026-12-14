@@ -368,12 +368,10 @@ describe("prepared skin archive", (): void => {
   });
 
   test("changes the archive version with prepared output", (): void => {
-    // Version 51 adds U16 normalized weights, U8 bone indices, U16 narrow
-    // indices, octahedral I16 base normals, I16 morph normal deltas and
-    // sparse/dense U8 colours; repin the digest in the batch-experiment phase.
+    // Version 52 gives prepared and decoded I16 normal components the same zero.
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [51, "9112b7a366fda4263671b7ea7c8b774a51bdc2c459ae8f74f0ae3dd59e81497d"],
+      [52, "3da3620737ba2dbf85f89fa0053c77a4c0704cdc3a9a1bc2a7d22c4a0d91b973"],
     );
   });
 });

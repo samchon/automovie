@@ -608,7 +608,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         (p: PosedSkinnedMesh): boolean =>
           readSparseMorphLayout(p.geometry) !== undefined,
       )!;
-      const targetVertex: number = 0;
       const posAttrBefore = morphedPiece.geometry.getAttribute(
         "position",
       ) as THREE.BufferAttribute;
@@ -617,6 +616,12 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         morphedPiece.geometry,
       )!;
       const layoutVersionBefore: number = layoutBefore.version;
+      // Region-local vertex zero can belong to an unmorphed boundary ring.
+      const targetVertex: number = layoutBefore.posOffsets.findIndex(
+        (offset: number, i: number): boolean =>
+          i < layoutBefore.vertexCount && offset < layoutBefore.posOffsets[i + 1]!,
+      );
+      assert.ok(targetVertex >= 0);
       const entryTexVersionBefore: number = layoutBefore.posEntryTexture.version;
       morphedPiece.getVertexPosition(targetVertex, beforeOnlyDelta);
       live.applyShape({
@@ -909,13 +914,12 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const geometry = model.parts[0]!.geometry;
     assert.equal(geometry.type, "mesh");
     const mesh: IAutoMovieMesh = geometry.mesh;
-    // Target 0 ("lower") moves rings 0..4 (vertices 0..79) and has `normals: null`.
-    // Vertex 200 sits strictly outside "lower"'s template CSR support.
+    // The lower ring has position support but no normal entries.
     const vertexCount: number = mesh.positions.length / 3;
     const outOfSupportVertex: number = vertexCount - 1;
-    const inSupportVertex: number = 0;
+    const inSupportVertex: number = mesh.targets![0]!.indices![0]!;
 
-    // Add a normal-bearing target on vertex 0 only so we can also test normal out-of-support.
+    // Give the same vertex normal support on a separate target.
     mesh.targets!.push({
       name: "normalPin",
       indices: [inSupportVertex],
@@ -1007,7 +1011,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         /nonzero normal delta.*outside the template CSR sparse morph support/,
       );
 
-      // 4. Dense out-of-support nonzero normal delta on a target that DOES have normal CSR on vertex 0 only.
+      // 4. A dense update cannot extend the normal pin to another vertex.
       const denseBadNormPos: Float32Array = new Float32Array(mesh.positions.length);
       denseBadNormPos[3 * inSupportVertex] = 0.02;
       const denseBadNorm: Float32Array = new Float32Array(mesh.positions.length);
@@ -1235,6 +1239,11 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         (p: PosedSkinnedMesh): THREE.BufferGeometry => p.geometry,
       );
       assert.equal(shells.length, beforeGeos.length);
+      // Each shell is a sibling of its source. Nested regions therefore
+      // precede the main shell in depth-first scene traversal.
+      const byGeometry: Map<THREE.BufferGeometry, THREE.Mesh> = new Map(
+        shells.map((shell: THREE.Mesh) => [shell.geometry, shell] as const),
+      );
 
       live.applyShape({
         positions: new Map([["tube", widenedPositions(mesh)]]),
@@ -1247,7 +1256,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       );
       afterGeos.forEach((geo: THREE.BufferGeometry, k: number): void => {
         assert.notStrictEqual(geo, beforeGeos[k]);
-        assert.strictEqual(shells[k]!.geometry, geo);
+        assert.strictEqual(byGeometry.get(beforeGeos[k]!)!.geometry, geo);
       });
     } finally {
       edge.restore();

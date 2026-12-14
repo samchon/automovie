@@ -14,7 +14,9 @@ The evaluator uses the first available station interval in this order.
 2. Read the master's bounds extracted from the original realization coordinates.
 3. Recover the interval by projecting neutral vertices onto the axis within the search domain. The solver brackets roots over 64 intervals and bisects for 44 steps. Two trimmed regression passes reduce the influence of boundary offsets.
 
-Recovery lets version 51 archives without explicit bounds use the same evaluator. It adds preparation work. Compare recovered intervals against known bounds on trimmed curved and jointed surfaces.
+Recovery lets masters without explicit bounds use the same evaluator. It adds preparation work. Compare recovered intervals against known bounds on trimmed curved and jointed surfaces.
+
+When checking the edited surface, read the scaled ray at `atan2(b sin φ, a cos φ)` for depth and breadth ratios `a` and `b`. The original polar angle selects a different material point under unequal scaling. An arm chain that starts at the humerus has its first turn at the elbow. Only a chain with a separate shoulder turn can hold that turn fixed as the upper arm length changes.
 
 The evaluator groups identical stations per owner during preparation. During a drag it computes one axis frame and one scale pair per distinct station. A ring can share those results across its vertices. A cut with unique stations gets no such savings. Check the call counts independently of the elapsed time.
 

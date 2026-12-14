@@ -11,7 +11,9 @@ export interface IHumanSkinContactWorkerPoolOptions {
   readonly workerScript: string;
   /** Evaluate `workerScript` as inline source instead of a file path. */
   readonly eval?: boolean;
-  /** Maximum milliseconds to wait for any startup or synchronous batch wave. */
+  /** Maximum milliseconds to wait for the worker ready handshake. */
+  readonly startupTimeoutMs?: number;
+  /** Maximum milliseconds to wait for one synchronous batch wave. */
   readonly timeoutMs?: number;
   /** Pure in-process dispatcher used when `workerCount === 0`. */
   readonly createFallbackDispatch: () => IHumanSkinContactWorkerDispatch;

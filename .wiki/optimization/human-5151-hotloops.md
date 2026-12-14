@@ -44,7 +44,7 @@ All algorithms below were inspected directly under `D:/github/contributions` at 
 - B2 quickselect orders equal split coordinates by `(coord, vertex)` and breaks equal squared distances by `(squared, vertex)`, making queries order-independent and deterministic within `1e-12` (verified against brute-force 33-nearest Wendland C2 in the new parity test).
 - B4 fixed-sweep cyclic Jacobi solves the symmetric 3x3 covariance directly on 6 scalars rather than via one-sided column SVD, agreeing within `1e-12` on eigenvalues and well-separated principal directions (`eigenSymmetric3x3.test.ts`). Near exact eigenvalue degeneracy (`l0 == l1`), both principal directions span the same tangent plane and QSHEP3D moment projections depend only on the plane subspace.
 - `prepareHumanSkinTargetShape` keeps a transparent full-mesh fallback if an unreached vertex is ever moved, trading one `O(|moved|)` check per target for guaranteed safety across arbitrary callers.
-- `PREPARED_SKIN_VERSION` and archive digests remain unchanged at v51; measured repinning happens in the batch experiment phase.
+- The hot loop changes retained version 51. [Version 52](human-archive.md#pending-verification) normalizes signed zero for the archive round trip.
 
 ## Verification gaps
 

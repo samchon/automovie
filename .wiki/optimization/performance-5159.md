@@ -4,6 +4,10 @@
 
 ## Motion results
 
+For PR head `4b917337d5`, the [combined profile](https://github.com/samchon/automovie/actions/runs/49369132089/artifacts/16800325590) contains 1,093 rows across all 16 shards. Of these, 920 met budget, 111 refused, 61 ran slow and one timed out. The report requires every row to meet budget. The [gallery bake](https://github.com/samchon/automovie/actions/runs/49369132038/job/151936870622) dispatched all 359 jobs. It produced 327 takes, refused 28 scenes and hit the 120 s compute limit on `sled-and-carry`, `cavalry-charge`, `workshop` and `a-motorcycle-ride`. Separate these from variants left in the queue when the scene check exhausted its overall budget.
+
+The 120 s profile timeout occurred during preparation of `scene:chokehold:3` on checkout `fa1fd9b342`. Its composition changed. For the same ID and composition digest as the earlier run below, 12 previously measured takes now refuse. Start with `cafe`, `partner-dance` and `car-trip` variants 0, 1 and 3, `victory-lap` variant 3 and `lifts-and-carries` variants 0 and 1. Eight previously refused takes with matching digests now meet budget. Seven changed from measured to slow and seven from slow to measured.
+
 The [profile for PR head `00d42951b4`](https://github.com/samchon/automovie/actions/runs/49342522051) failed. The [combined artifact](https://github.com/samchon/automovie/actions/runs/49342522051/artifacts/16785833655) contains 1,093 distinct indices across 16 shards. Every row records checkout revision `13dffcd75d`.
 
 | ID prefix | Measured within budget | Slow | Refused |
@@ -24,6 +28,10 @@ Check the next profile for the effects of grasp reuse and reduced support frames
 
 ## Unit and integration results
 
+On `4b917337d5`, the [ordinary exchange](https://github.com/samchon/automovie/actions/runs/49369132044/job/151975610787) lost the placement event. The giver's arm needed 2.730 s on a 1.000 s trajectory. A stationary placement must report this during pacing so the receiver schedules the pickup against the revised release. Moving receivers retain their own clocks.
+
+The [unit retry](https://github.com/samchon/automovie/actions/runs/49369132044/job/151975607716) stopped before all suites reported. In the projected tube, core subtracted the original normal delta while the shader added its half-precision value. Use the same conversion as Three.js `7817146e973c`, `src/extras/DataUtils.js`, when preparing the contact projector. The four skinning cases still require normal error below `1e-5`.
+
 Compare the same `Run the unit suites` step. The jobs include setup time and run concurrently.
 
 | PR head | Unit step | Unit and integration jobs |
@@ -41,7 +49,7 @@ See the [runner, host and human test coverage](remaining-tests.md) for isolation
 
 The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The following targets still require measurements on the integrated implementation.
 
-The [construction and fixed master topology](human-5146-construction-lod.md) in `7e3e40f277` and `092446e2ff` target 40,000 to 80,000 vertices. The [archive and CLI cache](human-archive.md) use this preset through `4c17cfa08c`. Check the worker host in `4709b6fce6` together with the restoration, cache identity and failure handling changes in `4b392d8087`. Verify the version 51 digest pins before timing cache hits.
+The [construction and fixed master topology](human-5146-construction-lod.md) in `7e3e40f277` and `092446e2ff` target 40,000 to 80,000 vertices. The [archive and CLI cache](human-archive.md) use this preset through `4c17cfa08c`. Check the worker host in `4709b6fce6` together with the restoration, cache identity and failure handling changes in `4b392d8087`. Verify the version 52 digest pins before timing cache hits.
 
 Use the [texture allocation and readback calculations](render-sparse-morph-and-readback.md) to compare the inventory with [live rendering and edits](sparse-morphs.md) in `21a44f6dbd`.
 

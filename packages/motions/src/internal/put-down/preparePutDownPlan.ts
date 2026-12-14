@@ -31,7 +31,9 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
@@ -255,7 +257,7 @@ export function preparePutDownPlan(
     stance === null && initial !== undefined ? initial : travelOf(laid);
   const down: number = travel.carry.duration;
   const back: number = travel.retreat.duration;
-  // The fingers finish opening here. Custody ends at placement.
+  // Only the arm transports stretch. Finger opening keeps its own clock.
   const opened: number = down + opening.value;
   const duration: number = opened + back;
   const free: number = travel.free === undefined ? down : travel.free.carry;
@@ -549,11 +551,14 @@ export function preparePutDownPlan(
     context.carrier === undefined &&
     displacement === undefined &&
     mouth === undefined
-  )
-    return finish(trajectoryArmGoal({
+  ) {
+    // The next action schedules its pickup from this release. Admit the
+    // arm before publishing the clock so pacing can still move the release.
+    const trajectory: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
       context,
       plan,
       side,
+      together: humanArmPlannedTogether(context.handover, true, context.tempo),
       span: {
         start: 0,
         ready: down,
@@ -563,7 +568,13 @@ export function preparePutDownPlan(
       // Read past its end, the arm keeps the angles its return ended
       // with, never a fresh fit of the hanging goal on another branch.
       after: "angles",
-    }));
+    });
+    const admitted: ReturnType<typeof readPreparedHumanPlan> =
+      readPreparedHumanPlan(trajectory);
+    warnings.push(...(admitted.warnings ?? []));
+    if (!admitted.success) return { ...admitted, value: null, warnings };
+    return finish(admitted.value);
+  }
   // An aperture's passage, from its first fixed stop through the opening to
   // the seat and back, is a route the hand keeps; the transports to that
   // stop and back from it are the planner's, as a placement's carry and

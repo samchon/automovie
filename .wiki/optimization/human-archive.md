@@ -58,6 +58,6 @@ Local paths are relative to `D:/github/contributions`. Each mechanism below info
 
 ## Pending verification
 
-The implementation batch has no runtime results. Verify the version 51 archive SHA-256 in `encodeHumanSkin.test.ts` and the normals, weights and targets in `prepareHumanSkin.test.ts` against fresh results. Explain each difference before updating a pin. Run the archive, contact, cache and CLI regressions together with the [campaign checks](performance-5159.md#skin-preparation-and-rendering).
+Version 51 could prepare negative zero in both octahedral coordinates and morph normal deltas. Signed integer storage decoded these as positive zero. Version 52 canonicalizes zero during preparation so exact comparisons survive storage. The dense tube pins now cover decoded octahedral normals and normalized U16 weights. Its bone indices, physical aliases and position targets kept their digests. Run the archive, contact, cache and CLI regressions together with the [campaign checks](performance-5159.md#skin-preparation-and-rendering).
 
 Record peak heap use, deformation drift against the 0.000005 m limit and the four standalone visual comparisons. Separate construction and mouth timings before considering loft reuse in `AutoMovieHumanF1.ts` or mirrored dental arches in `prepareHumanMouthParts.ts`. Both changes need seam and bit parity checks.

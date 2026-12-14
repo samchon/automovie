@@ -93,6 +93,7 @@ export async function createHumanSkinContactWorkerPool(
   }
 
   const timeoutMs: number = options.timeoutMs ?? DEFAULT_BATCH_TIMEOUT_MS;
+  const startupTimeoutMs: number = options.startupTimeoutMs ?? timeoutMs;
   const control: Int32Array<SharedArrayBuffer> = new Int32Array(
     new SharedArrayBuffer(16),
   );
@@ -193,7 +194,7 @@ export async function createHumanSkinContactWorkerPool(
       });
       workers.push(worker);
       ports.push(channel.port1);
-      readyPromises.push(awaitWorkerReady(worker, w, timeoutMs));
+      readyPromises.push(awaitWorkerReady(worker, w, startupTimeoutMs));
     }
     await Promise.all(readyPromises);
     started = true;

@@ -254,7 +254,9 @@ export function prepareHumanNativeModeAAdapter(
     humanPeriodicRailRangeOf(armRootRails);
   const armMaximumRail: number = armFirst + armRailRange[1];
   const armHold: { readonly station: number; readonly window: number } | undefined =
-    armPrior.centres.length >= 3 && armPrior.halves.length > 0
+    // Only a shoulder turn preceding the elbow belongs to the held root.
+    // A humerus-to-wrist chain has just the elbow, which moves with length.
+    armPrior.centres.length >= 4 && armPrior.halves.length > 0
       ? ((): { readonly station: number; readonly window: number } => {
           const ends: number[] = humanPathRunsJoints(
             armPrior.centres,

@@ -150,7 +150,8 @@ function compactMorphNormals(
       -32767,
       Math.min(32767, Math.round(normals[i]! * 16383.5)),
     );
-    out[i] = q / 16383.5;
+    // Math.round can return -0, which has no distinct I16 representation.
+    out[i] = q === 0 ? 0 : q / 16383.5;
   }
   return out;
 }

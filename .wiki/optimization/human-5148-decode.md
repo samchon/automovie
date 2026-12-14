@@ -41,7 +41,7 @@ Both `@automovie/human` and `@automovie/render` share a private non-enumerable s
 - `U16` `indices` stay zero-copy `Uint16Array` views in the JSON reviver. In the mesh post-pass, mesh `indices` remain zero-copy `Uint16Array` inside `IPreparedMeshBuffers`, while sparse morph target `indices` widen to `Uint32Array` to satisfy `IAutoMovieMeshMorphTarget` and match `compactHumanSkin.ts`.
 - `boxMeshAttributes` is removed and replaced by `prepareDecodedMesh`, which moves all decoded typed base attributes (`positions`, `normals`, `uvs`, `colors`, `reliefWeights`, `indices`) into `IPreparedMeshBuffers` and installs lazy getters via `attachPreparedMeshBuffers`.
 - `restoreHumanSkin.ts` reads `readPreparedMeshBuffers(bodyMesh)?.indices ?? bodyMesh.indices` so decode plus restore never materializes `bodyMesh.indices`.
-- `encodeHumanSkin.ts` and archive version 51 bytes remain unchanged; re-encoding a decoded skin continues to produce bit-identical bytes.
+- The typed upload change kept the version 51 layout. [Version 52](human-archive.md#pending-verification) canonicalizes signed zero before storage.
 
 ### Zero-copy static upload and typed region split (`packages/render`)
 
@@ -59,5 +59,5 @@ Both `@automovie/human` and `@automovie/render` share a private non-enumerable s
 
 1. No unit tests, benchmarks, captures, or measurements ran during this implementation pass; local checking used `type.watch.log` only.
 2. Owner regressions written without execution (`packages/human/src/internal/skin-rig/archive/decodeHumanSkin.test.ts`, plus new cases in `packages/render/src/internal/scene-assembly/buildGeometry.test.ts` and `splitMeshMorphRegions.test.ts`) must run in the batch-experiment phase alongside `encodeHumanSkin.test.ts`.
-3. Archive version 51 digest pin in `encodeHumanSkin.test.ts`, measured warm decode time (`<= 1.0 s` on 2.21M mesh / `<= 100 ms` on LOD), peak V8 heap reduction (`>= 3x`), and GPU-vs-CPU parity (`<= 1e-6 m`) remain to be measured in the batch-experiment phase.
+3. The version 52 archive passed the local digest and byte-for-byte round trip in `encodeHumanSkin.test.ts`. Warm decode time (`<= 1.0 s` on 2.21M mesh / `<= 100 ms` on LOD), peak V8 heap reduction (`>= 3x`) and GPU-vs-CPU parity (`<= 1e-6 m`) remain unverified.
 4. Non-owned callers outside this task's scope (`packages/render/src/internal/skeletal-pose/prepareRenderContact.ts`, `packages/render/src/internal/scene-assembly/prepareSceneModel.ts` `shapeSource`, and `packages/human/src/executable/subjects.ts` `pieceReport`) still read `mesh.positions`, `mesh.normals`, or `mesh.indices` directly; lazy getters keep them functionally identical until their owners switch those reads to `readPreparedMeshBuffers` if batch profiling shows materialization cost there.

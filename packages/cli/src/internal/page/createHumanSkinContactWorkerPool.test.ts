@@ -406,6 +406,8 @@ describe("createHumanSkinContactWorkerPool", (): void => {
         workerCount: 2,
         workerScript,
         eval: true,
+        // Only the delayed dispatch should expire, even on a busy runner.
+        startupTimeoutMs: 15_000,
         timeoutMs: 120,
         createFallbackDispatch: createSyntheticDispatch,
       });

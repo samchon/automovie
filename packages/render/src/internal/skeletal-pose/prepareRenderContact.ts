@@ -51,7 +51,7 @@ export function prepareRenderContact(
     buffers?.indices !== undefined ? buffers.indices : source.indices;
   // Pass an explicit shallow typed-array view to core contact preparation so
   // decoded human skins never fire lazy `number[]` boxing getters (#5148).
-  const contactSource: IAutoMovieMesh =
+  let contactSource: IAutoMovieMesh =
     buffers === undefined
       ? source
       : ({
@@ -67,6 +67,21 @@ export function prepareRenderContact(
             ? {}
             : { physicalVertices: source.physicalVertices }),
         } as unknown as IAutoMovieMesh);
+  // The projector subtracts the morph contribution before the shader adds
+  // it back. Both operations must use the same RGBA16F normal deltas.
+  if (source.skin?.strain !== undefined && source.targets?.some(
+    (target: IAutoMovieMeshMorphTarget): boolean => target.normals !== null,
+  )) {
+    contactSource = {
+      ...contactSource,
+      targets: source.targets.map((target: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget =>
+        target.normals === null ? target : {
+          ...target,
+          normals: Float32Array.from(target.normals, (value: number): number =>
+            THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(value))),
+        }),
+    };
+  }
   const factory: AutoMovieCoreImplicitSkinning.IMeshContact =
     AutoMovieCoreImplicitSkinning.prepareMeshContact(
       contactSource,

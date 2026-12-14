@@ -30,5 +30,6 @@ export function skinOctahedralNormalEncode(
   // same unit vector; canonicalize to the non-negative half-edge / `[32767, 32767]`.
   if (Math.abs(qx) === 32767 && qy < 0) qy = -qy;
   if (Math.abs(qy) === 32767 && qx < 0) qx = -qx;
-  return [qx, qy];
+  // I16 stores a single zero. Match it before decoding the prepared mesh.
+  return [qx === 0 ? 0 : qx, qy === 0 ? 0 : qy];
 }
