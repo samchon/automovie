@@ -72,7 +72,6 @@ export function resolveHumanPerformanceSchedule(
   // attempted placement before the next action at the same film second.
   const recorded: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> = new Set();
   const missing: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
-  const interrupted: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
   const result = AutoMovieCoreSchedule.resolveResult(composition, {
     skipUnplaced(
       error: IAutoMovieScheduleError,
@@ -84,7 +83,7 @@ export function resolveHumanPerformanceSchedule(
       if (finding === undefined || self.diagnostics === undefined) return false;
       const node: IAutoMovieComposition = site.placement;
       const root: IAutoMovieMotionError.IDroppedAction | undefined =
-        node.type === "at" ? missing.get(node.anchor) : undefined;
+        node.type === "at" && error.kind === "anchor" ? missing.get(node.anchor) : undefined;
       if (node.type === "at" && root !== undefined)
         skipDependent(node.part, root);
       addFinding({ ...finding, source: error, ...(root === undefined ? {} : { causedBy: root }) }, site.start);
@@ -127,17 +126,11 @@ export function resolveHumanPerformanceSchedule(
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
         if (!placed.success) {
-          const prior: IAutoMovieMotionError.IDroppedAction | undefined =
-            interrupted.get(intent.subject);
           let root: IAutoMovieMotionError.IDroppedAction | undefined;
           for (const finding of placed.errors) {
             const cause: IAutoMovieMotionError.IDroppedAction | undefined =
               finding.domain === "motion"
-                ? finding.causedBy ?? (
-                    finding.kind === "base" || finding.kind === "reach" || finding.kind === "affordance"
-                      ? prior
-                      : undefined
-                  )
+                ? finding.causedBy
                 : finding.kind === "anchor"
                   ? missing.get(String(finding.value))
                   : undefined;
@@ -145,20 +138,18 @@ export function resolveHumanPerformanceSchedule(
             collect(finding, context.start, cause);
             recorded.add(finding);
           }
-          const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
-          root ??= {
-            performer: intent.subject,
-            act: intent.capability,
-            instance: first?.domain === "motion" && first.instance > 0
-              ? first.instance
-              : readHumanPerformanceWhere(self, intent).instance,
-            ...(intent.anchor === undefined ? {} : { anchor: intent.anchor }),
-          };
-          drop(intent, root);
-        } else {
-          if (intent.parameters?.over !== true) interrupted.delete(intent.subject);
-          if (intent.anchor !== undefined) missing.delete(intent.anchor);
-        }
+          if (intent.anchor !== undefined) {
+            const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
+            missing.set(intent.anchor, root ?? {
+              performer: intent.subject,
+              act: intent.capability,
+              instance: first?.domain === "motion" && first.instance > 0
+                ? first.instance
+                : readHumanPerformanceWhere(self, intent).instance,
+              anchor: intent.anchor,
+            });
+          }
+        } else if (intent.anchor !== undefined) missing.delete(intent.anchor);
         return placed;
       } finally {
         self.demand = outer;
@@ -280,16 +271,12 @@ export function resolveHumanPerformanceSchedule(
     if (!recorded.has(finding)) collect(finding);
   return result.value ?? { entries: [], end: 0 };
 
-  // Only a primary action supplies the next base. A failed overlay can
-  // still remove a cue used by another performer.
-  function drop(intent: IAutoMovieIntent, root: IAutoMovieMotionError.IDroppedAction): void {
-    if (intent.anchor !== undefined) missing.set(intent.anchor, root);
-    if (intent.parameters?.over !== true) interrupted.set(intent.subject, root);
-  }
-
+  // A skipped subtree cannot publish its anchors. Adjacent actions on the
+  // same performer can refuse independently of this cue.
   function skipDependent(node: IAutoMovieComposition, root: IAutoMovieMotionError.IDroppedAction): void {
-    if (node.type === "intent") drop(node.intent, root);
-    else if (node.type === "at") skipDependent(node.part, root);
+    if (node.type === "intent") {
+      if (node.intent.anchor !== undefined) missing.set(node.intent.anchor, root);
+    } else if (node.type === "at") skipDependent(node.part, root);
     else for (const part of node.parts) skipDependent(part, root);
   }
 
