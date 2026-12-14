@@ -20,9 +20,11 @@ export function humanSwordThrustRoll(
   return {
     from: 0,
     to: 180,
-    resolution:
+    resolution: Math.max(
+      5,
       (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / body.measure.hand) *
-      (180 / Math.PI),
+        (180 / Math.PI),
+    ),
     unit: "deg",
     symmetric: true,
   };

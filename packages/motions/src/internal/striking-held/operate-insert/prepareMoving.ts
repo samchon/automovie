@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -6,14 +10,17 @@ import type {
   IAutoMovieMotionHumanOperateInsert,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
+import { bend as operateHandBend } from "../../object-affordances/operation/operate-hand-2/bend";
 import type { IPrepareMovingPlaced } from "./IPrepareMovingPlaced";
 import type { IPrepareMovingResult } from "./IPrepareMovingResult";
+import { prepareDepth } from "./prepareDepth";
 import { prepareGrip } from "./prepareGrip";
 
 /*
@@ -36,11 +43,10 @@ import { prepareGrip } from "./prepareGrip";
 
 /**
  * Share original fixed insertion geometry between complete arm targets and
- * the lean's actual wrist-only reach observations. Both retain the original
- * actual roll ranks, refinement and fits at every current pose; only full
- * targets request their default elbow sweep. The fixed axis, roll grid and
- * grip offset survive for this plan, while each query's hand/wrist frames are
- * fresh and never retained by the producer.
+ * the lean's actual wrist-only reach observations. Both pre-solve the fixed
+ * axis roll at mouth and bottom depth plus the stroke's AutoKnots elbow hints
+ * once during preparation so playback samples run in O(1) without per-frame
+ * roll search or elbow sweep.
  */
 export function prepareMoving(
   context: IAutoMovieMotionHumanActionContext,
@@ -63,48 +69,81 @@ export function prepareMoving(
   )().point;
   const place: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(grip);
-  const solve: AutoMovieMotionHumanBend.PresetReader =
-    AutoMovieMotionHumanBend.prepareSolve({
-      body: context.body,
-      side,
-      fallback: "hang",
-    });
-  function placed(
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-  ): IPrepareMovingPlaced {
-    const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = handAt(
-      posture,
-      ratio,
+  const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.normalize(socket.normal),
+    -1,
+  );
+  const depthOf: ReturnType<typeof prepareDepth> = prepareDepth(mechanism);
+  const peakRatio: number = mechanism.withdraw === true ? 0.5 : 1;
+  const peakDepth: number = depthOf(peakRatio);
+  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const startHand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = handAt(
+    entry,
+    0,
+  );
+  const peakHand: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+    peakDepth > 1e-9 ? handAt(entry, peakRatio) : startHand;
+  const turn: (u: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(
+      startHand.rotation,
+      peakHand.rotation,
     );
+  function placedStatic(ratio: number): IPrepareMovingPlaced {
+    const d: number = depthOf(ratio);
+    const u: number =
+      peakDepth > 1e-9 ? Math.min(1, Math.max(0, d / peakDepth)) : 0;
+    const rotation: IAutoMovieQuaternion = u === 0 ? startHand.rotation : turn(u);
+    const tipAt: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      socket.point,
+      AutoMovieEngineVector3.scale(inward, d),
+    );
+    const hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
+      point: AutoMovieEngineVector3.subtract(
+        tipAt,
+        AutoMovieEngineQuaternion.rotateVector(rotation, tool.tip),
+      ),
+      rotation,
+    };
     return {
       hand,
       wrist: place(hand.point, hand.rotation),
     };
   }
+  const fittedBend: ReturnType<typeof operateHandBend> = operateHandBend(
+    context,
+    side,
+    (ratio: number) => ({ success: true, value: placedStatic(ratio).wrist }),
+  );
+  const solve: AutoMovieMotionHumanBend.PresetReader | undefined =
+    fittedBend.success
+      ? undefined
+      : AutoMovieMotionHumanBend.prepareSolve({
+          body: context.body,
+          side,
+          fallback: "hang",
+        });
   return {
     wrist: (
-      posture: IAutoMovieMotionHumanPosture,
+      _posture: IAutoMovieMotionHumanPosture,
       ratio: number,
-    ): IAutoMovieMotionHumanHand.IWrist => placed(posture, ratio).wrist,
+    ): IAutoMovieMotionHumanHand.IWrist => placedStatic(ratio).wrist,
     target: (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const { hand, wrist }: ReturnType<typeof placed> = placed(
-        posture,
-        ratio,
-      );
+      const { hand, wrist }: IPrepareMovingPlaced = placedStatic(ratio);
       return {
         surface: "grip",
         shape: "relaxed",
         point: hand.point,
         rotation: hand.rotation,
-        bend: solve({
-          posture,
-          point: wrist.point,
-          rotation: hand.rotation,
-        }).value,
+        bend: fittedBend.success
+          ? fittedBend.value(posture, ratio, wrist.point)
+          : solve!({
+              posture,
+              point: wrist.point,
+              rotation: hand.rotation,
+            }).value,
       };
     },
   };

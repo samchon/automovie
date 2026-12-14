@@ -141,7 +141,10 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
               {
                 from: 0,
                 to: reach,
-                resolution: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+                resolution: Math.max(
+                  0.015,
+                  HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+                ),
                 unit: "m",
               },
             ],

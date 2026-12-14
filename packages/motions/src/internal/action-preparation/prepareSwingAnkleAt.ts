@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -72,13 +73,17 @@ export function prepareSwingAnkleAt(
       body,
       side,
     );
+    const lesserDrop: (a: number, b: number) => number =
+      AutoMovieEngineMotionSampling.prepareSmoothMinimum(
+        AutoMovieEngineFilmTolerance.REFINEMENT / 2,
+      );
     return (
       foot: IAutoMovieMotionHumanFoot.IPlacement,
       rotation: IAutoMovieQuaternion,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const drop: number = Math.max(
+      const drop: number = -lesserDrop(
         0,
-        lowest(foot) - lowest({ ankle: foot.ankle, rotation }),
+        lowest({ ankle: foot.ankle, rotation }) - lowest(foot),
       );
       return { ankle: { ...foot.ankle, y: foot.ankle.y + drop }, rotation };
     };
