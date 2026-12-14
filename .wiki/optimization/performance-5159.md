@@ -4,6 +4,29 @@
 
 ## Motion results
 
+The [report for `0d8b3aeaf3`](https://github.com/samchon/automovie/actions/runs/49385631634/job/152002103575) failed with all 1,093 indices present. The [profile](https://github.com/samchon/automovie/actions/runs/49385631634/artifacts/16807287293) records checkout `f0935707cc`. All IDs and composition digests match the run on `4b917337d5`. Of 921 takes within budget, nine were previously slow. Of 60 slow takes, eight previously met budget.
+
+The same 111 takes refused. The first refusal concerned reach in 101 cases, a participant in nine and a parameter in one. Inspect the first refusal before tracing dependent cues. Preparation again timed out at 120 s for `scene:chokehold:3`. The `sled-and-carry` variants 0 and 1 and all four `workshop` variants spent 59 to 80 s preparing and under 1.6 ms per frame sampling.
+
+The [website job on `0d8b3aeaf3`](https://github.com/samchon/automovie/actions/runs/49385631640/job/151995795924) ran all 359 bake jobs. It produced 329 takes, refused 28 scenes and timed out twice during computation. The [scene check](../../website/build/scenes.ts) read 210 bake verdicts and ran 489 takes and six probes without a timeout. Of 705 jobs, 589 passed. All 99 website unit tests passed.
+
+Match failures by scene and [take index](../../gallery/src/scenes/data/SceneTakes.ts). The 116 failed scene checks include all 111 profile refusals with identical first messages. Of the 101 reach failures, 34 first name a region, 24 a numbered key goal and 15 a target. All nine participant failures name missing or unplaced anchors. Check the producing actions before editing the dependent cues. The parameter failure is a sharp turn in `stage-brawl:2` at 0.577 s.
+
+| Take | What the longer scene check revealed |
+| --- | --- |
+| `workshop:0` | The bake timed out at 120 s. The scene check passed in 134.9 s. |
+| `a-motorcycle-ride:0` | The bake timed out at 120 s. After 158.3 s the scene check reported 106.8 mm of overlap between the rider's right thigh and hand during `everydaySit`. This refusal also appears in the profile. |
+| `chokehold:3` | The profile timed out. After 236.6 s the scene check reported a 123.4 mm surface miss on Xia's `poke` at 0.697 s. The right index finger swept 17.5 mm into the chest. |
+
+All four `farewell` takes met the [profile budget](../../website/build/profileServe.ts) and failed the [post-playback checks](../../gallery/src/checks/checkFarewellScene.ts). Compare the [authored poses and timing](../../gallery/src/scenes/data/SCENES_DAILY.ts#L510-L621) against the displayed bones and segment ends. Each assertion stops its take at the first failure.
+
+| Take index | First failed assertion |
+| --- | --- |
+| 0 | Uli's right forearm penetrated Val's hips by 101.5 mm at 22.417 s. The bake already recorded this verdict. |
+| 1 | The film end differed from the end of Tia's `trudge` by at least 1 ns. Check Uli's shoulder pat and comfort timing relative to Val's `farewell-heart` anchor. |
+| 2 | Val's head penetrated Tia's neck by 12.6 mm at 2.792 s. |
+| 3 | Uli's left thigh penetrated Val's hips by 48.5 mm at 23.958 s. |
+
 For PR head `4b917337d5`, the [combined profile](https://github.com/samchon/automovie/actions/runs/49369132089/artifacts/16800325590) contains 1,093 rows across all 16 shards. Of these, 920 met budget, 111 refused, 61 ran slow and one timed out. The report requires every row to meet budget. The [gallery bake](https://github.com/samchon/automovie/actions/runs/49369132038/job/151936870622) dispatched all 359 jobs. It produced 327 takes, refused 28 scenes and hit the 120 s compute limit on `sled-and-carry`, `cavalry-charge`, `workshop` and `a-motorcycle-ride`. Separate these from variants left in the queue when the scene check exhausted its overall budget.
 
 The 120 s profile timeout occurred during preparation of `scene:chokehold:3` on checkout `fa1fd9b342`. Its composition changed. For the same ID and composition digest as the earlier run below, 12 previously measured takes now refuse. Start with `cafe`, `partner-dance` and `car-trip` variants 0, 1 and 3, `victory-lap` variant 3 and `lifts-and-carries` variants 0 and 1. Eight previously refused takes with matching digests now meet budget. Seven changed from measured to slow and seven from slow to measured.
@@ -27,6 +50,15 @@ No row timed out. All refusals came from scenes. The six slowest rows by elapsed
 Check the next profile for the effects of grasp reuse and reduced support frames in `621a5984c1`, grip and support transitions in `70d108b72d` and seated clearance in `896708fd38`. The later grip changes in `53f21e7085` require a run that includes that commit.
 
 ## Unit and integration results
+
+On `0d8b3aeaf3`, [integration passed](https://github.com/samchon/automovie/actions/runs/49385631704). The [aggregate job](https://github.com/samchon/automovie/actions/runs/49385631704/job/152004261528) propagated the [15 unit failures](https://github.com/samchon/automovie/actions/runs/49385631704/job/151995796554). Use the following groups to reproduce the failures with the original limits.
+
+| Package | Failures | First observations |
+| --- | ---: | --- |
+| Core | 2 | The hidden component and gap test expects an unresolved grid. The unconstrained lower arm unexpectedly returns a hinge seed. |
+| Human | 3 | The transfer uses the longest projected edge, a diagonal on the test grid. Independent tangent and bitangent scales omit shear in that basis. Both octahedral decoders subtract rounded fractions at the fold, leaving opposite residuals for equivalent borders. PP lip separation reached 0.040027 mm against 0.04 mm. |
+| Motions, car entry | 5 | Two plans miss the seat by 100 mm at `bear4`. Two low openings lack the expected refusal. The steering arm starts 2.6 mm inside the spine collider. Trace support fitting before door clearance. |
+| Motions, other contacts | 5 | Check the hair pull and open-hand strike against chest clearance, the utensil and arm-wrestling grips against wrist rotation, and the assisted walk against displayed hand positions. |
 
 On `4b917337d5`, the [ordinary exchange](https://github.com/samchon/automovie/actions/runs/49369132044/job/151975610787) lost the placement event. The giver's arm needed 2.730 s on a 1.000 s trajectory. A stationary placement must report this during pacing so the receiver schedules the pickup against the revised release. Moving receivers retain their own clocks.
 
