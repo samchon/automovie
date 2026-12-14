@@ -20,6 +20,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFoot,
   AutoMovieMotionHumanFrame,
@@ -343,6 +344,16 @@ export function prepareWindmillSportBallThrow(
       }, launch),
     ],
     decisive: "release",
+    interrupts: {
+      any: [
+        {
+          window: { start: "release", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
+        },
+      ],
+    },
   });
 
   });

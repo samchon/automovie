@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
@@ -100,6 +101,16 @@ export function preparePnfHamstring(
         }),
       ],
       decisive: "reachEnd2",
+      interrupts: {
+        any: [
+          {
+            window: { start: "release", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("smooth"),
+          },
+        ],
+      },
     }),
     clock,
   );

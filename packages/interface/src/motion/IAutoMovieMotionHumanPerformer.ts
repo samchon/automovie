@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { AutoMovieMotionHumanReadyStance } from "./AutoMovieMotionHumanReadyStance";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanDominance } from "./IAutoMovieMotionHumanDominance";
@@ -33,6 +34,14 @@ export interface IAutoMovieMotionHumanPerformer {
 
   /** Starting heading about +Y, degrees. */
   yaw: number;
+
+  /**
+   * Optional starting standing stance before the performer's first action
+   * ({@link AutoMovieMotionHumanReadyStance}). Defaults to `"relaxed"` (upright
+   * quiet stand); use `"athletic"` for sports/active staging or `"guarded"` for
+   * combat/defensive scenes so the performer never opens in attention-pose.
+   */
+  ready?: AutoMovieMotionHumanReadyStance;
 
   /**
    * Skill, for every action the performer takes: what a level changes is on

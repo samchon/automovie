@@ -11,6 +11,7 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
@@ -169,5 +170,15 @@ export function prepareStrideSportBallThrow(
       }, launch),
     ],
     decisive: "release",
+    interrupts: {
+      any: [
+        {
+          window: { start: "release", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("smooth"),
+        },
+      ],
+    },
   });
 }

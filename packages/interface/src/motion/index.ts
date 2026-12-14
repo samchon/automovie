@@ -13,6 +13,7 @@ export type * from "./AutoMovieMotionHumanRacketPosition";
 export type * from "./AutoMovieMotionHumanRacketStroke";
 export type * from "./AutoMovieMotionHumanRangeLevel";
 export type * from "./AutoMovieMotionHumanRangeShareAmount";
+export type * from "./AutoMovieMotionHumanReadyStance";
 export type * from "./AutoMovieMotionHumanScheduledInstant";
 export type * from "./AutoMovieMotionHumanTargetGridBase";
 export type * from "./AutoMovieMotionHumanTimingPause";

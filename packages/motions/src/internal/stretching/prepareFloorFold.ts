@@ -14,6 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
@@ -183,6 +184,16 @@ export function prepareFloorFold(
           base: base,
           parts: [],
           decisive: "reached",
+          interrupts: {
+            any: [
+              {
+                window: { start: "release", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend: AutoMovieMotionHumanCut.blend("smooth"),
+              },
+            ],
+          },
         }),
     ),
     { warnings },

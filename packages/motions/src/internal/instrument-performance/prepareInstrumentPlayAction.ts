@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -138,6 +139,16 @@ export function prepareInstrumentPlayAction(
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts,
       decisive: "note1",
+      interrupts: {
+        any: [
+          {
+            window: { start: "recover", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("smooth"),
+          },
+        ],
+      },
     }),
     supported,
     hand,
