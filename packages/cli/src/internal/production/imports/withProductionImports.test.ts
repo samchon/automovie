@@ -52,12 +52,16 @@ describe("withProductionImports", () => {
       fs.writeFileSync(path.join(real, "value.ts"), "export const value: number = 3;\n");
       const alias: string = path.join(root, "alias");
       fs.symlinkSync(real, alias, "junction");
-      // Node reports the entry by its real path, outside the alias spelling.
-      const loaded = (await withProductionImports(
-        alias,
-        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(path.join(alias, "entry.mjs")).href),
-      )) as { value: number };
-      assert.equal(loaded.value, 3);
+      try {
+        // Node reports the entry by its real path, outside the alias spelling.
+        const loaded = (await withProductionImports(
+          alias,
+          (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(path.join(alias, "entry.mjs")).href),
+        )) as { value: number };
+        assert.equal(loaded.value, 3);
+      } finally {
+        fs.unlinkSync(alias);
+      }
     });
   });
 
