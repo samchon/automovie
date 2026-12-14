@@ -4,6 +4,7 @@ import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObject,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionHumanTravelCar,
   IAutoMovieMotionObstacleAperture,
+  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -21,6 +23,12 @@ import {
 } from "../../index";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import type { IProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { prepareHumanArmTrajectoryContext } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
+import { readHumanArmRestInside } from "../arm-trajectory/solver/readHumanArmRestInside";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -61,6 +69,46 @@ function getIn(
  *    mm in one step.
  */
 describe("humanTravelCarGetIn", () => {
+  test("leaves the steering arm clear at the fixed start of a seated ride", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
+    const car = requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
+    const placement: IAutoMovieMotionHumanObject.IPlacement = {
+      at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+    };
+    const seat: IAutoMovieMotionHumanSeated.ISeat =
+      requireMotionValue(AutoMovieMotionHumanObject.prepareSeat(car, "driverSeat"))(placement);
+    const through: IAutoMovieMotionObstacleAperture =
+      AutoMovieMotionHumanObject.prepareApertures(car)(placement).find(
+        (opening) => opening.id === "driverAperture",
+      )!;
+    const entry: IAutoMovieMotionHumanActionPlan = requireMotionValue(
+      humanTravelCarGetIn.plan(motionActionContext(body, { seat, through }, {
+        at: { x: 0.75, y: 0, z: -0.2 },
+        yaw: 90,
+      })),
+    );
+    assert.ok(entry.contacts.some((contact) =>
+      contact.part === "rightHand" && contact.kind === "grip" && contact.end === 1,
+    ));
+    const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(
+      entry.posture(entry.end),
+    ).pose;
+    const problem: IProblem = {
+      body,
+      times: [0],
+      bases: [{ pose, others: [] }],
+      arms: [{
+        side: "right",
+        rest: prepareHumanArmAnglesAngles("right")(pose),
+        sites: [undefined],
+      }],
+      ratio: () => 0,
+    };
+    const atRest = prepareHumanArmTrajectoryContext(body, ["right"])(problem);
+    assert.equal(readHumanArmRestInside(atRest, problem), undefined);
+  });
+
   test("ducks through the stock opening and leaves the reach key without a hand jump", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const model: Extract<ReturnType<typeof AutoMovieArchetypeCar.create>, { success: true }>["value"] =

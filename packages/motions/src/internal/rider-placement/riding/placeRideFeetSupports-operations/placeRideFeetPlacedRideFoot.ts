@@ -54,11 +54,15 @@ export function placeRideFeetPlacedRideFoot(
     side,
     id,
     contact,
-    at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint {
+    at(
+      t: number,
+      now?: IAutoMovieRigidTransform,
+      state?: () => Readonly<Record<string, number>>,
+    ): IAutoMovieMotionHumanProp.IPlacedPoint {
       const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        pointAt?.(t, support.state?.(t) ?? {});
+        pointAt?.(t, state?.() ?? support.state?.(t) ?? {});
       if (point !== undefined) return point;
-      const frame: IAutoMovieRigidTransform = support.frame(t);
+      const frame: IAutoMovieRigidTransform = now ?? support.frame(t);
       return {
         point: AutoMovieCoreVector3.add(
           frame.position,

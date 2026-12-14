@@ -15,6 +15,7 @@ export interface IReader {
     film: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieCoreRigidCarrierSample.IRead,
+    state?: () => Readonly<Record<string, number>>,
   ) => IHumanRideHandsMaterialGrip;
   across: NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined;
   cross: number | undefined;

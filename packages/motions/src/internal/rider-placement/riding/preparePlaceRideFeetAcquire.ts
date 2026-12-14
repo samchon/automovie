@@ -1,13 +1,11 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 
 /**
@@ -17,8 +15,10 @@ import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 export function preparePlaceRideFeetAcquire(
   foot: IPlaceRideFeetRideFoot,
 ): (
-  pose: IAutoMovieMotionHumanPosture,
-  t: number,
+  goal: IAutoMovieHumanLimbGoal,
+  target: IAutoMovieMotionHumanProp.IPlacedPoint,
+  level: IAutoMovieQuaternion,
+  inverse: IAutoMovieQuaternion,
   weight: number,
 ) => IAutoMovieHumanLimbGoal {
   const pitch = AutoMovieCoreQuaternion.prepareAxisAngle({
@@ -27,19 +27,15 @@ export function preparePlaceRideFeetAcquire(
     z: 0,
   });
   return (
-    pose: IAutoMovieMotionHumanPosture,
-    t: number,
+    goal: IAutoMovieHumanLimbGoal,
+    target: IAutoMovieMotionHumanProp.IPlacedPoint,
+    level: IAutoMovieQuaternion,
+    inverse: IAutoMovieQuaternion,
     weight: number,
   ): IAutoMovieHumanLimbGoal => {
-    const goal: IAutoMovieHumanLimbGoal = (
-      foot.side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg
-    )!;
-    if (weight <= 0) return goal;
-    const level: IAutoMovieQuaternion = humanPostureHeading(pose);
     const entry: IAutoMovieQuaternion = goal.rotation ?? level;
-    const target: IAutoMovieMotionHumanProp.IPlacedPoint = foot.at(t);
     const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(level),
+      inverse,
       target.normal,
     );
     const bearing: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(

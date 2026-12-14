@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
@@ -28,19 +29,20 @@ import type {
 
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/prepareHumanMountRiderWrist";
+import { prepareHumanMountRiderGrip } from "../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
 import { point as seatedPoint } from "../seated-placement/seated/point";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planSupport } from "../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
@@ -196,11 +198,11 @@ export const humanTravelCarGetIn =
       const standing: IAutoMovieMotionHumanSupport.IStance["prefer"] =
         standQuietKey(body);
       // Seated on the car's seat as on a chair (`sit`): the trunk upright,
-      // the arms hanging relaxed, the thighs level and the knees at a right
+      // free arms hanging relaxed, the thighs level and the knees at a right
       // angle, the seated reference posture of ISO 7250-1 (the subject
       // erect, thighs horizontal, lower legs vertical); the feet's rests
       // and the seat's socket then fit the legs.
-      const sitting: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
+      const sitting: NonNullable<IAutoMovieMotionHumanSupport.IStance["prefer"]> = {
         pitch: SIT_PLACE_BACKS.upright.pitch,
         roll: 0,
         joints: {
@@ -244,25 +246,41 @@ export const humanTravelCarGetIn =
       const hold: IAutoMovieMotionHumanSeated.IHandhold | undefined =
         seat.handholds?.[lead];
       const held: IAutoMovieMotionHumanSupport.IContact[] = [];
+      const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+        prepareResolveHumanPosture(body);
       if (hold !== undefined) {
         const normal: IAutoMovieVector3 =
           AutoMovieCoreQuaternion.rotateVector(hold.rotation, UP);
-        const wrist: ReturnType<ReturnType<typeof prepareHumanMountRiderWrist>> =
-          prepareHumanMountRiderWrist(body)(
-            { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
-            {
-              point: hold.position,
-              normal,
-              axis: AutoMovieCoreQuaternion.rotateVector(hold.rotation, LEFT),
-              ...(hold.aperture === undefined
-                ? {}
-                : { radius: hold.aperture / 2 }),
-            },
-          );
-        const rotation: IAutoMovieQuaternion = prepareRotation(lead)({
-          fingers: wrist.fingers,
-          palm: AutoMovieCoreVector3.scale(normal, -1),
+        const seated: IAutoMovieMotionHumanPosture = {
+          ...sitting,
+          yaw: seat.yaw,
+          root: seatedPrepareRoot(body)(socket, { ...sitting, yaw: seat.yaw }),
+          limbs: {},
+        };
+        const wrist: IAutoMovieHumanLimbGoal = prepareHumanMountRiderGrip(
+          body,
+          lead,
+        )(seated, {
+          point: hold.position,
+          normal,
+          axis: AutoMovieCoreQuaternion.rotateVector(hold.rotation, LEFT),
+          ...(hold.aperture === undefined ? {} : { radius: hold.aperture / 2 }),
         });
+        const rotation: IAutoMovieQuaternion = wrist.rotation!;
+        // A fixed grip leaves the elbow swivel free. Prefer the ride's
+        // outward elbow instead of drawing the upper arm toward a hanging
+        // rest inside the trunk. The support fit still owns every contact.
+        const fitted: ReturnType<typeof resolve> = resolve({
+          ...seated,
+          limbs: { [`${lead}Arm`]: wrist },
+        });
+        if (fitted.seeds[`${lead}Arm`] !== undefined) {
+          const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+            prepareHumanArmAnglesAngles(lead)(fitted.pose);
+          sitting.joints[`${lead}UpperArm`] = angles.upper;
+          sitting.joints[`${lead}LowerArm`] = angles.lower;
+          sitting.joints[`${lead}Hand`] = angles.hand;
+        }
         // The contact holds the hand's grip datum, so the target is that
         // datum where the ride's wrist and turn carry it.
         held.push({
@@ -371,9 +389,6 @@ export const humanTravelCarGetIn =
         entered.posture;
       const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
         AutoMovieCoreMotionSampling.prepareMinimumJerk();
-      const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-        prepareResolveHumanPosture(body);
-
       // The duck each sampled instant needs, by bisection on the share of
       // the bowing joints' remaining flexion it takes (`bowed`).
       const top: number = through.at.y + through.height - HUMAN_TRAVEL_CAR_CLEAR;

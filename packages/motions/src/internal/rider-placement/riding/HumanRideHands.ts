@@ -167,11 +167,7 @@ export function HumanRideHands(
   // What a hand holds, where the support has it at a film second: the point and its normal, and the axis a handle is wrapped about, its frame's +X, carried with the support.
   function prepareGripAt(
     source: IHumanRideHandsHandle,
-  ): (
-    film: number,
-    frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieCoreRigidCarrierSample.IRead,
-  ) => IHumanRideHandsMaterialGrip {
+  ): IReader["at"] {
     const { id, rest, affordance } = source;
     const partAt:
       | ReturnType<NonNullable<typeof support.prop.point>>
@@ -187,11 +183,12 @@ export function HumanRideHands(
       film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieCoreRigidCarrierSample.IRead,
+      state?: () => Readonly<Record<string, number>>,
     ): IHumanRideHandsMaterialGrip => {
       const placed: IAutoMovieTransform | undefined = sample?.point(id);
       const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? partAt?.(film, support.state?.(film) ?? {})
+        ? partAt?.(film, state?.() ?? support.state?.(film) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -419,11 +416,7 @@ export function HumanRideHands(
   const prepareGripsAt = (
     across: IAcross,
     crossed: ICrossed,
-  ): ((
-    film: number,
-    frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieCoreRigidCarrierSample.IRead,
-  ) => Grips) => {
+  ): IHumanRideHandsHands["gripsAt"] => {
     const readers: IReader[] = gripReaders.map(
       ({ left, at }): IReader => ({
         left,
@@ -436,6 +429,7 @@ export function HumanRideHands(
       film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieCoreRigidCarrierSample.IRead,
+      state?: () => Readonly<Record<string, number>>,
     ): Grips => {
       const grips: Grips = {};
       for (const reader of readers) {
@@ -443,6 +437,7 @@ export function HumanRideHands(
           film,
           frame,
           sample,
+          state,
         );
         const handed: IHumanRideHandsMaterialGrip =
           reader.across === undefined && reader.cross === undefined

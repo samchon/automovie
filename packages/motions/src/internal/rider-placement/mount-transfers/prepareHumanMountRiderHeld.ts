@@ -2,19 +2,15 @@ import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
 import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
-import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
-import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
+import { prepareHumanMountRiderGrip } from "./prepareHumanMountRiderGrip";
 
 /**
  * A held grip requires its free origin only before acquisition finishes.
@@ -30,15 +26,7 @@ export function prepareHumanMountRiderHeld(
   closed: IAutoMovieMotionHumanPosture["joints"],
   free: () => IHumanMountRiderFree,
 ) => IAutoMovieMotionHumanMountRider.IHoldResult {
-  const wrist = prepareHumanMountRiderWrist(body);
-  const rotationOf: ReturnType<typeof prepareRotation> =
-    prepareRotation(side);
-  const hangOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
-    AutoMovieMotionHumanBend.prepareHang(
-      body,
-      side,
-      0.2 + elbowClearance / body.measure.upperArm,
-    );
+  const target = prepareHumanMountRiderGrip(body, side, elbowClearance);
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
     "relaxed",
@@ -51,32 +39,18 @@ export function prepareHumanMountRiderHeld(
     free: () => IHumanMountRiderFree,
   ): IAutoMovieMotionHumanMountRider.IHoldResult => {
     const s: number = Math.min(1, Math.max(0, ratio));
-    const {
-      point: target,
-      fingers,
-      contact,
-      rotation: rein,
-    }: IHumanMountRiderWrist = wrist(posture, grip);
-    const turned: IAutoMovieQuaternion =
-      rein ??
-      rotationOf({
-        fingers,
-        palm: AutoMovieCoreVector3.scale(grip.normal, -1),
-      });
-    let point: IAutoMovieVector3 = target;
-    let rotation: IAutoMovieQuaternion = turned;
-    const hang: IAutoMovieVector3 = hangOf(posture);
-    let bend: IAutoMovieVector3 = hang;
+    const arm: IAutoMovieHumanLimbGoal = target(posture, grip);
     if (s < 1) {
       const hand: IHumanMountRiderFree = free();
-      point = AutoMovieCoreVector3.prepareLerp(hand.position, target)(s);
-      rotation = AutoMovieCoreQuaternion.prepareSlerp(
+      arm.planted = false;
+      arm.point = AutoMovieCoreVector3.prepareLerp(hand.position, arm.point)(s);
+      arm.rotation = AutoMovieCoreQuaternion.prepareSlerp(
         hand.rotation,
-        turned,
+        arm.rotation!,
       )(s);
       // The elbow leaves where the posture shows it, so a hand taken from or given back to its rest keeps its elbow's side at the end it is free.
       if (hand.pole !== undefined)
-        bend = AutoMovieCoreVector3.prepareLerp(hand.pole, hang)(s);
+        arm.bend = AutoMovieCoreVector3.prepareLerp(hand.pole, arm.bend)(s);
     }
     const closing: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of Object.keys(closed) as AutoMovieHumanoidBone[]) {
@@ -92,13 +66,7 @@ export function prepareHumanMountRiderHeld(
       ];
     }
     return {
-      arm: {
-        point,
-        rotation,
-        bend,
-        ...(contact === undefined ? {} : { contact }),
-        planted: s >= 1,
-      },
+      arm,
       fingers: closing,
     };
   };

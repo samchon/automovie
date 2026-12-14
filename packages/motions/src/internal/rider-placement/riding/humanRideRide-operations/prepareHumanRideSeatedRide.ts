@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRide,
   IAutoMovieQuaternion,
@@ -53,6 +54,7 @@ import type { IPlaceRideFeetRetained } from "../IPlaceRideFeetRetained";
 import type { IPlaceRideFeetRideFoot } from "../IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRidePedal } from "../IPlaceRideFeetRidePedal";
 import type { IPlaceRideFeetSupports } from "../IPlaceRideFeetSupports";
+import type { IRideFootSample } from "../IRideFootSample";
 import type { IRideRestingHandsRests } from "../IRideRestingHandsRests";
 import { RideRestingHands } from "../RideRestingHands";
 import { humanRideWindows } from "../humanRideWindows";
@@ -292,11 +294,7 @@ export function prepareHumanRideSeatedRide(
   const prepareStrayed = (
       id: string,
       began: IAutoMovieVector3,
-    ): ((
-      film: number,
-      now: IAutoMovieRigidTransform,
-      sample?: AutoMovieCoreRigidCarrierSample.IRead,
-    ) => IAutoMovieVector3) => {
+    ): IPedalRide["strayed"] => {
     const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       began,
       origin.position,
@@ -307,10 +305,11 @@ export function prepareHumanRideSeatedRide(
         film: number,
         now: IAutoMovieRigidTransform,
         sample?: AutoMovieCoreRigidCarrierSample.IRead,
+        state?: () => Readonly<Record<string, number>>,
       ): IAutoMovieVector3 => {
       const moved: IAutoMovieVector3 | undefined =
           sample?.point(id).translation ??
-          at?.(film, support.state?.(film) ?? {})?.point;
+          at?.(film, state?.() ?? support.state?.(film) ?? {})?.point;
       return moved === undefined
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieCoreVector3.subtract(
@@ -371,7 +370,8 @@ export function prepareHumanRideSeatedRide(
     // Each placed foot's acquisition of its surface, from the carried pose.
   const acquiring: IAcquiring[] = placed.map(
     (foot: IPlaceRideFeetRideFoot): IAcquiring => ({
-      side: foot.side,
+      foot,
+      leg: prepareLeg(foot.side),
       acquire: preparePlaceRideFeetAcquire(foot),
     }),
   );
@@ -380,10 +380,19 @@ export function prepareHumanRideSeatedRide(
       publish: (
         posture: IAutoMovieMotionHumanPosture,
         frame: IAutoMovieRigidTransform,
+        film: number,
+        left: IAutoMovieVector3 | undefined,
+        right: IAutoMovieVector3 | undefined,
       ) => T,
     ): ((t: number) => T) => (t: number): T => {
       const film: number = context.offset + Math.min(duration, Math.max(0, t));
       const now: IAutoMovieRigidTransform = support.frame(film);
+      // The material readers share the carrier's articulation at this exact
+      // second. Rigid sites and playback-only reads need no articulation.
+      let travel: Readonly<Record<string, number>> | undefined;
+      function state(): Readonly<Record<string, number>> {
+        return (travel ??= support.state?.(film) ?? {});
+      }
       const sample: AutoMovieCoreRigidCarrierSample.IRead | undefined =
         playback?.sample(film);
       const taken: number = share(Math.min(1, t / HUMAN_RIDE_TAKE));
@@ -391,11 +400,12 @@ export function prepareHumanRideSeatedRide(
         film,
         now,
         sample,
+        state,
       );
       const seat: IAutoMovieVector3 =
         saddleStrayed === undefined
           ? { x: 0, y: 0, z: 0 }
-          : saddleStrayed(film, now, sample);
+          : saddleStrayed(film, now, sample, state);
       const leant: IAutoMovieMotionHumanPosture = posture(
         grips,
         now,
@@ -436,7 +446,10 @@ export function prepareHumanRideSeatedRide(
         if (goal === undefined) continue;
         leg.write(limbs, {
           ...goal,
-          point: AutoMovieCoreVector3.add(goal.point, strayed(film, now)),
+          point: AutoMovieCoreVector3.add(
+            goal.point,
+            strayed(film, now, undefined, state),
+          ),
         });
       }
       for (const foot of retained) {
@@ -497,18 +510,32 @@ export function prepareHumanRideSeatedRide(
       }
       if (Object.keys(grasp).length > 0)
         out.joints = { ...out.joints, ...grasp };
-      for (const { side, acquire } of acquiring)
-        limbs[side === "left" ? "leftLeg" : "rightLeg"] = acquire(
-          out,
-          film,
-          taken,
-        );
-      if (rides.length === 0) return publish(out, now);
+      let left: IAutoMovieVector3 | undefined;
+      let right: IAutoMovieVector3 | undefined;
+      // Explicit acquisition and retained pedalling are mutually exclusive.
+      // Both feet use the same final torso heading, after any saddle motion.
+      if (acquiring.length !== 0 && taken > 0) {
+        const level: IAutoMovieQuaternion = humanPostureHeading(out);
+        const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(level);
+        for (const { foot, leg, acquire } of acquiring) {
+          const target: IAutoMovieMotionHumanProp.IPlacedPoint =
+            foot.at(film, now, state);
+          if (foot.side === "left") left = target.point;
+          else right = target.point;
+          leg.write(limbs, acquire(leg.read(limbs)!, target, level, inverse, taken));
+        }
+      }
+      if (rides.length === 0) return publish(out, now, film, left, right);
 
       // Where a pedal is further than the leg reaches with its knee still bent, the foot points down about its ball, as a cyclist's ankle does through the bottom of the stroke.
+      const heading: IAutoMovieQuaternion = humanPostureHeading(out);
+      const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+        heading,
+        { x: 0, y: 0, z: context.body.measure.thigh },
+      );
       const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
         out.root,
-        humanPostureHeading(out),
+        heading,
         out.joints.hips,
       );
       for (const { pedal, leg, ball, ankled } of rides) {
@@ -523,24 +550,14 @@ export function prepareHumanRideSeatedRide(
             {
               ...goal,
               contact: goal.contact ?? ball,
-              bend: AutoMovieCoreVector3.add(
-                hip,
-                AutoMovieCoreQuaternion.rotateVector(
-                  humanPostureHeading(out),
-                  {
-                    x: 0,
-                    y: 0,
-                    z: context.body.measure.thigh,
-                  },
-                ),
-              ),
+              bend: AutoMovieCoreVector3.add(hip, forward),
             },
             hip,
-            humanPostureHeading(out),
+            heading,
           ),
         );
       }
-      return publish(out, now);
+      return publish(out, now, film, left, right);
     };
   const writtenPosture: (t: number) => IAutoMovieMotionHumanPosture =
       prepareWritten(workingSeatRidePlanPostureOnly);
@@ -630,7 +647,14 @@ export function prepareHumanRideSeatedRide(
   }
   if (placed.length !== 0) {
     const admitted: ReturnType<typeof placeRideFeetAdmit> =
-      placeRideFeetAdmit(context, placed, plan.posture, HUMAN_RIDE_TAKE);
+      placeRideFeetAdmit(
+        context,
+        placed,
+        prepareWritten((posture, _frame, film, left, right): IRideFootSample =>
+          ({ posture, film, left, right }),
+        ),
+        HUMAN_RIDE_TAKE,
+      );
     if (!admitted.success) return stopped(admitted);
     warnings.push(...(admitted.warnings ?? []));
   }

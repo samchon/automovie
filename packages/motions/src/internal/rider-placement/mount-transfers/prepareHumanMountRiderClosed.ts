@@ -12,7 +12,7 @@ import type {
 import { prepareCloseHumanGrip } from "../../grasp-target/prepareCloseHumanGrip";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
-import { prepareHumanMountRiderHold } from "./prepareHumanMountRiderHold";
+import { prepareHumanMountRiderGrip } from "./prepareHumanMountRiderGrip";
 
 /**
  * The finger joints of a hand closed on a grip of the support: each digit
@@ -42,7 +42,7 @@ export function prepareHumanMountRiderClosed(
   grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
   frame: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanPosture["joints"] {
-  const hold = prepareHumanMountRiderHold(body, side);
+  const hold = prepareHumanMountRiderGrip(body, side);
   const close: ReturnType<typeof prepareCloseHumanGrip> =
     prepareCloseHumanGrip(body, side, "power");
   const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
@@ -58,7 +58,7 @@ export function prepareHumanMountRiderClosed(
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieMotionHumanPosture["joints"] => {
-    const arm: IAutoMovieHumanLimbGoal = hold(posture, grip, 1, {}).arm;
+    const arm: IAutoMovieHumanLimbGoal = hold(posture, grip);
 
     // The handle is the collider nearest the held point, as a grasp takes a mug by its handle and not its body: the fingers close on it, not on the leaf or the frame behind it.
     let handle: IAutoMoviePhysicalShape | undefined;
