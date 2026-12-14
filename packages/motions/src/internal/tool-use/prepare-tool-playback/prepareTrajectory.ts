@@ -34,6 +34,7 @@ import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { retimeToolTransport } from "./retimeToolTransport";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
@@ -160,7 +161,7 @@ export function prepareTrajectory(
       ),
       ratio: (t) => reaching(t) - recovering(t),
     };
-    const laid: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
+    const initial: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
       problem,
       [
         knots.map(({ pose, site }) =>
@@ -168,6 +169,9 @@ export function prepareTrajectory(
         ),
       ],
     );
+    const laid: IAdmittedHumanArmTrajectory = initial.admitted
+      ? initial
+      : retimeToolTransport(initial);
     if (!laid.admitted) {
       const worst: IWorst = laid.read.evaluation!.worst;
       const refusal: IAutoMovieMotionError = toHumanMotionError({

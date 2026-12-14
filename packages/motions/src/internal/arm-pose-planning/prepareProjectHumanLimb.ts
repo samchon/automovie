@@ -16,6 +16,7 @@ import type {
 
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
+import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
 import { prepareSolveHumanLimbFit } from "../limb-chain-placement/prepareSolveHumanLimbFit";
 
@@ -70,8 +71,13 @@ export function prepareProjectHumanLimb(
     const free: AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined =
       humanContactFreedomAxis(attached.freedom);
     const asked: IAutoMovieQuaternion | undefined = attached.rotation;
+    const cylinder: boolean =
+      attached.freedom?.type === "cylinder" && attached.contact !== undefined;
     function unavailable(fit: IAutoMovieSeededChainFit): boolean {
       return fit.seed?.unreached === true ||
+        (cylinder && policy === "key" &&
+          (fit.seed === null || (fit.value?.error ?? 0) > AutoMovieCoreRomTolerance ||
+            (fit.value?.overshoot ?? 0) > 0)) ||
         (policy === "key" && fit.unseeded === "alternative");
     }
     // A preferred turn (a slab's bias, a foot heel down) is tried first and
@@ -94,13 +100,20 @@ export function prepareProjectHumanLimb(
       !unavailable(first)
     )
       return first;
-    const about: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
-      AutoMovieCoreQuaternion.prepareAxisAngle(free.axis);
-    function at(turn: number): IAutoMovieSeededChainFit | undefined {
-      const fitted: IAutoMovieSeededChainFit = run({
+    const rolledGoal: (turn: number) => IAutoMovieHumanLimbGoal = cylinder
+      ? prepareCylinderWrist(attached, asked, attached.contact!, free.axis)
+      : turnGoal(asked, AutoMovieCoreQuaternion.prepareAxisAngle(free.axis));
+    function turnGoal(
+      rotation: IAutoMovieQuaternion,
+      about: (degrees: number) => IAutoMovieQuaternion,
+    ): (turn: number) => IAutoMovieHumanLimbGoal {
+      return (turn: number): IAutoMovieHumanLimbGoal => ({
         ...attached,
-        rotation: AutoMovieCoreQuaternion.multiply(asked!, about(turn)),
+        rotation: AutoMovieCoreQuaternion.multiply(rotation, about(turn)),
       });
+    }
+    function at(turn: number): IAutoMovieSeededChainFit | undefined {
+      const fitted: IAutoMovieSeededChainFit = run(rolledGoal(turn));
       return unavailable(fitted) ||
         ((limb === "leftArm" || limb === "rightArm") && fitted.seed?.vanished === true)
         ? undefined : fitted;

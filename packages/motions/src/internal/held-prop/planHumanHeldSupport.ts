@@ -39,6 +39,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
@@ -117,7 +118,7 @@ export function planHumanHeldSupport(
     body,
     other,
     "palm",
-    "flat",
+    "relaxed",
   )();
   const limits: IAutoMovieHumanEffectorPointLimit[] = [
     { x: 0, y: 0, z: 0 },
@@ -181,6 +182,10 @@ export function planHumanHeldSupport(
     return placed(around(turn), tilt);
   }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
+  // The tool, its colliders and the lead fingers were all read on this
+  // presentation. Refitting both arms would move the support's target.
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
+  const fixed: readonly AutoMovieHumanSide[] = [held.side];
   const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);
   const close: ReturnType<typeof prepareCloseHumanGrip> =
@@ -230,13 +235,12 @@ export function planHumanHeldSupport(
         contact: palm.point,
         elbow: "strain",
       };
-      const pose: IAutoMoviePose = resolve({
-        ...at,
-        limbs:
-          other === "left"
-            ? { ...at.limbs, leftArm: arm }
-            : { ...at.limbs, rightArm: arm },
-      }).pose;
+      const fitted: ReturnType<typeof fit> = fit(presented, arm, fixed);
+      if (!fitted.success) {
+        if (fitted.errors.every(({ kind }) => kind === "reach")) continue;
+        return fitted;
+      }
+      const pose: IAutoMoviePose = fitted.value.pose;
       const shown: IAutoMovieResolvedBone =
         supportFit(pose)[AutoMovieCoreBoneIndex[supportBone]]!;
       const reached: IAutoMovieMotionHumanHand.IWrist = {
@@ -269,9 +273,7 @@ export function planHumanHeldSupport(
         continue;
       const miss: number =
         AutoMovieCoreVector3.distance(reached.point, target.point) +
-        ((AutoMovieCoreQuaternion.angle(reached.rotation, target.rotation) *
-          Math.PI) /
-          180) *
+        AutoMovieCoreQuaternion.angle(reached.rotation, target.rotation) *
           body.measure.hand;
 
       const closed: IAutoMovieMotionHumanPosture["joints"] = close(

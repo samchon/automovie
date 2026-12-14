@@ -376,13 +376,15 @@ export function planGrip<Instant extends string>(
     grasp.goal.freedom?.type === "fixed" &&
     grasp.colliders?.length
   ) {
-    const candidate: ReturnType<typeof prepareAcquisition> = prepareAcquisition(
+    const frame: ReturnType<typeof prepareAcquisition> = prepareAcquisition(
       context,
       props,
-      grasp,
       closed,
     );
-    const verified: ReturnType<typeof candidate> = candidate(fitted);
+    if (!frame.success) return finish(frame);
+    warnings.push(...(frame.warnings ?? []));
+    const { verify, local, rest } = frame.value;
+    const verified: ReturnType<typeof verify> = verify(grasp, fitted);
     if (!verified.success) return finish(verified);
     warnings.push(...(verified.warnings ?? []));
     const reached: IGrasp | undefined = verified.value.grasp;
@@ -417,6 +419,8 @@ export function planGrip<Instant extends string>(
         prop!,
         grasp,
         closed,
+        local,
+        rest,
       );
       if (!pinches.success) return finish(pinches);
       warnings.push(...(pinches.warnings ?? []));
@@ -466,9 +470,7 @@ export function planGrip<Instant extends string>(
           return finish(prepared);
         }
         const trial: ReturnType<typeof joined> = joined(prepared.value);
-        const received: ReturnType<typeof candidate> = prepareAcquisition(context, props, alternative, closed)(
-          trial,
-        );
+        const received: ReturnType<typeof verify> = verify(alternative, trial);
         if (!received.success) return finish(received);
         placed = received.value.grasp;
         if (placed === undefined) continue;
@@ -491,7 +493,7 @@ export function planGrip<Instant extends string>(
         if (!prepared.success) return finish(prepared);
         warnings.push(...(prepared.warnings ?? []));
         fitted = joined(prepared.value);
-        const received: ReturnType<typeof candidate> = candidate(fitted);
+        const received: ReturnType<typeof verify> = verify(grasp, fitted);
         if (!received.success) return finish(received);
         warnings.push(...(received.warnings ?? []));
         placed = received.value.grasp;
@@ -527,7 +529,7 @@ export function planGrip<Instant extends string>(
           ...carried.value.base,
           carried.value.part,
         ]);
-        const held: ReturnType<typeof candidate> = candidate(fitted);
+        const held: ReturnType<typeof verify> = verify(acquired, fitted);
         if (!held.success) return finish(held);
         warnings.push(...(held.warnings ?? []));
         if (held.value.grasp === undefined) return finish(refuseAcquisition(context, props.target.site, closed));

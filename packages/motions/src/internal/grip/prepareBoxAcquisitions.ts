@@ -11,14 +11,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import { prepareSelectiveSetDownPinch } from "../grasp/prepareSelectiveSetDownPinch";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
-import { readGripSocket } from "./readGripSocket";
+import type { readGripSocket } from "./readGripSocket";
 
 /** A rigid box offers opposed faces at the material grip's declared aperture. */
 export function prepareBoxAcquisitions<Instant extends string>(
@@ -27,6 +25,8 @@ export function prepareBoxAcquisitions<Instant extends string>(
   subject: string,
   grasp: IGrasp,
   closed: number,
+  local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative>,
+  rest: ReturnType<typeof readGripSocket>,
 ): IAutoMovieResult<readonly IGrasp[], IAutoMovieMotionError, null> {
   const [collider, extra] = grasp.colliders ?? [];
   if (
@@ -71,14 +71,6 @@ export function prepareBoxAcquisitions<Instant extends string>(
   const pinch: typeof fitted.value = fitted.value;
   if (pinch?.item === undefined) return { success: true, value: [], ...findings };
   const wristAt = AutoMovieCoreRigidTransform.prepareParent(pinch.item);
-  const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
-      closed,
-    );
-  if (!target.success) return withContactWarnings(target, findings);
-  const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
-    AutoMovieCoreRigidTransform.prepareRelative(target.value);
-  const rest = readGripSocket(context.body, props.side);
   const symmetry = context.prop(subject).prop.affordances?.find(
     ({ id }) => id === props.target.site,
   )?.symmetry;
@@ -110,5 +102,5 @@ export function prepareBoxAcquisitions<Instant extends string>(
       );
     },
   );
-  return withContactWarnings({ ...target, value }, findings);
+  return { success: true, value, ...findings };
 }

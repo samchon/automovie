@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanLimbChain } from "./humanLimbChain";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
@@ -26,7 +27,8 @@ import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
  * Parameter body: The performer's body.
  * Parameter limb: The limb.
  * Returns: The admission, at the pose before the fit, of a goal, which it gives
- * back unchanged.
+ * back with a reachable roll when the nominal wrist lies beyond reach on
+ * a cylindrical grip. The subsequent fit still checks the joints and contact.
  * A `reach` refusal on `<limb>.point` whose value is the shortfall,
  * millimetres.
  */
@@ -69,10 +71,40 @@ export function prepareAdmitHumanLimbReach(
     const length: number =
     AutoMovieCoreVector3.distance(root, middle) +
     AutoMovieCoreVector3.distance(middle, end);
-    const point: IAutoMovieVector3 = world(pose, goal, () => bones).point;
+    const placed: IAutoMovieHumanLimbGoal = world(pose, goal, () => bones);
+    const point: IAutoMovieVector3 = placed.point;
     const distance: number = AutoMovieCoreVector3.distance(root, point);
     if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE)
       return { success: true, value: goal };
+    if (goal.freedom?.type === "cylinder" && goal.contact !== undefined &&
+        goal.rotation !== undefined && placed.rotation !== undefined) {
+      // Align the radial offsets in the plane normal to the bar, as in
+      // ozz-animation 744eb9d99f60, IKTwoBoneJob's pole-plane alignment.
+      // The closest wrist maximizes (site - root) dot R contact.
+      const axis: IAutoMovieVector3 = goal.freedom.axis;
+      const radial: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        goal.contact, axis, -AutoMovieCoreVector3.dot(goal.contact, axis),
+      );
+      const toward: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        goal.contact,
+        AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(placed.rotation),
+          AutoMovieCoreVector3.subtract(point, root),
+        ),
+      );
+      const sine: number = AutoMovieCoreVector3.dot(
+        AutoMovieCoreVector3.cross(axis, radial), toward,
+      );
+      const cosine: number = AutoMovieCoreVector3.dot(radial, toward);
+      if (sine !== 0 || cosine !== 0) {
+        const nearest: IAutoMovieHumanLimbGoal = prepareCylinderWrist(
+          goal, goal.rotation, goal.contact, axis,
+        )(Math.atan2(sine, cosine) * 180 / Math.PI);
+        if (AutoMovieCoreVector3.distance(root, world(pose, nearest, () => bones).point) <=
+            length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE)
+          return { success: true, value: nearest };
+      }
+    }
     const short: number = (distance - length) * 1000;
     return {
       success: false,
