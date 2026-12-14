@@ -5,6 +5,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
+import { AutoMovieHumanBodyAnatomy, AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -14,9 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import {
+  AutoMovieMotionHumanBody,
   AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanMat,
 } from "../../index";
+import { m2 } from "../../executable/population/human-parameters/internal/m2";
 import { preparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -160,5 +164,26 @@ describe("prepareDirectFloorSupport mat floor stances", () => {
       assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `push-up top1 self-overlap ${a}/${b}: ${depth} m`);
     for (const { a, b, depth } of overlap(bot2Bones))
       assert.ok(depth <= AutoMovieEngineFilmTolerance.SELF, `push-up bot2 self-overlap ${a}/${b}: ${depth} m`);
+
+    // 3. Inchworm on m2: lifting a toe-bearing plank foot preserves its
+    //    existing hindfoot pitch without double-rotating the heel ahead of the toes.
+    const preparedM2 = AutoMovieHumanCanonicalBody.prepare(m2, { mass: 76, id: "m2" });
+    const m2Body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
+      preparedM2.skeleton,
+      preparedM2.profile,
+      preparedM2.anthropometry,
+      AutoMovieHumanBodyAnatomy.sexOf(m2),
+    );
+    const inchCtx = motionActionContext(m2Body, { count: 1 });
+    const inchPlan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanFloor.inchworm(inchCtx),
+    );
+    const inchRead = AutoMovieMotionHumanEvaluator.prepareRead(m2Body, inchPlan);
+    const tPlank1: number = eventTime(inchPlan, "plank1");
+    const tFolded1: number = eventTime(inchPlan, "folded1");
+    const forwardPlank1 = { ...inchRead(tPlank1, [], undefined, inchCtx.entry.posture).root };
+    inchRead(tFolded1, [], undefined, inchCtx.entry.posture);
+    inchRead(0, [], undefined, inchCtx.entry.posture);
+    assert.deepEqual(inchRead(tPlank1, [], undefined, inchCtx.entry.posture).root, forwardPlank1);
   });
 });

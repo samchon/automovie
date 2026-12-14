@@ -397,17 +397,23 @@ export function prepareDirectFloorSupport(
           fromEval = merit.evaluate(vector(from));
           if (merit.holds(fromEval.misses))
             return { posture: fromEval.r.written, evaluation: fromEval, admitted: true };
-          solvedSwing =
-            trySwing(from, fromEval, deepHipSwing, false) ??
-            (deepHipSwing ? undefined : trySwing(from, fromEval, true, false));
         }
-        if (
-          solvedSwing === undefined &&
-          (fromEval === undefined || prefEval.violation < fromEval.violation)
-        )
+        // Start from whichever seed is closer to the swing goals so an arriving
+        // lift over `landed` does not drag the limb across the stance from `from`.
+        const preferFirst: boolean =
+          fromEval === undefined || prefEval.violation <= fromEval.violation;
+        const firstSeed: IAutoMovieMotionHumanPosture = preferFirst ? preferred : from;
+        const firstEval: IHumanBodyFitMeritEvaluation = preferFirst ? prefEval : fromEval!;
+        solvedSwing =
+          trySwing(firstSeed, firstEval, deepHipSwing, false) ??
+          (deepHipSwing ? undefined : trySwing(firstSeed, firstEval, true, false));
+        if (solvedSwing === undefined && fromEval !== undefined) {
+          const secondSeed: IAutoMovieMotionHumanPosture = preferFirst ? from : preferred;
+          const secondEval: IHumanBodyFitMeritEvaluation = preferFirst ? fromEval : prefEval;
           solvedSwing =
-            trySwing(preferred, prefEval, deepHipSwing, false) ??
-            (deepHipSwing ? undefined : trySwing(preferred, prefEval, true, false));
+            trySwing(secondSeed, secondEval, deepHipSwing, false) ??
+            (deepHipSwing ? undefined : trySwing(secondSeed, secondEval, true, false));
+        }
       }
       if (solvedSwing !== undefined)
         return {

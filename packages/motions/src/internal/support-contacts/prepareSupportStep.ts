@@ -255,11 +255,15 @@ export function prepareSupportStep(
             SUPPORT_STEP_DORSAL_MARGIN),
       );
       // The heel and toe joint belong to one rigid hindfoot. Rotate the
-      // measured vector about the lifted toe. Adding vertical travel while
-      // retaining the full horizontal reach would stretch the foot.
-      const pitch: number = excess * AutoMovieEngineQuaternion.DEG2RAD;
+      // measured vector about the lifted toe only by the pitch not already
+      // present in the hindfoot (a toe-bearing plank foot is already pitched
+      // up past `excess`; adding `excess` again flips the heel ahead of the toes).
       const run: number = Math.hypot(joint.x - heel.x, joint.z - heel.z);
       const rise: number = heel.y - joint.y;
+      const pitch: number = Math.max(
+        0,
+        excess * AutoMovieEngineQuaternion.DEG2RAD - Math.atan2(rise, run),
+      );
       const cosine: number = Math.cos(pitch);
       const sine: number = Math.sin(pitch);
       return heelTarget(
