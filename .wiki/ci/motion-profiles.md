@@ -1,6 +1,31 @@
 # What the motion profiles establish
 
-The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `93802c6318` below alongside `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs. Use the verified CI run on `544f579587` below alongside `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep `6e5eef9ea8`, `22f5fc378e`, `7c10358af6`, `a4d0fae56b`, `e23c112407`, `48ffa6eac2`, `93802c6318`, `544f579587` and the earlier `b8e97626e7` run strictly separated as distinct checkpoints.
+
+## Verified CI run on `544f579587` (`motion-profile` 49195899926: `728 completing`, `refused = 340`, `missing = 0`, `error = 0`)
+
+[Motion profile 49195899926](https://github.com/samchon/automovie/actions/runs/49195899926) ran on pushed head `544f579587` and produced [combined artifact 16711285797](https://github.com/samchon/automovie/actions/runs/49195899926/artifacts/16711285797) (206,161 B).
+
+| Metric | Prod `6e5eef9ea8` (49115520550) | Pass 1 `22f5fc378e` (49131861870) | Conquest `e23c112407` (49165603395) | Prev `93802c6318` (49182126194) | Head `544f579587` (49195899926) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Total rows | 1,038 | 1,030 | 1,033 | 1,076 | 1,076 |
+| Measured (within budget) | 439 | 571 | 644 | 680 | 679 |
+| Slow | 32 | 23 | 21 | 43 | 49 |
+| Completing (`measured + slow`) | 471 | 594 | 665 | 723 | 728 |
+| Refused | 385 | 394 | 350 | 344 | 340 |
+| Timeout | 26 | 25 | 9 | 9 | 8 |
+| Error | 2 | 0 | 3 | 0 | 0 |
+| Missing | 154 | 17 | 6 | 0 | 0 |
+| Prep < 10 ms / < 100 ms | 33 / 104 | 67 / 174 | 74 / 215 | 84 / 229 | 78 / 229 |
+
+Matched CI aggregates on `544f579587`:
+- vs `6e5eef9ea8` (n = 465): prep `1,610.30 → 711.65 s` (2.26×), sample `71.50 → 61.30 s` (1.17×), elapsed `1,684.52 → 775.40 s` (2.17×).
+- vs `93802c6318` (n = 722): prep `1,571.01 → 1,629.14 s` (0.96×), sample `125.57 → 125.68 s` (1.00×).
+
+Key outcomes on `544f579587`:
+- `scene:mat-work:0..3` (`brace` `dfeb7ca2e5`): 4/4 `measured` (`3.62 s / 0.52 s`, `3.80 s / 0.36 s`, `5.37 s / 0.51 s`, `4.84 s / 0.55 s` prep/samp; 6.53×–8.81× faster preparation than `6e5eef9ea8`).
+- Blade, fencing and melee scenes (`timing` `544f579587`): `scene:longsword-duel` 3/4 completing (`:0` `refused → slow 40.53 s`, `:1` `timeout → slow 34.17 s`, `:3` `slow 71.43 → 47.45 s`), `scene:sabre-bout:2` `refused` (37.93 s) → `measured` (12.87 s; `:0,1` refused 3× faster at 15.55 s / 13.09 s), `scene:knights:0` `timeout → refused` (51.69 s; `:2` `slow` 30.53 s → `refused` 43.71 s on `tor.parry#1`).
+- Remaining 8 timeouts: `kitchen-and-yard:0,3`, `knife-drill:2,3` (`refused → timeout 120 s`, same as prod), `sword-drill:0..3`; 3 knife fixtures moved `measured → slow` (`human:knifeBackslash` 2.60 s, `human:knifeSlash` 1.90 s, `human:stabOverhand` 1.52 s).
 
 ## Verified CI run on `93802c6318` (`motion-profile` 49182126194: `measured = 680`, `missing = 0`, `error = 0`)
 
