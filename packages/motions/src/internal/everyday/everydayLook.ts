@@ -15,6 +15,9 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
@@ -126,43 +129,72 @@ function isActiveStandingLookEntry(
 ): boolean {
   if (entry.holds.left !== undefined || entry.holds.right !== undefined)
     return true;
-  if (
+  let active: boolean =
     Math.abs(entry.posture.pitch ?? 0) > ACTIVE_TRUNK_DEGREES ||
-    Math.abs(entry.posture.roll ?? 0) > ACTIVE_TRUNK_DEGREES
-  )
-    return true;
-  for (const bone of ["spine", "chest"] as const) {
-    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
-    const neutral: readonly [number, number, number] =
-      body.upright.joints[bone] ?? ZERO_ANGLES;
-    if (
-      Math.abs(actual[0] - neutral[0]) > ACTIVE_TRUNK_DEGREES ||
-      Math.abs(actual[1] - neutral[1]) > ACTIVE_TRUNK_DEGREES
-    )
-      return true;
+    Math.abs(entry.posture.roll ?? 0) > ACTIVE_TRUNK_DEGREES;
+  if (!active) {
+    for (const bone of ["spine", "chest"] as const) {
+      const actual: readonly [number, number, number] = readEntryJoint(
+        entry,
+        bone,
+      );
+      const neutral: readonly [number, number, number] =
+        body.upright.joints[bone] ?? ZERO_ANGLES;
+      if (
+        Math.abs(actual[0] - neutral[0]) > ACTIVE_TRUNK_DEGREES ||
+        Math.abs(actual[1] - neutral[1]) > ACTIVE_TRUNK_DEGREES
+      ) {
+        active = true;
+        break;
+      }
+    }
   }
-  for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const) {
-    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
-    if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) return true;
+  if (!active) {
+    for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const) {
+      const actual: readonly [number, number, number] = readEntryJoint(
+        entry,
+        bone,
+      );
+      if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) {
+        active = true;
+        break;
+      }
+    }
   }
-  for (const side of ["left", "right"] as const) {
-    const upper: readonly [number, number, number] = readEntryJoint(
-      entry,
-      `${side}UpperArm`,
-    );
-    const flexion: number = wrapSignedDegrees(upper[0]);
-    const abduction: number = wrapSignedDegrees(upper[1]);
-    // Ignore Euler-wrapped behind-hip/pocket orientations (|abduction| > 90)
-    // and straight-down unrelaxed arms near 0 deg; preserve genuinely raised
-    // forward or abducted arms.
-    if (
-      Math.abs(abduction) <= 90 &&
-      ((flexion > ACTIVE_ARM_FLEXION_DEGREES && flexion <= 145) ||
-        abduction > ACTIVE_ARM_ABDUCTION_DEGREES)
-    )
-      return true;
+  if (!active) {
+    for (const side of ["left", "right"] as const) {
+      const upper: readonly [number, number, number] = readEntryJoint(
+        entry,
+        `${side}UpperArm`,
+      );
+      const flexion: number = wrapSignedDegrees(upper[0]);
+      const abduction: number = wrapSignedDegrees(upper[1]);
+      // Ignore Euler-wrapped behind-hip/pocket orientations (|abduction| > 90)
+      // and straight-down unrelaxed arms near 0 deg; preserve genuinely raised
+      // forward or abducted arms.
+      if (
+        Math.abs(abduction) <= 90 &&
+        ((flexion > ACTIVE_ARM_FLEXION_DEGREES && flexion <= 145) ||
+          abduction > ACTIVE_ARM_ABDUCTION_DEGREES)
+      ) {
+        active = true;
+        break;
+      }
+    }
   }
-  return false;
+  if (!active) return false;
+  // Never freeze a self-penetrating free-arm pose (e.g., two-handed hammer
+  // release where forearms overlap): settle free arms clear on `Base.stand`.
+  const bones = preparePoseBones(body)(entry.pose);
+  const placed = prepareHumanColliderPlacement(body)(bones);
+  return (
+    auditArmTangle(body, "left")(bones, placed, hasAnyTangle) === 0 &&
+    auditArmTangle(body, "right")(bones, placed, hasAnyTangle) === 0
+  );
+}
+
+function hasAnyTangle(degrees: number): boolean {
+  return degrees > 0;
 }
 
 function readEntryJoint(

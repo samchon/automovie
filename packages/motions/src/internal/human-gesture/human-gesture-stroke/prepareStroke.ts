@@ -267,7 +267,7 @@ export function prepareStroke(
       ): boolean => s.support.kind === "prop",
     );
   const preserveEnteredStanding: boolean =
-    standing && !onProp && isActiveStandingEntry(body, context.entry, sides);
+    standing && !onProp && isActiveStandingEntry(body, context.entry);
   const probe: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"probe">> | undefined = carriedChinLift
     ? undefined
     : AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -576,14 +576,17 @@ export function prepareStroke(
 }
 
 /**
- * Whether a ground-standing entry holds an active posture (bent knees,
- * pitched/turned trunk, or raised non-moving off-hand) that `prepareStand`
- * would overwrite into neutral attention-pose.
+ * Whether a ground-standing entry holds an active athletic/crouched stance
+ * (bent knees or pitched/leaning trunk) that `prepareStand` would overwrite
+ * into upright neutral attention-pose.
+ *
+ * Straight-legged upright entries with resting arms (`claspedFront`, `fold`,
+ * `hip`, `chinRest`) return false so `prepareStand` settles free arms clear
+ * of the gesturing arm while preserving any prop held in custody.
  */
 function isActiveStandingEntry(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanActionContext["entry"],
-  movingSides: readonly AutoMovieHumanSide[],
 ): boolean {
   if (
     Math.abs(entry.posture.pitch ?? 0) > ACTIVE_TRUNK_DEGREES ||
@@ -606,16 +609,6 @@ function isActiveStandingEntry(
     const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
     if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) return true;
   }
-  for (const side of ["left", "right"] as const) {
-    if (movingSides.includes(side) || entry.holds[side] !== undefined) continue;
-    for (const part of ["UpperArm", "LowerArm"] as const) {
-      const bone: AutoMovieHumanoidBone = `${side}${part}`;
-      const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
-      const neutral: readonly [number, number, number] =
-        body.relaxed[bone] ?? ZERO_ANGLES;
-      if (maxAngleDiff(actual, neutral) > ACTIVE_ARM_DEGREES) return true;
-    }
-  }
   return false;
 }
 
@@ -629,18 +622,6 @@ function readEntryJoint(
   return entry.posture.joints[bone] ?? ZERO_ANGLES;
 }
 
-function maxAngleDiff(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-): number {
-  return Math.max(
-    Math.abs(a[0] - b[0]),
-    Math.abs(a[1] - b[1]),
-    Math.abs(a[2] - b[2]),
-  );
-}
-
 const ZERO_ANGLES: readonly [number, number, number] = [0, 0, 0];
 const ACTIVE_TRUNK_DEGREES: number = 10;
 const ACTIVE_KNEE_DEGREES: number = 22;
-const ACTIVE_ARM_DEGREES: number = 20;
