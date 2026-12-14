@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
+import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
 import { softPanel } from "../test/engine/softPanel";
 import { validateSoftBodyDomain } from "./validateSoftBodyDomain";
 
@@ -73,6 +74,12 @@ test("reports a negative aerodynamic coefficient and an inadmissible shear under
   const paths: string[] = malformed.errors.map(({ path }): string => path);
   assert.ok(paths.includes("$input.aerodynamics.drag"));
   assert.ok(paths.includes("$input.aerodynamics.wind.shear.height"));
+});
+
+test("admits a three-rim stitched panel and refuses it with a duplicate directed face", () => {
+  const domain: IAutoMovieIndexedSoftCloth = sewnSoftPanel();
+  assert.ok(validateSoftBodyDomain({ domain }).success);
+  assert.ok(!validateSoftBodyDomain({ domain: { ...domain, indices: [...domain.indices, ...domain.indices.slice(0, 3)] } }).success);
 });
 
 test("reports a triangle naming a missing particle at its indices", () => {
