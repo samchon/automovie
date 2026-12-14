@@ -270,6 +270,9 @@ export function prepareHumanGraspSearch(
       const pending: IHumanGraspPlacement[] = [...placements()];
       if (pending.length === 0) return reached(start);
       function complete(found: IBest): GraspReach {
+        // An arm fit already solves every coupled limb. Only an omitted
+        // digit goal can leave the winning pose incomplete.
+        if (posture.digits === undefined) return reached(found);
         const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
         return {
           ...reached(found),

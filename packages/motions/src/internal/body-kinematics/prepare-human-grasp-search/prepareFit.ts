@@ -20,8 +20,8 @@ import { angle } from "./angle";
 import { departureOf } from "./departureOf";
 
 /**
- * One key pose fitted, at the key, its reference and whether the whole body is
- * read.
+ * Fit one key, admitting all digit goals when the full pose is requested.
+ * Only a key's judge reads world frames beyond the working arm.
  */
 export function prepareFit(
   body: IAutoMovieMotionHumanBody,
@@ -92,7 +92,7 @@ export function prepareFit(
       ...(anchored === undefined ? {} : { reference: anchored }),
     };
     const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = (
-      partial ? resolveChain : resolveBody
+      partial && key.posture.digits !== undefined ? resolveChain : resolveBody
     )({
       ...key.posture,
       limbs: left
@@ -100,7 +100,7 @@ export function prepareFit(
         : { ...key.posture.limbs, rightArm: goal },
     });
     const pose: IAutoMoviePose = resolved.pose;
-    const bones: IAutoMovieResolvedBones = partial
+    const bones: IAutoMovieResolvedBones = key.judge === undefined
       ? readArm(pose)
       : readBody(pose);
     const hand: IAutoMovieResolvedBone = bones[handPlace]!;

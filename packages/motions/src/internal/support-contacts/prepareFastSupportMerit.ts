@@ -33,6 +33,7 @@ import type { ICandidate } from "../body-kinematics/prepare-human-floor-reading/
 import type { IOfBox } from "../body-kinematics/prepare-human-floor-reading/IOfBox";
 import type { IPad } from "../body-kinematics/prepare-human-floor-reading/IPad";
 import type { ITarget } from "../body-kinematics/prepare-human-floor-reading/ITarget";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
 
@@ -63,7 +64,7 @@ export function prepareFastSupportMerit(
   const MM: number = HUMAN_BODY_FIT_MM;
   const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
     prepareHumanFitVariablesWritten(variables, posture);
-  const { resolve, posing, segments: allSegments } = bodyShapes;
+  const { resolve, segments: allSegments } = bodyShapes;
 
   const matches: readonly HumanFloorBearing[] = bearing.map(
     (part: HumanFloorBearing): HumanFloorBearing =>
@@ -189,6 +190,31 @@ export function prepareFastSupportMerit(
           (gap: IHumanFitPairsGap): boolean => gap.distance <= 0.15,
         );
 
+  // Only the seeded descent has a reduced demand. The full-body admission
+  // and its fallback solve keep the original reader.
+  const posing: ReturnType<typeof preparePoseBones> =
+    seedEvaluation === undefined ? bodyShapes.posing : prepareActiveFrames();
+  function prepareActiveFrames(): ReturnType<typeof preparePoseBones> {
+    const demand: Set<AutoMovieHumanoidBone> = new Set(owners);
+    for (const target of targets) demand.add(target.bone);
+    for (const variable of variables) {
+      if (variable.kind !== "angle") continue;
+      demand.add(variable.bone);
+      // FK computes ancestors, but only returns explicitly requested
+      // frames. The Jacobian reads the parent's rotation at each pivot.
+      const parent: AutoMovieHumanoidBone | null | undefined =
+        body.bones[AutoMovieCoreBoneIndex[variable.bone]]?.parent;
+      if (parent !== undefined && parent !== null) demand.add(parent);
+    }
+    for (const [i, pair] of pairs.entries()) {
+      if (activePairs !== undefined && !activePairs[i]) continue;
+      demand.add(pair.a.bone);
+      demand.add(pair.a.end);
+      demand.add(pair.b.bone);
+      demand.add(pair.b.end);
+    }
+    return preparePoseBones(body, [...demand]);
+  }
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
