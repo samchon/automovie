@@ -113,24 +113,20 @@ export function prepareRestOn(
         AutoMovieEngineVector3.subtract(thigh.worldPosition, posture.root),
       ),
     );
-    // Keep the medial index fingertip on its own side of the sagittal midline
-    // when narrow or raised knees turn the arm's reach inward across the thighs.
+    // Only when narrow or raised knees pull the arm's reach sharply inward
+    // (turning rawFingers across the sagittal midline toward the opposite hand)
+    // steer the fingers back toward the thigh axis so the medial index tips stay
+    // clear of each other, leaving ordinary seated thigh rests untouched.
     const fingerSpan: number = body.measure.hand * 0.65;
-    const minTipClearance: number = 0.03 + body.measure.handBreadth * 0.5;
+    const rawOut: number = AutoMovieEngineVector3.dot(rawFingers, outward);
     const palmOut: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(point, posture.root),
       outward,
     );
-    const tipOut: number =
-      palmOut + fingerSpan * AutoMovieEngineVector3.dot(rawFingers, outward);
+    const indexMidlineMargin: number = 0.025 + body.measure.handBreadth * 0.4;
+    const tipOut: number = palmOut + fingerSpan * rawOut;
     let fingers: IAutoMovieVector3 = rawFingers;
-    if (tipOut < minTipClearance) {
-      const laidOut: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-        outward,
-        normal,
-        -AutoMovieEngineVector3.dot(outward, normal),
-      );
-      const laidOutLen: number = AutoMovieEngineVector3.length(laidOut);
+    if (toward.y > 0.15 && rawOut < -0.15 && tipOut < indexMidlineMargin) {
       const laidAlong: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         along,
         normal,
@@ -142,28 +138,17 @@ export function prepareRestOn(
           laidAlong,
           1 / alongLen,
         );
-        const targetDir: IAutoMovieVector3 =
-          laidOutLen > 1e-9 &&
-          palmOut + fingerSpan * AutoMovieEngineVector3.dot(alongUnit, outward) < minTipClearance
-            ? AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.add(
-                  alongUnit,
-                  AutoMovieEngineVector3.scale(laidOut, 0.35 / laidOutLen),
-                ),
-              )
-            : alongUnit;
-        const targetOut: number = AutoMovieEngineVector3.dot(targetDir, outward);
-        const rawOut: number = AutoMovieEngineVector3.dot(rawFingers, outward);
-        const neededOut: number = (minTipClearance - palmOut) / fingerSpan;
-        if (targetOut > rawOut + 1e-6) {
+        const alongOut: number = AutoMovieEngineVector3.dot(alongUnit, outward);
+        const neededOut: number = (indexMidlineMargin - palmOut) / fingerSpan;
+        if (alongOut > rawOut + 1e-6) {
           const blend: number = Math.min(
             1,
-            Math.max(0, (neededOut - rawOut) / (targetOut - rawOut)),
+            Math.max(0, (neededOut - rawOut) / (alongOut - rawOut)),
           );
           fingers = AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.add(
               AutoMovieEngineVector3.scale(rawFingers, 1 - blend),
-              AutoMovieEngineVector3.scale(targetDir, blend),
+              AutoMovieEngineVector3.scale(alongUnit, blend),
             ),
           );
         }
