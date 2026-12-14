@@ -60,14 +60,157 @@ export function repairHumanArmTrajectory(
   const hasClearanceObstruction = (ev: IEvaluation): boolean =>
     clearanceViolation(ev) > HUMAN_ARM_TRAJECTORY_TOLERANCE;
 
-  // Tier 1 (closed-form analytic homotopy escape per obstructed pin-to-pin
-  // span before any unseeded SQP solve):
-  // Evaluate each compact obstructed free sub-interval [p0, p1] independently
-  // so approach and withdrawal each select their own cleanest lateral, back,
-  // or overhead clearance-arc seed (TrajOpt InitInfo::GIVEN_TRAJ / MoveIt2).
-  // If an analytic arc clears both placement and pace on the span, keep it
-  // with zero SQP calls; otherwise polish only the best escaping arc(s) on
-  // that compact span.
+  type IWindow = { from: number; to: number };
+  let omplTried: boolean = false;
+  const runLocalWindows = (
+    startX: readonly (readonly number[])[][],
+    startEval: IEvaluation,
+    modes: readonly (2 | 4 | "span")[],
+    maxWindowStations: number,
+  ): IRepairOutcome | undefined => {
+    const failed: readonly boolean[] = pace
+      ? startEval.failing
+      : startEval.obstructed;
+    for (const mode of modes) {
+      const windows: IWindow[] = [];
+      if (mode === "span") {
+        windows.push({ from: 0, to: fine.n - 1 });
+      } else {
+        for (let k: number = 0; k < fine.n; ++k) {
+          if (!failed[k]) continue;
+          const from: number = Math.max(0, k - mode);
+          const to: number = Math.min(fine.n - 1, k + mode);
+          const previous: IWindow | undefined = windows.at(-1);
+          if (previous === undefined || previous.to < from)
+            windows.push({ from, to });
+          else previous.to = to;
+        }
+      }
+      if (windows.length === 0) return {};
+      if (
+        windows.some(
+          ({ from, to }: IWindow): boolean => to - from + 1 > maxWindowStations,
+        )
+      )
+        continue;
+
+      const x: number[][][] = startX.map(
+        (arm: readonly (readonly number[])[]): number[][] =>
+          arm.map((q: readonly number[]): number[] => [...q]),
+      );
+      let complete: boolean = true;
+      for (const { from, to } of windows) {
+        const selected: number[] = Array.from(
+          { length: to - from + 1 },
+          (_, i: number): number => from + i,
+        );
+        const open: boolean = to === fine.n - 1 && fine.open;
+        const window: IHumanArmTrajectoryModelContext | undefined =
+          windowHumanArmTrajectoryContext(fine, selected, false, !open);
+        if (window === undefined) {
+          complete = false;
+          break;
+        }
+        const local: IHumanArmTrajectoryModelContext = {
+          ...window,
+          rest: x.map((arm: number[][]): number[] => arm[from]!),
+          back: x.map((arm: number[][]): number[] => arm[to]!),
+          beyond: {
+            before:
+              from === 0
+                ? fine.beyond?.before
+                : x.map((arm: number[][]): number[] => arm[from - 1]!),
+            after:
+              to === fine.n - 1
+                ? fine.beyond?.after
+                : x.map((arm: number[][]): number[] => arm[to + 1]!),
+          },
+        };
+        const seed: number[][][] = x.map((arm: number[][]): number[][] =>
+          arm.slice(from, to + 1),
+        );
+        const optimise: ReturnType<typeof prepareOptimise> =
+          prepareOptimise(local);
+        let answer: ReturnType<typeof optimise> = optimise(seed);
+        const originalQuadratic = answer.quadratic;
+        const free: boolean =
+          !open &&
+          local.sites.every((sites): boolean =>
+            sites.every(
+              (site, k: number): boolean =>
+                k === 0 || k === local.n - 1 || site === undefined,
+            ),
+          );
+        // An obstacle can separate the endpoints' clear configurations into
+        // different local basins. Try the existing OMPL seed only once on a
+        // compact free transport. A hold carries task constraints the sampler
+        // cannot change.
+        if (
+          answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
+          free &&
+          !omplTried &&
+          local.n <= 20 &&
+          (mode !== 2 || (from === 0 && to === fine.n - 1))
+        ) {
+          omplTried = true;
+          const pinned: (number[][] | undefined)[] = new Array(local.n);
+          pinned[local.n - 1] = local.back;
+          const tried: ReturnType<typeof optimise> = optimise(
+            prepareSeed(local, local)(pinned),
+          );
+          if (tried.evaluation.worst.value < answer.evaluation.worst.value)
+            answer = tried;
+        }
+        if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+          quadratic ??= originalQuadratic ?? answer.quadratic;
+          complete = false;
+          break;
+        }
+        for (let a: number = 0; a < x.length; ++a)
+          for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
+            x[a]![k] = answer.x[a]![k - from]!;
+      }
+      // Widening a window that already covers the whole action would
+      // repeat the same solve with the same end conditions and seed.
+      const full: boolean =
+        windows.length === 1 &&
+        windows[0]!.from === 0 &&
+        windows[0]!.to === fine.n - 1;
+      if (!complete) {
+        if (full) break;
+        continue;
+      }
+      const checked: IEvaluation = trajectory.read.evaluate(x);
+      if (
+        (pace ? checked.worst : checked.placement).value <=
+        HUMAN_ARM_TRAJECTORY_TOLERANCE
+      )
+        return { reading: { x, evaluation: checked } };
+      if (full) break;
+    }
+    return undefined;
+  };
+
+  // Pass 1 (local-only SQP on shallow, narrow obstructions):
+  // When the initial defect is shallow (<= 35 mm) and confined to compact
+  // windows (<= 20 stations), repair only those local stations first so
+  // unaffected intervals keep their exact authored geometry and pace.
+  const initialClearance: number = clearanceViolation(initialEvaluation);
+  if (!pace && initialClearance <= 35) {
+    const localSolved: IRepairOutcome | undefined = runLocalWindows(
+      trajectory.read.x,
+      initialEvaluation,
+      [2, 4],
+      20,
+    );
+    if (localSolved !== undefined) return localSolved;
+  }
+
+  // Pass 2 (closed-form analytic homotopy escape per obstructed pin-to-pin
+  // span when local SQP cannot clear or obstruction is deep/wide):
+  // Evaluate each obstructed free sub-interval [p0, p1] independently so
+  // approach and withdrawal each select their own cleanest lateral, back, or
+  // overhead clearance-arc seed (TrajOpt InitInfo::GIVEN_TRAJ / MoveIt2).
   const MAX_ARC_EVAL_WINDOW: number = 128;
   const MAX_ARC_POLISH_WINDOW: number = 48;
   let baseX: readonly (readonly number[])[][] = trajectory.read.x;
@@ -294,128 +437,15 @@ export function repairHumanArmTrajectory(
     }
   }
 
-  const failed: readonly boolean[] =
-    pace ? evaluation.failing : evaluation.obstructed;
-
-  type IWindow = { from: number; to: number };
-  // Leave one movable station beside a defect before the fixed join, then
-  // include its neighbouring intervals if a first repair cannot join. On
-  // compact all-pinned strokes (<= 24 stations, e.g. hinged door swings),
-  // allow a final full-span solve when narrow windows cannot reach across.
-  let omplTried: boolean = false;
   const modes: readonly (2 | 4 | "span")[] =
     fine.n <= 24 ? [2, 4, "span"] : [2, 4];
-  for (const mode of modes) {
-    const windows: IWindow[] = [];
-    if (mode === "span") {
-      windows.push({ from: 0, to: fine.n - 1 });
-    } else {
-      for (let k: number = 0; k < fine.n; ++k) {
-        if (!failed[k]) continue;
-        const from: number = Math.max(0, k - mode);
-        const to: number = Math.min(fine.n - 1, k + mode);
-        const previous: IWindow | undefined = windows.at(-1);
-        if (previous === undefined || previous.to < from)
-          windows.push({ from, to });
-        else previous.to = to;
-      }
-    }
-    if (windows.length === 0) return {};
-
-    const x: number[][][] = baseX.map(
-      (arm: readonly (readonly number[])[]): number[][] =>
-        arm.map((q: readonly number[]): number[] => [...q]),
-    );
-    let complete: boolean = true;
-    for (const { from, to } of windows) {
-      const selected: number[] = Array.from(
-        { length: to - from + 1 },
-        (_, i: number): number => from + i,
-      );
-      const open: boolean = to === fine.n - 1 && fine.open;
-      const window: IHumanArmTrajectoryModelContext | undefined = windowHumanArmTrajectoryContext(
-        fine,
-        selected,
-        false,
-        !open,
-      );
-      if (window === undefined) {
-        complete = false;
-        break;
-      }
-      const local: IHumanArmTrajectoryModelContext = {
-        ...window,
-        rest: x.map((arm: number[][]): number[] => arm[from]!),
-        back: x.map((arm: number[][]): number[] => arm[to]!),
-        beyond: {
-          before:
-            from === 0
-              ? fine.beyond?.before
-              : x.map((arm: number[][]): number[] => arm[from - 1]!),
-          after:
-            to === fine.n - 1
-              ? fine.beyond?.after
-              : x.map((arm: number[][]): number[] => arm[to + 1]!),
-        },
-      };
-      const seed: number[][][] = x.map((arm: number[][]): number[][] =>
-        arm.slice(from, to + 1),
-      );
-      const optimise: ReturnType<typeof prepareOptimise> = prepareOptimise(
-        local,
-      );
-      let answer: ReturnType<typeof optimise> = optimise(seed);
-      const originalQuadratic = answer.quadratic;
-      const free: boolean =
-        !open &&
-        local.sites.every((sites): boolean =>
-          sites.every(
-            (site, k: number): boolean =>
-              k === 0 || k === local.n - 1 || site === undefined,
-          ),
-        );
-      // An obstacle can separate the endpoints' clear configurations into
-      // different local basins. Try the existing OMPL seed only once on a
-      // compact free transport. A hold carries task constraints the sampler
-      // cannot change.
-      if (
-        answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-        free &&
-        !omplTried &&
-        local.n <= 20 &&
-        (mode !== 2 || (from === 0 && to === fine.n - 1))
-      ) {
-        omplTried = true;
-        const pinned: (number[][] | undefined)[] = new Array(local.n);
-        pinned[local.n - 1] = local.back;
-        const tried: ReturnType<typeof optimise> = optimise(
-          prepareSeed(local, local)(pinned),
-        );
-        if (tried.evaluation.worst.value < answer.evaluation.worst.value)
-          answer = tried;
-      }
-      if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-        quadratic ??= originalQuadratic ?? answer.quadratic;
-        complete = false;
-        break;
-      }
-      for (let a: number = 0; a < x.length; ++a)
-        for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
-          x[a]![k] = answer.x[a]![k - from]!;
-    }
-    // Widening a window that already covers the whole action would
-    // repeat the same solve with the same end conditions and seed.
-    const full: boolean =
-      windows.length === 1 && windows[0]!.from === 0 && windows[0]!.to === fine.n - 1;
-    if (!complete) {
-      if (full) break;
-      continue;
-    }
-    const checked: IEvaluation = trajectory.read.evaluate(x);
-    if ((pace ? checked.worst : checked.placement).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
-      return { reading: { x, evaluation: checked } };
-    if (full) break;
-  }
+  const fallback: IRepairOutcome | undefined = runLocalWindows(
+    baseX,
+    evaluation,
+    modes,
+    Infinity,
+  );
+  if (fallback !== undefined) return fallback;
   return quadratic === undefined ? {} : { quadratic };
 }
 
