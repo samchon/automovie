@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
+  AutoMovieViolationKind,
   IAutoMovieFluidDomain,
+  IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
   IAutoMovieFluidSpray,
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
+import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
+import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
+import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
+import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
+import { hasViolation } from "../test/archetypes/hasViolation";
+import { flatBasin } from "../test/motions/flatBasin";
 import { validateFluidDomain } from "./validateFluidDomain";
 
 const jet: IAutoMovieFluidSpray = {
@@ -180,6 +189,140 @@ test("refuses duplicate ids, solid sites, negative rates and inverted windows", 
       ["$input.sources[1].end", "activity end must be strictly after its start (2), but was 1"],
     ],
   );
+});
+
+/** A 4 x 4 basin a quarter metre deep, so (1, 1) and (2, 2) are interior wet cells. */
+function basin(overrides: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidDomain {
+  return flatBasin({ columns: 4, rows: 4, depth: 0.25, overrides });
+}
+const source = (overrides: Partial<IAutoMovieFluidSource> = {}): IAutoMovieFluidSource => ({ id: "jet", column: 1, row: 1, flowRate: 0.05, start: 0, end: null, ...overrides });
+const drain = (overrides: Partial<IAutoMovieFluidDrain> = {}): IAutoMovieFluidDrain => ({ id: "return", column: 2, row: 2, flowRate: 0.05, sillLevel: 0, start: 0, end: null, ...overrides });
+const spray = (overrides: Partial<IAutoMovieFluidSpray> = {}): IAutoMovieFluidSpray => ({ ...jet, column: 1, row: 1, ...overrides });
+const validate = (domain: IAutoMovieFluidDomain): IAutoMovieConstraintValidation => validateFluidDomain({ domain });
+function reports(result: IAutoMovieConstraintValidation, expected: [AutoMovieViolationKind, string][]): void {
+  for (const [kind, path] of expected) assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
+}
+const STEP = "$input.solver.fixedStepSeconds";
+const ORIGIN = { x: 0, y: 0, z: 0 };
+
+test("refuses a lattice whose safe-integer sides multiply past the budget at the lattice, not its sides", () => {
+  const overflowing = validate(basin({ grid: { columns: 2 ** 30, rows: 2 ** 30, cellX: 1, cellZ: 1, origin: ORIGIN } }));
+  reports(overflowing, [["range", "$input.grid"]]);
+  assert.ok(!hasViolation(overflowing, "type", "$input.grid.columns"));
+  assert.ok(!hasViolation(overflowing, "type", "$input.grid.rows"));
+});
+
+test("refuses a weightless or shallow-referenced solver and a step budget past the cap", () => {
+  reports(validate(basin({ solver: { fixedStepDuration: 0, gravity: 0, drag: -1, dryDepth: -0.5, referenceDepth: 0, maxSteps: FLUID_MAX_STEPS + 1 } })), [
+    ["range", STEP],
+    ["range", "$input.solver.gravity"],
+    ["range", "$input.solver.drag"],
+    ["range", "$input.solver.dryDepth"],
+    ["range", "$input.solver.referenceDepth"],
+    ["type", "$input.solver.maxSteps"],
+  ]);
+});
+
+test("gates the Courant number at one across extreme but finite operands", () => {
+  // On a unit grid under g = 8 and H = 2 the number is dt sqrt(16) sqrt(2) = 4 sqrt(2) dt.
+  const unitGrid = (dt: number): IAutoMovieFluidDomain =>
+    basin({
+      grid: { columns: 4, rows: 4, cellX: 1, cellZ: 1, origin: ORIGIN },
+      solver: { fixedStepDuration: dt, gravity: 8, drag: 0, dryDepth: 0, referenceDepth: 2, maxSteps: 100 },
+    });
+  const onLimit: number = 1 / (4 * Math.SQRT2);
+  assert.ok(validate(unitGrid(onLimit)).success);
+  reports(validate(unitGrid(onLimit * 2)), [["range", STEP]]);
+  // g H overflows, yet the step, not gravity or the reference depth, is what is refused.
+  const large = validate(basin({ solver: { fixedStepDuration: 0.015625, gravity: 1e200, drag: 0, dryDepth: 0, referenceDepth: 1e200, maxSteps: 100 } }));
+  reports(large, [["range", STEP]]);
+  assert.ok(!hasViolation(large, "range", "$input.solver.gravity"));
+  assert.ok(!hasViolation(large, "range", "$input.solver.referenceDepth"));
+  // sqrt(g H) = 1e-200 over a 1e-200 cell is a wave speed of one cell per second.
+  const dry = flatBasin({ columns: 2, rows: 1, depth: 0 });
+  const scaled: IAutoMovieFluidDomain = { ...dry, grid: { ...dry.grid, cellX: 1e-200, cellZ: 1 }, solver: { ...dry.solver, gravity: 1e-200, referenceDepth: 1e-200 } };
+  assert.ok(validate({ ...scaled, solver: { ...scaled.solver, fixedStepDuration: 1 / 8 } }).success);
+  reports(validate({ ...scaled, solver: { ...scaled.solver, fixedStepDuration: 2 } }), [["range", STEP]]);
+  reports(validate({ ...dry, solver: { ...dry.solver, fixedStepDuration: Number.MAX_VALUE, gravity: Number.MAX_VALUE, referenceDepth: Number.MAX_VALUE } }), [["range", STEP]]);
+  // An infinite cell drops its axis from the sum: dt sqrt(g H) / dz = 2 > 1.
+  const unbounded = validate({ ...scaled, grid: { ...scaled.grid, cellX: Infinity }, solver: { ...scaled.solver, fixedStepDuration: 2, gravity: 1, referenceDepth: 1 } });
+  assert.ok(!hasViolation(unbounded, "range", "$input.grid.cellX"));
+  reports(unbounded, [["range", STEP]]);
+});
+
+test("refuses short state arrays and depths below zero or above the reference", () => {
+  const solid: boolean[] = new Array<boolean>(16).fill(false);
+  solid[5] = true;
+  reports(validate(basin({ bed: [0, 0, 0], depth: [-0.1, 99, 0.25, 0.25], solid })), [
+    ["type", "$input.bed"],
+    ["type", "$input.depth"],
+    ["range", "$input.depth[0]"],
+    ["range", "$input.depth[1]"],
+  ]);
+  reports(validate(basin({ solid, depth: new Array<number>(16).fill(0.25) })), [["type", "$input.depth[5]"]]);
+  reports(validate(basin({ solid: [false] })), [["type", "$input.solid"]]);
+});
+
+test("refuses flow sites off the lattice and flows that drain backwards or start before zero", () => {
+  const solid: boolean[] = new Array<boolean>(16).fill(false);
+  solid[5] = true;
+  reports(
+    validate(
+      basin({
+        solid,
+        sources: [
+          source({ id: "first" }),
+          source({ id: "jet" }),
+          source({ id: "jet" }),
+          source({ id: "off-lattice", column: 1.5 }),
+          source({ id: "negative", column: -1 }),
+          source({ id: "past-edge", column: 99 }),
+          source({ id: "row-past-edge", row: 99 }),
+          source({ id: "on-pier" }),
+          source({ id: "backwards", flowRate: -1 }),
+        ],
+        drains: [drain({ id: "sill" }), drain({ id: "reverse", flowRate: -2 }), drain({ id: "backwards-window", start: 5, end: 1 }), drain({ id: "unstarted", start: -1 })],
+      }),
+    ),
+    [
+      ["type", "$input.sources[2].id"],
+      ["type", "$input.sources[3].column"],
+      ["type", "$input.sources[4].column"],
+      ["type", "$input.sources[5].column"],
+      ["type", "$input.sources[6].row"],
+      ["type", "$input.sources[7]"],
+      ["range", "$input.sources[8].flowRate"],
+      ["range", "$input.drains[1].flowRate"],
+      ["range", "$input.drains[2].end"],
+      ["range", "$input.drains[3].start"],
+    ],
+  );
+});
+
+test("refuses one source, drain or spray past each budget", () => {
+  reports(
+    validate(
+      basin({
+        sources: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidSource => source({ id: `jet-${at}` })),
+        drains: Array.from({ length: FLUID_MAX_FLOWS + 1 }, (_: unknown, at: number): IAutoMovieFluidDrain => drain({ id: `drain-${at}` })),
+        sprays: Array.from({ length: FLUID_MAX_SPRAYS + 1 }, (_: unknown, at: number): IAutoMovieFluidSpray => spray({ id: `mist-${at}` })),
+      }),
+    ),
+    [
+      ["range", "$input.sources"],
+      ["range", "$input.drains"],
+      ["range", "$input.sprays"],
+    ],
+  );
+});
+
+test("refuses a negative spread and a particle cap past its budget and admits a tiny finite direction", () => {
+  reports(validate(basin({ sprays: [spray({ id: "over", maxParticles: FLUID_MAX_SPRAY_PARTICLES + 1 }), spray({ id: "under", spread: -0.5, maxParticles: 0 })] })), [
+    ["type", "$input.sprays[0].maxParticles"],
+    ["range", "$input.sprays[1].spread"],
+    ["type", "$input.sprays[1].maxParticles"],
+  ]);
+  assert.ok(validate(basin({ sprays: [spray({ direction: { x: 1e-200, y: 0, z: 0 } })] })).success);
 });
 
 test("refuses each spray field outside its interval and a zero direction", () => {
