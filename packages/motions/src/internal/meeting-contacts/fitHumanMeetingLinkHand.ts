@@ -75,9 +75,13 @@ export function fitHumanMeetingLinkHand(
       time,
       pose,
       frame,
+      // The fitted hand may pivot about the held point as the partner moves.
+      // Keep the opening bearing's authored wrist strict.
+      ...(index > 0 || hand.kind === "grip" ? { retainFittedWrist: true } : {}),
       goal: {
         point,
         rotation,
+        ...(index > 0 || hand.kind === "grip" ? { contact: hand.local } : {}),
         bend: AutoMovieCoreRigidTransform.prepareLocalPoint(frame)(
           bones[lower]!.worldPosition,
         ),
@@ -131,7 +135,8 @@ export function fitHumanMeetingLinkHand(
         frame.position,
       );
       if (gap <= touch) continue;
-      if (worst === undefined) worst = { time, gap, point: surfacePoint };
+      if (worst === undefined || gap > worst.gap)
+        worst = { time, gap, point: surfacePoint };
       if ((index > 0 || hand.kind === "grip") && attempt < maxRecenter) {
         // When wrist ROM clamps the requested hand attitude on a wrapped grip
         // or a later walking key, recenter the wrist goal on the ROM-admitted
@@ -168,7 +173,7 @@ export function fitHumanMeetingLinkHand(
         axis: hand.axis,
         value: worst.gap,
         feasible: { kind: "range", minimum: 0, maximum: touch, unit: "m" },
-        reason: `the displayed ${side} hand misses the partner's region at ${worst.time} s`,
+        reason: `the displayed ${side} hand misses the partner's region by ${worst.gap} m at ${worst.time} s`,
         fix: "move the receiving region or turn the holding hand at entry",
       }, context.offset + worst.time, worst.point), prepared);
   }

@@ -278,6 +278,11 @@ export function act(
     (partner?.region === "upperArmLeft" || partner?.region === "upperArmRight");
   const restingPalm: boolean =
     (kind === "hold" || kind === "press") && (shoulderPalm || armPalm);
+  const chestPress: boolean = partnerPalm && kind === "press" &&
+    (partner?.region === "chestLeft" || partner?.region === "chestRight");
+  const crownGrip: boolean = partnerContact && kind === "squeeze" &&
+    p.effector === "fingertips" && partner?.region === "crown";
+  const normalApproach: boolean = restingPalm || chestPress || crownGrip;
   const liftedPalm: boolean = shoulderPalm && form.lift > 0;
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
@@ -308,7 +313,7 @@ export function act(
     // Keep the partner's surface normal, but orient the fingers from
     // the reaching body. Following a facing partner's tangent can put
     // the wrist across the shoulder or the palm through the upper arm.
-    if (restingPalm || liftedPalm || (armPalm && kind === "squeeze")) {
+    if (restingPalm || crownGrip || liftedPalm || (armPalm && kind === "squeeze")) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -324,10 +329,8 @@ export function act(
     // A bare back-of-hand strike on a facing partner's lateral region follows
     // the performer's forward direction so the wrist stays on the performer's
     // side of the cheek instead of pulling the forearm through the head.
-    // A bare forefinger poke at close standoff angles slightly from the
-    // striking arm's side so the elbow does not bottom out and both the poke
-    // and its lifts clear both torsos cleanly.
-    if (partnerContact && p.effector === "handBack" && p.tangent === "across") {
+    if (partner !== undefined && p.prop === undefined && p.other === undefined &&
+        p.effector === "handBack" && (p.tangent === "across" || p.clear !== undefined)) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -361,25 +364,20 @@ export function act(
         to: 45,
       };
     } else if (partnerContact && p.effector === "forefinger") {
-      const sideX: number = side === "right" ? 0.45 : -0.45;
+      // The fingertip's forward axis is its palm normal. Guide it down
+      // while the finger approaches from its own shoulder. A fixed lateral
+      // offset in the partner's frame can put the wrist across the chest.
       goal.target = {
         type: "aimed",
         at: on,
-        toward: {
-          type: "offset",
-          of: on,
-          transform: {
-            position: { x: sideX, y: 0.85, z: 0.1 },
-            rotation: IDENTITY,
-          },
-        },
+        toward: { type: "link", link: `${side}UpperArm` },
         roll: {
           type: "offset",
           of: { type: "root" },
           transform: {
             position: { x: 0, y: 0, z: 0 },
             rotation: {
-              x: -Math.SQRT1_2,
+              x: Math.SQRT1_2,
               y: 0,
               z: 0,
               w: Math.SQRT1_2,
@@ -398,7 +396,9 @@ export function act(
         to: 65,
       };
     }
-    if (p.tracking === "observed") {
+    // The offset of a staged miss belongs to the partner's displayed frame.
+    // A delayed frame up to the pass would jump to the live frame at the cue.
+    if (p.tracking === "observed" || (partner !== undefined && p.clear !== undefined)) {
       goal.track = "live";
       goal.delay = 0;
     }
@@ -499,12 +499,10 @@ export function act(
           ...(duration === undefined ? {} : { cycleSeconds: duration }),
         });
   if (!measured.success) return withContactWarnings(measured, ...sites, picked, measuredTravel);
-  // A bare-hand lateral or shoulder touch on a close partner sweeps up to half
-  // a hand around its contact centre along the open outward normal. Keep
-  // frontal torso touches at their own lift so approach/withdrawal stays clear
-  // of the performer's own chest at close standoff.
+  // Enter and leave a stationary bearing along the receiving normal.
+  // A lateral stroke uses the same half-hand clearance on its outer leg.
   const lateralPartner: boolean =
-    liftedPalm || restingPalm || (partnerContact && p.tangent === "across");
+    liftedPalm || normalApproach || (partnerContact && p.tangent === "across");
   const approachHeight: number = lateralPartner
     ? Math.max(lift, context.body.measure.hand / 2)
     : lift;
@@ -513,7 +511,7 @@ export function act(
   // transport is at most travel + height, followed or preceded by the
   // height of the normal leg itself.
   const journey: number =
-    travel + (restingPalm ? 2 * approachHeight : approachHeight);
+    travel + (normalApproach ? 2 * approachHeight : approachHeight);
   const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
     partnerContact && lift > 0 && stroke?.type === "between"
       ? lateralPartner
@@ -605,12 +603,12 @@ export function act(
           ? [
               {
                 type: "goal",
-                goal: restingPalm
+                goal: normalApproach
                   ? { ...goal, setback: approachHeight, retreat: approachHeight }
                   : goal,
                 start: "strokeStart",
                 end: "relax",
-                ...((side === first && exact) || ownPalm || restingPalm ? { touch: true as const } : {}),
+                ...((side === first && exact) || ownPalm || normalApproach ? { touch: true as const } : {}),
               },
             ]
           : [

@@ -169,6 +169,26 @@ describe("coupled support walk", () => {
       for (const role of humanCoupledSupportWalk.roles)
         assert.ok(take.segments(CAST[role]).length === 2, `${label}: ${role} plays its act`);
       const walk: IAutoMovieMotionHumanSegment = take.segments(CAST.helped)[1]!;
+      const arrival = walk.motion.events.find(({ name }) => name === "walk");
+      assert.ok(arrival);
+      const first: number = walk.offset + arrival.time;
+      const last: number = walk.offset + walk.motion.end;
+      for (const time of [first, (first + last) / 2, last]) {
+        const helped = take.bones(CAST.helped)(time);
+        for (const [role, palm, held] of holds) {
+          const helper = take.bones(CAST[role])(time);
+          const hand = bodies[role];
+          const grip = held === "wristLeft" ? hand.surfaces.sockets.gripLeft
+            : held === "wristRight" ? hand.surfaces.sockets.gripRight
+            : hand.surfaces.regions[palm];
+          const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(grip)(
+            helper[AutoMovieCoreBoneIndex[grip.bone]]!,
+          );
+          const gap = AutoMovieCoreVector3.distance(point, region(bodies.helped, helped, held));
+          assert.ok(gap <= (time === first || time === last ? 1e-6 : MEET),
+            `${label}: ${role} misses ${held} by ${gap} m at ${time} s`);
+        }
+      }
       const middle: number = walk.offset + walk.motion.end / 2;
       const bones: Readonly<Record<HumanCoupledSupportWalkRole, IAutoMovieResolvedBones>> = {
         helper: take.bones(CAST.helper)(middle),

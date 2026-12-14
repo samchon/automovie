@@ -72,6 +72,7 @@ export function humanCoupledSupportingWalk(
           track: "frozen",
         },
         start: "walk",
+        touch: true,
       },
     ],
     beneath: walk,
@@ -89,7 +90,8 @@ export function humanCoupledSupportingWalk(
   );
   const linked: ReturnType<typeof AutoMovieMotionHumanMeeting.link> | undefined = reached.success
     ? AutoMovieMotionHumanMeeting.link(
-        AutoMovieMotionHumanAuthoring.over(context, [walk]),
+        // The material frame starts from the actual arrival wrist and elbow.
+        AutoMovieMotionHumanAuthoring.over(context, [walk, reached.value]),
         {
           phases,
           partner: helped,

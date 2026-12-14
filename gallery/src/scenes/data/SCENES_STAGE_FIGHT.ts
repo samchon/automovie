@@ -71,7 +71,7 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         act(
           "stageSlap",
           { target: at("vic", "cheekLeft") },
-          { sync: { of: "ss-sold", event: "start", align: "stroke" } },
+          { sync: { of: "ss-sold", event: "start", align: "ready" } },
         ),
         act(
           "leanBack",
@@ -158,12 +158,12 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         act(
           "shove",
           { target: at("xia", "chestLeft"), hand: "right" },
-          { sync: { of: "ch-off", event: "start", align: "stroke" } },
+          { sync: { of: "ch-off", event: "start", align: "ready" } },
         ),
         act(
           "stageSlap",
           { target: at("xia", "cheekLeft") },
-          { sync: { of: "ch-lean", event: "stroke", align: "stroke" } },
+          { sync: { of: "ch-lean", event: "stroke", align: "ready" } },
         ),
       ]),
     ],
@@ -221,12 +221,12 @@ export const SCENES_STAGE_FIGHT: readonly IScene[] = [
         act(
           "shove",
           { target: at("zak", "chestLeft"), hand: "right" },
-          { sync: { of: "sc-off", event: "start", align: "stroke" } },
+          { sync: { of: "sc-off", event: "start", align: "ready" } },
         ),
         act(
           "stageSlap",
           { target: at("zak", "cheekLeft") },
-          { sync: { of: "sc-lean", event: "stroke", align: "stroke" } },
+          { sync: { of: "sc-lean", event: "stroke", align: "ready" } },
         ),
       ]),
     ],

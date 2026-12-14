@@ -180,7 +180,7 @@ function checkTake(
       )).worst;
     assert(
       audit.value <= TOUCH,
-      audit.where + " penetrates by " + audit.value + " m",
+      `${audit.where} penetrates by ${audit.value} m at ${audit.time} s`,
     );
   }
   const uli: readonly IAutoMovieMotionHumanSegment[] = film.segments("uli");

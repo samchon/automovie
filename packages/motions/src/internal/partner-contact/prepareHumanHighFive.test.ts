@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -34,13 +36,12 @@ describe("prepareHumanHighFive", () => {
       solid: true,
     };
 
-    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHighFive(
-      motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
-        body,
-        { partner: "bob", kind: "fist", hand: "right" },
-        { subject: "ann", meeting: () => ({ success: true, value: meeting }) },
-      ),
-    ));
+    const context = motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
+      body,
+      { partner: "bob", kind: "fist", hand: "right" },
+      { subject: "ann", meeting: () => ({ success: true, value: meeting }) },
+    );
+    const prepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHighFive(context));
 
     assert.equal(prepared.decisive, "meet");
     const meetTime = prepared.events.find((e) => e.name === "meet")?.time;
@@ -52,6 +53,16 @@ describe("prepareHumanHighFive", () => {
     assert.ok(prepared.interrupts?.stand !== undefined);
     assert.ok(prepared.interrupts?.touch !== undefined);
     assert.ok(prepared.interrupts?.walk !== undefined);
+    const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
+    const entered = context.entry.posture;
+    // The middle knuckle must be flexed at both ends of the shared dwell.
+    for (const time of [reboundTime, meetTime, (meetTime + reboundTime) / 2, meetTime]) {
+      const pose = read(time, [], undefined, entered);
+      assert.ok(nclose(pose.joints.rightMiddleProximal?.[0] ?? 0, 85, 1e-6));
+    }
+    const final = read(prepared.end, [], undefined, entered);
+    assert.ok(nclose(final.joints.rightMiddleProximal?.[0] ?? 0,
+      entered.joints.rightMiddleProximal?.[0] ?? 0, 1e-6));
 
     const refused: ReturnType<typeof prepareHumanHighFive> = prepareHumanHighFive(
       motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(

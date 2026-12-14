@@ -41,21 +41,23 @@ const contest: IAutoMovieMotionHumanArmWrestle.IContest = {
 };
 
 describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
-  test("shares the clasp, elbow bearings and pin across unequal starting times", async () => {
+  for (const opponent of ["m-average", "m-broad"] as const)
+  test(`shares the clasp, elbow bearings and pin across unequal starts against ${opponent}`, async () => {
     const body = await humanFixtureBody("m-average");
+    const rival = opponent === "m-average" ? body : await humanFixtureBody(opponent);
     const table = AutoMovieMotionHumanObject.prop("table", requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" })), {
       at: { x: 0, y: 0, z: 0 }, yaw: 0,
     });
     // Stand 10 cm ahead of the chair. Place its front edge so the seated
     // socket, not the preceding standing root, is 55 cm from the clasp.
     const standing: number = 0.55 + AutoMovieMotionHumanBase.seatPoint(body, chair(body, 0, 0)).z;
+    const across: number = 0.55 + AutoMovieMotionHumanBase.seatPoint(rival, chair(rival, 0, 0)).z;
     const entries: ReturnType<typeof seated>[] = [
       seated(body, "challenger", "loser", -standing, 0, 0),
-      seated(body, "champion", "winner", standing, 180, 0.2),
+      seated(rival, "champion", "winner", across, 180, 0.2),
     ];
-    const socket: ReturnType<typeof prepareSocket> = prepareSocket(body);
     const seats: number[] = entries.map(({ role }: ReturnType<typeof seated>): number =>
-      socket(role.entry!.posture).z,
+      prepareSocket(role.body)(role.entry!.posture).z,
     );
     assert.ok(
       nclose(seats[0]!, -0.55, AutoMovieCoreFilmTolerance.SITE) &&
@@ -65,12 +67,14 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
     const motions = entries.map(({ role, start, base, supports }, index) => {
       const other = entries[1 - index]!.role;
       const params: IAutoMovieMotionHumanArmWrestle.IParams = {
-        ...contest, role: role.name === "winner" ? "winner" : "loser", partner: other.subject,
+        ...contest,
+        ...(opponent === "m-average" ? {} : { pin: 30, sway: 6 }),
+        role: role.name === "winner" ? "winner" : "loser", partner: other.subject,
       };
-      const context = motionActionContext(body, params, {
+      const context = motionActionContext(role.body, params, {
         subject: role.subject, offset: start, base, supports, props: [table],
         posture: role.entry!.posture, pose: role.entry!.pose,
-        partners: [{ subject: other.subject, body, plan: {
+        partners: [{ subject: other.subject, body: other.body, plan: {
           end: 10, events: [], contacts: [], posture: () => other.entry!.posture,
         } }],
         meeting: (kind) => motionMeetingMet(kind, entries.map((entry) => entry.role), { start: 0 }),
@@ -88,25 +92,27 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
       assert.deepEqual([...cue.keys()], Object.keys(expected));
       for (const [name, time] of Object.entries(expected)) assert.ok(nclose(cue.get(name)!, time, 1e-9));
     }
-    const palm = prepareFrame(body, "right", "palm", "flat");
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const palms = entries.map(({ role }) => prepareFrame(role.body, "right", "palm", "flat"));
     const reads = motions.map((motion, index) => {
       const { role, start } = entries[index]!;
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+      const display = AutoMovieMotionHumanPosture.prepareDisplay(role.body);
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(role.body, motion);
       const elbow = motion.contacts.find(({ part }) => part === "rightLowerArm");
       assert.equal(elbow?.kind, "bear");
       assert.equal(elbow?.support.kind, "prop");
       assert.ok(elbow?.material);
       assert.equal(motion.contacts.find(({ part }) => part === "rightHand")?.kind, "grip");
-      return (time: number) => body.poseResolution.resolveMap(display(read(time - start, [], undefined, role.entry!.posture)));
+      return (time: number) => role.body.poseResolution.resolveMap(display(read(time - start, [], undefined, role.entry!.posture)));
     });
     const [start, pin] = [expected.set, expected.pin].map((time) => reads.map((read) => read(time)));
-    for (const key of [start!, pin!]) {
-      const first = palm(key[0]!);
-      const second = palm(key[1]!);
+    const mid = reads.map((read) => read((expected.turn + expected.pin) / 2));
+    for (const key of [start!, mid, pin!]) {
+      const first = palms[0]!(key[0]!);
+      const second = palms[1]!(key[1]!);
       assert.ok(vclose(first.point, second.point, 2 * AutoMovieCoreFilmTolerance.SITE));
     }
     for (const [index, bones] of pin!.entries()) {
+      const palm = palms[index]!;
       const neutral = start![index]!;
       assert.ok(palm(bones).point.y < palm(neutral).point.y);
       const elbow = AutoMovieCoreBoneIndex.rightLowerArm;
