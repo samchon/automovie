@@ -30,11 +30,7 @@ export function braceSupportShift(
     AutoMovieCoreMath.prepareConvexHull2D()(set.points);
   if (hull.length < 3) return { x: 0, y: 0, z: 0 };
   const reaches: IAutoMovieVector3[] = [];
-  for (const direction of [
-    left,
-    AutoMovieCoreVector3.scale(left, -1),
-    back,
-  ]) {
+  for (const direction of [left, AutoMovieCoreVector3.scale(left, -1), back]) {
     const margin: number = prepareHumanBalanceAlong(entry.points, direction)(
       entry.centre,
     );

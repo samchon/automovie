@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
 
-const SAFE_SQ_MIN: number = 2 ** -900;
+const SAFE_SQ_MIN: number = powBinary64(2, -900);
 
 /**
  * Solve the closest pair's parameters along two segments.
@@ -70,11 +71,7 @@ export function solveClosestSegmentParameters(
   if (A > 0 || E > 0) {
     if (E > 0) {
       const t0: number = clampUnitInterval(F / E);
-      const d0: number = residualNorm(
-        rx - vx * t0,
-        ry - vy * t0,
-        rz - vz * t0,
-      );
+      const d0: number = residualNorm(rx - vx * t0, ry - vy * t0, rz - vz * t0);
       if (d0 < bestDist || (d0 === bestDist && (0 < bestS || (0 === bestS && t0 < bestT)))) {
         bestS = 0;
         bestT = t0;
@@ -94,11 +91,7 @@ export function solveClosestSegmentParameters(
     }
     if (A > 0) {
       const s0: number = clampUnitInterval(-C / A);
-      const d2: number = residualNorm(
-        rx + ux * s0,
-        ry + uy * s0,
-        rz + uz * s0,
-      );
+      const d2: number = residualNorm(rx + ux * s0, ry + uy * s0, rz + uz * s0);
       if (d2 < bestDist || (d2 === bestDist && (s0 < bestS || (s0 === bestS && 0 < bestT)))) {
         bestS = s0;
         bestT = 0;

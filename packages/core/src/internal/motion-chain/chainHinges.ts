@@ -117,10 +117,7 @@ export function chainHinges<Link extends string>(
   let station: number = first.z;
   for (const [k, frame] of frames.entries()) {
     const at: IAutoMovieVector3 = frame.translation;
-    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      at,
-      first,
-    );
+    const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, first);
     const lateral: number = Math.abs(AutoMovieCoreVector3.dot(offset, side));
     if (lateral > FILM_REFINEMENT)
       return refuseKernel(

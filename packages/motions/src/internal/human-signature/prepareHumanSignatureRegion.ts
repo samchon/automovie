@@ -25,9 +25,7 @@ export function prepareHumanSignatureRegion(
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      frame,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
   return (t: number): IAutoMovieVector3 => {
     const bone: IAutoMovieResolvedBone | undefined = bones(t)[index];
     if (bone === undefined) throw new Error(`No ${frame.bone}`);

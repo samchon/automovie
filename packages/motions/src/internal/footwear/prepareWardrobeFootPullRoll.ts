@@ -35,25 +35,18 @@ export function prepareWardrobeFootPullRoll(
   const read = preparePoseBones(body, [shank]);
   const shapeBounds = prepareHumanColliderPlacementPlace(
     body.colliders.segments.filter(({ bone }) => bone === shank),
-    ({ shapes }) =>
-      shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
+    ({ shapes }) => shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
-  const pullAlong = AutoMovieCoreQuaternion.rotateVector(
-    pull.frame.rotation,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const pullAlong = AutoMovieCoreQuaternion.rotateVector(pull.frame.rotation, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   return (shoe, support, wrist) => {
     const pivot = AutoMovieCoreRigidTransform.preparePoint(shoe)(
       pull.frame.translation,
     );
-    const axis = AutoMovieCoreQuaternion.rotateVector(
-      shoe.rotation,
-      pullAlong,
-    );
+    const axis = AutoMovieCoreQuaternion.rotateVector(shoe.rotation, pullAlong);
     const back = AutoMovieCoreQuaternion.rotateVector(shoe.rotation, {
       x: 0,
       y: 0,

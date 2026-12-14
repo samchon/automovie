@@ -401,9 +401,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         continue;
       }
       section = AutoMovieCoreViewSection.of(box, r);
-      const fault: string | null = AutoMovieCoreViewSectionConic.fault(
-        section,
-      );
+      const fault: string | null = AutoMovieCoreViewSectionConic.fault(section);
       if (fault !== null) {
         report(
           "view section",

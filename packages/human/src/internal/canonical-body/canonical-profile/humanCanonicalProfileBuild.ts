@@ -140,7 +140,7 @@ export function humanCanonicalProfileBuild(
         halfLength: length / 2,
       },
       volume:
-        Math.PI * radius * radius * length + (4 / 3) * Math.PI * radius ** 3,
+        Math.PI * radius * radius * length + (4 / 3) * Math.PI * AutoMovieCoreMath.pow(radius, 3),
       inertia: { x: transverse, y: (radius * radius) / 2, z: transverse },
       inertiaRotation: rotation,
     });
@@ -713,14 +713,11 @@ function soleOf(
     { x: 0, y: 1, z: 0 },
     normal,
   );
-  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    tilt,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(tilt, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     AutoMovieCoreMath.rotationBetween(
       turned,

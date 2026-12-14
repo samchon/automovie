@@ -117,13 +117,11 @@ export function createFlower(
     );
   }
 
-  addStemHinge(
-    builder,
+  addStemHinge(builder, "stem", AutoMovieCoreVector3.create(0, 0, 0), centre, [
     "stem",
-    AutoMovieCoreVector3.create(0, 0, 0),
-    centre,
-    ["stem", "rays", "disc"],
-  );
+    "rays",
+    "disc",
+  ]);
   return { success: true, value: builder.build(d.mass) };
 }
 

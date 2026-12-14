@@ -57,14 +57,10 @@ export function prepareArm(
   const ahead: number = 0.5 * upperArm;
   const jawAt: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-    jaw,
-  );
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(jaw);
   const earAt: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-    ear,
-  );
+  > = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(ear);
   return (
     bones: IAutoMovieResolvedBones,
     forward: IAutoMovieVector3,

@@ -56,10 +56,7 @@ export function prepareLayHumanTouchPath(
     );
     const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       way,
-      AutoMovieCoreVector3.scale(
-        normal,
-        AutoMovieCoreVector3.dot(way, normal),
-      ),
+      AutoMovieCoreVector3.scale(normal, AutoMovieCoreVector3.dot(way, normal)),
     );
     return AutoMovieCoreVector3.length(across) >
       0.3 * AutoMovieCoreVector3.length(way)

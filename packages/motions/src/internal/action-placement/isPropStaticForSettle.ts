@@ -183,8 +183,7 @@ function segmentInteracts(
     if (launch.prop === subject) return true;
   for (const track of motion.tracks)
     if (track.type === "prop" && track.prop === subject) return true;
-  for (const drive of motion.drives)
-    if (drive.prop === subject) return true;
+  for (const drive of motion.drives) if (drive.prop === subject) return true;
   for (const contact of motion.contacts) {
     if (
       contact.kind !== "grip" ||

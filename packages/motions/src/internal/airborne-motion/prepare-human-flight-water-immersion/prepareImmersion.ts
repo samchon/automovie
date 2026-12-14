@@ -98,11 +98,7 @@ export function prepareImmersion(
   const halfRate: number = 0.5 / duration;
   const stopped: IAutoMovieMotionHumanPosture = {
     ...posture,
-    root: AutoMovieCoreVector3.addScaled(
-      posture.root,
-      velocity,
-      duration / 2,
-    ),
+    root: AutoMovieCoreVector3.addScaled(posture.root, velocity, duration / 2),
   };
   if (profile.lead === "foot") {
     const height = admitHumanNumericRange("stop height", stopped.root.y, {

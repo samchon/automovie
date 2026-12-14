@@ -23,11 +23,7 @@ export function contactsBallBuild(
   diameter: number,
   high: number,
 ): void {
-  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    high / 2,
-    0,
-  );
+  const centre: IAutoMovieVector3 = AutoMovieCoreVector3.create(0, high / 2, 0);
   builder.affordance({
     id: "grip",
     kind: "handle",

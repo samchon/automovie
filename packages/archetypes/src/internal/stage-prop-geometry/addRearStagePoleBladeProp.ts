@@ -29,16 +29,8 @@ export function addRearStagePoleBladeProp(
         ((lower[0] + upper[0]) / 2) * height,
         0,
       ),
-      AutoMovieCoreVector3.create(
-        lower[0] - upper[0],
-        upper[1] - lower[1],
-        0,
-      ),
-      AutoMovieCoreVector3.create(
-        upper[1] - lower[1],
-        upper[0] - lower[0],
-        0,
-      ),
+      AutoMovieCoreVector3.create(lower[0] - upper[0], upper[1] - lower[1], 0),
+      AutoMovieCoreVector3.create(upper[1] - lower[1], upper[0] - lower[0], 0),
     ),
     extent: null,
   });

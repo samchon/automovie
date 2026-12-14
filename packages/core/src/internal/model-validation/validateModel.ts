@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieSkinHelperBone,
   IAutoMovieAffordance,
   IAutoMovieBone,
   IAutoMovieConstraintValidation,
+  IAutoMovieHelperBone,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -19,6 +21,7 @@ import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoM
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { materialTextureSlots } from "./materialTextureSlots";
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
+import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";
 import { validateJointConstraint } from "./validateJointConstraint";
 import { validateLookAt } from "./validateLookAt";
@@ -30,9 +33,11 @@ import { validateModelImages } from "./validateModelImages";
 import { validatePartSkin } from "./validatePartSkin";
 import { validateProfileCapabilities } from "./validateProfileCapabilities";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
+import { validateSkeletonHelpers } from "./validateSkeletonHelpers";
 import { validateTextureReference } from "./validateTextureReference";
 import { validateTransformScalars } from "./validateTransformScalars";
 import { validateUniqueValues } from "./validateUniqueValues";
+import { validateVisemeJoints } from "./validateVisemeJoints";
 
 /**
  * Assemble id/reference, primitive/mesh, skeleton (with declared joint axes),
@@ -53,6 +58,11 @@ export function validateModel(
   const boneNames: Set<AutoMovieHumanoidBone> = new Set(
     (model.skeleton?.bones ?? []).map(
       (b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone,
+    ),
+  );
+  const helperNames: Set<AutoMovieSkinHelperBone> = new Set(
+    (model.skeleton?.helpers ?? []).map(
+      (h: IAutoMovieHelperBone): AutoMovieSkinHelperBone => h.bone,
     ),
   );
 
@@ -121,6 +131,7 @@ export function validateModel(
           `${pp}.geometry.mesh`,
           boneNames,
           collector,
+          helperNames,
         );
         if (part.geometry.mesh.partSkin !== undefined)
           validatePartSkin(
@@ -196,8 +207,28 @@ export function validateModel(
         collector.push("range", issue.path, issue.expected, issue.value);
   });
 
+  if (model.skeleton !== null)
+    validateSkeletonHelpers(model.skeleton, `${path}.skeleton`, collector);
+
   if (model.lookAt !== undefined)
     validateLookAt(model.lookAt, model.skeleton, `${path}.lookAt`, collector);
+
+  if (model.expressionJoints !== undefined)
+    validateExpressionJoints(
+      model.expressionJoints,
+      model.skeleton,
+      model.lookAt,
+      `${path}.expressionJoints`,
+      collector,
+    );
+
+  if (model.visemeJoints !== undefined)
+    validateVisemeJoints(
+      model.visemeJoints,
+      model.skeleton,
+      `${path}.visemeJoints`,
+      collector,
+    );
 
   if (model.body !== null) validateBody(model.body, `${path}.body`, collector);
 

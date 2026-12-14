@@ -35,10 +35,7 @@ export function prepareRouteSample(
       tangent,
       rotation: AutoMovieCoreQuaternion.normalize(
         state.reverse
-          ? AutoMovieCoreQuaternion.multiply(
-              state.placement.rotation,
-              REVERSED,
-            )
+          ? AutoMovieCoreQuaternion.multiply(state.placement.rotation, REVERSED)
           : state.placement.rotation,
       ),
       curvature: { x: tangent.z * bend, y: 0, z: -tangent.x * bend },

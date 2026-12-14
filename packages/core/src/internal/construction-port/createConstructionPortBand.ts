@@ -1,7 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionPortBand,
   IAutoMovieConstructionPortField,
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -18,6 +17,7 @@ import type { ConstructionPortBandV2 } from "./ConstructionPortBandV2";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 import type { ICreateConstructionPortBandEdge } from "./ICreateConstructionPortBandEdge";
+import type { ICreateConstructionPortBandInput } from "./ICreateConstructionPortBandInput";
 import { constructionPortBandAdd } from "./constructionPortBandAdd";
 import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSide } from "./constructionPortBandSide";
@@ -27,7 +27,7 @@ import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
 export function createConstructionPortBand(
-  input: IAutoMovieConstructionPortBand.IInput,
+  input: ICreateConstructionPortBandInput,
 ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError, null> {
   const {
     host,
@@ -36,7 +36,9 @@ export function createConstructionPortBand(
     childPhases,
     field,
     length: L,
-  }: IAutoMovieConstructionPortBand.IInput = input;
+    crease,
+    recess,
+  }: ICreateConstructionPortBandInput = input;
   const n: number = childPhases.length;
   const turn: number = 2 * Math.PI;
   /** Read column `k`'s clock, in radians. */
@@ -45,6 +47,17 @@ export function createConstructionPortBand(
   }
   if (field.length !== n || curve.addresses.length !== n)
     return refuseGeometry("construction", `the band has ${n} columns, ${field.length} factors and ${curve.addresses.length} port points`);
+  if (recess !== undefined && (crease === undefined || recess.length !== n))
+    return refuseGeometry("construction", `the band's ${recess.length} rim recesses need a crease and one per column of its ${n}`);
+  // The rims' offsets from the host on the curve, one periodic cubic per axis.
+  const offsets: IAutoMovieConstructionPortField.IField[] | null =
+    recess === undefined
+      ? null
+      : [0, 1, 2].map((i: number): IAutoMovieConstructionPortField.IField =>
+          periodicConstructionPortField(
+            recess.map((e: AutoMovieVector3Tuple): number => e[i]!),
+          ),
+        );
 
   // Each column's cross speeds, the column strip's own ribbons: factor times the column's chord over each side's speed along its direction.
   const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
@@ -60,15 +73,24 @@ export function createConstructionPortBand(
     if (!distant.success) return distant;
     const far = distant.value;
     const chord: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.sub(far.p, h.p),
+      AutoMovieCoreSolidVector.sub(
+        far.p,
+        recess === undefined
+          ? h.p
+          : AutoMovieCoreSolidVector.add(h.p, recess[k]!),
+      ),
     );
     const [du, dv]: ConstructionPortBandV2 = curve.inward[k]!;
-    const speed: number = AutoMovieCoreSolidVector.norm(
-      AutoMovieCoreSolidVector.combine([
-        [du, h.u],
-        [dv, h.v],
-      ]),
-    );
+    // A crease leaves along its unit direction, a host ribbon along the host read into the curve.
+    const speed: number =
+      crease !== undefined
+        ? 1
+        : AutoMovieCoreSolidVector.norm(
+            AutoMovieCoreSolidVector.combine([
+              [du, h.u],
+              [dv, h.v],
+            ]),
+          );
     starts.push((field[k]! * chord) / speed);
     ends.push((field[k]! * chord) / AutoMovieCoreSolidVector.norm(far.u));
   }
@@ -105,7 +127,8 @@ export function createConstructionPortBand(
   const y0: number = (curve.reach[0] + curve.reach[1]) / 2;
   for (let k: number = 0; k < n; ++k) {
     const [from, to]: [number, number] = [clock(k), clock(k + 1)];
-    if (host.domain !== undefined) {
+    // A crease reads the host on the curve only.
+    if (host.domain !== undefined && crease === undefined) {
       const r: [number, number] = curve.share.range(from, to);
       const g: [number, number] = ga.range(from, to);
       const factors: [number, number] = [
@@ -175,6 +198,64 @@ export function createConstructionPortBand(
     };
   }
 
+  /**
+   * Read the crease side `H(x(c)) + e(c) + t g(c) D` with its `(t, c)` 2-jet:
+   * the host on the curve, its clock derivatives by the chain rule on the
+   * surface's 2-jet, the rims' recess from it, and the straight ray along `D`,
+   * which has no second derivative in `t`.
+   */
+  function creased(
+    D: AutoMovieVector3Tuple,
+    x: IConstructionPortBandCurve2,
+    c: number,
+    t: number,
+  ): IAutoMovieResult<IConstructionPortBandJet2, IAutoMovieGeometryError, null> {
+    const onResult = constructionPortBandSide(
+      host,
+      x,
+      { p: [0, 0], d1: [0, 0], d2: [0, 0] },
+      0,
+      CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+    );
+    if (!onResult.success) return onResult;
+    const on: IConstructionPortBandJet2 = onResult.value;
+    const [g, g1, g2]: [number, number, number] = ga.at(c);
+    const e: [number, number, number][] =
+      offsets === null
+        ? [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+          ]
+        : offsets.map(
+            (o: IAutoMovieConstructionPortField.IField): [number, number, number] =>
+              o.at(c),
+          );
+    return {
+      success: true,
+      value: {
+        p: AutoMovieCoreSolidVector.combine([
+          [1, on.p],
+          [1, [e[0]![0], e[1]![0], e[2]![0]]],
+          [t * g, D],
+        ]),
+        s: AutoMovieCoreSolidVector.scale(D, g),
+        v: AutoMovieCoreSolidVector.combine([
+          [1, on.v],
+          [1, [e[0]![1], e[1]![1], e[2]![1]]],
+          [t * g1, D],
+        ]),
+        ss: [0, 0, 0],
+        sv: AutoMovieCoreSolidVector.scale(D, g1),
+        vv: AutoMovieCoreSolidVector.combine([
+          [1, on.vv],
+          [1, [e[0]![2], e[1]![2], e[2]![2]]],
+          [t * g2, D],
+        ]),
+      },
+    };
+  }
+
   const surface: IAutoMovieSolidSurface = {
     name: input.name,
     orientation: input.orientation,
@@ -195,13 +276,21 @@ export function createConstructionPortBand(
       // Each side's term vanishes with its whole 2-jet at the other side's seam (`W(1) = W'(1) = W''(1) = 0`).
       if (s !== 1) {
         const edge: ICreateConstructionPortBandEdge = curve.at(c);
-        const source = constructionPortBandSide(
-          host,
-          { p: edge.point, d1: edge.first, d2: edge.second },
-          inside(c),
-          constructionPortBandSigma(s)[0],
-          CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
-        );
+        const x: IConstructionPortBandCurve2 = {
+          p: edge.point,
+          d1: edge.first,
+          d2: edge.second,
+        };
+        const source =
+          crease === undefined
+            ? constructionPortBandSide(
+                host,
+                x,
+                inside(c),
+                constructionPortBandSigma(s)[0],
+                CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+              )
+            : creased(crease, x, c, constructionPortBandSigma(s)[0]);
         if (!source.success) return source;
         out = constructionPortBandAdd(
           out,

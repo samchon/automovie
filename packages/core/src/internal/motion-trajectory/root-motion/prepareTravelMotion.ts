@@ -86,10 +86,7 @@ export function prepareTravelMotion(
       const baseTranslation: IAutoMovieVector3 | undefined =
         facing === undefined || baseRoot === null
           ? baseRoot?.translation
-          : AutoMovieCoreQuaternion.rotateVector(
-              facing,
-              baseRoot.translation,
-            );
+          : AutoMovieCoreQuaternion.rotateVector(facing, baseRoot.translation);
       const translation: IAutoMovieVector3 = {
         x: (baseTranslation?.x ?? 0) + velocity.x * time,
         y: (baseTranslation?.y ?? 0) + velocity.y * time,

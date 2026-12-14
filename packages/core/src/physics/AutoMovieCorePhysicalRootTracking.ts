@@ -159,8 +159,7 @@ export namespace AutoMovieCorePhysicalRootTracking {
   }
 
   /** The capture-point controller's state and the walking state it ran in. */
-  export interface IIcpState
-    extends AutoMovieCorePhysicalIcpController.IState {
+  export interface IIcpState extends AutoMovieCorePhysicalIcpController.IState {
     /** The walking state's key the controller last ran in. */
     key: string;
   }

@@ -136,11 +136,7 @@ export function createNecklaceArchetype(
     const p: IAutoMovieVector3 = point(theta);
     // Out of the loop at that point, across its tangent.
     const tangent: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      AutoMovieCoreVector3.create(
-        b * Math.cos(theta),
-        0,
-        a * Math.sin(theta),
-      ),
+      AutoMovieCoreVector3.create(b * Math.cos(theta), 0, a * Math.sin(theta)),
     );
     builder.affordance({
       id,

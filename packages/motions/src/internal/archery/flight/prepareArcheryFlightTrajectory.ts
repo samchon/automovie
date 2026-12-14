@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGravity,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionProp,

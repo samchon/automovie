@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewAxis } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreViewAxis } from "@automovie/core";
 import type {
   IAutoMovieHumanHeadDome,
   IAutoMovieViewPart,
@@ -78,7 +78,7 @@ export function humanHeadDomeOf(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovie
                 ? sign * e0
                 : sign *
                   e0 *
-                  (1 - ((s - sink) / rise) ** profile) ** (1 / profile),
+                  AutoMovieCoreMath.pow(1 - AutoMovieCoreMath.pow((s - sink) / rise, profile), 1 / profile),
         }),
       ),
     };

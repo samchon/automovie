@@ -20,6 +20,7 @@ import {
   preparePosedHumanArmClearance,
 } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmCarryTrajectoryArms } from "../arm-clearance/prepareHumanArmCarryTrajectoryArms";
+import { HUMAN_ARM_PLAYED_FINGERS } from "../arm-contact-playback/HUMAN_ARM_PLAYED_FINGERS";
 import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
@@ -31,7 +32,6 @@ import { prepareWithin } from "../collider-audit/auto-movie-motion-human-audit-t
 import { prepareArm as prepareArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { IHandRead as IGestureHandsHandRead } from "../gesture-vocabulary/phrases/gesture-hands/IHandRead";
-import { HUMAN_ARM_PLAYED_FINGERS } from "../arm-contact-playback/HUMAN_ARM_PLAYED_FINGERS";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IMovingGestureArm } from "./IMovingGestureArm";
@@ -209,7 +209,13 @@ export function prepareGestureChestArcArms(
     );
     if (prevLeftArm !== undefined) seedPose = poseLeftArm(seedPose, prevLeftArm);
     if (prevRightArm !== undefined) seedPose = poseRightArm(seedPose, prevRightArm);
-    const lFit = fitLeft(seedPose, goals.left, ["left", "right"], undefined, prevLeftSeed);
+    const lFit = fitLeft(
+      seedPose,
+      goals.left,
+      ["left", "right"],
+      undefined,
+      prevLeftSeed,
+    );
     if (!lFit.success) return undefined;
     const rFit = fitRight(
       lFit.value.pose,
@@ -221,11 +227,17 @@ export function prepareGestureChestArcArms(
     if (!rFit.success) return undefined;
     const lSeed: IAutoMovieSwivelNear | undefined =
       lFit.value.seed !== undefined && lFit.value.seed !== null
-        ? { ...lFit.value.seed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION }
+        ? {
+            ...lFit.value.seed,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
+          }
         : prevLeftSeed;
     const rSeed: IAutoMovieSwivelNear | undefined =
       rFit.value.seed !== undefined && rFit.value.seed !== null
-        ? { ...rFit.value.seed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION }
+        ? {
+            ...rFit.value.seed,
+            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
+          }
         : prevRightSeed;
     return {
       left: readLeftAngles(rFit.value.pose),
@@ -330,7 +342,9 @@ export function prepareGestureChestArcArms(
   // Prepare arm tangle readers once; used both to fast-screen plain blends
   // before falling back to clearing and to certify the whole trajectory.
   const maxDepth: number = AutoMovieCoreFilmTolerance.SELF - 2e-4;
-  const poseBonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const poseBonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+  );
   const placeColliders: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
   const leftSegments: AutoMovieHumanoidBone[] = [];
@@ -390,7 +404,11 @@ export function prepareGestureChestArcArms(
     ...endBase.joints,
   };
   leftArm.hand.fingers({ shape: leftArm.shape, curl: 0 }, 0, leftEndRestJoints);
-  rightArm.hand.fingers({ shape: rightArm.shape, curl: 0 }, 0, rightEndRestJoints);
+  rightArm.hand.fingers(
+    { shape: rightArm.shape, curl: 0 },
+    0,
+    rightEndRestJoints,
+  );
   const leftBeginDigits: IAutoMovieMotionHumanPosture["joints"] =
     leftArm.begin.fingers !== undefined &&
     Object.keys(leftArm.begin.fingers).length > 0
@@ -434,7 +452,9 @@ export function prepareGestureChestArcArms(
       rDigits,
     );
     const bones: IAutoMovieResolvedBones = poseBonesOf(posed);
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placeColliders(bones);
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placeColliders(
+      bones,
+    );
     if (
       tangleLeft(bones, placed, (deg: number): boolean => deg > 0) > 0 ||
       tangleRight(bones, placed, (deg: number): boolean => deg > 0) > 0
@@ -578,11 +598,12 @@ function stripBothArms(
  * Digit bone names for each hand.
  */
 const HAND_DIGIT_BONES: Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]> = {
-  left: HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-    readHumanDigitBones("left", name),
+  left: HUMAN_ARM_PLAYED_FINGERS.flatMap(
+    (name: string): AutoMovieHumanoidBone[] => readHumanDigitBones("left", name),
   ),
-  right: HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-    readHumanDigitBones("right", name),
+  right: HUMAN_ARM_PLAYED_FINGERS.flatMap(
+    (name: string): AutoMovieHumanoidBone[] =>
+      readHumanDigitBones("right", name),
   ),
 };
 

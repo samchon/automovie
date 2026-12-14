@@ -1,5 +1,6 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { binaryExponent } from "./binaryExponent";
 
 /**
@@ -14,7 +15,7 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
   const maximum: number = Math.max(dt, gravity, referenceDepth, cellX, cellZ);
   // At most three powers of this input scale contribute to the expression.
   // This range keeps the direct intermediate products and quotients normal.
-  const directLimit: number = 2 ** 128;
+  const directLimit: number = powBinary64(2, 128);
   if (
     minimum <= 0 ||
     Math.abs(maximum) === Infinity ||
@@ -37,15 +38,15 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
   const depthPower: number = binaryExponent(rootDepth);
   const spacingPower: number = binaryExponent(shortest);
   const wave: number =
-    (dt / 2 ** clockPower) *
-    (rootGravity / 2 ** gravityPower) *
-    (rootDepth / 2 ** depthPower);
+    (dt / powBinary64(2, clockPower)) *
+    (rootGravity / powBinary64(2, gravityPower)) *
+    (rootDepth / powBinary64(2, depthPower));
   const coefficient: number =
-    (wave / (shortest / 2 ** spacingPower)) * Math.hypot(1, shortest / longest);
+    (wave / (shortest / powBinary64(2, spacingPower))) * Math.hypot(1, shortest / longest);
 
   // Restore the combined scale in two powers to retain subnormal results.
   const exponent: number =
     clockPower + gravityPower + depthPower - spacingPower;
   const shift: number = Math.max(-1022, Math.min(1023, exponent));
-  return coefficient * 2 ** (exponent - shift) * 2 ** shift;
+  return coefficient * powBinary64(2, exponent - shift) * powBinary64(2, shift);
 }

@@ -7,7 +7,9 @@ import { readBoundFormationCycle } from "../formation-instancing/readBoundFormat
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { colorForSemanticMaskIndex } from "../semantic-mask/colorForSemanticMaskIndex";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
 import type { IMaterialSwap } from "./IMaterialSwap";
 import type { RenderModeMesh } from "./RenderModeMesh";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
@@ -47,23 +49,25 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
       // the skinning method splits the material beside the cycle.
       const materials: Map<
         IAutoMovieRenderFormationCycle | null,
-        Map<boolean, THREE.Material<THREE.MaterialEventMap>>
+        Map<string, THREE.Material<THREE.MaterialEventMap>>
       > = new Map<
         IAutoMovieRenderFormationCycle | null,
-        Map<boolean, THREE.Material>
+        Map<string, THREE.Material>
       >();
       for (const mesh of meshes) {
         const cycle: IAutoMovieRenderFormationCycle | null =
           readBoundFormationCycle(mesh);
         const dual: boolean = readDualQuaternionSkinning(mesh);
-        let byMethod: Map<boolean, THREE.Material> | undefined =
+        const eight: boolean = readEightSlotSkinning(mesh);
+        const modeKey: string = `${dual}:${eight}`;
+        let byMethod: Map<string, THREE.Material> | undefined =
           materials.get(cycle);
         if (byMethod === undefined) {
-          byMethod = new Map<boolean, THREE.Material>();
+          byMethod = new Map<string, THREE.Material>();
           materials.set(cycle, byMethod);
         }
         let material: THREE.Material<THREE.MaterialEventMap> | undefined =
-          byMethod.get(dual);
+          byMethod.get(modeKey);
         if (material === undefined) {
           material = new THREE.MeshBasicMaterial({
             color: colorForSemanticMaskIndex(index),
@@ -73,8 +77,9 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
               material,
               cycle,
             );
-          if (dual) applyDualQuaternionSkinning(material);
-          byMethod.set(dual, material);
+          if (eight) applyEightSlotSkinning(material, dual);
+          else if (dual) applyDualQuaternionSkinning(material);
+          byMethod.set(modeKey, material);
           created.push(material);
         }
         originals.push({ mesh, material: mesh.material });

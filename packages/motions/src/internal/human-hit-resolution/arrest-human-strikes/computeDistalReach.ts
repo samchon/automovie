@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -20,9 +17,7 @@ export function computeDistalReach(
   const distal: Float64Array = new Float64Array(body.bones.length);
 
   function shapeRadius(shape: IAutoMoviePhysicalShape): number {
-    const shift: number = AutoMovieCoreVector3.length(
-      shape.transform.position,
-    );
+    const shift: number = AutoMovieCoreVector3.length(shape.transform.position);
     switch (shape.kind) {
       case "sphere":
         return shift + shape.radius;

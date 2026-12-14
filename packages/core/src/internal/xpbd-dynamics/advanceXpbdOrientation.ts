@@ -3,10 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 
-const EXTREME_LOW: number = 2 ** -511;
-const EXTREME_HIGH: number = 2 ** 511;
+const EXTREME_LOW: number = powBinary64(2, -511);
+const EXTREME_HIGH: number = powBinary64(2, 511);
 
 /** Advance and normalize the quaternion using half the world rotation vector. */
 export function advanceXpbdOrientation(

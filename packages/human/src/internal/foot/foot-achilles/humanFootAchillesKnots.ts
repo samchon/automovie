@@ -6,7 +6,7 @@ import type {
 import { Singleton } from "tstl";
 
 import { humanFootColumnLawPlan } from "../foot-column-law/humanFootColumnLawPlan";
-import { HUMAN_FOOT_HEEL_CORNER_HALF } from "../foot-heel-corner/HUMAN_FOOT_HEEL_CORNER_HALF";
+import { HUMAN_FOOT_ACHILLES_HALF } from "../foot-heel-corner/HUMAN_FOOT_ACHILLES_HALF";
 
 /**
  * One edge's knots up the tendon.
@@ -24,7 +24,7 @@ export function humanFootAchillesKnots(
     (q: readonly [number, number, number]): AutoMovieVector3Tuple =>
       frame.at(
         law.along(q[2]),
-        law.across(q[2]) + side * HUMAN_FOOT_HEEL_CORNER_HALF,
+        law.across(q[2]) + side * HUMAN_FOOT_ACHILLES_HALF,
         q[2] * frame.H,
       ),
   );

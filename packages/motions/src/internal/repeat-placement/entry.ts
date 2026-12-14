@@ -23,9 +23,7 @@ export function entry(
   );
   const hand: IAutoMovieResolvedBone =
     bones[
-      left
-        ? AutoMovieCoreBoneIndex.leftHand
-        : AutoMovieCoreBoneIndex.rightHand
+      left ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const goal: IAutoMovieHumanLimbGoal = {
     point: hand.worldPosition,

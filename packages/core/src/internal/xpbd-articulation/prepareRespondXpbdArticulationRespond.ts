@@ -52,12 +52,10 @@ export function prepareRespondXpbdArticulationRespond(
       (): undefined => undefined,
     );
     for (const { at, tree, state, arm, direction } of rows) {
-      const response: AutoMovieCoreXpbdArticulation.IResponse = tree.propagate(
-        {
-          state,
-          impulse: readXpbdSpatialImpulse(arm, direction),
-        },
-      );
+      const response: AutoMovieCoreXpbdArticulation.IResponse = tree.propagate({
+        state,
+        impulse: readXpbdSpatialImpulse(arm, direction),
+      });
       const sum: IRespondXpbdArticulationMove | undefined = moves[at];
       moves[at] =
         sum === undefined

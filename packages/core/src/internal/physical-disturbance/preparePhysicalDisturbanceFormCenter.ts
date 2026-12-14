@@ -23,9 +23,7 @@ export function preparePhysicalDisturbanceFormCenter(
     }),
   );
   function at(u: number): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
-    let c: AutoMovieCorePhysicalIcpPlannerTools.IFloor = particular(
-      start + u,
-    );
+    let c: AutoMovieCorePhysicalIcpPlannerTools.IFloor = particular(start + u);
     for (const error of errors)
       c = addPhysicalDisturbanceForm(c, error.b, error.gain * Math.exp(-error.rate * u));
     return c;

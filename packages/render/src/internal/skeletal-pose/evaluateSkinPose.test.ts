@@ -6,7 +6,9 @@ import { createSkinPose } from "./createSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
+import { applyEightSlotSkinning } from "./applyEightSlotSkinning";
 
 interface IRigged {
   pose: ISkinPose;
@@ -205,5 +207,92 @@ describe("evaluateSkinPose", (): void => {
     assert.deepEqual([pose.extent.min.toArray(), pose.extent.max.toArray()], [[2, 0, 0], [2, 0, 0]]);
     assert.equal(pose.radius, 0);
     assert.equal(pose.padding, 2 * SKIN_GPU_RELATIVE_ERROR);
+  });
+
+  test("evaluates eight-influence linear and dual-quaternion skins across skinIndex1/skinWeight1 and preserves 8-slot normalization", (): void => {
+    const bones: THREE.Bone[] = Array.from({ length: 8 }, (_: unknown, i: number): THREE.Bone => {
+      const b: THREE.Bone = new THREE.Bone();
+      b.position.set(0.1 * i, 0.2 * i, -0.05 * i);
+      b.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.12 * i);
+      b.updateMatrixWorld(true);
+      return b;
+    });
+    const inv: THREE.Matrix4[] = bones.map((): THREE.Matrix4 => new THREE.Matrix4());
+    const weights8: number[] = [0.22, 0.18, 0.15, 0.12, 0.11, 0.09, 0.07, 0.06];
+    const p0: THREE.Vector3 = new THREE.Vector3(0.3, -0.2, 0.4);
+
+    // Independent analytical 8-bone linear blend reference.
+    const refLinear: THREE.Vector3 = new THREE.Vector3();
+    for (let i: number = 0; i < 8; ++i) {
+      const v: THREE.Vector3 = p0.clone().applyMatrix4(bones[i]!.matrixWorld);
+      refLinear.addScaledVector(v, weights8[i]!);
+    }
+
+    for (const method of ["linear", "dual-quaternion"] as const) {
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([p0.x, p0.y, p0.z], 3));
+      geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute([0, 1, 2, 3], 4));
+      geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights8.slice(0, 4), 4));
+      geometry.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute([4, 5, 6, 7], 4));
+      geometry.setAttribute("skinWeight1", new THREE.Float32BufferAttribute(weights8.slice(4, 8), 4));
+
+      const skeleton: THREE.Skeleton = new THREE.Skeleton(bones, inv);
+      const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(
+        geometry,
+        new THREE.MeshStandardMaterial(),
+        method,
+      );
+      mesh.bind(skeleton, new THREE.Matrix4());
+      // Overridden normalizeSkinWeights must normalize across all 8 slots.
+      mesh.normalizeSkinWeights();
+      const w0 = geometry.getAttribute("skinWeight");
+      const w1 = geometry.getAttribute("skinWeight1");
+      const sum8: number =
+        w0.getX(0) + w0.getY(0) + w0.getZ(0) + w0.getW(0) +
+        w1.getX(0) + w1.getY(0) + w1.getZ(0) + w1.getW(0);
+      assert.ok(Math.abs(sum8 - 1) < 1e-6, `${method}: sum8=${sum8}`);
+
+      const viaMesh: THREE.Vector3 = p0.clone();
+      mesh.applyBoneTransform(0, viaMesh);
+
+      const pose: ISkinPose = createSkinPose({
+        geometry,
+        skeleton,
+        morphTargetInfluences: undefined,
+        bindMatrix: new THREE.Matrix4(),
+        bindMatrixInverse: new THREE.Matrix4(),
+        method,
+      });
+      evaluateSkinPose(pose);
+
+      // PosedSkinnedMesh.applyBoneTransform and evaluateSkinPose must agree within 1e-6 m.
+      assert.ok(
+        Math.hypot(
+          viaMesh.x - pose.posed[0]!,
+          viaMesh.y - pose.posed[1]!,
+          viaMesh.z - pose.posed[2]!,
+        ) < 1e-6,
+        `${method}: applyBoneTransform vs evaluateSkinPose mismatch`,
+      );
+      if (method === "linear") {
+        assert.ok(
+          viaMesh.distanceTo(refLinear) < 1e-6,
+          `linear 8-slot mismatch: ${viaMesh.toArray()} vs ${refLinear.toArray()}`,
+        );
+      }
+      // Verify shader injection rewrites both linear and DQ vertex shaders cleanly.
+      const mat: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
+      applyEightSlotSkinning(mat, method === "dual-quaternion");
+      const shader = {
+        uniforms: {} as Record<string, THREE.IUniform>,
+        vertexShader:
+          "#include <skinning_pars_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>",
+        fragmentShader: "",
+      };
+      mat.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+      assert.ok(shader.vertexShader.includes("skinIndex1"), `${method}: missing skinIndex1 in shader`);
+      assert.ok(shader.vertexShader.includes("skinWeight1"), `${method}: missing skinWeight1 in shader`);
+      mat.dispose();
+    }
   });
 });

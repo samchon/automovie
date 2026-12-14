@@ -43,17 +43,11 @@ export function prepareFromRotations(
       AutoMovieCoreQuaternion.multiply(prepared.upper.worldRotation, upper);
     const lowerPosition: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       prepared.upper.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(
-        upperRotation,
-        prepared.lowerOffset,
-      ),
+      AutoMovieCoreQuaternion.rotateVector(upperRotation, prepared.lowerOffset),
     );
     const lowerRotation: IAutoMovieQuaternion =
       AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.multiply(
-          upperRotation,
-          prepared.lowerRotation,
-        ),
+        AutoMovieCoreQuaternion.multiply(upperRotation, prepared.lowerRotation),
         lower,
       );
     return { worldPosition: lowerPosition, worldRotation: lowerRotation };

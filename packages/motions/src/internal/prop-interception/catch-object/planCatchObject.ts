@@ -171,9 +171,7 @@ export function planCatchObject(
       : (landmark?.(contact) ??
         (spherical ? context.entry.posture : neutral));
   const meet: IAutoMovieVector3 = timing.before(contact);
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    timing.speed,
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(timing.speed);
   // The carrier the catch moves with, when it meets a placed flight: a
   // walking or swimming body carries the hands, the give and the ball it
   // holds with it (`carried`).
@@ -487,7 +485,9 @@ export function planCatchObject(
       sides.length === 2
         ? beside(
             side === "left" ? "right" : "left",
-            spherical ? (spread(side === "left" ? "right" : "left") + Math.PI / 2) / 2 : spread(side === "left" ? "right" : "left"),
+            spherical
+              ? (spread(side === "left" ? "right" : "left") + Math.PI / 2) / 2
+              : spread(side === "left" ? "right" : "left"),
           )
         : undefined;
     const obliqueCap: number =

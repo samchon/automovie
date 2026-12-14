@@ -173,9 +173,7 @@ export function prepareFixedSeatGripReach(
       AutoMovieCoreQuaternion.rotateVector(frame.rotation, LEFT),
       -1,
     );
-    const separation: number = angle(
-      AutoMovieCoreVector3.dot(leftYaw, across),
-    );
+    const separation: number = angle(AutoMovieCoreVector3.dot(leftYaw, across));
     const aligned: number = Math.cos(Math.max(0, separation - turn));
     const interval: number = Math.cos(
       Math.max(0, separation - turn - halfAngle),

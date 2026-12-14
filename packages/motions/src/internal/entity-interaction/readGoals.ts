@@ -49,14 +49,11 @@ export function readGoals(
 
   // The scoring plane must stand vertical with the waterline as its sill,
   // so a level mouth frame is required within rounding of a unit vector.
-  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   if (Math.abs(up.x) > LEVEL || Math.abs(up.z) > LEVEL || up.y < 1 - LEVEL)
     return invalidGoal(goal);
   const inverse: IAutoMovieQuaternion =

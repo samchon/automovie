@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 
 /** The Hermite rounding minus the positive power, differentiated in station and clock. */
@@ -19,7 +20,7 @@ export function roundSplitBandForksCorrection(
   const slope: number = power * p - t * v;
   const mixed: number = (power - 1) * v - t * vv;
   const bend: number = (power - 1) * slope - t * mixed;
-  const w0: number = width ** (power - 2);
+  const w0: number = powBinary64(width, power - 2);
   const w1: number = w0 * width;
   return [
     w1 * width * p,

@@ -8,18 +8,25 @@ import type { ISkinPose } from "./ISkinPose";
 import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_QUERY_INDEX } from "./SKIN_QUERY_INDEX";
+import { SKIN_QUERY_INVERSE_BIND } from "./SKIN_QUERY_INVERSE_BIND";
 import { SKIN_QUERY_JOINTS } from "./SKIN_QUERY_JOINTS";
 import { SKIN_QUERY_RESULT } from "./SKIN_QUERY_RESULT";
 import { SKIN_QUERY_SPHERE } from "./SKIN_QUERY_SPHERE";
+import { SKIN_QUERY_STRETCH } from "./SKIN_QUERY_STRETCH";
 import { SKIN_QUERY_WEIGHT } from "./SKIN_QUERY_WEIGHT";
 import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
+import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { blendDualSkinVertex8 } from "./blendDualSkinVertex8";
+import { blendLinearSkinVertex8 } from "./blendLinearSkinVertex8";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
+import { isHelperStretchSkeleton } from "./isHelperStretchSkeleton";
 import { readPartSkin } from "./readPartSkin";
 import { resetSkinPose } from "./resetSkinPose";
 import { writeSkinJoint } from "./writeSkinJoint";
+import { writeSkinStretch } from "./writeSkinStretch";
 
 /**
  * A skinned mesh whose CPU queries read the deformation its shaders draw.
@@ -198,6 +205,60 @@ export class PosedSkinnedMesh<
     };
   }
 
+  /**
+   * Normalize per-vertex skin weights across all active influence slots
+   * (4 by default, or 8 when `skinWeight1` is present). Three's stock
+   * `SkinnedMesh.normalizeSkinWeights` only visits `skinWeight` (slots 0..3)
+   * and would corrupt eight-slot sums.
+   */
+  public override normalizeSkinWeights(): void {
+    if (!this.geometry.hasAttribute("skinWeight1")) {
+      super.normalizeSkinWeights();
+      return;
+    }
+    const w0: THREE.BufferAttribute = readBufferAttribute(
+      this.geometry,
+      "skinWeight",
+    );
+    const w1: THREE.BufferAttribute = readBufferAttribute(
+      this.geometry,
+      "skinWeight1",
+    );
+    for (let i: number = 0; i < w0.count; ++i) {
+      const sum: number =
+        Math.abs(w0.getX(i)) +
+        Math.abs(w0.getY(i)) +
+        Math.abs(w0.getZ(i)) +
+        Math.abs(w0.getW(i)) +
+        Math.abs(w1.getX(i)) +
+        Math.abs(w1.getY(i)) +
+        Math.abs(w1.getZ(i)) +
+        Math.abs(w1.getW(i));
+      if (sum === 0) {
+        w0.setXYZW(i, 1, 0, 0, 0);
+        w1.setXYZW(i, 0, 0, 0, 0);
+      } else if (sum !== 1) {
+        const inv: number = 1 / sum;
+        w0.setXYZW(
+          i,
+          w0.getX(i) * inv,
+          w0.getY(i) * inv,
+          w0.getZ(i) * inv,
+          w0.getW(i) * inv,
+        );
+        w1.setXYZW(
+          i,
+          w1.getX(i) * inv,
+          w1.getY(i) * inv,
+          w1.getZ(i) * inv,
+          w1.getW(i) * inv,
+        );
+      }
+    }
+    w0.needsUpdate = true;
+    w1.needsUpdate = true;
+  }
+
   /** Apply this skin's blend to an already morphed point or direction. */
   public override applyBoneTransform(
     index: number,
@@ -215,7 +276,10 @@ export class PosedSkinnedMesh<
     index: number,
     target: THREE.Vector3 | THREE.Vector4,
   ): THREE.Vector3 | THREE.Vector4 {
-    if (this.method !== "dual-quaternion")
+    const eightSlot: boolean =
+      this.geometry.hasAttribute("skinIndex1") &&
+      this.geometry.hasAttribute("skinWeight1");
+    if (this.method !== "dual-quaternion" && !eightSlot)
       return super.applyBoneTransform(index, target);
     SKIN_QUERY_INDEX.fromBufferAttribute(
       readBufferAttribute(this.geometry, "skinIndex"),
@@ -225,14 +289,100 @@ export class PosedSkinnedMesh<
       readBufferAttribute(this.geometry, "skinWeight"),
       index,
     );
-    for (let k: number = 0; k < 4; ++k)
+    const point: boolean = !isVector4(target) || target.w !== 0;
+    if (eightSlot) {
+      const idx1: THREE.BufferAttribute = readBufferAttribute(
+        this.geometry,
+        "skinIndex1",
+      );
+      const wgt1: THREE.BufferAttribute = readBufferAttribute(
+        this.geometry,
+        "skinWeight1",
+      );
+      const joints: Float64Array = SKIN_QUERY_JOINTS_8;
+      const stretched: boolean =
+        this.method === "dual-quaternion" &&
+        isHelperStretchSkeleton(this.skeleton);
+      if (stretched) SKIN_QUERY_INVERSE_BIND.copy(this.bindMatrix).invert();
+      const ids: number[] = [
+        SKIN_QUERY_INDEX.x,
+        SKIN_QUERY_INDEX.y,
+        SKIN_QUERY_INDEX.z,
+        SKIN_QUERY_INDEX.w,
+        idx1.getX(index),
+        idx1.getY(index),
+        idx1.getZ(index),
+        idx1.getW(index),
+      ];
+      const wgts: number[] = [
+        SKIN_QUERY_WEIGHT.x,
+        SKIN_QUERY_WEIGHT.y,
+        SKIN_QUERY_WEIGHT.z,
+        SKIN_QUERY_WEIGHT.w,
+        wgt1.getX(index),
+        wgt1.getY(index),
+        wgt1.getZ(index),
+        wgt1.getW(index),
+      ];
+      for (let k: number = 0; k < 8; ++k) {
+        writeSkinJoint(this, ids[k]!, joints, k * SKIN_JOINT_STRIDE);
+        if (stretched)
+          writeSkinStretch(
+            this,
+            SKIN_QUERY_INVERSE_BIND,
+            ids[k]!,
+            SKIN_QUERY_STRETCH_8,
+            k * SKIN_STRETCH_STRIDE,
+          );
+      }
+      if (this.method === "dual-quaternion")
+        blendDualSkinVertex8(
+          joints,
+          SKIN_QUERY_OFFSETS_8,
+          wgts,
+          target.x,
+          target.y,
+          target.z,
+          point,
+          SKIN_QUERY_RESULT,
+          0,
+          stretched ? SKIN_QUERY_STRETCH_8 : null,
+        );
+      else
+        blendLinearSkinVertex8(
+          joints,
+          SKIN_QUERY_OFFSETS_8,
+          wgts,
+          target.x,
+          target.y,
+          target.z,
+          SKIN_QUERY_RESULT,
+          0,
+          point,
+        );
+      target.x = SKIN_QUERY_RESULT[0]!;
+      target.y = SKIN_QUERY_RESULT[1]!;
+      target.z = SKIN_QUERY_RESULT[2]!;
+      return target;
+    }
+    const stretched: boolean = isHelperStretchSkeleton(this.skeleton);
+    if (stretched) SKIN_QUERY_INVERSE_BIND.copy(this.bindMatrix).invert();
+    for (let k: number = 0; k < 4; ++k) {
       writeSkinJoint(
         this,
         SKIN_QUERY_INDEX.getComponent(k),
         SKIN_QUERY_JOINTS,
         k * SKIN_JOINT_STRIDE,
       );
-    const point: boolean = !isVector4(target) || target.w !== 0;
+      if (stretched)
+        writeSkinStretch(
+          this,
+          SKIN_QUERY_INVERSE_BIND,
+          SKIN_QUERY_INDEX.getComponent(k),
+          SKIN_QUERY_STRETCH,
+          k * SKIN_STRETCH_STRIDE,
+        );
+    }
     blendDualSkinVertex(
       SKIN_QUERY_JOINTS,
       0,
@@ -249,6 +399,7 @@ export class PosedSkinnedMesh<
       point,
       SKIN_QUERY_RESULT,
       0,
+      stretched ? SKIN_QUERY_STRETCH : null,
     );
     target.x = SKIN_QUERY_RESULT[0]!;
     target.y = SKIN_QUERY_RESULT[1]!;
@@ -333,3 +484,13 @@ const STOCK_VERTEX_POSITION: PosedSkinnedMesh["getVertexPosition"] =
   PosedSkinnedMesh.prototype.getVertexPosition;
 const STOCK_TOLERANCE: PosedSkinnedMesh["tolerance"] =
   PosedSkinnedMesh.prototype.tolerance;
+const SKIN_QUERY_JOINTS_8: Float64Array = new Float64Array(
+  8 * SKIN_JOINT_STRIDE,
+);
+const SKIN_QUERY_STRETCH_8: Float64Array = new Float64Array(
+  8 * SKIN_STRETCH_STRIDE,
+);
+const SKIN_QUERY_OFFSETS_8: Int32Array = Int32Array.from(
+  { length: 8 },
+  (_: unknown, k: number): number => k * SKIN_JOINT_STRIDE,
+);

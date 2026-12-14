@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
 import type { IFrameTransport } from "./IFrameTransport";
 import { createFrameTransport } from "./createFrameTransport";
+import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
@@ -43,6 +44,7 @@ export async function serveProductionDrawPage(
     const server: IViteDevServer = await vite.createServer({
       ...planProductionPageViteConfig(page),
       plugins: [
+        createHumanSkinCachePlugin(props.root, port),
         {
           name: "automovie-frame-transport",
           configureServer(devServer: IViteServerMiddlewareHost): void {

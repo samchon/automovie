@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmJacobian,
@@ -241,10 +238,7 @@ function prepareHumanArmTurnedJacobian(
   return (omega: IAutoMovieVector3): IAutoMovieVector3 => {
     const size: number = AutoMovieCoreVector3.length(omega);
     if (size === 0) return { x: 0, y: 0, z: 0 };
-    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-      omega,
-      1 / size,
-    );
+    const axis: IAutoMovieVector3 = AutoMovieCoreVector3.scale(omega, 1 / size);
     const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
       AutoMovieCoreQuaternion.prepareAxisAngle(axis);
     function read(sign: number): IAutoMovieVector3 {

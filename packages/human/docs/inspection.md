@@ -12,6 +12,51 @@ Capture builds the full mesh before drawing. From `packages/human`, give it a te
 pnpm capture --subject f1 --at 0 --timeout-ms 600000
 ```
 
+## Comparing poses and expressions
+
+Use the same prepared skin for the whole-body, face and dialogue views. Check the archive identity before comparing them. The pre-contact subject has a different identity because it disables contact projection.
+
+| Subject | What to inspect |
+| --- | --- |
+| `f1@body-matrix` and `f1@body-closeups` | Joint sweeps and compound poses in ten whole-body views and the moving regions' close-ups |
+| `f1@expression-matrix` | The original five views of neutral, each full-strength channel, remaining undriven targets and presets, followed by half-strength channels, blink levels, wide eyes, squint and combinations of emotion, gaze and blink. The whole-body views follow the face views. |
+| `f1@mouth-matrix` | Five requested jaw openings, protrusion, both lateral excursions and the signed tongue controls. Compare independent lip closure at half and full opening. Labels give requested millimetres. Measure actual travel separately because a channel can saturate. |
+| `f1@tongue-matrix` | The tongue blade from the front and above at `jawOpen` 0.8 |
+| `f1@combined-matrix` | A smiling squat, open jaw with chin down, blink with head tilt and the same dialogue with one arm across the chest or overhead. The hand reaches for the opposite chest using the contact subject's palm fit. Follow each phrase at 24 fps within one camera. |
+| `f1@contact-matrix-before` and `f1@contact-matrix` | The original inspection views followed by all remaining whole-body views. Group findings by pose and region pair. Adjacent views of one placement share a cost key. |
+
+For the earlier rig, compare `f1@pose-matrix-corrective` with `f1@pose-matrix-lbs` to isolate linear blending and with `f1@pose-matrix-nocorrective` to isolate the corrective targets. The current `f1@pose-matrix` and `f1@pose-closeups` use the driven body rig.
+
+## Inspecting speech
+
+`f1@body-matrix` keeps the original combinations and joint sweep first. Pelvis rotations and isolated motions of the paired left joints follow them. Each side uses its own limits. The original forward reach keeps its joint inputs under `arm-forward-adducted`. The final `arm-across-chest` uses the right hand fitted to the opposite shoulder, matching the contact and dialogue views. The regional subject keeps the original moving views, neutral and oblique cameras first. It then adds the new motions and the left limb close-ups. A group such as `left-hand` follows the left hand even when the other arm moves at the same time.
+
+`f1@viseme-matrix` runs at 24 fps. Frames 0–59 show `sil` and the fourteen spoken visemes. Each appears from the front, front-right, right and below, in that order. Frames 60–107 show the two-second coarticulated phrase. Frames 108–111 show the jaw at its opening limit from the same four views.
+
+Frames 112–255 repeat the phrase from the front-right, right and below. The ten whole-body cameras then show each isolated viseme, every phrase frame and the maximum opening. Each camera holds for an uninterrupted phrase.
+
+Inspect `human.viseme` on the front stills for tongue containment, distance from the intended contact and lip separation on `PP`.
+
+## Reusing a prepared skin
+
+Posed subjects share a prepared skin when the realized mesh, named segment frames, options and source data match. The CLI stores each archive in `node_modules/.cache/automovie/human-skin/v<version>/<sha256-hex>` under the package root. The limit is one GiB per archive. Read only local archives you trust. The SHA-256 trailer detects accidental damage.
+
+The bare `f1` subject displays the static construction. To measure reuse, run the same posed capture twice from `packages/human`.
+
+```powershell
+pnpm capture --subject f1@contact-matrix --at 0 --timeout-ms 1200000
+```
+
+Read the `human.skin.cache` line on standard error or in the inspector's browser console. A `stored` run prepares once. A `hit` reports zero `prepareCalls` and `prepareMs`. Both report `hashMs`, archive `bytes` and `totalMs` from hashing through loading or saving. Realizing the mesh precedes this measurement. A refused archive triggers fresh preparation.
+
+If the final line is missing, check the last `human.skin.stage` entry. Each cache phase reports elapsed milliseconds at its start. During preparation each completed stage reports its own duration in milliseconds.
+
+Compare runs with the same `identity`. In the contact capture, also inspect `human.self-contact.cost` for the instance's `bindPreparations`, `anatomyGenerations` and `poseUpdates`.
+
+To inspect an archive with a safetensors reader, verify the last 32 bytes against the SHA-256 digest of the preceding bytes and pass only those preceding bytes to the reader. The header metadata gives the version, identity and serialized skin description. Each tensor name in the description points to one typed array.
+
+When a change alters preparation output or its encoding, bump `PREPARED_SKIN_VERSION` and record the new synthetic archive digest in `encodeHumanSkin.test.ts`.
+
 ## Subject and part paths
 
 Use `f1` for the default person or `<person>@<pose>` when the subject defines another pose.

@@ -165,10 +165,7 @@ export function upright(
       target: holds.at(
         AutoMovieCoreVector3.add(
           atHeight(height),
-          AutoMovieCoreVector3.scale(
-            lateral,
-            side === "left" ? split : -split,
-          ),
+          AutoMovieCoreVector3.scale(lateral, side === "left" ? split : -split),
         ),
         UP,
       ),

@@ -18,9 +18,7 @@ export function readHingedArmSpan(
   chain: IHingedArmSpanChain,
 ): IAutoMovieHingedArmSpan.IGeometry | null {
   if (AutoMovieCoreVector3.length(chain.hinge) < 1e-6) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    chain.hinge,
-  );
+  const hinge: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(chain.hinge);
   const along: number = AutoMovieCoreVector3.dot(hinge, chain.endOffset);
   const swung: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     chain.endOffset,

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -106,10 +103,7 @@ export function HumanLadder(
   );
   if (!upright.success) return upright;
   const out: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    AutoMovieCoreQuaternion.multiply(
-      frame.rotation,
-      rungs[0]!.frame.rotation,
-    ),
+    AutoMovieCoreQuaternion.multiply(frame.rotation, rungs[0]!.frame.rotation),
     { x: 0, y: 1, z: 0 },
   );
   const yaw: number = (Math.atan2(-out.x, -out.z) * 180) / Math.PI;

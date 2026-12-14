@@ -11,10 +11,7 @@ import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVe
 export function normal(
   jet: IAutoMovieLoftSurfaceJet,
 ): AutoMovieVector3Tuple | null {
-  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    jet.t,
-    jet.s,
-  );
+  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(jet.t, jet.s);
   const l: number = Math.hypot(n[0], n[1], n[2]);
   return l > 1e-12 ? [n[0] / l, n[1] / l, n[2] / l] : null;
 }

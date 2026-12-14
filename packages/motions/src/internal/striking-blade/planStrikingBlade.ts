@@ -32,8 +32,8 @@ import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan
 import {
   prepareMotionClockThrough,
 } from "../authored-motion-timing/prepareMotionClockThrough";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSeededAt } from "../body-kinematics/prepare-refit-human-posture/prepareSeededAt";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
@@ -636,12 +636,8 @@ function prepareTwoHandedSeeds(
     s1: IAutoMovieSwivelSeed,
     u: number,
   ): IAutoMovieSwivelSeed => {
-    const delta: number = AutoMovieCoreMath.wrapDegrees(
-      s1.swivel - s0.swivel,
-    );
-    const swivel: number = AutoMovieCoreMath.wrapDegrees(
-      s0.swivel + u * delta,
-    );
+    const delta: number = AutoMovieCoreMath.wrapDegrees(s1.swivel - s0.swivel);
+    const swivel: number = AutoMovieCoreMath.wrapDegrees(s0.swivel + u * delta);
     const twist: number | undefined =
       s0.twist !== undefined && s1.twist !== undefined
         ? s0.twist + u * (s1.twist - s0.twist)

@@ -34,10 +34,7 @@ export function prepareRayHumanBehindHead(
     across: IAutoMovieVector3,
   ): ((cosine: number, sine: number) => IHumanBehindHeadRay) => {
     const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      squareHumanFrameVector(
-        AutoMovieCoreVector3.scale(across, sign),
-        outward,
-      ),
+      squareHumanFrameVector(AutoMovieCoreVector3.scale(across, sign), outward),
     );
     const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       back,

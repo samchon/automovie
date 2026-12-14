@@ -3,6 +3,7 @@ import type {
   IAutoMovieSweepSection,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { ISampleSweepSectionCurve } from "./ISampleSweepSectionCurve";
 import { SWEEP_POLAR_BISECTIONS } from "./SWEEP_POLAR_BISECTIONS";
 import { SWEEP_POLAR_BRACKET_DENSITY } from "./SWEEP_POLAR_BRACKET_DENSITY";
@@ -67,9 +68,8 @@ export function sampleSweepSection(
       const a: number = half[q % 2 === 0 ? q : (q + 1) % 4]!;
       const b: number = half[q % 2 === 0 ? q + 1 : q]!;
       return (
-        (Math.abs(Math.cos(angle) / a) ** n +
-          Math.abs(Math.sin(angle) / b) ** n) **
-        (-1 / n)
+        powBinary64(powBinary64(Math.abs(Math.cos(angle) / a), n) +
+          powBinary64(Math.abs(Math.sin(angle) / b), n), -1 / n)
       );
     });
   }

@@ -71,9 +71,7 @@ export function prepareFootholdAtPoint(
         direction?.y ?? 0,
         "give a terrain point with an upward support normal",
       );
-    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      direction,
-    );
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(direction);
     const demand: number = Math.hypot(normal.x, normal.z) / normal.y;
     const slope: number = Math.atan(demand) * RAD2DEG;
     if (slope > steepest)

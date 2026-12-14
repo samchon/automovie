@@ -84,10 +84,7 @@ export function prepareHumanArmTrajectoryDistal(
         abduction: c[7]!,
         twist: c[8]!,
       },
-      above: AutoMovieCoreQuaternion.multiply(
-        upper,
-        setup.rest.lower.rotation,
-      ),
+      above: AutoMovieCoreQuaternion.multiply(upper, setup.rest.lower.rotation),
       rotation: hand,
     });
     const { joint }: typeof split.projection = split.projection;

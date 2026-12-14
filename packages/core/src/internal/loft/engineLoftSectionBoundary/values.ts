@@ -35,12 +35,7 @@ export function values(
   const row: number[] = AutoMovieCoreStationHermite.combine(
     bridge.controls[0],
     bridge.controls[1],
-    AutoMovieCoreStationHermite.weights(
-      (station - a.station) / H,
-      H,
-      0,
-      true,
-    ),
+    AutoMovieCoreStationHermite.weights((station - a.station) / H, H, 0, true),
   );
   const restored: number[] = row.map((v: number, q: number): number => {
     if (q < 4) return Math.exp(v);

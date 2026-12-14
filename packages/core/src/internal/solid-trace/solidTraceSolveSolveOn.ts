@@ -78,10 +78,7 @@ export function solidTraceSolveSolveOn(
     bj: IAutoMovieSolidSurface.IJet,
     xs: AutoMovieSolidChartVector4,
   ): number[] {
-    return [
-      ...AutoMovieCoreSolidVector.sub(aj.p, bj.p),
-      law.g(aj.p, xs[1], t),
-    ];
+    return [...AutoMovieCoreSolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
   }
   function size(r: number[]): number {
     return Math.hypot(...r);

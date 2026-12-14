@@ -4,6 +4,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import type { IPreparedPart } from "./IPreparedPart";
 
@@ -45,7 +46,7 @@ export function preparePart(
   // its single-precision native query. Ambiguity around a limit stays visible.
   const margin: number =
     32 *
-    2 ** -23 *
+    powBinary64(2, -23) *
     Math.max(
       1,
       Math.abs(bounds.min.x),

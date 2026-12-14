@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootGuide,
@@ -37,8 +37,8 @@ export function humanFootGuideAt(
       (c: number): number =>
         a * g.values[lo]![c]! +
         b * g.values[hi]![c]! +
-        (((a ** 3 - a) * g.curvatures[lo]![c]! +
-          (b ** 3 - b) * g.curvatures[hi]![c]!) *
+        (((AutoMovieCoreMath.pow(a, 3) - a) * g.curvatures[lo]![c]! +
+          (AutoMovieCoreMath.pow(b, 3) - b) * g.curvatures[hi]![c]!) *
           h *
           h) /
           6,

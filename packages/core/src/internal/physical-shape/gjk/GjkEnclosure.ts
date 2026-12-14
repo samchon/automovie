@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
 import { gjkZeroInterval } from "./gjkZeroInterval";
@@ -9,6 +10,9 @@ import { readGjkProductError } from "./readGjkProductError";
 import { readGjkSumError } from "./readGjkSumError";
 import { sumGjkUpper } from "./sumGjkUpper";
 import { toGjkExactInterval } from "./toGjkExactInterval";
+
+const NORM_FAST_MIN: number = powBinary64(2, -450);
+const NORM_FAST_MAX: number = powBinary64(2, 450);
 
 /** Binary64 enclosures for the represented inputs and exact rigid rotations. */
 export class GjkEnclosure {
@@ -73,7 +77,7 @@ export class GjkEnclosure {
     const az: number = Math.abs(z);
     const largest: number = Math.max(ax, ay, az);
     if (!Number.isFinite(largest) || largest === 0) return largest;
-    if (largest < 2 ** -450 || largest > 2 ** 450)
+    if (largest < NORM_FAST_MIN || largest > NORM_FAST_MAX)
       return this.normUpper([
         [x, x],
         [y, y],
@@ -161,7 +165,9 @@ export class GjkEnclosure {
     const largest: number = Math.max(ax, ay, az);
     if (!Number.isFinite(largest) || largest === 0) return largest;
     const scale: number =
-      largest < 2 ** -450 || largest > 2 ** 450 ? largest : 1;
+      largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+        ? largest
+        : 1;
     let sx: number = ax;
     let sy: number = ay;
     let sz: number = az;

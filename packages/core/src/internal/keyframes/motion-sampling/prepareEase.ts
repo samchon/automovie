@@ -1,5 +1,6 @@
 import type { AutoMovieEasing } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
@@ -32,7 +33,7 @@ export function prepareEase(
     case "easeInOut":
       return (ratio: number): number => {
         const x: number = clampUnitInterval(ratio);
-        return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+        return x < 0.5 ? 2 * x * x : 1 - powBinary64(-2 * x + 2, 2) / 2;
       };
     case "step":
       return (ratio: number): number => (clampUnitInterval(ratio) < 1 ? 0 : 1);

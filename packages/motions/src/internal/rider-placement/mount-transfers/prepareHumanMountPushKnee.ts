@@ -27,10 +27,7 @@ export function prepareHumanMountPushKnee(
     ankle: IAutoMovieVector3,
     pole: IAutoMovieVector3,
   ): IAutoMovieVector3 | null => {
-    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      ankle,
-      hip,
-    );
+    const reach: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(ankle, hip);
     const distance: number = AutoMovieCoreVector3.length(reach);
     if (distance < 1e-9) return null;
     const down: IAutoMovieVector3 = AutoMovieCoreVector3.scale(

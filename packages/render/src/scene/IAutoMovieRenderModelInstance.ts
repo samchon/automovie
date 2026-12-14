@@ -23,8 +23,21 @@ export interface IAutoMovieRenderModelInstance {
   /**
    * Apply a pose directly onto this instance's bones, roll helpers and driven
    * morph targets without regenerating geometry or rebinding.
+   *
+   * For expression-dependent contact, set the expression before this call.
+   *
+   * @param onContact Optional measurement of each part's dynamic projection
+   *   and sparse upload preparation. Zero regions means the bounds gate skipped
+   *   skinning, while zero vertices means no shift was needed.
    */
-  applyPose(pose: IAutoMoviePose): AutoMovieHumanoidBone[];
+  applyPose(
+    pose: IAutoMoviePose,
+    onContact?: (
+      milliseconds: number,
+      regions: number,
+      vertices: number,
+    ) => void,
+  ): AutoMovieHumanoidBone[];
 
   /**
    * Retire only this instance's owned GPU resources (skeletons, bone textures

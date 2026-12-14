@@ -14,9 +14,5 @@ export function humanBodyStripSurface(
   s: number,
   t: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-  return AutoMovieCoreLoftPoint.point(
-    chain,
-    humanBodyStripClamp(chain, s),
-    t,
-  );
+  return AutoMovieCoreLoftPoint.point(chain, humanBodyStripClamp(chain, s), t);
 }

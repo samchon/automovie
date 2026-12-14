@@ -19,10 +19,7 @@ export function prepareReacher(
   const last: number = links.length - 1;
   const tipOffset: ISegment["offset"] = segments[last]!.offset;
   function tipPoint(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.add(
-      frame.position,
-      tipOffset(frame.rotation),
-    );
+    return AutoMovieCoreVector3.add(frame.position, tipOffset(frame.rotation));
   }
   function frames(
     goal: IGoal,

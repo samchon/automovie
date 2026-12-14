@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreKinematics,
-  AutoMovieCoreWind,
-} from "@automovie/core";
+import { AutoMovieCoreKinematics, AutoMovieCoreWind } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,

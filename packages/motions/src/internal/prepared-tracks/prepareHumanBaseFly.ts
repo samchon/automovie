@@ -86,10 +86,7 @@ export function prepareHumanBaseFly<Instant extends string>(
     ? start + WIRE_FLIGHT_LIFT * duration
     : start;
   const arrival: number = land ? end - WIRE_FLIGHT_LIFT * duration : end;
-  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    last,
-    first,
-  );
+  const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(last, first);
   const yaw: number = entry.posture.yaw;
   const along: number =
     Math.hypot(travel.x, travel.z) > 1e-6

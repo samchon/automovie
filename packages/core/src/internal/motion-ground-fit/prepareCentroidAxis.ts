@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { ICentroidAxis } from "./ICentroidAxis";
 
 /**
@@ -36,7 +37,7 @@ export function prepareCentroidAxis(
       } else sum = next;
     }
   }
-  if (reduced === false && Math.abs(sum) < count * 2 ** -1022 && sum !== 0)
+  if (reduced === false && Math.abs(sum) < count * powBinary64(2, -1022) && sum !== 0)
     return { numerator: sum, divisor: count };
   // A mean of finite coordinates stays within range, up to roundoff.
   const mean: number = reduced

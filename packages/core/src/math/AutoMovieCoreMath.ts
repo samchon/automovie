@@ -48,6 +48,7 @@ import {
   adjacentFloat64 as adjacentFloat64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
+  powBinary64 as powBinary64Implementation,
 } from "../internal/binary64/binary64Operations";
 import { overflowsBinary64 as isBinary64Overflow } from "../internal/binary64/overflowsBinary64";
 import {
@@ -1929,10 +1930,7 @@ export namespace AutoMovieCoreMath {
     mesh: IAutoMovieTetrahedralizedMesh,
     n: number,
   ): number[][] {
-    return AutoMovieCoreMathDelaunay.delaunayNeighboursImplementation(
-      mesh,
-      n,
-    );
+    return AutoMovieCoreMathDelaunay.delaunayNeighboursImplementation(mesh, n);
   }
 
   /** Qhull's default joggle in machine epsilons of the largest coordinate. */
@@ -2047,6 +2045,24 @@ export namespace AutoMovieCoreMath {
     b: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
     return shortestArcBetween(a, b);
+  }
+
+  /**
+   * Evaluate `base` raised to `exponent` identically on every IEEE 754 binary64
+   * host.
+   *
+   * Ports V8 13.6.233.17 `v8::base::ieee754::legacy::pow` (fdlibm `e_pow.c`),
+   * avoiding platform C library `std::pow` differences across operating systems
+   * and Node versions. Preserves ECMAScript special cases 1-19, including
+   * `exponent == 2 -> base * base` and `exponent == 0.5 -> Math.sqrt(base)` for
+   * `base >= +0`.
+   *
+   * @param base Base operand.
+   * @param exponent Exponent operand.
+   * @returns `base ** exponent` evaluated by fdlibm.
+   */
+  export function pow(base: number, exponent: number): number {
+    return powBinary64Implementation(base, exponent);
   }
 
   /**

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRenderedProductionSound,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { peakDecibels } from "../loudness-metering/peakDecibels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
@@ -25,7 +26,7 @@ export function masterProductionSound(
   if (mixLufs !== null) {
     gainDb = loudness.intent.integratedLufs - mixLufs;
     for (let attempt: number = 0; attempt < 5; ++attempt) {
-      const gain: number = 10 ** (gainDb / 20);
+      const gain: number = powBinary64(10, gainDb / 20);
       for (let index: number = 0; index < mix.length; ++index)
         pcm[index] = Math.fround(mix[index]! * gain);
       const limited: ReturnType<typeof limitTruePeak> = limitTruePeak({

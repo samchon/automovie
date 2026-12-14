@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
@@ -55,7 +56,7 @@ export function roundedTangent(
     // Replace the positive part of delta squared by its endpoint-jet
     // quintic. It agrees with the two quadratics to second order at the
     // ends and vanishes at the central knot.
-    const value: number = width ** 2 * t ** 3 * (-2 + t * (5 - 2 * t));
+    const value: number = width ** 2 * powBinary64(t, 3) * (-2 + t * (5 - 2 * t));
     const first: number = (width / 2) * t ** 2 * (-6 + t * (20 - 10 * t));
     const second: number = (t / 4) * (-12 + t * (60 - 40 * t));
     return {

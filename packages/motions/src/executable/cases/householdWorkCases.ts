@@ -590,10 +590,7 @@ function hoeVerdicts(
     miss = Math.max(miss, AutoMovieCoreVector3.distance(shown(time), point));
     if (i === 0) continue;
     const [start, from] = marks[i - 1]!;
-    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      point,
-      from,
-    );
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, from);
     const square: number = AutoMovieCoreVector3.dot(delta, delta);
     for (let frame: number = 1; start + frame / 24 < time; ++frame) {
       const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(

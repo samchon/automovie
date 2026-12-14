@@ -267,10 +267,7 @@ export function* racketCases(
             0.5,
           );
           const hands: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-            AutoMovieCoreVector3.add(
-              at(mid, "leftHand"),
-              at(mid, "rightHand"),
-            ),
+            AutoMovieCoreVector3.add(at(mid, "leftHand"), at(mid, "rightHand")),
             0.5,
           );
           verdicts.push(

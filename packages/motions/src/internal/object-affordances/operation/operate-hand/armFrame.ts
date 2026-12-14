@@ -14,10 +14,7 @@ export function armFrame(
   const below: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
   let down: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     below,
-    AutoMovieCoreVector3.scale(
-      along,
-      AutoMovieCoreVector3.dot(below, along),
-    ),
+    AutoMovieCoreVector3.scale(along, AutoMovieCoreVector3.dot(below, along)),
   );
   if (AutoMovieCoreVector3.length(down) < 1e-6)
     down = AutoMovieCoreVector3.subtract(

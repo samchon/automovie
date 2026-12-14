@@ -147,10 +147,7 @@ export function planLeggedPose<
     );
     return {
       ...edge.placement,
-      translation: AutoMovieCoreVector3.add(
-        edge.placement.translation,
-        ahead,
-      ),
+      translation: AutoMovieCoreVector3.add(edge.placement.translation, ahead),
     };
   }
 
@@ -602,9 +599,7 @@ export function planLeggedPose<
   const nodded: ReturnType<
     typeof AutoMovieCoreQuaternion.prepareAxisAngle
   > | null =
-    nodAxis === null
-      ? null
-      : AutoMovieCoreQuaternion.prepareAxisAngle(nodAxis);
+    nodAxis === null ? null : AutoMovieCoreQuaternion.prepareAxisAngle(nodAxis);
   // Into a turn the body rolls about its long axis on the ground toward the
   // inside, by the steady-turn balance of its speed and curvature.
   const leaned: {

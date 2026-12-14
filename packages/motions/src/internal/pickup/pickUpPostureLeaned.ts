@@ -204,10 +204,7 @@ export function pickUpPostureLeaned(
   };
   function far(pitch: number): number {
     return AutoMovieCoreVector3.length(
-      AutoMovieCoreVector3.subtract(
-        grip,
-        sideShoulder(leanBody(entry, pitch)),
-      ),
+      AutoMovieCoreVector3.subtract(grip, sideShoulder(leanBody(entry, pitch))),
     );
   }
   // The seated reach from the upright shoulder, ahead and aside.

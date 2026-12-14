@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyelid,
@@ -99,10 +99,10 @@ function readProfile(
     (f: number): [number, number] => {
       const t: number = f;
       const weights: number[] = [
-        (1 - t) ** 3,
+        AutoMovieCoreMath.pow(1 - t, 3),
         3 * (1 - t) ** 2 * t,
         3 * (1 - t) * t * t,
-        t ** 3,
+        AutoMovieCoreMath.pow(t, 3),
       ];
       const u: number = controls.reduce(
         (sum: number, p: [number, number], i: number): number =>

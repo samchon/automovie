@@ -252,11 +252,7 @@ export namespace AutoMovieCorePerformance {
           const target: IAutoMovieVector3 | null = targetAt(shotTime);
           if (target === null) return null;
           const { yawDeg, pitchDeg }: IAutoMovieYawPitch =
-            AutoMovieCoreKinematics.aimYawPitch(
-              eye,
-              target,
-              current.facingDeg,
-            );
+            AutoMovieCoreKinematics.aimYawPitch(eye, target, current.facingDeg);
           return {
             skeleton,
             root: null,

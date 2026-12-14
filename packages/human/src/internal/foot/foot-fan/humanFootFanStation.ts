@@ -13,10 +13,7 @@ export function humanFootFanStation(
   line: IAutoMovieHumanFootWebLine.IWebLine,
   p: AutoMovieVector3Tuple,
 ): number {
-  const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    p,
-    line.origin,
-  );
+  const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, line.origin);
   const b: number = AutoMovieCoreSolidVector.dot(r, line.back);
 
   // Outside the window the planes are the switch's, read directly.

@@ -14,10 +14,7 @@ export function basisConstructionSplitCompose(
   const x: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(u);
   const y: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(v);
   const z: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-    AutoMovieCoreSolidVector.scale(
-      AutoMovieCoreSolidVector.cross(v, u),
-      sign,
-    ),
+    AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.cross(v, u), sign),
   );
   if (x === null || y === null || z === null) return null;
   return {

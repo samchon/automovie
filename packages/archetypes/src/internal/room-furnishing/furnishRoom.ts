@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreText,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreText } from "@automovie/core";
 import type {
   AutoMovieFurnishingWall,
   IAutoMovieArchetypeError,

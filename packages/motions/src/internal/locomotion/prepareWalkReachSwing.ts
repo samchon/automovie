@@ -401,10 +401,7 @@ export function prepareWalkReachSwing(
       // The sole-anchor blend can pull the ankle beyond the leg's length as
       // the pelvis recedes from a backward step. Keep the boundary at full
       // extension, bringing in the swing's knee limit with its reach weight.
-      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        joined,
-        h,
-      );
+      const span: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(joined, h);
       const squared: number = AutoMovieCoreVector3.dot(span, span);
       const maximum: number = straight + (limit - straight) * held;
       if (squared > maximum * maximum) {

@@ -5,11 +5,13 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
+import { validateBufferLength } from "./validateBufferLength";
 import { validateSkinInfluences } from "./validateSkinInfluences";
 
 /**
- * Require declared unique joints (humanoid bones or declared roll helpers)
- * and the four-influence packing `validateSkinInfluences` judges.
+ * Require declared unique joints (humanoid bones, declared roll helpers or
+ * skeleton helpers), optional strain bounds, and the four- or eight-influence
+ * packing `validateSkinInfluences` judges.
  *
  * J joints and I influences are scanned linearly; one joint seen set shares
  * duplicate lookup for this skin, and current buffers are not cached.
@@ -20,7 +22,36 @@ export function validateMeshSkin(
   path: string,
   boneNames: ReadonlySet<string>,
   collector: IAutoMovieViolationAppendRangeSink,
+  skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
+  const stride: number = skin.influences ?? 4;
+  if (stride !== 4 && stride !== 8)
+    collector.push(
+      "range",
+      `${path}.influences`,
+      `skin influences per vertex must be 4 or 8, but was ${stride}`,
+      stride,
+    );
+  const slotCount: 4 | 8 = stride === 8 ? 8 : 4;
+  if (skin.strain !== undefined) {
+    const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
+    collector.range(
+      `${path}.strain.maximum`,
+      maximum,
+      1,
+      Number.MAX_VALUE,
+      "stretch ratio",
+    );
+    validateBufferLength(
+      radii,
+      skin.joints.length,
+      `${path}.strain.radii`,
+      "strain needs one radius per joint",
+      collector,
+    );
+    for (let i: number = 0; i < radii.length; ++i)
+      collector.range(`${path}.strain.radii[${i}]`, radii[i]!, 0, Number.MAX_VALUE, "radius");
+  }
   const helperNames: Set<string> = new Set<string>();
   const helpers: readonly IAutoMovieSkinRollHelper[] = skin.rollHelpers ?? [];
   for (let i: number = 0; i < helpers.length; ++i) {
@@ -31,6 +62,13 @@ export function validateMeshSkin(
         "type",
         `${hp}.name`,
         `roll helper "${helper.name}" collides with a skeleton bone`,
+        helper.name,
+      );
+    if (skeletonHelperNames.has(helper.name))
+      collector.push(
+        "type",
+        `${hp}.name`,
+        `roll helper "${helper.name}" collides with a skeleton helper`,
         helper.name,
       );
     if (helperNames.has(helper.name))
@@ -61,7 +99,11 @@ export function validateMeshSkin(
   const seen: Set<string> = new Set<string>();
   for (let i: number = 0; i < skin.joints.length; ++i) {
     const joint: AutoMovieSkinJoint = skin.joints[i]!;
-    if (!boneNames.has(joint) && !helperNames.has(joint))
+    if (
+      !boneNames.has(joint) &&
+      !helperNames.has(joint) &&
+      !skeletonHelperNames.has(joint)
+    )
       collector.push(
         "type",
         `${path}.joints[${i}]`,
@@ -84,5 +126,6 @@ export function validateMeshSkin(
     vertexCount,
     path,
     collector,
+    slotCount,
   );
 }

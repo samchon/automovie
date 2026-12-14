@@ -3,6 +3,7 @@ import {
   AutoMovieCoreLoftSectionNative,
   AutoMovieCoreLoftViewRead,
   AutoMovieCoreLoftViewSource,
+  AutoMovieCoreMath,
 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
@@ -84,14 +85,9 @@ export function humanHeadLipContactCreate(
     );
     const first: number = local.t[0] / local.t[1];
     const second: number =
-      (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / local.t[1] ** 3;
+      (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / AutoMovieCoreMath.pow(local.t[1], 3);
     const result =
-      AutoMovieCoreConstruction.loftViewWorldJet(
-        source,
-        parent.axis,
-        y,
-        phase,
-      );
+      AutoMovieCoreConstruction.loftViewWorldJet(source, parent.axis, y, phase);
     let derivatives: IField["derivatives"] = null;
     if (result.success && result.value.v[2] !== 0) {
       const world = result.value;
@@ -109,7 +105,7 @@ export function humanHeadLipContactCreate(
           world.v[0] * qy,
         (world.uv[0] + world.vv[0] * q) / world.v[2] + world.v[0] * qz,
         (world.vv[0] * world.v[2] - world.v[0] * world.vv[2]) /
-          world.v[2] ** 3,
+          AutoMovieCoreMath.pow(world.v[2], 3),
       ];
       if (values.every((value: number): boolean => Math.abs(value) !== Infinity))
         derivatives = values;
@@ -275,7 +271,7 @@ function differentiate(
       (secondDelta[i]! / h -
         (2 * firstDelta[i]! * hjet[0]) / h ** 2 -
         (delta[i]! * hjet[1]) / h ** 2 +
-        (2 * delta[i]! * hjet[0] ** 2) / h ** 3);
+        (2 * delta[i]! * hjet[0] ** 2) / AutoMovieCoreMath.pow(h, 3));
   }
   const first: IAutoMovieLoftSectionFrame = {
     origin: [(dx + rest.derivatives[1]) / 2, dy / 2, 1],

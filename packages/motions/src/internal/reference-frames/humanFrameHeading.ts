@@ -11,13 +11,10 @@ import type {
  * @returns Degrees about +Y.
  */
 export function humanFrameHeading(rotation: IAutoMovieQuaternion): number {
-  const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
+  const f: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   return (Math.atan2(f.x, f.z) * 180) / Math.PI;
 }

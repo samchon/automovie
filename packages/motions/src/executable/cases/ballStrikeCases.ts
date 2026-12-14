@@ -319,23 +319,22 @@ function ballForehandCase(id: string, suffix: string): IMotionCaptureCase {
   const held: IAutoMovieRigidTransform = performance.prop("racket")(contact);
   const at: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     held.position,
-    AutoMovieCoreQuaternion.rotateVector(
-      held.rotation,
-      face.frame.translation,
-    ),
+    AutoMovieCoreQuaternion.rotateVector(held.rotation, face.frame.translation),
   );
   const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     held.rotation,
     face.frame.rotation,
   );
-  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    { x: 0, y: 1, z: 0 },
-  );
-  const shaft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    turn,
-    { x: 0, y: 0, z: 1 },
-  );
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const shaft: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(turn, {
+    x: 0,
+    y: 0,
+    z: 1,
+  });
   const line: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
     x: goal.x - centre.x,
     y: 0,

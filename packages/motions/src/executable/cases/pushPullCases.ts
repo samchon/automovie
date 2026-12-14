@@ -125,12 +125,14 @@ function capture(
     function point(t: number): IAutoMovieVector3 {
       return points.get(t)!;
     }
-    checks.push(TouchVerdicts.within(
-      `${side} ${press ? "palm on material" : "grip on handle"}`,
-      (t): number => AutoMovieCoreVector3.distance(hand(bones(t)), point(t)),
-      hold,
-      siteTolerance,
-    ));
+    checks.push(
+      TouchVerdicts.within(
+        `${side} ${press ? "palm on material" : "grip on handle"}`,
+        (t): number => AutoMovieCoreVector3.distance(hand(bones(t)), point(t)),
+        hold,
+        siteTolerance,
+      ),
+    );
     if (row === "drag") {
       const handIndex: number = AutoMovieCoreBoneIndex[`${side}Hand`];
       const shoulderIndex: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];

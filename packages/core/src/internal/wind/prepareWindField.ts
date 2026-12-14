@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 import { dot } from "../vectors/vector3/dot";
@@ -57,7 +58,7 @@ export function prepareWindField(
       // Draw in dimensionless angular wavenumber kL. Taylor advection
       // places the point and time on the same longitudinal coordinate.
       const waves = drawSpectralWaves({
-        density: (k) => (1 + (6 * k) / (2 * Math.PI)) ** (-5 / 3),
+        density: (k) => powBinary64(1 + (6 * k) / (2 * Math.PI), -5 / 3),
         dispersion: (k) => k,
         lowest: (2 * Math.PI) / 64,
         highest: 2 * Math.PI * 64,
@@ -81,7 +82,7 @@ export function prepareWindField(
         0,
       );
       const shearAt = (y: number): number =>
-        exponent === 0 ? 1 : (Math.max(0, y) / height) ** exponent;
+        exponent === 0 ? 1 : powBinary64(Math.max(0, y) / height, exponent);
       const value: IPreparedWindField = {
         peak: exponent > 0 ? Infinity : speed * (1 + normalization * amplitudeBound),
         at: (point, t) => {
@@ -123,7 +124,7 @@ export function prepareWindField(
   }
   const { height, exponent } = shear;
   const at = ({ y }: IAutoMovieVector3): IAutoMovieVector3 => {
-    const scale: number = (Math.max(0, y) / height) ** exponent;
+    const scale: number = powBinary64(Math.max(0, y) / height, exponent);
     return {
       x: mean.x === 0 ? 0 : mean.x * scale,
       y: mean.y === 0 ? 0 : mean.y * scale,

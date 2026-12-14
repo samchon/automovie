@@ -26,10 +26,7 @@ export function prepareWalkRockerReachBoundary(
     minus,
     plus,
   )(0.5);
-  const cosine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    zero,
-    center,
-  );
+  const cosine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(zero, center);
   const sine: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(plus, center);
   const orbitSquared: number = AutoMovieCoreVector3.dot(cosine, cosine);
   const reachSquared: number = reach * reach;
@@ -40,10 +37,7 @@ export function prepareWalkRockerReachBoundary(
   ): number | undefined => {
     const width: number = high - low;
     if (width <= tolerance || width >= 180) return undefined;
-    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      center,
-      hip,
-    );
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(center, hip);
     const cosTerm: number = 2 * AutoMovieCoreVector3.dot(delta, cosine);
     const sinTerm: number = 2 * AutoMovieCoreVector3.dot(delta, sine);
     const level: number =

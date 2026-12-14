@@ -80,7 +80,10 @@ export function prepareGroundDefense(
   // elevated sole centre rather than the supporting floor plane checked by
   // AutoMovieMotionHumanBase.slide. Align the landing plane height to the
   // floor datum so the airborne exterior touches the ground at slide start.
-  const floorHeight: number = humanSupportFrameFloor(context.body, context.entry);
+  const floorHeight: number = humanSupportFrameFloor(
+    context.body,
+    context.entry,
+  );
   const land = entryTarget.type === "world"
     ? {
         ...entryTarget,

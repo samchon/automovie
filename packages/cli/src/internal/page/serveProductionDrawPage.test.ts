@@ -106,7 +106,10 @@ describe("serveProductionDrawPage", () => {
         [config.server.host, config.server.strictPort, config.server.hmr, config.server.watch],
         ["127.0.0.1", true, false, null],
       );
-      assert.deepEqual(routes, ["/__automovie/frame"]);
+      assert.deepEqual(routes, [
+        "/__automovie/human-skin",
+        "/__automovie/frame",
+      ]);
       assert.ok(page.frameTransport !== undefined);
       assert.equal(page.url, `http://127.0.0.1:${config.server.port}/${entry}`);
       assert.deepEqual(stages, ["requested vite-serve", "acknowledged vite-serve"]);

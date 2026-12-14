@@ -102,11 +102,7 @@ export function createLoadingTowerArchetype(
     builder.box(
       `lower-side-${suffix}`,
       AutoMovieCoreVector3.create(thickness, lowerHeight, d.depth),
-      AutoMovieCoreVector3.create(
-        side * sideX,
-        boardingY + lowerHeight / 2,
-        0,
-      ),
+      AutoMovieCoreVector3.create(side * sideX, boardingY + lowerHeight / 2, 0),
       { color: timber },
     );
     builder.box(

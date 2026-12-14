@@ -97,10 +97,7 @@ export function prepareRailCatch<Instant extends string>(
   const rail: IAutoMovieRigidTransform = placed.value;
   const axis: IAutoMovieVector3 =
     AutoMovieCoreQuaternion.rotateVector(rail.rotation, { x: 1, y: 0, z: 0 });
-  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    velocity,
-    start,
-  );
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.scale(velocity, start);
   const root: IAutoMovieVector3 = AutoMovieCoreVector3.add(pose.root, offset);
   const region: "palmLeft" | "palmRight" =
     effector.side === "left" ? "palmLeft" : "palmRight";

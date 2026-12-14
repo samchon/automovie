@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieClip,
@@ -168,10 +165,7 @@ export function addBuildingOpening(
     );
     assembly.props.push({ node: id, model: door.leaf, articulation: null });
     const clip: IAutoMovieClip | null = door.clip(
-      AutoMovieCoreQuaternion.multiply(
-        world.rotation,
-        door.leafFrame.rotation,
-      ),
+      AutoMovieCoreQuaternion.multiply(world.rotation, door.leafFrame.rotation),
     );
     if (clip !== null) assembly.clips.push(clip);
     const swing: typeof opening.swing = opening.swing;

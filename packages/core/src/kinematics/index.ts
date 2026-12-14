@@ -4,6 +4,7 @@ export * from "./AutoMovieCoreDefaultJointAxes";
 export * from "./AutoMovieCoreDisplayRows";
 export * from "./AutoMovieCoreDistalEndSwivelReadings";
 export * from "./AutoMovieCoreDistalTwistSwivelRange";
+export * from "./AutoMovieCoreExpressionPresetChannels";
 export * from "./AutoMovieCoreGazePresetChannels";
 export * from "./AutoMovieCoreHingedArmSwivel";
 export * from "./AutoMovieCoreHumanoidJointAxes";

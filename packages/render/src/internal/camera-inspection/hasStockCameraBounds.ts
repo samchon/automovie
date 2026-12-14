@@ -30,14 +30,21 @@ export function hasStockCameraBounds(
     )
   )
     return false;
-  const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+  const { position, skinIndex, skinWeight, skinIndex1, skinWeight1 } =
+    mesh.geometry.attributes;
   return skin === undefined
     ? hasStockCameraAttribute(position, runtimes)
     : skin.computeBoundingBox ===
         PosedSkinnedMesh.prototype.computeBoundingBox &&
         skin.tolerance === PosedSkinnedMesh.prototype.tolerance &&
         !skin.geometry.morphAttributes.position?.length &&
-        [position, skinIndex, skinWeight].every(
-          (attribute: typeof position): boolean => hasStockCameraAttribute(attribute, runtimes),
+        [
+          position,
+          skinIndex,
+          skinWeight,
+          ...(skinIndex1 !== undefined ? [skinIndex1] : []),
+          ...(skinWeight1 !== undefined ? [skinWeight1] : []),
+        ].every((attribute: typeof position): boolean =>
+          hasStockCameraAttribute(attribute, runtimes),
         );
 }

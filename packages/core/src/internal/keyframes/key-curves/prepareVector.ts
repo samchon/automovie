@@ -17,9 +17,7 @@ export function prepareVector(
   | IAutoMovieResult.ISuccess<AutoMovieCoreMotionKeyCurve.IPreparedVector, never>
   | IKernelRefusal<AutoMovieCoreMotionKeyCurve.RefusalKind> {
   const clock = prepareMotionKeyClock(
-    keys.map(
-      (key: AutoMovieCoreMotionKeyCurve.IVectorKey): number => key.time,
-    ),
+    keys.map((key: AutoMovieCoreMotionKeyCurve.IVectorKey): number => key.time),
     timePath,
     "keys.length",
     true,

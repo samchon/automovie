@@ -17,10 +17,7 @@ export function readPickUpStepReach(
   let near: number = 0;
   let far: number = longest / 2;
   for (const [point, reach] of places) {
-    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      point,
-      from,
-    );
+    const delta: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, from);
     const along: number = AutoMovieCoreVector3.dot(delta, toward);
     const halfSquared: number =
       reach * reach + along * along - AutoMovieCoreVector3.dot(delta, delta);

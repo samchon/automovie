@@ -1,8 +1,9 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { productGjkUpper } from "./productGjkUpper";
 import { sumGjkUpper } from "./sumGjkUpper";
 
-const FILTER_MIN: number = 2 ** -450;
-const FILTER_MAX: number = 2 ** 450;
+const FILTER_MIN: number = powBinary64(2, -450);
+const FILTER_MAX: number = powBinary64(2, 450);
 const FILTER_EPS: number = 16 * Number.EPSILON;
 
 /**

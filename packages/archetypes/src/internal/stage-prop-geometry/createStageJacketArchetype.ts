@@ -81,11 +81,7 @@ export function createStageJacketArchetype(
     );
     builder.box(
       side + "-side",
-      AutoMovieCoreVector3.create(
-        STAGE_JACKET_WALL,
-        panelLength,
-        front + back,
-      ),
+      AutoMovieCoreVector3.create(STAGE_JACKET_WALL, panelLength, front + back),
       AutoMovieCoreVector3.create(
         sign * (half + STAGE_JACKET_WALL / 2),
         panelCenter,

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGravity,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";

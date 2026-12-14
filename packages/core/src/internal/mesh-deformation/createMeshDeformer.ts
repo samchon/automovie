@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { cofactorJacobian } from "../matrix/matrixDifferentials/cofactorJacobian";
 import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
@@ -100,7 +101,7 @@ export function createMeshDeformer(
         );
         if (squared >= 1) continue;
         const remaining: number = 1 - squared;
-        const weight: number = remaining ** 3;
+        const weight: number = powBinary64(remaining, 3);
         const derivative: number = -6 * remaining ** 2;
         for (let row: number = 0; row < 3; row++) {
           const movement: number =

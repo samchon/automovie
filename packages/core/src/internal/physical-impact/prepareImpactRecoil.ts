@@ -8,6 +8,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareClampJointRom } from "../joint-rom/prepareClampJointRom";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import type { IImpactRecoilJoint } from "./IImpactRecoilJoint";
@@ -54,7 +55,7 @@ export function prepareImpactRecoil(
           constraint === null
             ? null
             : prepareClampJointRom(bone, constraint),
-        scaled: prepareScaledPushAxis(Math.pow(falloff, i)),
+        scaled: prepareScaledPushAxis(powBinary64(falloff, i)),
       };
     },
   );

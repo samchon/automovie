@@ -37,10 +37,7 @@ export function geometryQuadrupedLip(
   const length: number = AutoMovieCoreVector3.length(span);
   if (length <= 0)
     throw new RangeError("A lip needs a head with a positive length");
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    span,
-    1 / length,
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(span, 1 / length);
 
   // World up with its component along the head removed: the head's dorsal direction in its sagittal plane.
   const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(

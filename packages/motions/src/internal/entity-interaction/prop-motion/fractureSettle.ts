@@ -89,14 +89,10 @@ export function fractureSettle(
     }
     const contact: ReturnType<
       typeof AutoMovieCorePhysicalProjectile.firstPlaneContact
-    > = AutoMovieCorePhysicalProjectile.firstPlaneContact(
-      leg,
-      [floor.value],
-      {
-        window: leg.interval,
-        includeEnd: true,
-      },
-    );
+    > = AutoMovieCorePhysicalProjectile.firstPlaneContact(leg, [floor.value], {
+      window: leg.interval,
+      includeEnd: true,
+    });
     if (!contact.success) {
       for (const error of contact.errors)
         errors.push(describePropMotionFinding("", "fractureSettle", error.cause, error, { filmTime: start, point: frame.position }));

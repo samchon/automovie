@@ -18,9 +18,6 @@ export function plantingPrepareResolvePreparedChainEffector(
   return (lower: IAutoMovieChainBone): IAutoMovieVector3 =>
     AutoMovieCoreVector3.add(
       lower.worldPosition,
-      AutoMovieCoreQuaternion.rotateVector(
-        lower.worldRotation,
-        effectorOffset,
-      ),
+      AutoMovieCoreQuaternion.rotateVector(lower.worldRotation, effectorOffset),
     );
 }

@@ -76,11 +76,7 @@ export function createViolinBow(
     kind: "bar",
     symmetry: "half",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(
-        frog + gripLength / 2,
-        head - stickRadius,
-        0,
-      ),
+      AutoMovieCoreVector3.create(frog + gripLength / 2, head - stickRadius, 0),
     ),
     extent: null,
     grip: "precision",

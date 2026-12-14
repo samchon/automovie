@@ -43,9 +43,7 @@ export function prepareFeetFirstImmersionPath(
     })),
   };
   const at: AutoMovieCoreMotionBallistic.IFlightLeg["at"] = leg.value.at;
-  const hit: AutoMovieCoreMotionBallistic.IFlightLegState = at(
-    time - release,
-  );
+  const hit: AutoMovieCoreMotionBallistic.IFlightLegState = at(time - release);
   if (hit.velocity.y >= 0) return feetFirstImmersionUnreachable(hit.velocity.y);
   return {
     success: true,

@@ -1,5 +1,7 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * An exact positive rational rounded to the nearest double, ties to even,
  * subnormals included.
@@ -32,5 +34,5 @@ export function roundDyadicQuotient(
     (2n * remainder === bottom && (rounded & 1n) !== 0n)
   )
     rounded++;
-  return Number(rounded) * 2 ** power;
+  return Number(rounded) * powBinary64(2, power);
 }

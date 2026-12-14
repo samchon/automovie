@@ -36,10 +36,7 @@ export function buildingPrismCells(
       const a: IAutoMovieVector3 = points[region.triangles[index + edge]!]!;
       const b: IAutoMovieVector3 =
         points[region.triangles[index + ((edge + 1) % 3)]!]!;
-      const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-        b,
-        a,
-      );
+      const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
       const length: number = Math.hypot(direction.x, direction.z);
       const normal: IAutoMovieVector3 = AutoMovieCoreVector3.create(
         direction.z / length,

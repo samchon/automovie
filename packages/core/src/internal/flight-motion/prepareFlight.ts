@@ -6,6 +6,7 @@ import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSea
 import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionFlight as Flight } from "../../motion/AutoMovieCoreMotionFlight";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
@@ -115,7 +116,7 @@ export function prepareFlight(
       const rollAxis = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
       const lateralRate =
         2 * velocity * accel * dh * Math.cos(b) -
-        velocity ** 3 * dh * dc * Math.sin(b);
+        powBinary64(velocity, 3) * dh * dc * Math.sin(b);
       const liftRate =
         -STANDARD_GRAVITY * Math.sin(b) * dc * velocity + 2 * velocity * accel * dc;
       const bankRate =

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -208,16 +205,8 @@ export function createPoolEdgeArchetype(
   builder.rod(
     "backstroke-grip",
     POOL_EDGE_ESTIMATES.grip / 2,
-    AutoMovieCoreVector3.create(
-      -size / 2,
-      grip,
-      -POOL_EDGE_ESTIMATES.grip / 2,
-    ),
-    AutoMovieCoreVector3.create(
-      size / 2,
-      grip,
-      -POOL_EDGE_ESTIMATES.grip / 2,
-    ),
+    AutoMovieCoreVector3.create(-size / 2, grip, -POOL_EDGE_ESTIMATES.grip / 2),
+    AutoMovieCoreVector3.create(size / 2, grip, -POOL_EDGE_ESTIMATES.grip / 2),
     { color: "#b9bec4" },
   );
   builder.affordance({

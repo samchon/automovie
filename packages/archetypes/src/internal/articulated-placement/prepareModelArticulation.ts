@@ -187,10 +187,7 @@ export function prepareModelArticulation(
       ).translation;
       return AutoMovieArchetypeFrame.chain(carried(carrier), {
         rotation: AutoMovieArchetypeFrame.STILL.rotation,
-        translation: AutoMovieCoreVector3.subtract(
-          turned,
-          a.frame.translation,
-        ),
+        translation: AutoMovieCoreVector3.subtract(turned, a.frame.translation),
       });
     }
     return { success: true, value: { travels, motion: motionAt } };

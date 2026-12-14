@@ -20,9 +20,7 @@ export function attitudePrepareCoordinated(
   const gravity: IAutoMovieVector3 = AutoMovieCoreVector3.copy(source);
   const weight: number = AutoMovieCoreVector3.length(gravity);
   const against: IAutoMovieVector3 | undefined =
-    weight === 0
-      ? undefined
-      : AutoMovieCoreVector3.scale(gravity, -1 / weight);
+    weight === 0 ? undefined : AutoMovieCoreVector3.scale(gravity, -1 / weight);
   return (
     props: AutoMovieCoreMotionAttitude.ICoordinated,
   ):
@@ -68,10 +66,7 @@ export function attitudePrepareCoordinated(
     const upright: IAutoMovieVector3 = against ?? up;
     // The bank is read between the body's left and the level left, both square
     // to the nose: turning left lowers the body's left side.
-    const level: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-      upright,
-      nose,
-    );
+    const level: IAutoMovieVector3 = AutoMovieCoreVector3.cross(upright, nose);
     return {
       success: true,
       value: {

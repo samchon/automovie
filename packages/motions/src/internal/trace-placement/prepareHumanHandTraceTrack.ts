@@ -272,10 +272,7 @@ export function prepareHumanHandTraceTrack(
           time,
           type,
           center,
-          correction: AutoMovieCoreVector3.subtract(
-            corrected.position,
-            center,
-          ),
+          correction: AutoMovieCoreVector3.subtract(corrected.position, center),
           ...(trial === undefined ? {} : { seed: trial.seed }),
         },
       };
@@ -477,10 +474,7 @@ export function prepareHumanHandTraceTrack(
             deepest = Infinity;
             insert = { time, gap: 0, bound, elbowProblem: problem };
           }
-          const timed: number = AutoMovieCoreVector3.distance(
-            actual,
-            expected,
-          );
+          const timed: number = AutoMovieCoreVector3.distance(actual, expected);
           // Squared distance keeps the local interpolation smooth even
           // where the laid point coincides with the curve. Constrain the
           // closest point to the still-untraversed part of this span.

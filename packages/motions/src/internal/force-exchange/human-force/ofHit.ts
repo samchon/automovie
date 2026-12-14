@@ -1,7 +1,4 @@
-import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanForceSite,
   IAutoMovieImpact,

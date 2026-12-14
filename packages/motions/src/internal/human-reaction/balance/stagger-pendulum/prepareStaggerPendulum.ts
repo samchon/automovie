@@ -110,10 +110,7 @@ export function prepareStaggerPendulum(
       return {
         p,
         s: AutoMovieCoreVector3.add(
-          AutoMovieCoreVector3.add(
-            p,
-            AutoMovieCoreVector3.scale(offset, ch),
-          ),
+          AutoMovieCoreVector3.add(p, AutoMovieCoreVector3.scale(offset, ch)),
           AutoMovieCoreVector3.scale(v, sh / w),
         ),
         v: AutoMovieCoreVector3.add(

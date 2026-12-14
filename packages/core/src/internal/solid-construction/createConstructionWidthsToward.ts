@@ -63,14 +63,8 @@ export function createConstructionWidthsToward(
 
   // The side's square direction and the normal the rail turns toward (`AutoMovieCoreSolidRail.at`).
   const own: IAutoMovieSolidSurface.IJet = side === "part" ? a : b;
-  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    own.u,
-    own.v,
-  );
-  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    n,
-    p.tangent,
-  );
+  const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(own.u, own.v);
+  const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, p.tangent);
   const length: number = AutoMovieCoreSolidVector.norm(d);
   if (length <= 0) return { success: true, value: 0 };
   const target: AutoMovieVector3Tuple =

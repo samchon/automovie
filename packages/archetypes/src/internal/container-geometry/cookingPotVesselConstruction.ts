@@ -31,11 +31,7 @@ export function cookingPotVesselConstruction(
       "handle",
       VESSEL_GRIP / 2,
       AutoMovieCoreVector3.create(r, d.height - VESSEL_GRIP, 0),
-      AutoMovieCoreVector3.create(
-        r + VESSEL_HANDLE,
-        d.height - VESSEL_GRIP,
-        0,
-      ),
+      AutoMovieCoreVector3.create(r + VESSEL_HANDLE, d.height - VESSEL_GRIP, 0),
       {
         color: "#2c2f33",
       },

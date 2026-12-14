@@ -196,10 +196,7 @@ export function createEquineDraggedLoadArchetype(
     const h: IAutoMovieVector3 = pull(ridden);
     const yaw: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
     const point: IAutoMovieVector3 = { x: x[0]!, y: 0, z: x[1]! };
-    const landing = footing?.landing(
-      point,
-      AutoMovieCoreQuaternion.identity(),
-    );
+    const landing = footing?.landing(point, AutoMovieCoreQuaternion.identity());
     if (landing?.success === false)
       return {
         ...landing,

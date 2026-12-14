@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -69,8 +66,7 @@ export function prepareSupportFootTrajectory(
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ) => IAutoMovieVector3 = carried
-    ? (posture, ratio) =>
-        AutoMovieCoreVector3.add(posture.root, offset(ratio))
+    ? (posture, ratio) => AutoMovieCoreVector3.add(posture.root, offset(ratio))
     : (_posture, ratio) => offset(ratio);
   const at: (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareHumanFootAt(body, side, "mtp")(yaw, 0);

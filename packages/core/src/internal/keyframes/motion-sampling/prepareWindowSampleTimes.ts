@@ -1,3 +1,5 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * Prepare the seconds of a finite ordered window at a finite positive Hz rate,
  * retaining both endpoints and coalescing instants that round together. A
@@ -21,7 +23,7 @@ export function prepareWindowSampleTimes(
       : span * sampleRate,
   );
   // The 32-bit array length needs room for the start as well as every frame.
-  if (frames >= 2 ** 32 - 1)
+  if (frames >= powBinary64(2, 32) - 1)
     throw new RangeError("The sample window must fit an ordered seconds grid.");
 
   const times: number[] = [start];

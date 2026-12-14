@@ -124,9 +124,7 @@ export function layFlintlockFirearm<
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
       jaw,
-      AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.subtract(jaw, cock),
-      ),
+      AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(jaw, cock)),
       AutoMovieCoreVector3.create(1, 0, 0),
     ),
     extent: null,

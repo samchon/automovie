@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGeometry,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreGeometry, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieModelPart,

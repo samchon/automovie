@@ -151,9 +151,7 @@ export function prepareCustodyJuggle<Instant extends string>(
     warnings.push(...(releaseFrame.warnings ?? []));
     const released: IAutoMovieRigidTransform = releaseFrame.value;
     const centre: IAutoMovieVector3 =
-      AutoMovieCoreRigidTransform.preparePoint(released)(
-        ball.centreFromWrist,
-      );
+      AutoMovieCoreRigidTransform.preparePoint(released)(ball.centreFromWrist);
     const catchFrame: ReturnType<HandFrame> = caught === undefined
       ? { success: true, value: { position: to.catch, rotation: to.rotation } }
       : displayed[beat.to](caught);

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
 import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
 import { applyTruePeakGain } from "./applyTruePeakGain";
@@ -38,8 +39,8 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
     throw new Error(
       `A true-peak limiter needs a ceiling, a nonnegative look-ahead, a positive release and whole stereo frames, not ${props.ceilingDbtp} dBTP, ${props.lookAheadSeconds} s, ${props.releaseSeconds} s and ${pcm.length} samples.`,
     );
-  const ceiling: number = 10 ** (props.ceilingDbtp / 20);
-  const aim: number = ceiling * (1 - 2 ** -16);
+  const ceiling: number = powBinary64(10, props.ceilingDbtp / 20);
+  const aim: number = ceiling * (1 - powBinary64(2, -16));
   const lookAhead: number = Math.round(
     props.lookAheadSeconds * props.sampleRate,
   );

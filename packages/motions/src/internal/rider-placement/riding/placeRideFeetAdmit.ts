@@ -55,10 +55,7 @@ export function placeRideFeetAdmit(
       const bone: IAutoMovieResolvedBone = placed[index]!;
       const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         bone.worldPosition,
-        AutoMovieCoreQuaternion.rotateVector(
-          bone.worldRotation,
-          socket.point,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, socket.point),
       );
       const gap: number = AutoMovieCoreVector3.distance(
         shown,

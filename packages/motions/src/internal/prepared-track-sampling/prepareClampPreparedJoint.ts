@@ -69,11 +69,7 @@ export function prepareClampPreparedJoint(
   };
   const decompose: ReturnType<
     typeof AutoMovieCoreKinematics.prepareDecomposeJointRotation
-  > = AutoMovieCoreKinematics.prepareDecomposeJointRotation(
-    axes,
-    rest,
-    domain,
-  );
+  > = AutoMovieCoreKinematics.prepareDecomposeJointRotation(axes, rest, domain);
   const projectValues: IAutoMovieMotionHumanBody["projection"]["values"] =
     body.projection.values;
   const reader: ClampPreparedJoint = (

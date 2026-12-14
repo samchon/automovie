@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootWebLine,
@@ -55,7 +55,7 @@ function angles(
   const turned: number =
     station <= line.square - w
       ? 0
-      : 2 * w * (x ** 6 - 3 * x ** 5 + 2.5 * x ** 4) +
+      : 2 * w * (AutoMovieCoreMath.pow(x, 6) - 3 * AutoMovieCoreMath.pow(x, 5) + 2.5 * AutoMovieCoreMath.pow(x, 4)) +
         Math.max(0, station - line.square - w);
   const yawed: number = station - turned;
 

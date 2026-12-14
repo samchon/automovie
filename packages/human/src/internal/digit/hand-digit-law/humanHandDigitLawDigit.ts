@@ -149,10 +149,7 @@ export function humanHandDigitLawDigit(
   );
   const plain: [number, number][] = root.map(
     (p: AutoMovieVector3Tuple): [number, number] => {
-      const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        p,
-        centre,
-      );
+      const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, centre);
       return [
         AutoMovieCoreSolidVector.dot(v, b),
         AutoMovieCoreSolidVector.dot(v, c),

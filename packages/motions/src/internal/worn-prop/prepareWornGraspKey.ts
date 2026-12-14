@@ -97,10 +97,7 @@ export function prepareWornGraspKey(
       AutoMovieCoreVector3.subtract(
         AutoMovieCoreVector3.add(
           world.position,
-          AutoMovieCoreQuaternion.rotateVector(
-            world.rotation,
-            wearing.socket,
-          ),
+          AutoMovieCoreQuaternion.rotateVector(world.rotation, wearing.socket),
         ),
         wrist.point,
       ),

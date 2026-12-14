@@ -79,9 +79,7 @@ export function prepareFromPrepared(
     for (const candidate of pose.joints)
       if (candidate.bone === effector) joint = candidate;
     const articulation: IAutoMovieQuaternion =
-      joint === undefined
-        ? AutoMovieCoreQuaternion.identity()
-        : compose(joint);
+      joint === undefined ? AutoMovieCoreQuaternion.identity() : compose(joint);
     return AutoMovieCoreQuaternion.multiply(
       AutoMovieCoreQuaternion.multiply(
         inverseLower ??

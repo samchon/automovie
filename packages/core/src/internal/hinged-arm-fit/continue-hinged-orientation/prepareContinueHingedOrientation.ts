@@ -204,11 +204,8 @@ export function prepareContinueHingedOrientation(
     let trials: number = 0;
     let accepted: number = 0;
     for (const angle of angles) {
-      const delta: number = AutoMovieCoreMath.wrapDegrees(
-        angle - near.swivel,
-      );
-      if (Math.abs(delta) >= AutoMovieCoreHingedArmSwivel.reach(near))
-        continue;
+      const delta: number = AutoMovieCoreMath.wrapDegrees(angle - near.swivel);
+      if (Math.abs(delta) >= AutoMovieCoreHingedArmSwivel.reach(near)) continue;
       const swivel: number = delta === 0 ? near.swivel : near.swivel + delta;
       trials++;
       observe?.("orientationRootTrial");

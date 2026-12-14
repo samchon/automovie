@@ -199,28 +199,31 @@ export function operateLongInsert(
     "relaxed",
   )().point;
   const traced: ReturnType<typeof operateLongInsertTrajectory> =
-    operateLongInsertTrajectory({
-      mouth: props.socket.point,
-      normal: n,
-      shoulders: {
-        A: AutoMovieCoreVector3.add(
-          shoulderA,
-          AutoMovieCoreQuaternion.rotateVector(presentation.rotation, gripA),
-        ),
-        B: AutoMovieCoreVector3.add(
-          shoulderB,
-          AutoMovieCoreQuaternion.rotateVector(turnB, gripB),
-        ),
+    operateLongInsertTrajectory(
+      {
+        mouth: props.socket.point,
+        normal: n,
+        shoulders: {
+          A: AutoMovieCoreVector3.add(
+            shoulderA,
+            AutoMovieCoreQuaternion.rotateVector(presentation.rotation, gripA),
+          ),
+          B: AutoMovieCoreVector3.add(
+            shoulderB,
+            AutoMovieCoreQuaternion.rotateVector(turnB, gripB),
+          ),
+        },
+        step: toward,
+        reach: props.reach * (body.measure.upperArm + body.measure.forearm),
+        grip: tool.length,
+        shaft: run,
+        clear: breadth / 2,
+        gap: breadth,
+        depth: mechanism.depth!,
+        withdraw: true,
       },
-      step: toward,
-      reach: props.reach * (body.measure.upperArm + body.measure.forearm),
-      grip: tool.length,
-      shaft: run,
-      clear: breadth / 2,
-      gap: breadth,
-      depth: mechanism.depth!,
-      withdraw: true,
-    }, context.offset);
+      context.offset,
+    );
   if (!traced.success) return withContactWarnings(traced, shaft, presented);
   const trajectory: IOperateLongInsertTrajectoryResult = traced.value;
   // The phases' lengths: a stroke at the pace, a slide in its aimed time, a

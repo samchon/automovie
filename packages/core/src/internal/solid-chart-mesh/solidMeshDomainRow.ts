@@ -57,12 +57,7 @@ export function solidMeshDomainRow(
     )
       continue;
     const covered: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
-      AutoMovieCoreSolidMeshConstraints.contains(
-        vertices,
-        trim,
-        point,
-        period,
-      );
+      AutoMovieCoreSolidMeshConstraints.contains(vertices, trim, point, period);
     if (!covered.success) return covered;
     if (covered.value) continue;
     const id: number = axis === 0 ? at(index, k) : at(k, index);

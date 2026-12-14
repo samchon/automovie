@@ -93,12 +93,20 @@ export function prepareLiftedFeet(
       const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         next,
         AutoMovieCoreQuaternion.rotateVector(
-          turn, AutoMovieCoreVector3.subtract(ankle.worldPosition, toe),
+          turn,
+          AutoMovieCoreVector3.subtract(ankle.worldPosition, toe),
         ),
       );
       const rotation: IAutoMovieQuaternion =
         AutoMovieCoreQuaternion.multiply(turn, ankle.worldRotation);
-      if (directLegIk(left ? "left" : "right", bones, point, rotation, bend, joints)) {
+      if (directLegIk(
+        left ? "left" : "right",
+        bones,
+        point,
+        rotation,
+        bend,
+        joints,
+      )) {
         joints[left ? "leftToes" : "rightToes"] = [0, 0, 0];
       } else {
         fallbackLimbs[left ? "leftLeg" : "rightLeg"] = { point, rotation, bend };
@@ -106,10 +114,12 @@ export function prepareLiftedFeet(
       }
     }
     if (needsFallback) {
-      const pose: IAutoMoviePose = (resolve ??= prepareResolveHumanPosture(body))({
-        ...base,
-        limbs: fallbackLimbs,
-      }).pose;
+      const pose: IAutoMoviePose = (resolve ??= prepareResolveHumanPosture(body))(
+        {
+          ...base,
+          limbs: fallbackLimbs,
+        },
+      ).pose;
       for (const limb of ["leftLeg", "rightLeg"] as const) {
         if (fallbackLimbs[limb] === undefined) continue;
         const { chain } = body.chains[limb]!;

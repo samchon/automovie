@@ -1,11 +1,12 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 
-const EXTREME_LOW: number = 2 ** -511;
-const EXTREME_HIGH: number = 2 ** 511;
+const EXTREME_LOW: number = powBinary64(2, -511);
+const EXTREME_HIGH: number = powBinary64(2, 511);
 
 /** Prepare velocity recovery from the corrected poses. */
 export function prepareDeriveXpbdVelocity(

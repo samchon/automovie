@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreModel,
-  AutoMovieCoreMotionClip,
-} from "@automovie/core";
+import { AutoMovieCoreModel, AutoMovieCoreMotionClip } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationPoseTake,

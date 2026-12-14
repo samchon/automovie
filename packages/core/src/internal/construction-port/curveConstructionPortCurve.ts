@@ -20,6 +20,11 @@ export function curveConstructionPortCurve(
   count: number,
   period: number | undefined,
 ): IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> {
+  if (loop.bend !== undefined)
+    return refuseGeometry(
+      "construction",
+      "a bent loop is read unbent on its sheared host chart, which only a port prepares",
+    );
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,

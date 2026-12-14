@@ -2,6 +2,7 @@ import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
 import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
@@ -60,13 +61,13 @@ export function prepareBranchSway(
     ),
   );
   const taper: number = tip / radius;
-  const rigidity: number = stiffness * Math.PI * radius ** 4 / 4;
+  const rigidity: number = stiffness * Math.PI * powBinary64(radius, 4) / 4;
   const tipShape: number = taperedTipCompliance(taper);
   // Use unit-coefficient transverse drag across the mean projected bark area
   // and distribute the declared leaf area over the same span.
   const drag: number = 0.5 * AIR_DENSITY * (radius + tip + leaves / length);
-  const loadToSlope: number = drag * length ** 3 / (6 * rigidity);
-  const loadToTip: number = drag * length ** 4 * tipShape / (2 * rigidity);
+  const loadToSlope: number = drag * powBinary64(length, 3) / (6 * rigidity);
+  const loadToTip: number = drag * powBinary64(length, 4) * tipShape / (2 * rigidity);
 
   const bend = (
     across: IAutoMovieVector3,
@@ -138,7 +139,7 @@ export function prepareBranchSway(
   // and the frustum mass in Habel et al., equation 16.
   const mass: number = density * Math.PI * length * (radius * radius + radius * tip + tip * tip) / 3;
   const omega: number = Math.sqrt(
-    (3 * rigidity * taper) / (mass * length ** 3),
+    (3 * rigidity * taper) / (mass * powBinary64(length, 3)),
   );
   const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map(({ amplitude, rate, phase }) => {
     const relative: number = rate / omega;

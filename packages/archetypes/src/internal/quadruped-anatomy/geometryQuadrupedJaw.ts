@@ -36,10 +36,7 @@ export function geometryQuadrupedJaw(
   const length: number = AutoMovieCoreVector3.length(span);
   if (length <= 0)
     throw new RangeError("A jaw needs a head with a positive length");
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    span,
-    1 / length,
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(span, 1 / length);
 
   // World down with its component along the head removed: the head's ventral direction in its sagittal plane.
   const down: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
@@ -52,11 +49,7 @@ export function geometryQuadrupedJaw(
   );
   return {
     hinge: AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.addScaled(
-        head.poll,
-        along,
-        profile.hinge * length,
-      ),
+      AutoMovieCoreVector3.addScaled(head.poll, along, profile.hinge * length),
       offset,
     ),
     chin: AutoMovieCoreVector3.add(head.nose, offset),

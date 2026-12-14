@@ -69,7 +69,7 @@ export const HUMAN_F1_CONSTRUCTION_PARAMS: IHumanBodyConstructionParams = {
     },
   },
   bands: {
-    defaultBand: { count: 96, rows: HUMAN_F1_CROTCH_SPLIT_PARAMS.bandRows },
+    defaultBand: { count: 96, rows: 8 },
     thighColumns: HUMAN_F1_CROTCH_SPLIT_PARAMS.thighColumns,
     shoulderColumns: HUMAN_F1_SHOULDER_COLUMNS,
     noseColumns: HUMAN_F1_NOSE_COLUMNS,

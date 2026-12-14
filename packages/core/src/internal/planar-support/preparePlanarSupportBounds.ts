@@ -9,9 +9,7 @@ export function preparePlanarSupportBounds(
   angleRoundoff: number,
 ): (box: PlanarSupportBox) => boolean {
   const { first: upper, second: lower, third: middle, fourth: terminal } = props.links;
-  const first: AutoMovieCorePlanarSupport.IBounds = widened(
-    props.joints.first,
-  );
+  const first: AutoMovieCorePlanarSupport.IBounds = widened(props.joints.first);
   const firstTurn: AutoMovieCorePlanarSupport.IBounds = widened(
     props.joints.second,
   );

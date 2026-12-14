@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreGravity,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreGravity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";

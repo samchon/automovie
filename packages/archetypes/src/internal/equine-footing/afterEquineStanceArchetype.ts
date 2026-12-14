@@ -75,10 +75,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       rotation,
       translation: AutoMovieCoreVector3.subtract(
         trunk.translation,
-        AutoMovieCoreQuaternion.rotateVector(
-          rotation,
-          body.trunk.translation,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(rotation, body.trunk.translation),
       ),
     },
     anchors: {

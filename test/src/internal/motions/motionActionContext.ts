@@ -146,10 +146,7 @@ export function motionActionContext<P extends object>(
         worldPosition,
         AutoMovieCoreQuaternion.rotateVector(worldRotation, local.position),
       ),
-      rotation: AutoMovieCoreQuaternion.multiply(
-        worldRotation,
-        local.rotation,
-      ),
+      rotation: AutoMovieCoreQuaternion.multiply(worldRotation, local.rotation),
     };
   }
 
@@ -351,10 +348,7 @@ function placePropPoint(
       frame.position,
       AutoMovieCoreQuaternion.rotateVector(frame.rotation, local.point),
     ),
-    normal: AutoMovieCoreQuaternion.rotateVector(
-      frame.rotation,
-      local.normal,
-    ),
+    normal: AutoMovieCoreQuaternion.rotateVector(frame.rotation, local.normal),
   });
 }
 

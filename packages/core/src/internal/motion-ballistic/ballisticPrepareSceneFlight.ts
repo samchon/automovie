@@ -28,11 +28,7 @@ export function ballisticPrepareSceneFlight(input: AutoMovieCoreMotionBallistic.
     colliders.set(id, {
       centre: pose.position,
       radius: shape.radius,
-      collider: AutoMovieCorePhysicalProjectile.shapeCollider(
-        id,
-        shape,
-        pose,
-      ),
+      collider: AutoMovieCorePhysicalProjectile.shapeCollider(id, shape, pose),
     });
   }
   const drag: IAutoMovieProjectile.IDrag | undefined =

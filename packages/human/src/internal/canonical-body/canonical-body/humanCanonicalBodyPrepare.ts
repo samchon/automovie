@@ -250,11 +250,7 @@ function canonical(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-      sign,
-      0,
-      0,
-    );
+    const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.create(sign, 0, 0);
     align(side, "UpperArm", "LowerArm", lateral);
     align(side, "LowerArm", "Hand", lateral);
     align(side, "Hand", "MiddleProximal", lateral);

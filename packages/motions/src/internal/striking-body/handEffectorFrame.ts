@@ -23,10 +23,7 @@ export function handEffectorFrame(
   const z: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(
       fingers,
-      AutoMovieCoreVector3.scale(
-        palm,
-        AutoMovieCoreVector3.dot(fingers, palm),
-      ),
+      AutoMovieCoreVector3.scale(palm, AutoMovieCoreVector3.dot(fingers, palm)),
     ),
   );
   return {

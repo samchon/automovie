@@ -36,14 +36,8 @@ export function humanFootGuideOf(
   // Each knot read as its station and its place in that station's plane.
   const read: IKnot[] = list.map((p: AutoMovieVector3Tuple): IKnot => {
     const station: number = humanFootFanStation(line, p);
-    const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(
-      line,
-      station,
-    );
-    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-      p,
-      f.origin,
-    );
+    const f: IAutoMovieLoftSectionFrame = humanFootFanPlane(line, station);
+    const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p, f.origin);
 
     return {
       station,
@@ -69,10 +63,7 @@ export function humanFootGuideOf(
     t,
     kept.map((q: IKnot): number[] => [q.across, q.up]),
   );
-  const curvatures: number[][] = AutoMovieCoreSeamStation.curvatures(
-    t,
-    values,
-  );
+  const curvatures: number[][] = AutoMovieCoreSeamStation.curvatures(t, values);
   const slopes: number[][] = AutoMovieCoreSeamStation.slopes(
     t,
     values,

@@ -1,5 +1,6 @@
 import { type IAutoMovieColor } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
 
 /**
@@ -63,5 +64,5 @@ const SRGB_HEX_SWATCH: RegExp = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
 function srgbChannelToLinear(component: number): number {
   return component <= 0.04045
     ? component / 12.92
-    : Math.pow((component + 0.055) / 1.055, 2.4);
+    : powBinary64((component + 0.055) / 1.055, 2.4);
 }

@@ -13,7 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
+import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanSkinBoneSegment } from "./IHumanSkinBoneSegment";
 import { mirrorSegmentFrame } from "./mirrorSegmentFrame";
 import { segmentFrameToQuaternion } from "./segmentFrameToQuaternion";
@@ -42,9 +44,14 @@ const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
  * (`spine04` 15%, `spine03` 41%, `spine01` 68% of pelvis-to-neck-base span)
  * anchored along the internal vertebral column rather than the anterior
  * sternal notch.
+ *
+ * @param frames The segment frames, millimetres.
+ * @param jaw The jaw's joint and channels.
+ * @param skeletonId The skeleton's id.
  */
 export function deriveHumanSkinSkeleton(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  jaw: IHumanJawRig,
   skeletonId: string = "human-realistic",
 ): IHumanDerivedSkinRig {
   const pelvis: IAutoMovieHumanSegmentFrame = requireFrame(frames, "pelvis");
@@ -120,21 +127,49 @@ export function deriveHumanSkinSkeleton(
     origin: [...spineTop],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
+  // Place the articulated head pivot at the occipital-condyle / C1-C2 centre
+  // of rotation rather than the superficial bitragion midpoint (`head.origin`).
+  // Source: Chancey et al. (2007), "A biomechanical model of the cervical
+  // spine", J. Biomech. 40(9):1953-1959, Table 1 (50th-percentile male
+  // Frankfort-plane OC-C2 mean: 17.0 mm posterior, 33.1 mm inferior to the
+  // external auditory meatus), scaled homogeneously by sagittal tragion-to-eye
+  // span against Farkas (1994) adult mean (77.7 mm) so all statures and
+  // proportions preserve exact geometric similarity.
+  const headSpan: number = Math.hypot(
+    eyeRight.origin[0] - head.origin[0],
+    eyeRight.origin[1] - head.origin[1],
+  );
+  const headScale: number =
+    headSpan > 1e-6 ? headSpan / FARKAS_TRAGION_EYE_SPAN_M : 1;
   const headFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [...head.origin],
+    origin: [
+      head.origin[0] - CHANCEY_OC_C2_POSTERIOR_M * headScale,
+      head.origin[1] - CHANCEY_OC_C2_INFERIOR_M * headScale,
+      head.origin[2],
+    ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  // TMJ pivot sits just anterior (+15 mm) and slightly inferior (-10 mm) to tragion level.
+  // The jaw turns about the centre of rotation of MetaHuman's opening.
   const jawFrame: IAutoMovieHumanSegmentFrame = {
-    origin: [head.origin[0] + 0.015, head.origin[1] - 0.01, 0],
+    origin: [...jaw.pivot],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
-  // Sternoclavicular pivot on upperChest toward glenohumeral joint (MPFB2 clavicle proportions).
+  let abduction: number = 0;
+  let twist: number = 0;
+  for (const channel of jaw.channels) {
+    abduction = Math.max(abduction, Math.abs(channel.abduction));
+    twist = Math.max(twist, Math.abs(channel.twist));
+  }
+  // Sternoclavicular pivot at the superolateral manubrium border, aligned in
+  // the coronal humeral plane and ~8% of the glenohumeral half-span from the
+  // sagittal midline (Wu et al. 2005 ISB shoulder JCS, J. Biomech. 38(5):981-992).
+  // Placing the pivot near the midline preserves the full clavicular lever arm
+  // during overhead elevation rather than hinging at mid-clavicle.
   const clavicleRight: IAutoMovieHumanSegmentFrame = {
     origin: [
-      spineTop[0] * 0.5 + humerusRight.origin[0] * 0.5,
+      humerusRight.origin[0],
       humerusRight.origin[1] + 0.015,
-      humerusRight.origin[2] * 0.22,
+      humerusRight.origin[2] * 0.08,
     ],
     axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
   };
@@ -177,10 +212,14 @@ export function deriveHumanSkinSkeleton(
     abduction: { x: 0, y: -1, z: 0 },
     twist: { x: 1, y: 0, z: 0 },
   };
+  // The eye turns down by flexion and toward the model's left by twist, as
+  // the engine's gaze channels turn it; its roll about the line of sight is
+  // closed, as Listing's law holds it (Source: von Helmholtz, Handbuch der
+  // physiologischen Optik, 1867, section 27).
   const eyeAxes: IAutoMovieJointAxes = {
     flexion: { x: 0, y: 0, z: -1 },
-    abduction: { x: 0, y: 1, z: 0 },
-    twist: { x: 1, y: 0, z: 0 },
+    abduction: { x: 1, y: 0, z: 0 },
+    twist: { x: 0, y: 1, z: 0 },
   };
   // latSign: +1 on right (+Z), -1 on left (-Z).
   function clavicleAxes(latSign: 1 | -1): IAutoMovieJointAxes {
@@ -322,10 +361,14 @@ export function deriveHumanSkinSkeleton(
       parent: "head",
       frame: jawFrame,
       axes: jawAxes,
+      // The jaw closes no further than rest, where the lips touch and the
+      // teeth stand in occlusion: past it the lower crowns and lip would pass
+      // through the upper ones. It opens to the maximal opening and turns
+      // aside as far as its channels turn it.
       constraint: {
-        flexion: range(-5, 40),
-        abduction: range(-10, 10),
-        twist: range(-5, 5),
+        flexion: range(0, jaw.flexionLimit),
+        abduction: range(-abduction, abduction),
+        twist: range(-twist, twist),
       },
     },
     {
@@ -340,10 +383,11 @@ export function deriveHumanSkinSkeleton(
         ],
       }),
       axes: eyeAxes,
+      // Positive twist turns the left eye out.
       constraint: {
-        flexion: range(-35, 35),
-        abduction: range(-45, 45),
-        twist: range(-10, 10),
+        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        abduction: null,
+        twist: range(-HUMAN_EYE_TURN.inner, HUMAN_EYE_TURN.outer),
       },
     },
     {
@@ -358,10 +402,11 @@ export function deriveHumanSkinSkeleton(
         ],
       },
       axes: eyeAxes,
+      // Positive twist turns the right eye in.
       constraint: {
-        flexion: range(-35, 35),
-        abduction: range(-45, 45),
-        twist: range(-10, 10),
+        flexion: range(-HUMAN_EYE_TURN.up, HUMAN_EYE_TURN.down),
+        abduction: null,
+        twist: range(-HUMAN_EYE_TURN.outer, HUMAN_EYE_TURN.inner),
       },
     },
   ];
@@ -536,7 +581,13 @@ export function deriveHumanSkinSkeleton(
         bone: upperLegBone,
         parent: "hips",
         frame: oriented(femurRight),
-        axes: limbDistalAxes(latSign),
+        // ISB hip JCS (https://www.isbweb.org/standards/hip.pdf, p. 3).
+        // Flexion stays on the pelvis. The abduction axis moves with
+        // flexion so a seated thigh can still swing toward the midline.
+        axes: {
+          ...limbDistalAxes(latSign),
+          rotationOrder: "flexion-abduction-twist",
+        },
         constraint: {
           flexion: range(-35, 135),
           abduction: range(-35, 70),
@@ -708,7 +759,7 @@ export function deriveHumanSkinSkeleton(
     {
       joint: "jaw",
       head: originOf("jaw"),
-      tail: [head.origin[0] + 0.085, head.origin[1] - 0.085, 0],
+      tail: [...jaw.incisor],
       radius: 0.045,
     },
     {
@@ -877,6 +928,21 @@ export function deriveHumanSkinSkeleton(
     segments,
   };
 }
+/**
+ * Chancey et al. (2007), J. Biomech. 40(9):1953-1959, Table 1: OC-C2 centre
+ * of head rotation relative to the external auditory meatus (bitragion) in
+ * the Frankfort plane, metres.
+ */
+const CHANCEY_OC_C2_POSTERIOR_M: number = 0.017;
+
+const CHANCEY_OC_C2_INFERIOR_M: number = 0.0331;
+
+/**
+ * Farkas (1994), Anthropometry of the Head and Face: reference sagittal
+ * tragion-to-orbit/eye span for scaling the OC-C2 offset proportionally to
+ * head size, metres.
+ */
+const FARKAS_TRAGION_EYE_SPAN_M: number = 0.0777;
 
 interface IWorldBoneFrame {
   bone: AutoMovieHumanoidBone;

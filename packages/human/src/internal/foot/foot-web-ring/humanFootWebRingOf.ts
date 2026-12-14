@@ -18,10 +18,7 @@ export function humanFootWebRingOf(
     (c: readonly [number, number]): { dorsal: number; plantar: number } =>
       ring.pinches(
         AutoMovieCoreSolidVector.dot(
-          AutoMovieCoreSolidVector.sub(
-            k.at(c[0], c[1], 0),
-            ring.frame.origin,
-          ),
+          AutoMovieCoreSolidVector.sub(k.at(c[0], c[1], 0), ring.frame.origin),
           ring.frame.v,
         ),
       ),

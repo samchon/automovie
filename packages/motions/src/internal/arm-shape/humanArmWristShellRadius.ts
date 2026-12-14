@@ -27,10 +27,7 @@ export function humanArmWristShellRadius(
     axes.flexion,
     AutoMovieCoreVector3.dot(axes.flexion, lower),
   );
-  const moving: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    lower,
-    along,
-  );
+  const moving: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(lower, along);
   const fixed: IAutoMovieVector3 = AutoMovieCoreVector3.add(upper, along);
   const constant: number =
     AutoMovieCoreVector3.dot(fixed, fixed) +

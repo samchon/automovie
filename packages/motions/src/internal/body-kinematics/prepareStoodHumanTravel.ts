@@ -55,10 +55,7 @@ export function prepareStoodHumanTravel(
       velocity: { ...entry.velocity, linear: still },
       feet: {
         left: foot(entry.feet.left, bones[AutoMovieCoreBoneIndex.leftFoot]!),
-        right: foot(
-          entry.feet.right,
-          bones[AutoMovieCoreBoneIndex.rightFoot]!,
-        ),
+        right: foot(entry.feet.right, bones[AutoMovieCoreBoneIndex.rightFoot]!),
       },
       supports: [
         { part: "leftFoot", kind: "plant", support: { kind: "ground" } },

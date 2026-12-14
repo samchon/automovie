@@ -76,9 +76,7 @@ export function prepareCloseHumanGrip(
   });
   const rest: IAutoMovieResolvedBone =
     neutral[
-      left
-        ? AutoMovieCoreBoneIndex.leftHand
-        : AutoMovieCoreBoneIndex.rightHand
+      left ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const rows: readonly IRow[] = prepareRows(body, side, kind, neutral);
   // A slab held against the palm keeps the digits behind its far face; a

@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreMath,
   AutoMovieCoreMotionSampling,
   AutoMovieCoreSolidBlend,
 } from "@automovie/core";
@@ -144,8 +145,8 @@ function globeAnterior(
   const jets: readonly number[] = [
     globe.cornealCentre + a,
     (-inner / a) * span,
-    -((cornealRadius * cornealRadius) / a ** 3) * span * span,
-    -((scale * radial * radial) / b ** 3) * span * span,
+    -((cornealRadius * cornealRadius) / AutoMovieCoreMath.pow(a, 3)) * span * span,
+    -((scale * radial * radial) / AutoMovieCoreMath.pow(b, 3)) * span * span,
     ((-scale * outer) / b) * span,
     scale * b,
   ];

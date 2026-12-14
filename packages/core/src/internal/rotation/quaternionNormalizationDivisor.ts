@@ -1,3 +1,5 @@
+import { powBinary64 } from "../binary64/binary64Operations";
+
 /**
  * Positive rescaling for up to four squared binary64 components, or one when
  * the original normalization arithmetic is safe. Finite positive magnitudes
@@ -16,7 +18,7 @@ export function quaternionNormalizationDivisor(
     Math.abs(z),
     Math.abs(w),
   );
-  return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 510)
+  return largest > 0 && (largest < powBinary64(2, -511) || largest > powBinary64(2, 510))
     ? largest
     : 1;
 }

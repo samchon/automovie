@@ -1,3 +1,3 @@
 import { createLintConfig } from "@automovie/config";
 
-export default createLintConfig();
+export default createLintConfig({ deterministicPow: true });

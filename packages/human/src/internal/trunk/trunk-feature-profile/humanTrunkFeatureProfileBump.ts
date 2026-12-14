@@ -1,3 +1,5 @@
+import { AutoMovieCoreMath } from "@automovie/core";
+
 /**
  * The unit profile.
  *
@@ -5,5 +7,5 @@
  * @returns Height share in [0, 1].
  */
 export function humanTrunkFeatureProfileBump(rho: number): number {
-  return rho >= 1 ? 0 : (1 - rho * rho) ** 3;
+  return rho >= 1 ? 0 : AutoMovieCoreMath.pow(1 - rho * rho, 3);
 }

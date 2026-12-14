@@ -129,11 +129,7 @@ export function layEquineHarness(
     builder.ball(
       `tug-${side}`,
       2 * EQUINE_HARNESS_ESTIMATES.ring,
-      AutoMovieCoreVector3.create(
-        sign * (barrel.halfWidth + r),
-        axis,
-        saddle,
-      ),
+      AutoMovieCoreVector3.create(sign * (barrel.halfWidth + r), axis, saddle),
       {
         color: EQUINE_HARNESS_LEATHER,
         share: 0,
@@ -199,11 +195,7 @@ export function layEquineHarness(
   };
   function behind(angle: number): IAutoMovieVector3 {
     const at: IQuadrupedBarrelWrap = wrapQuadrupedBarrel(level, angle, r);
-    return AutoMovieCoreVector3.create(
-      at.across,
-      seat,
-      quarters.z - at.along,
-    );
+    return AutoMovieCoreVector3.create(at.across, seat, quarters.z - at.along);
   }
   rods("breeching", arc(behind, 0, Math.PI));
   const reach: number = level.halfWidth + r;

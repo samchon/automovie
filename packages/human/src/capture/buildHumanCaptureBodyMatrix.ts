@@ -1,0 +1,123 @@
+import type {
+  IAutoMovieCaptureInstant,
+  IAutoMovieMark,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IHumanCaptureAction } from "./IHumanCaptureAction";
+import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
+import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
+import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
+import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
+import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
+import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
+import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
+import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
+import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
+import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
+import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
+
+/**
+ * Draw the clinical controls in whole-body or regional cameras.
+ *
+ * The body sweep places joint angles directly, including the head, eyes
+ * and jaw. Keep those requested angles available beside each view. Several
+ * cameras may share a placement even when an earlier view is revisited.
+ */
+export function buildHumanCaptureBodyMatrix(
+  input: Omit<IHumanVisemeScene, "mouth">,
+  kind: "matrix" | "closeups",
+  centre: THREE.Vector3,
+  size: number,
+): IHumanCaptureActionScene {
+  const { prepared, instance, root, scene, camera }: typeof input = input;
+  const source: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(
+    listHumanCaptureBodyEntries(
+      prepared.skeleton,
+      prepareHumanCapturePalmReach(prepared)("chest"),
+    ),
+    kind,
+  );
+  const byEntry: Map<number, IHumanCaptureAction> = new Map();
+  const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
+  const frames: Pick<IHumanCaptureActionFrame, "action" | "view">[] = [];
+  for (const { entry, entryIndex, view } of source) {
+    let action: IHumanCaptureAction | undefined = byEntry.get(entryIndex);
+    if (action === undefined) {
+      action = {
+        name: entry.name,
+        sample: {
+          pose: { skeleton: prepared.skeleton.id, root: null, joints: [...entry.joints] },
+          expression: null,
+        },
+      };
+      byEntry.set(entryIndex, action);
+      samples.set(action, action.sample);
+    }
+    frames.push({ action, view });
+  }
+  // Fit one sphere for all orientations and raised hands. Each regional
+  // close-up zooms in from the neutral whole-figure range.
+  const fullDistance: number = kind === "matrix"
+    ? humanCaptureBodyDistance(
+        prepared,
+        source,
+        root.worldToLocal(centre.clone()),
+        size,
+      )
+    : humanCaptureSphereDistance(size / 2);
+  const aim: THREE.Vector3 = new THREE.Vector3();
+  const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
+    camera,
+  );
+  let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
+  let placed: IHumanCaptureAction | undefined;
+  return {
+    frames,
+    samples,
+    scene,
+    camera,
+    durationSeconds: frames.length,
+    instants: source.map(
+      (frame: IHumanCaptureBodyFrame, seconds: number): IAutoMovieCaptureInstant => ({
+        seconds,
+        label: `${frame.entry.name} | ${frame.region?.name ?? "body"} | ${frame.view.name}`,
+      }),
+    ),
+    fps: 1,
+    width: input.raster,
+    height: input.raster,
+    marks: (): readonly IAutoMovieMark[] => [],
+    seek: async (seconds: number): Promise<void> => {
+      const index: number = Math.max(
+        0,
+        Math.min(frames.length - 1, Math.floor(seconds)),
+      );
+      const { action, view }: (typeof frames)[number] = frames[index]!;
+      if (placed !== action) {
+        instance.applyPose(action.sample.pose);
+        root.updateMatrixWorld(true);
+        placed = action;
+      }
+      const { region }: IHumanCaptureBodyFrame = source[index]!;
+      let distance: number;
+      if (region === null) {
+        aim.copy(centre);
+        distance = fullDistance;
+      } else {
+        frameRegion ??= prepareHumanCaptureRegion();
+        const framing: IHumanCaptureFraming = frameRegion(
+          instance.model.bones,
+          action,
+          region,
+        );
+        aim.copy(framing.centre);
+        distance = framing.distance;
+      }
+      place(aim, distance, view, region === null ? undefined : fullDistance);
+    },
+    dispose: input.dispose,
+  };
+}

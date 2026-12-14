@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { motionTrajectoryRatio } from "./motionTrajectoryRatio";
 
 /**
@@ -16,7 +17,7 @@ export function prepareGradedComponent(
     const product: number = component * along;
     const magnitude: number = Math.abs(product);
     // Below the least normal value an intermediate product loses significand bits.
-    if (magnitude >= 2 ** -1022 && Math.abs(magnitude) !== Infinity)
+    if (magnitude >= powBinary64(2, -1022) && Math.abs(magnitude) !== Infinity)
       return product / span;
     return sign * motionTrajectoryRatio(size, along, span);
   };

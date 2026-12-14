@@ -216,7 +216,5 @@ function looks(
  * A participant's seeded stream.
  */
 function random(seed: string) {
-  return AutoMovieCoreRandom.createRandom(
-    AutoMovieCoreRandom.deriveSeed(seed),
-  );
+  return AutoMovieCoreRandom.createRandom(AutoMovieCoreRandom.deriveSeed(seed));
 }

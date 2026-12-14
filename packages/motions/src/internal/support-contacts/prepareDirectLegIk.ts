@@ -93,11 +93,23 @@ export function prepareDirectLegIk(
       lockedTolerance: number,
     ): readonly [number, number, number] | null {
       const rom = AutoMovieCoreDefaultHumanoidRom[bone];
-      const f: number | null = withinAxis(angles.flexion, rom?.flexion, lockedTolerance);
+      const f: number | null = withinAxis(
+        angles.flexion,
+        rom?.flexion,
+        lockedTolerance,
+      );
       if (f === null) return null;
-      const a: number | null = withinAxis(angles.abduction, rom?.abduction, lockedTolerance);
+      const a: number | null = withinAxis(
+        angles.abduction,
+        rom?.abduction,
+        lockedTolerance,
+      );
       if (a === null) return null;
-      const t: number | null = withinAxis(angles.twist, rom?.twist, lockedTolerance);
+      const t: number | null = withinAxis(
+        angles.twist,
+        rom?.twist,
+        lockedTolerance,
+      );
       if (t === null) return null;
       return [f, a, t];
     }
@@ -152,7 +164,10 @@ export function prepareDirectLegIk(
           hips.worldRotation,
           chainConstants.upperRotation,
         );
-      const parentFrame = { position: hip.worldPosition, rotation: upperRestWorld };
+      const parentFrame = {
+        position: hip.worldPosition,
+        rotation: upperRestWorld,
+      };
       const evalAt = (twist: number) => {
         const placed = twoBone.value.at({
           parent: parentFrame,

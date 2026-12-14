@@ -86,9 +86,7 @@ export function prepareHumanHandContactVerification(
     const expected: IAutoMovieVector3 =
       goal.offset === undefined
         ? frame.position
-        : AutoMovieCoreRigidTransform.preparePoint(frame)(
-            goal.offset.position,
-          );
+        : AutoMovieCoreRigidTransform.preparePoint(frame)(goal.offset.position);
     const miss: number = AutoMovieCoreVector3.distance(actual, expected);
     if (miss > tolerance)
       return [...(placedFrame.warnings ?? []), toHumanMotionError({

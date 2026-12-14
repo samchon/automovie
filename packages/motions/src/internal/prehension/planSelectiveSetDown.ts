@@ -686,9 +686,7 @@ export function planSelectiveSetDown(
         const candidate: IWay = {
           offset,
           axis: way.axis,
-          wrist: AutoMovieCoreRigidTransform.prepareParent(offset)(
-            item.frame,
-          ),
+          wrist: AutoMovieCoreRigidTransform.prepareParent(offset)(item.frame),
         };
         if (
           clearance(
@@ -1016,11 +1014,7 @@ export function planSelectiveSetDown(
         extent: number;
       }): IAutoMovieRigidTransform {
         const placed: IAutoMovieRigidTransform = inShape({
-          position: AutoMovieCoreVector3.addScaled(
-            markAt,
-            normal,
-            laid.extent,
-          ),
+          position: AutoMovieCoreVector3.addScaled(markAt, normal, laid.extent),
           rotation: AutoMovieCoreQuaternion.multiply(
             heading,
             AutoMovieCoreQuaternion.multiply(

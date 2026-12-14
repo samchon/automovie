@@ -33,8 +33,7 @@ export function prepareHumanMountRiderWrist(
         ? { x: 0, y: 0, z: 0 }
         : AutoMovieCoreVector3.cross(grip.axis, grip.normal);
     let fingers: IAutoMovieVector3;
-    if (AutoMovieCoreVector3.length(across) < 1e-6)
-      fingers = forward(posture);
+    if (AutoMovieCoreVector3.length(across) < 1e-6) fingers = forward(posture);
     else {
       const side: number =
         grip.across ??

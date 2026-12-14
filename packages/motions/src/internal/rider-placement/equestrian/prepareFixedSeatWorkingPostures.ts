@@ -103,9 +103,7 @@ export function prepareFixedSeatWorkingPostures(
       AutoMovieCoreQuaternion.DEG2RAD;
       if (degrees <= cap) return;
       const angles: ReturnType<typeof humanPostureHeadingAngles> =
-      humanPostureHeadingAngles(
-        AutoMovieCoreQuaternion.multiply(level, tilt),
-      );
+      humanPostureHeadingAngles(AutoMovieCoreQuaternion.multiply(level, tilt));
       const base: IAutoMovieMotionHumanPosture = {
         ...raw,
         ...angles,

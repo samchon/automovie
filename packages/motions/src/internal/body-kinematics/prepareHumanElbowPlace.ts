@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -79,10 +76,7 @@ export function prepareHumanElbowPlace(
         shoulder,
         AutoMovieCoreVector3.add(
           AutoMovieCoreVector3.scale(u, upper * cosine),
-          AutoMovieCoreVector3.scale(
-            w,
-            upper * Math.sqrt(1 - cosine * cosine),
-          ),
+          AutoMovieCoreVector3.scale(w, upper * Math.sqrt(1 - cosine * cosine)),
         ),
       ),
       elbow: "placed",

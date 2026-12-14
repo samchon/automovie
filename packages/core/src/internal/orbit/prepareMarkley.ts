@@ -1,4 +1,5 @@
 import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { powBinary64 } from "../binary64/binary64Operations";
 
 /**
  * The eccentric anomaly of an ellipse by Markley's equations (5), (9), (10),
@@ -22,8 +23,11 @@ export function prepareMarkley(ecc: number): (mean: number) => number {
       (base + (factor * (Math.PI - Math.abs(m))) / plus) / divisor;
     const d: number = least + alpha * ecc;
     const q: number = 2 * alpha * d * minus - m ** 2;
-    const r: number = 3 * alpha * d * (d - 1 + ecc) * m + m ** 3;
-    const w: number = (Math.abs(r) + Math.sqrt(q ** 3 + r ** 2)) ** (2 / 3);
+    const r: number = 3 * alpha * d * (d - 1 + ecc) * m + powBinary64(m, 3);
+    const w: number = powBinary64(
+      Math.abs(r) + Math.sqrt(powBinary64(q, 3) + r ** 2),
+      2 / 3,
+    );
     const e: number = ((2 * r * w) / (w ** 2 + w * q + q ** 2) + m) / d;
     const f0: number = e - ecc * Math.sin(e) - m;
     const f1: number = 1 - ecc * Math.cos(e);
@@ -38,7 +42,7 @@ export function prepareMarkley(ecc: number): (mean: number) => number {
       (f1 +
         0.5 * delta4 * f2 +
         (1 / 6) * delta4 ** 2 * f3 +
-        (1 / 24) * delta4 ** 3 * f4);
+        (1 / 24) * powBinary64(delta4, 3) * f4);
     return e + delta5;
   };
 }

@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreCurveMath64,
+  AutoMovieCoreMath,
   AutoMovieCoreSolidVector,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -105,10 +106,10 @@ export function humanLegCrotchFilletOf(
       run.points.push(
         [0, 1, 2].map(
           (c: number): number =>
-            (2 * x ** 3 - 3 * x ** 2 + 1) * a.p[c]! +
-            (x ** 3 - 2 * x ** 2 + x) * lambda * a.t[c]! +
-            (3 * x ** 2 - 2 * x ** 3) * b.p[c]! +
-            (x ** 3 - x ** 2) * lambda * b.t[c]!,
+            (2 * AutoMovieCoreMath.pow(x, 3) - 3 * x ** 2 + 1) * a.p[c]! +
+            (AutoMovieCoreMath.pow(x, 3) - 2 * x ** 2 + x) * lambda * a.t[c]! +
+            (3 * x ** 2 - 2 * AutoMovieCoreMath.pow(x, 3)) * b.p[c]! +
+            (AutoMovieCoreMath.pow(x, 3) - x ** 2) * lambda * b.t[c]!,
         ) as AutoMovieVector3Tuple,
       );
       run.rates.push(AutoMovieCoreCurveMath64.mix(a.d, b.d, x));
@@ -249,11 +250,7 @@ export function humanLegCrotchFilletOf(
       AutoMovieCoreCurveMath64.mix(loop.rates[at]!, loop.rates[j]!, share),
     );
     out.seconds.push(
-      AutoMovieCoreCurveMath64.mix(
-        loop.seconds[at]!,
-        loop.seconds[j]!,
-        share,
-      ),
+      AutoMovieCoreCurveMath64.mix(loop.seconds[at]!, loop.seconds[j]!, share),
     );
     out.edges.push(
       loop.edges[at]! + share * (loop.edges[j]! - loop.edges[at]!),

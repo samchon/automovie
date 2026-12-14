@@ -8,6 +8,4 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 /**
  * Angular agreement required between the material and authored plane.
  */
-export const NORMAL: number = Math.cos(
-  0.25 * AutoMovieCoreQuaternion.DEG2RAD,
-);
+export const NORMAL: number = Math.cos(0.25 * AutoMovieCoreQuaternion.DEG2RAD);

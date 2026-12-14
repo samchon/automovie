@@ -13,9 +13,12 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  *
  * Named degree axes let an author state an elbow bend as `{ bone:
  * "leftLowerArm", flexion: 90, abduction: null, twist: null }`. All three angle
- * members are required; null explicitly leaves an axis neutral.
+ * members are required; null explicitly leaves an axis at rest.
  *
- * Each axis is number or null; null means neutral zero. On an immobile
+ * Each axis is number or null. Null keeps the axis at the rig's rest
+ * orientation, which reads as its axis frame's `neutral`
+ * (`IAutoMovieAxisFrame`), not as clinical zero. Where the rest pose is
+ * not clinical zero, such as a hanging arm, null and 0 differ. On an immobile
  * constraint axis, AutoMovieCoreKinematics.prepareValidateJointRom admits
  * both null and numeric zero and refuses nonzero motion. These declared numeric
  * limits do not certify a complete anatomical or dynamic outcome.
@@ -24,12 +27,12 @@ export interface IAutoMovieJointPose {
   /** Which bone this articulation applies to. */
   bone: AutoMovieHumanoidBone;
 
-  /** Sagittal degrees: flexion (+), extension (-); null is neutral zero. */
+  /** Sagittal degrees: flexion (+), extension (-); null is the rest angle. */
   flexion: number | null;
 
-  /** Frontal degrees: abduction (+), adduction (-); null is neutral zero. */
+  /** Frontal degrees: abduction (+), adduction (-); null is the rest angle. */
   abduction: number | null;
 
-  /** Axial degrees: external (+), internal (-); null is neutral zero. */
+  /** Axial degrees: external (+), internal (-); null is the rest angle. */
   twist: number | null;
 }

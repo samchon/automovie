@@ -1,6 +1,7 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
 import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";
 import type { ConstructionContactPortPoint } from "./ConstructionContactPortPoint";
@@ -52,7 +53,7 @@ export function constructionContactPortChildRail(
     diagonal: [
       1,
       ...[...frequencies, ...frequencies].map(
-        (n: number): number => 0.5 + 0.003 * n ** 4,
+        (n: number): number => 0.5 + 0.003 * powBinary64(n, 4),
       ),
     ],
     linear: indices.map(

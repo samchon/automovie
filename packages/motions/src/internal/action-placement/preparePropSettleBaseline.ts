@@ -170,12 +170,10 @@ function hasOwnConflictingInteraction(
     if (launch.prop === subject) return true;
   for (const track of motion.tracks)
     if (track.type === "prop" && track.prop === subject) return true;
-  for (const drive of motion.drives)
-    if (drive.prop === subject) return true;
+  for (const drive of motion.drives) if (drive.prop === subject) return true;
   for (const mount of motion.mounts)
     if (mount.prop === subject || mount.onto === subject) return true;
-  for (const wear of motion.wears)
-    if (wear.prop === subject) return true;
+  for (const wear of motion.wears) if (wear.prop === subject) return true;
   for (const contact of motion.contacts) {
     if (
       contact.kind !== "grip" ||
@@ -208,8 +206,7 @@ function classifyInteraction(
     if (drive.prop === subject) return "opaque";
   for (const mount of motion.mounts)
     if (mount.prop === subject || mount.onto === subject) return "opaque";
-  for (const wear of motion.wears)
-    if (wear.prop === subject) return "opaque";
+  for (const wear of motion.wears) if (wear.prop === subject) return "opaque";
   for (const contact of motion.contacts) {
     if (
       contact.kind !== "grip" ||

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { clone } from "../../curve/engineCurveMath64/clone";
 
 /**
@@ -20,7 +21,7 @@ export function controls(
     leaf.original === undefined ||
     leaf.path === undefined ||
     leaf.path < 0 ||
-    leaf.path >= 2 ** leaf.depth ||
+    leaf.path >= powBinary64(2, leaf.depth) ||
     leaf.depth < 0 ||
     leaf.depth > 30
   )
@@ -30,7 +31,7 @@ export function controls(
     (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => clone(p),
   );
   for (let level: number = leaf.depth - 1; level >= 0; level--)
-    net = AutoMovieCoreBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / 2 ** level) % 2];
+    net = AutoMovieCoreBernsteinSubdivision64.split(net, 0.5)[Math.floor(path / powBinary64(2, level)) % 2];
   leaf.net = net;
   return net;
 }

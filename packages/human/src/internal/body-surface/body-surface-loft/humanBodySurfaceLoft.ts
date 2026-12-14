@@ -82,12 +82,7 @@ export function humanBodySurfaceLoft(
   if (high?.success === false) return { ...high, warnings };
   const topY: number = topTip ?? high?.value ?? humanBodySurfaceReadEndHeight(target, "top");
   const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
-    AutoMovieCoreLoftStations.bisect(
-      target,
-      bottomY,
-      topY,
-      context.tolerance,
-    );
+    AutoMovieCoreLoftStations.bisect(target, bottomY, topY, context.tolerance);
   if (stations.warnings !== undefined) warnings.push(...stations.warnings);
   if (!stations.success) return { ...stations, warnings };
   const refined: ReturnType<typeof humanBodyAperturesRefine> =

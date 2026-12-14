@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import type { IScaledRatio } from "./IScaledRatio";
 
@@ -30,8 +31,8 @@ export function inverseScaleDirection(
     if (value === 0) return value;
     const power: number = exponent - common;
     return power < -1022
-      ? value * 2 ** -1022 * 2 ** (power + 1022)
-      : value * 2 ** power;
+      ? value * powBinary64(2, -1022) * powBinary64(2, power + 1022)
+      : value * powBinary64(2, power);
   }
   return { x: read(ratios[0]!), y: read(ratios[1]!), z: read(ratios[2]!) };
 }

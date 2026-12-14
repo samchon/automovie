@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -174,10 +171,7 @@ function across(
 ): IAutoMovieVector3 {
   return AutoMovieCoreVector3.subtract(
     axis,
-    AutoMovieCoreVector3.scale(
-      along,
-      AutoMovieCoreVector3.dot(axis, along),
-    ),
+    AutoMovieCoreVector3.scale(along, AutoMovieCoreVector3.dot(axis, along)),
   );
 }
 

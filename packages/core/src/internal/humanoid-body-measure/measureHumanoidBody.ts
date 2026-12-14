@@ -250,10 +250,11 @@ export function measureHumanoidBody(
         ),
     );
     const hull: IAutoMovieVector3[] = hullOf(points);
-    const allHulls: boolean = parts.every((part: IAutoMoviePhysicalSegment): boolean =>
-      part.shapes.every(
-        (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "hull",
-      ),
+    const allHulls: boolean = parts.every(
+      (part: IAutoMoviePhysicalSegment): boolean =>
+        part.shapes.every(
+          (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "hull",
+        ),
     );
     let least: number = foot(side).max.x - foot(side).min.x;
     if (allHulls) {

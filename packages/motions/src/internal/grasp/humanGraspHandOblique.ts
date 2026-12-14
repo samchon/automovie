@@ -66,9 +66,7 @@ export function humanGraspHandOblique(
     "grip",
     "flat",
   )();
-  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    grip.normal,
-  );
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(grip.normal);
   const onPalm: (direction: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareOnPalm(normal);
   // The wrist joint is the hand bone's origin.

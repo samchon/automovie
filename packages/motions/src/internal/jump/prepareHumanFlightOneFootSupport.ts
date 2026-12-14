@@ -262,7 +262,7 @@ export function prepareHumanFlightOneFootSupport(
         flat.ankle,
         AutoMovieCoreQuaternion.rotateVector(flat.rotation, sole),
       )
-    : target?.position ?? (landing ? { ...arrived, y: height } : arrived);
+    : (target?.position ?? (landing ? { ...arrived, y: height } : arrived));
   const fixedBall: IAutoMovieVector3 | undefined = landing
     ? undefined
     : flatRotation !== undefined
@@ -398,7 +398,11 @@ export function prepareHumanFlightOneFootSupport(
     : undefined;
   const baseHeading = omegaSpeed > 0 ? humanPostureHeading(posture) : undefined;
   const omegaAxis: IAutoMovieVector3 | undefined = omegaSpeed > 0
-    ? { x: omega.x / omegaSpeed, y: omega.y / omegaSpeed, z: omega.z / omegaSpeed }
+    ? {
+        x: omega.x / omegaSpeed,
+        y: omega.y / omegaSpeed,
+        z: omega.z / omegaSpeed,
+      }
     : undefined;
   const channels: typeof HUMAN_CHANNEL_ORDER = HUMAN_CHANNEL_ORDER;
   const name: string = `flightOneFoot${takeoff ? "Takeoff" : landing ? "Landing" : "Support"}:${side}:${start}:${end}`;
@@ -624,7 +628,12 @@ export function prepareHumanFlightOneFootSupport(
         const s: number = Math.sin(half);
         const turned = humanPostureHeadingAngles(
           AutoMovieCoreQuaternion.multiply(
-            { x: omegaAxis.x * s, y: omegaAxis.y * s, z: omegaAxis.z * s, w: Math.cos(half) },
+            {
+              x: omegaAxis.x * s,
+              y: omegaAxis.y * s,
+              z: omegaAxis.z * s,
+              w: Math.cos(half),
+            },
             baseHeading,
           ),
         );

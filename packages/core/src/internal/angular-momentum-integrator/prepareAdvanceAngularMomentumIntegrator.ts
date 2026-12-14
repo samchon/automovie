@@ -1,5 +1,6 @@
 import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { ANGULAR_MOMENTUM_INTEGRATOR_ZULU } from "./ANGULAR_MOMENTUM_INTEGRATOR_ZULU";
 
 /**
@@ -18,7 +19,7 @@ export function prepareAdvanceAngularMomentumIntegrator(
     ...prepared.gains,
   };
   const scale: number = prepared.dt * gains.ki;
-  const leak: number = Math.pow(gains.leak, prepared.dt);
+  const leak: number = powBinary64(gains.leak, prepared.dt);
   const idle: boolean = Math.abs(gains.ki) < 1e-10;
   return (
     input: AutoMovieCorePhysicalAngularMomentumIntegrator.IInput,

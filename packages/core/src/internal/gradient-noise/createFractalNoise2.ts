@@ -1,5 +1,6 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { createRandom } from "../counter-random/createRandom";
 import { GRADIENT_NOISE_2_BOUND } from "./GRADIENT_NOISE_2_BOUND";
 import { admitNoiseCoordinate } from "./admitNoiseCoordinate";
@@ -24,7 +25,7 @@ export function createFractalNoise2(
     total += amplitude;
     amplitude *= roughness;
   }
-  const finest: number = 2 ** (octaves - 1);
+  const finest: number = powBinary64(2, octaves - 1);
   return (x: number, y: number): number => {
     admitNoiseCoordinate("x", x, finest, GRADIENT_NOISE_2_BOUND);
     admitNoiseCoordinate("y", y, finest, GRADIENT_NOISE_2_BOUND);

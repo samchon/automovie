@@ -1,7 +1,4 @@
-import {
-  AutoMovieCorePhysics,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -38,10 +35,6 @@ export function humanBearingPlane(
     ? frame
     : {
         ...frame,
-        point: AutoMovieCoreVector3.addScaled(
-          frame.point,
-          frame.normal,
-          depth,
-        ),
+        point: AutoMovieCoreVector3.addScaled(frame.point, frame.normal, depth),
       };
 }

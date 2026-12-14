@@ -11,9 +11,7 @@ import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
 export function preparePredictXpbdBody(
   gravity: IAutoMovieVector3,
   h: number,
-  derive: (body: AutoMovieCoreXpbdBody) => void = prepareDeriveXpbdVelocity(
-    h,
-  ),
+  derive: (body: AutoMovieCoreXpbdBody) => void = prepareDeriveXpbdVelocity(h),
 ): (body: AutoMovieCoreXpbdBody) => void {
   const half: number = 0.5 * h;
   const gx: number = gravity.x;

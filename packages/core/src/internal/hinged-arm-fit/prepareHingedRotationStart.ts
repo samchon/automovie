@@ -62,10 +62,7 @@ export function prepareHingedRotationStart(
       const out: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
         intoEffector,
         AutoMovieCoreQuaternion.inverse(
-          AutoMovieCoreQuaternion.multiply(
-            prepared.lowerRotation,
-            zero.lower,
-          ),
+          AutoMovieCoreQuaternion.multiply(prepared.lowerRotation, zero.lower),
         ),
       );
       const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { exponent } from "./exponent";
 import { integerSqrt } from "./integerSqrt";
@@ -26,5 +27,5 @@ export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 |
     )
       ++mantissa;
   }
-  return Number(mantissa) * 2 ** grid;
+  return Number(mantissa) * powBinary64(2, grid);
 }

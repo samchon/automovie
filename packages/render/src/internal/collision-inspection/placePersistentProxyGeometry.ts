@@ -17,6 +17,7 @@ import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudge
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
+import { drawsMorphTargets } from "./drawsMorphTargets";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
@@ -50,8 +51,7 @@ export function placePersistentProxyGeometry(
 
   proxy.stock = stock;
   if (!proxy.stock) return setUnbounded(proxy, "custom-appearance");
-  if (mesh.geometry.morphAttributes.position?.length)
-    return setUnbounded(proxy, "morph-targets");
+  if (drawsMorphTargets(mesh)) return setUnbounded(proxy, "morph-targets");
   const skin: PosedSkinnedMesh | undefined = isAutoMovieSkinnedMesh(mesh)
     ? mesh
     : undefined;

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMath,
-  AutoMovieCoreRomTolerance,
-} from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,

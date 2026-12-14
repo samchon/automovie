@@ -52,9 +52,7 @@ export function prepareWalkStationPoint(
   const local: IAutoMovieMotionHumanFormation.ILocal = admitted.value;
   const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
   const span: number = Math.max(end - start, 1e-6);
-  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(
-    dress.seed,
-  );
+  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(dress.seed);
   const lateral: (ratio: number) => number =
     AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       random.stream("lateral"),

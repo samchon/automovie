@@ -57,10 +57,7 @@ export function humanMinimalArcRotation(
     return AutoMovieCoreSolidVector.add(
       AutoMovieCoreSolidVector.add(e, AutoMovieCoreSolidVector.cross(c, e)),
       AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.cross(
-          c,
-          AutoMovieCoreSolidVector.cross(c, e),
-        ),
+        AutoMovieCoreSolidVector.cross(c, AutoMovieCoreSolidVector.cross(c, e)),
         k,
       ),
     );

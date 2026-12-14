@@ -54,8 +54,13 @@ export function prepareDirectCrawlPose(
       limbs.rightArm === undefined
     )
       return posture;
-    const bones: IAutoMovieResolvedBones = trunkBones({ ...posture, limbs: {} });
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+    const bones: IAutoMovieResolvedBones = trunkBones({
+      ...posture,
+      limbs: {},
+    });
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
     const remaining: IAutoMovieMotionHumanPosture["limbs"] = {};
     let solvedAny: boolean = false;
     for (const side of SIDES) {

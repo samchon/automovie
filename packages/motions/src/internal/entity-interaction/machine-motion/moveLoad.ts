@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreMotionFrame,
-} from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreMotionFrame } from "@automovie/core";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionPose,

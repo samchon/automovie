@@ -54,13 +54,10 @@ export function preparePhysicalGeometryContact(
       boundsA,
       boundsB,
       () =>
-        AutoMovieCorePhysics.readShapePairContact(
-          first,
-          second,
-          poseA,
-          poseB,
-          [boundsA, boundsB],
-        ),
+        AutoMovieCorePhysics.readShapePairContact(first, second, poseA, poseB, [
+          boundsA,
+          boundsB,
+        ]),
     );
   };
 }

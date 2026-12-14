@@ -138,9 +138,7 @@ export function* gymnasticsCases(
     );
     const massAt: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(
-      model,
-    );
+    > = AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     for (const side of ["left", "right"] as const) {
       const first: IAutoMovieVector3 = palmAt(down, side);
       const pad: number = prepareHumanTouchEffectorPad(body, side)(palm);

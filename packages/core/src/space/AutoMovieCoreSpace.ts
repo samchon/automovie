@@ -178,10 +178,7 @@ export namespace AutoMovieCoreSpace {
             return "boundary";
         }
       }
-      return AutoMovieCorePlanarGeometry.pointInPolygon(
-        { x, y: z },
-        ring.plan,
-      )
+      return AutoMovieCorePlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
         ? "inside"
         : "outside";
     };
@@ -264,9 +261,7 @@ export namespace AutoMovieCoreSpace {
    */
   export function prepareHeightAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(
-      space,
-    ),
+    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(space),
   ): (x: number, z: number) => number | null {
     const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
       prepareTopmostSurface(prepared, (surface: IAutoMovieSurface): boolean =>
@@ -283,9 +278,7 @@ export namespace AutoMovieCoreSpace {
    */
   export function prepareIsWalkable(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(
-      space,
-    ),
+    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(space),
   ): (x: number, z: number) => boolean {
     const height: (x: number, z: number) => number | null = prepareHeightAt(
       space,
@@ -353,9 +346,7 @@ export namespace AutoMovieCoreSpace {
    */
   export function prepareSurfaceAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(
-      space,
-    ),
+    prepared: IAutoMoviePreparedSpace = AutoMovieCoreSpace.prepareSpace(space),
   ): (x: number, z: number) => IAutoMovieSurface | null {
     const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
       prepareTopmostSurface(prepared, (): null => null);

@@ -28,9 +28,7 @@ export function prepareHumanCarriedCouplingPoseRegion(
     body.surfaces.regions[name];
   const index: number = AutoMovieCoreBoneIndex[frame.bone];
   const place =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      frame,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const bone: IAutoMovieResolvedBone | undefined = bones[index];
     if (bone === undefined)

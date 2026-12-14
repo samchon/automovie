@@ -2,6 +2,7 @@ import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/AutoMovieCoreMotionMinimumSnap";
+import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { ZERO } from "../vectors/vector3/ZERO";
 import type { ISpan } from "./ISpan";
@@ -51,11 +52,11 @@ export function minimumSnapPrepare(
   const spans: ISpan[] = [];
   for (const [index, duration] of durations.entries()) {
     const inverse: number = 1 / duration;
-    const weight: number = (shortest / duration) ** 7;
+    const weight: number = powBinary64(shortest / duration, 7);
     const square: number = duration * duration;
     const cube: number = square * duration;
     // The cost weight can underflow and the cost scale can overflow.
-    if (weight === 0 || cube + inverse ** 4 === Infinity)
+    if (weight === 0 || cube + powBinary64(inverse, 4) === Infinity)
       return precision(
         `keys[${index + 1}].time`,
         duration,

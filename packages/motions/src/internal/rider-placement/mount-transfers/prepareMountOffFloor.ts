@@ -86,11 +86,7 @@ export function prepareMountOffFloor(
   );
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const times: readonly number[] =
-    AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
-      start,
-      end,
-      1 / step,
-    );
+    AutoMovieCoreMotionSampling.prepareWindowSampleTimes(start, end, 1 / step);
   const knots: IKnot[] = [];
   for (const t of times) {
     const at: IAutoMovieMotionHumanPosture = posture(t);

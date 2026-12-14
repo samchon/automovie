@@ -97,11 +97,7 @@ export function createPoloMalletArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        d.length - POLO_MALLET_GRIP_LENGTH / 2,
-        0,
-      ),
+      AutoMovieCoreVector3.create(0, d.length - POLO_MALLET_GRIP_LENGTH / 2, 0),
       AutoMovieCoreVector3.create(0, 0, -1),
       AutoMovieCoreVector3.create(0, 1, 0),
     ),

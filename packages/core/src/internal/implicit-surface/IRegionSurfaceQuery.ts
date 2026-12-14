@@ -1,0 +1,32 @@
+/**
+ * Signed geometric distance query against one region's posed skin surface
+ * using exact closest-triangle Euclidean distance (Ericson 2005 §5.1.5) and
+ * hierarchical order-2 Fast Winding Numbers (Barill et al. SIGGRAPH 2018;
+ * SideFX `UT_SolidAngle`, MIT License) on a bottom-up refitted static AABB BVH
+ * (Bullet GImpact / FCL).
+ */
+export interface IRegionSurfaceQuery {
+  /** Whether the region submesh has open cut-rim boundary loops (`true` for joint-cut limbs). */
+  readonly open: boolean;
+  /** Refit posed AABB bounds and order-2 solid-angle multipole moments once for the current pose. */
+  refit(positions: ArrayLike<number>): void;
+  /**
+   * Globally C0-continuous signed geometric distance from posed point
+   * `(x, y, z)` to this region's posed skin: positive outside, negative inside.
+   * On closed meshes equals exact `±dist(q, skin)`; across open cut rims scales
+   * continuously as `clamp(1 - 2w(q), -1, 1) * dist(q, skin)` across the
+   * harmonic `w = 0.5` minimal-surface closure with zero synthetic cap triangles.
+   */
+  signedDistance(
+    x: number,
+    y: number,
+    z: number,
+    positions: ArrayLike<number>,
+    fieldGrad?: (
+      x: number,
+      y: number,
+      z: number,
+      out: Float64Array,
+    ) => number,
+  ): number;
+}

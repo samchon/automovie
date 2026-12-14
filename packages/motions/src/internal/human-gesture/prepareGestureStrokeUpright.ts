@@ -59,7 +59,10 @@ export function prepareGestureStrokeUpright(
       touch(input, u);
   }
   if (kind === "point") {
-    const point: ReturnType<typeof prepareGesturePoint> = prepareGesturePoint(body, side);
+    const point: ReturnType<typeof prepareGesturePoint> = prepareGesturePoint(
+      body,
+      side,
+    );
     return (_u: number, input: IGestureStrokeInput): IAutoMovieMotionHumanGestureStroke.IHand =>
       point(input);
   }
@@ -70,9 +73,7 @@ export function prepareGestureStrokeUpright(
   // Clear both the thigh and lower-arm spine margin on palmsUp and shrug
   // (including a shrug's approach and return while the shoulders are low).
   const palmOffset: number =
-    kind === "palmsUp" || kind === "shrug"
-      ? sign * m.handBreadth * 0.75
-      : 0;
+    kind === "palmsUp" || kind === "shrug" ? sign * m.handBreadth * 0.75 : 0;
   // Each heel can project past its palm socket. Share the allowed skin
   // depth across the meeting plane before fitting either arm.
   const offsetFromPlane: number =
@@ -98,7 +99,8 @@ export function prepareGestureStrokeUpright(
       case "palmsUp":
       case "shrug":
         return humanHandPrepareFacing(side, {
-          fingers: { between: ["forward", "out"], share: 0.25 }, palm: "up",
+          fingers: { between: ["forward", "out"], share: 0.25 },
+          palm: "up",
         });
       case "beckon":
         return humanHandPrepareFacing(side, { fingers: "forward", palm: "up" });
@@ -106,7 +108,10 @@ export function prepareGestureStrokeUpright(
       case "rubHands":
       case "palmsTogether":
         return humanHandPrepareFacing(side, {
-          fingers: { explicit: PRAYER, source: "provisional: everyday-gesture-clap" },
+          fingers: {
+            explicit: PRAYER,
+            source: "provisional: everyday-gesture-clap",
+          },
           palm: "in",
         });
       case "wave":
@@ -127,7 +132,9 @@ export function prepareGestureStrokeUpright(
   const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
     preparePlaceHumanTargetGrid(body, side);
   const rotation: ReturnType<typeof prepareRotation> | undefined =
-    kind === "wave" || kind === "thumbsDown" ? prepareRotation(side) : undefined;
+    kind === "wave" || kind === "thumbsDown"
+      ? prepareRotation(side)
+      : undefined;
   const forwardAt: ReturnType<ReturnType<typeof prepareHumanHandDirection>> | undefined =
     kind === "wave" ? prepareHumanHandDirection(side)("forward") : undefined;
   return (

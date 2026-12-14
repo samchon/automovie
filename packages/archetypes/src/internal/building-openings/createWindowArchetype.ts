@@ -112,11 +112,7 @@ export function createWindowArchetype(
     );
     builder.box(
       side < 0 ? "sash-bottom" : "sash-top",
-      AutoMovieCoreVector3.create(
-        width - 2 * SASH.rail,
-        SASH.rail,
-        SASH.depth,
-      ),
+      AutoMovieCoreVector3.create(width - 2 * SASH.rail, SASH.rail, SASH.depth),
       AutoMovieCoreVector3.create(
         0,
         sill + height / 2 + (side * (height - SASH.rail)) / 2,

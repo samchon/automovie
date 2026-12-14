@@ -45,10 +45,7 @@ export function measureRidePalmDepthHandles(
   );
   if (rounded.length === 0) return {};
   const surfaces: AutoMovieCoreHumanoidSurfaceRays.ITools =
-    AutoMovieCoreHumanoidSurfaceRays.prepareTools(
-      body.skeleton,
-      body.profile,
-    );
+    AutoMovieCoreHumanoidSurfaceRays.prepareTools(body.skeleton, body.profile);
   // The hands listed are distinct, so each depth is measured once.
   const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
   for (const side of rounded) {

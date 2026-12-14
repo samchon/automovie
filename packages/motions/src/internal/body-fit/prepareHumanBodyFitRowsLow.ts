@@ -46,10 +46,7 @@ export function prepareHumanBodyFitRowsLow(
     // Every column passed to the velocity reader already moves this bone.
     const rate: ReturnType<typeof prepareHumanJacobianVelocityY> =
       prepareHumanJacobianVelocityY(null, bone);
-    byBone.set(
-      bone,
-      prepareHumanBodyFitRowsScaled(units, active, rate),
-    );
+    byBone.set(bone, prepareHumanBodyFitRowsScaled(units, active, rate));
     const mask: Uint8Array = new Uint8Array(units.length);
     for (let k: number = 0; k < active.length; ++k) mask[active[k]!] = 1;
     rawByBone.set(bone, { mask, rate });
@@ -60,8 +57,7 @@ export function prepareHumanBodyFitRowsLow(
     active?: readonly number[],
   ): number[] => {
     const owner: (typeof at.owners)[number] = at.owners[at.of[c]!]!;
-    if (active === undefined)
-      return byBone.get(owner)!(motions, at.spots[c]!);
+    if (active === undefined) return byBone.get(owner)!(motions, at.spots[c]!);
     const entry = rawByBone.get(owner)!;
     const { mask, rate } = entry;
     const spot = at.spots[c]!;

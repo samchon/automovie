@@ -26,8 +26,6 @@ import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssemb
 import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
-import { prepareDirectLegIk } from "../../support-contacts/prepareDirectLegIk";
 import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
@@ -42,6 +40,8 @@ import {
   prepareHumanMaterialContact,
 } from "../../material-contact/site/prepareHumanMaterialContact";
 import type { IHumanMaterialContactInterval } from "../../material-contact/timing/IHumanMaterialContactInterval";
+import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
+import { prepareDirectLegIk } from "../../support-contacts/prepareDirectLegIk";
 import { CHANNELS } from "./prepare-dry-knee-support/CHANNELS";
 import type { Context } from "./prepare-dry-knee-support/Context";
 import type { IContact } from "./prepare-dry-knee-support/IContact";
@@ -196,7 +196,9 @@ function correctKnees(
     if (limbs.leftLeg === undefined && limbs.rightLeg === undefined)
       return assemble(posture).pose;
     const bones = trunkBones({ ...posture, limbs: {} });
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...posture.joints };
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...posture.joints,
+    };
     let fallback: boolean = false;
     const remaining: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const side of ["left", "right"] as const) {

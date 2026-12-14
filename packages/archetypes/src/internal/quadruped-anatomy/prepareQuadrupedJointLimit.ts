@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
@@ -95,10 +92,7 @@ export function prepareQuadrupedJointLimit(
     twist,
   );
   const world: Readonly<Record<Axis, IAutoMovieVector3>> = {
-    flexion: AutoMovieCoreQuaternion.rotateVector(
-      frame.rotation,
-      axes.flexion,
-    ),
+    flexion: AutoMovieCoreQuaternion.rotateVector(frame.rotation, axes.flexion),
     abduction: AutoMovieCoreQuaternion.rotateVector(
       frame.rotation,
       axes.abduction,
@@ -250,9 +244,7 @@ export function prepareQuadrupedJointLimit(
   function clinical(
     direction: IAutoMovieVector3,
   ): Readonly<Record<Axis, IAutoMovieVector3>> {
-    const length: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-      direction,
-    );
+    const length: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(direction);
     const square: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       AutoMovieCoreVector3.subtract(
         EQUINE_LATERAL,

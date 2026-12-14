@@ -230,10 +230,7 @@ export function handoverCases(): IMotionCaptureCase[] {
         bonesB(t)[AutoMovieCoreBoneIndex.rightHand]!;
       return AutoMovieCoreQuaternion.rotateVector(
         AutoMovieCoreQuaternion.inverse(hand.worldRotation),
-        AutoMovieCoreVector3.subtract(
-          bottleAt(t).position,
-          hand.worldPosition,
-        ),
+        AutoMovieCoreVector3.subtract(bottleAt(t).position, hand.worldPosition),
       );
     }
     let held: number = 0;

@@ -61,10 +61,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   const up: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(crown, neck),
   );
-  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    throat,
-    nape,
-  );
+  const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(throat, nape);
   const forward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(
       across,
@@ -76,14 +73,11 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
     forward: FORWARD,
   })({ normal: up, forward });
   // The front's fall about the nape's side-to-side axis.
-  const side: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    level,
-    {
-      x: 1,
-      y: 0,
-      z: 0,
-    },
-  );
+  const side: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(level, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const tilt: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareAxisAngle(side);
   const worn: ReturnType<typeof prepareAligned> = prepareAligned(props.wear);
@@ -152,10 +146,7 @@ export function prepareOverheadPath(props: IOverheadPathProps): IAutoMovieResult
   const apex: IKey = {
     frame: centred(
       level,
-      AutoMovieCoreVector3.add(
-        crown,
-        AutoMovieCoreVector3.scale(up, CLEAR),
-      ),
+      AutoMovieCoreVector3.add(crown, AutoMovieCoreVector3.scale(up, CLEAR)),
     ),
     pivot: props.centre,
   };

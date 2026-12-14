@@ -1,4 +1,4 @@
-import { AutoMovieCoreViewSection } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreViewSection } from "@automovie/core";
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import type { IHumanHeadMassPartFrontReadingResult } from "./IHumanHeadMassPartFrontReadingResult";
@@ -44,6 +44,6 @@ export function humanHeadMassPartFrontReading(
     );
   return {
     forward: centre + r * Math.cos(phi),
-    radius: (r * r + first * first) ** 1.5 / turn,
+    radius: AutoMovieCoreMath.pow(r * r + first * first, 1.5) / turn,
   };
 }

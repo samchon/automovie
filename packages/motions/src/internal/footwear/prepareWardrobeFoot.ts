@@ -1073,10 +1073,7 @@ export function prepareWardrobeFoot(
     ): { time: number; grip: IAutoMovieRigidTransform } | undefined {
       const raised = lifted(taking, taking.rotation, gripTime, false);
       const grip = clearPlane(raised, holdStart, gripTime, bodyHeading);
-      const enter = AutoMovieCoreVector3.distance(
-        from.position,
-        grip.position,
-      );
+      const enter = AutoMovieCoreVector3.distance(from.position, grip.position);
       const leave = AutoMovieCoreVector3.distance(
         grip.position,
         taking.position,

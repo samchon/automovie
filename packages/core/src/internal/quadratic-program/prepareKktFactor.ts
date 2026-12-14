@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IKktNumericFactor } from "./IKktNumericFactor";
 import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
@@ -9,7 +10,7 @@ import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
 
-const SAFE_OPERAND_BOUND: number = 2 ** 500;
+const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.

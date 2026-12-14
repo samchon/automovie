@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionError,
@@ -62,10 +59,7 @@ export function read(
   const world: IAutoMovieRigidTransform = placed.value;
   const center: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     world.position,
-    AutoMovieCoreQuaternion.rotateVector(
-      world.rotation,
-      bar.frame.translation,
-    ),
+    AutoMovieCoreQuaternion.rotateVector(world.rotation, bar.frame.translation),
   );
   let axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     AutoMovieCoreQuaternion.multiply(world.rotation, bar.frame.rotation),

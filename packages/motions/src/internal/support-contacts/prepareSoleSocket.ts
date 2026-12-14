@@ -14,9 +14,7 @@ export function prepareSoleSocket(
   outward: IAutoMovieVector3 | undefined,
 ): (aimed: IAimed) => ISupportContactForm {
   const world: IAutoMovieVector3 | undefined =
-    outward === undefined
-      ? undefined
-      : AutoMovieCoreVector3.scale(outward, -1);
+    outward === undefined ? undefined : AutoMovieCoreVector3.scale(outward, -1);
   return ({ point, axes }: IAimed): ISupportContactForm => ({
     target: {
       bone: socket.bone,

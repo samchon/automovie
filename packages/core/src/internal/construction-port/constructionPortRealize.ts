@@ -8,6 +8,7 @@ import type {
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
+  IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSplitBand,
   IAutoMovieConstructionState,
   IAutoMovieGeometryError,
@@ -31,11 +32,14 @@ import { prepareConstructionWarnings } from "../solid-construction/prepareConstr
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
+import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
+import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { constantConstructionPortField } from "./constantConstructionPortField";
 import { createConstructionPortBand } from "./createConstructionPortBand";
 import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
+import { shearConstructionPortHost } from "./shearConstructionPortHost";
 
 export function constructionPortRealize(
   node: IAutoMovieConstructionPort,
@@ -129,7 +133,31 @@ export function constructionPortRealize(
 
     // The port curve on the host's chart (station mm, phase rad) and its
     // chart direction toward the curve's centre, per unit of transverse.
-    const host: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
+    // A bent loop is the plain ellipse of its semi-axes and shape on the host read in its sheared chart (`IAutoMovieConstructionPortLoop.bend`):
+    // the curve, ribbons and band read that chart, and every host chart address the port writes moves back to the host's own.
+    const original: IAutoMovieSolidSurface = body.faces[hostIndex]!.surface;
+    const { bend, ...plain }: IAutoMovieConstructionPortLoop = node.loop;
+    const shear: IShearConstructionPortHost | null =
+      bend === undefined
+        ? null
+        : shearConstructionPortHost(
+            original,
+            node.loop,
+            Math.max(1, ...(node.loop.shape ?? [])),
+          );
+    const host: IAutoMovieSolidSurface = shear?.surface ?? original;
+    function toHost(point: readonly [number, number]): [number, number] {
+      return shear === null ? [point[0], point[1]] : shear.toHost(point);
+    }
+    function fromHost(u: number, v: number): [number, number] {
+      return shear === null ? [u, v] : shear.fromHost(u, v);
+    }
+    const creaseUnit: AutoMovieVector3Tuple | null | undefined =
+      node.crease === undefined
+        ? undefined
+        : AutoMovieCoreSolidVector.unit(node.crease);
+    if (creaseUnit === null) return fail("the crease direction has no length");
+    const crease: AutoMovieVector3Tuple | undefined = creaseUnit;
     const n: number = node.count;
     const turn: number = 2 * Math.PI;
     function clock(k: number): number {
@@ -139,7 +167,7 @@ export function constructionPortRealize(
     // exact band's start edge is the host on it (`AutoMovieCoreConstructionPortCurve.curve`).
     const curveResult: ReturnType<
       typeof AutoMovieCoreConstructionPortCurve.curve
-    > = curveConstructionPortCurve(node.loop, n, host.period);
+    > = curveConstructionPortCurve(plain, n, host.period);
     observe(curveResult);
     if (!curveResult.success) return fail(curveResult);
     const portCurve: IAutoMovieConstructionPortCurve.ICurve = curveResult.value;
@@ -152,18 +180,44 @@ export function constructionPortRealize(
       if (!sampled.success) return fail(sampled);
       jets.push(sampled.value);
     }
-    const loop: AutoMovieVector3Tuple[] = jets.map(
-      (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
-        j.p[0],
-        j.p[1],
-        j.p[2],
-      ],
-    );
+    // The collar's rings and the rims the band starts from (`collarConstructionPortRings`): where the band leaves as a crease, the
+    // rims recess from the host on the curve to the apex where the slit's two sides meet.
+    const rings: ReturnType<typeof collarConstructionPortRings> | null =
+      node.collar === undefined
+        ? null
+        : collarConstructionPortRings(
+            host,
+            portCurve,
+            node.collar.map((x: number): number => x * CONSTRUCTION_VIEWS_SCALE),
+            crease,
+          );
+    observe(rings);
+    if (rings !== null && !rings.success) return fail(rings);
+    const loop: AutoMovieVector3Tuple[] =
+      rings === null
+        ? jets.map(
+            (j: IAutoMovieSolidSurface.IJet): AutoMovieVector3Tuple => [
+              j.p[0],
+              j.p[1],
+              j.p[2],
+            ],
+          )
+        : rings.value.rims;
     function near(
       k: number,
       L: number,
     ): IAutoMovieResult<IAutoMovieBlendCrossJet, IAutoMovieGeometryError, null> {
       const j: IAutoMovieSolidSurface.IJet = jets[k]!;
+      // A crease's ribbon is the straight ray along its direction from the rim, as long as the column's chord.
+      if (crease !== undefined)
+        return {
+          success: true,
+          value: {
+            point: [loop[k]![0], loop[k]![1], loop[k]![2]],
+            first: AutoMovieCoreSolidVector.scale(crease, L),
+            second: [0, 0, 0],
+          },
+        };
       const [du, dv]: [number, number] = inward[k]!;
       const speed: number = AutoMovieCoreSolidVector.norm(
         AutoMovieCoreSolidVector.combine([
@@ -178,11 +232,18 @@ export function constructionPortRealize(
         value: solidRibbonFromJet(j, du, dv, L / speed),
       };
     }
+    // The band's outward side at clock 0: the host's own outside where the band runs on from it, and where it leaves as a crease, the
+    // host's direction into the loop, the open side of the rim the band turns down from.
     const outward: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
-      AutoMovieCoreSolidVector.scale(
-        AutoMovieCoreSolidVector.cross(jets[0]!.u, jets[0]!.v),
-        host.orientation,
-      ),
+      crease === undefined
+        ? AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.cross(jets[0]!.u, jets[0]!.v),
+            host.orientation,
+          )
+        : AutoMovieCoreSolidVector.combine([
+            [inward[0]![0], jets[0]!.u],
+            [inward[0]![1], jets[0]!.v],
+          ]),
     );
     if (outward === null)
       return fail(
@@ -221,6 +282,15 @@ export function constructionPortRealize(
         field: band.field,
         length: band.length,
         orientation: band.surface.orientation,
+        ...(crease === undefined ? {} : { crease }),
+        ...(crease === undefined || rings === null
+          ? {}
+          : {
+              recess: loop.map(
+                (rim: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple =>
+                  AutoMovieCoreSolidVector.sub(rim, jets[k]!.p),
+              ),
+            }),
       });
     observe(built);
     if (!built.success) return fail(built, `band ${node.band}: `);
@@ -262,9 +332,12 @@ export function constructionPortRealize(
             shaped.surface,
             band.surface,
           );
+    // The last station is the band's length itself, where its end cycle stands: `(L rows) / rows` can fall an ulp short of `L`, and the
+    // grid then fences a second ring an ulp inside the end cycle, a sliver no triangulation can open.
     const stations: number[] = Array.from(
       { length: node.rows + 1 },
-      (_: unknown, i: number): number => (band.length * i) / node.rows,
+      (_: unknown, i: number): number =>
+        i === node.rows ? band.length : (band.length * i) / node.rows,
     );
     const published: IAutoMovieLoftChain = {
       ...(shaped === null ? band.chain : shaped.chain),
@@ -273,16 +346,85 @@ export function constructionPortRealize(
 
     // Shared vertices: the port curve on the host, the rail on the part.
     const mesh: IAutoMovieSolidMesh.IMesh = body.mesh;
-    const hostOwner: number = AutoMovieCoreSolidMeshWrite.owner(mesh, host);
-    const hole: number[] = chart.map((c: [number, number], k: number): number =>
-      AutoMovieCoreSolidMeshWrite.vertex(
-        mesh,
-        loop[k]!,
-        hostOwner,
-        c[0],
-        c[1],
-      ),
+    const hostOwner: number = AutoMovieCoreSolidMeshWrite.owner(mesh, original);
+    const hostChart: [number, number][] = chart.map(toHost);
+    const hole: number[] = hostChart.map(
+      (c: [number, number], k: number): number =>
+        AutoMovieCoreSolidMeshWrite.vertex(
+          mesh,
+          loop[k]!,
+          hostOwner,
+          c[0],
+          c[1],
+        ),
     );
+    // The collar (`IAutoMovieConstructionPort.collar`): rings of the host's own vertices out from the curve, met at a crease's apex, the
+    // host between the curve and the last ring meshed by the port's columns, each quad cut along its shorter diagonal and turned as the
+    // host faces.
+    let edge: number[] = hole;
+    let edgeChart: [number, number][] = hostChart;
+    if (rings !== null && rings.success) {
+      const laid: number[][] = [hole];
+      rings.value.charts.forEach(
+        (charts: [number, number][], r: number): void => {
+          edgeChart = charts.map(toHost);
+          laid.push(
+            rings.value.points[r]!.map(
+              (at: AutoMovieVector3Tuple, k: number): number =>
+                AutoMovieCoreSolidMeshWrite.vertex(
+                  mesh,
+                  at,
+                  hostOwner,
+                  edgeChart[k]![0],
+                  edgeChart[k]![1],
+                ),
+            ),
+          );
+        },
+      );
+      edge = laid.at(-1)!;
+      function at(index: number): AutoMovieVector3Tuple {
+        return [
+          mesh.positions[3 * index]!,
+          mesh.positions[3 * index + 1]!,
+          mesh.positions[3 * index + 2]!,
+        ];
+      }
+      const strip: [number, number, number][] = [];
+      const creased: boolean = node.crease !== undefined && n % 4 === 0;
+      const quarter: number = n / 4;
+      for (let r: number = 0; r + 1 < laid.length; ++r)
+        for (let k: number = 0; k < n; ++k) {
+          const a: number = laid[r]![k]!;
+          const b: number = laid[r]![(k + 1) % n]!;
+          const c: number = laid[r + 1]![(k + 1) % n]!;
+          const d: number = laid[r + 1]![k]!;
+          const first: number = AutoMovieCoreSolidVector.distance(at(a), at(c));
+          const other: number = AutoMovieCoreSolidVector.distance(at(b), at(d));
+          const useFirst: boolean = creased
+            ? first < other * (1 - 1e-9)
+              ? true
+              : other < first * (1 - 1e-9)
+                ? false
+                : (Math.floor(k / quarter) & 1) === 1
+            : first <= other;
+          if (useFirst) strip.push([a, b, c], [a, c, d]);
+          else strip.push([a, b, d], [b, c, d]);
+        }
+      const turned: number = body.faces[hostIndex]!.inverted === true ? -1 : 1;
+      const facings: AutoMovieVector3Tuple[] = [];
+      for (const tri of strip) {
+        const faced = AutoMovieCoreSolidMeshWrite.facing(mesh, original, tri);
+        observe(faced);
+        if (!faced.success) return fail(faced);
+        facings.push(AutoMovieCoreSolidVector.scale(faced.value, turned));
+      }
+      AutoMovieCoreSolidMeshWrite.emit(
+        mesh,
+        strip,
+        (t: number): AutoMovieVector3Tuple => facings[t]!,
+      );
+    }
     const partOwner: number = AutoMovieCoreSolidMeshWrite.owner(mesh, part);
     const ring: number[] = [];
     for (const psi of band.childPhases) {
@@ -311,26 +453,38 @@ export function constructionPortRealize(
       }) - 1;
 
     // The host's hole along the port curve: it keeps the outside of the curve itself between its vertices, and maps a point inside to
-    // the band's start edge at the clock of its radial foot, where the band stands on the host's same point.
+    // the band's start edge at the clock of its radial foot, where the band stands on the host's same point. With a collar it stands
+    // on the last ring, a polygon of the host's own points kept by its chords, and a point across a segment maps to the band's start
+    // edge at the segment's clocks, where the collar leads.
     body.faces[hostIndex]!.cycles.push({
       kind: "hole",
-      vertices: hole,
-      chart: chart.map((c: [number, number]): [number, number] => [c[0], c[1]]),
-      neighbours: hole.map(
+      vertices: edge,
+      chart: edgeChart.map((c: [number, number]): [number, number] => [
+        c[0],
+        c[1],
+      ]),
+      neighbours: edge.map(
         (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
           face,
           from: [0, clock(k)],
           to: [0, clock(k + 1)],
         }),
       ),
-      exact: {
-        count: n,
-        kept: (u, v) => ({ success: true, value: !portCurve.inside(u, v) }),
-        across: (u, v) => ({
-          success: true,
-          value: { u: 0, v: portCurve.clock(u, v) },
-        }),
-      },
+      ...(node.collar !== undefined
+        ? {}
+        : {
+            exact: {
+              count: n,
+              kept: (u, v) => ({
+                success: true,
+                value: !portCurve.inside(...fromHost(u, v)),
+              }),
+              across: (u, v) => ({
+                success: true,
+                value: { u: 0, v: portCurve.clock(...fromHost(u, v)) },
+              }),
+            },
+          }),
     });
 
     // The band's two station-end cycles.
@@ -348,15 +502,15 @@ export function constructionPortRealize(
         neighbours: hole.map(
           (_: number, k: number): IAutoMovieSolidCycle.INeighbour => ({
             face: hostIndex,
-            from: chart[k]!,
-            to: chart[(k + 1) % n]!,
+            from: hostChart[k]!,
+            to: hostChart[(k + 1) % n]!,
           }),
         ),
         // Its station-0 line is already exact; a point before it maps to the host on the port curve at its own clock.
         exact: {
           count: n,
           across: (_, v) => {
-            const [u, phase]: ReturnType<typeof portCurve.at>["point"] = portCurve.at(v).point;
+            const [u, phase]: [number, number] = toHost(portCurve.at(v).point);
             return { success: true, value: { u, v: phase } };
           },
         },

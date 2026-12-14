@@ -33,14 +33,11 @@ export function humanPostureHeadingAngles(
       z: 0,
     },
   );
-  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 1,
-      z: 0,
-    },
-  );
+  const up: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
   const degrees: number = 180 / Math.PI;
   const pitch: number =
     -Math.asin(Math.max(-1, Math.min(1, forward.y))) * degrees;

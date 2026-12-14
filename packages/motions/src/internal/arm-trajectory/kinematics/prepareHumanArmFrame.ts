@@ -449,10 +449,7 @@ export function prepareHumanArmFrame(
         corners.push({
           point: AutoMovieCoreVector3.add(
             segment.pose.position,
-            AutoMovieCoreQuaternion.rotateVector(
-              segment.pose.rotation,
-              probe,
-            ),
+            AutoMovieCoreQuaternion.rotateVector(segment.pose.rotation, probe),
           ),
           part: i,
           corner,

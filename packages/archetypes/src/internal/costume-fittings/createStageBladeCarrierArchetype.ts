@@ -56,11 +56,7 @@ export function createStageBladeCarrierArchetype(
       id: "belt",
       kind: "hook",
       frame: facingWearerStageCarrierConstruction(
-        AutoMovieCoreVector3.create(
-          -thick / 2,
-          length - HOLSTER_THROAT / 2,
-          0,
-        ),
+        AutoMovieCoreVector3.create(-thick / 2, length - HOLSTER_THROAT / 2, 0),
       ),
       extent: null,
     });

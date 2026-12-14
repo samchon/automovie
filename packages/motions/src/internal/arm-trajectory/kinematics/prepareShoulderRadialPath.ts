@@ -74,10 +74,7 @@ export function prepareShoulderRadialPath(
   const first: IAutoMovieVector3 = AutoMovieCoreVector3.scale(from, 1 / a);
   const last: IAutoMovieVector3 = AutoMovieCoreVector3.scale(to, 1 / b);
   const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(first, last);
-  const aheadAxis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
-    first,
-    ahead,
-  );
+  const aheadAxis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(first, ahead);
   // At the antipode the endpoint selects a half-turn but no plane. Continue
   // through the body-relative front when it supplies a pole.
   const halfTurn: boolean = AutoMovieCoreVector3.length(cross) <= Number.EPSILON &&

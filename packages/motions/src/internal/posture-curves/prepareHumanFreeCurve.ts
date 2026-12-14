@@ -58,19 +58,13 @@ export function prepareHumanFreeCurve(
   // leaves the knots unprepared, so every phase takes the ordinary cold fit.
   const tolerance: number =
     duration > 0
-      ? AutoMovieCoreMotionSampling.samplePoseVelocityTolerance(
-          1e-3,
-          duration,
-        )
+      ? AutoMovieCoreMotionSampling.samplePoseVelocityTolerance(1e-3, duration)
       : Infinity;
   const radians: number = (AutoMovieCoreRomTolerance * Math.PI) / 180;
   const legality: (((joint: IAutoMovieJointPose) => number) | undefined)[] = [];
   for (const bone of body.skeleton.bones) {
     const constraint: IAutoMovieJointConstraint | null =
-      AutoMovieCoreKinematics.getConstraint(
-        bone.bone,
-        bone.constraint ?? null,
-      );
+      AutoMovieCoreKinematics.getConstraint(bone.bone, bone.constraint ?? null);
     const frame: IAutoMovieJointRotationFrame | undefined =
       AutoMovieCoreSwingTwistRange.of(bone.bone, body.skeleton);
     legality[AutoMovieCoreBoneIndex[bone.bone]] = AutoMovieCoreKinematics.prepareJointRomOvershoot(

@@ -75,9 +75,7 @@ export function preparePersonAim(
   const bones: ReturnType<typeof prepareHumanPerformanceBones> =
     prepareHumanPerformanceBones(self, target.subject, [region.bone]);
   const place: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace> =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      region,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
   return (t: number): ReturnType<HumanAimReader> => {
     const perceived: ReturnType<typeof when> = when(
       t - HUMAN_PERCEPTION_REACTION,

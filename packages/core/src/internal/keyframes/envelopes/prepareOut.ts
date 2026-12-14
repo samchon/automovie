@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
@@ -8,6 +9,6 @@ import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clam
 export function prepareOut(): (ratio: number) => number {
   return (ratio: number): number => {
     const u: number = clampUnitInterval(ratio);
-    return 1 - (1 - u) ** 3;
+    return 1 - powBinary64(1 - u, 3);
   };
 }

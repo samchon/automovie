@@ -59,8 +59,8 @@ export async function test_integration_motion_take_save_open_branch(): Promise<v
       '  const bindings = [{ id: "fixture:stand", version: "1", value: template }];',
     ];
     await Promise.all(
-      [motionPackage, corePackage, esbuildPackage, authoring].map(
-        (directory) => fs.mkdir(directory, { recursive: true }),
+      [motionPackage, corePackage, esbuildPackage, authoring].map((directory) =>
+        fs.mkdir(directory, { recursive: true }),
       ),
     );
     const installed: NodeJS.Require = createRequire(

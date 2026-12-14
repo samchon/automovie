@@ -44,9 +44,7 @@ export function blasts(
       );
       const reach: number = AutoMovieCoreVector3.length(away);
       const along: IAutoMovieVector3 =
-        reach > 0
-          ? AutoMovieCoreVector3.scale(away, 1 / reach)
-          : struck.normal;
+        reach > 0 ? AutoMovieCoreVector3.scale(away, 1 / reach) : struck.normal;
       out.push({
         id: `blast:${blast.id}:${subject}`,
         kind: "hit",

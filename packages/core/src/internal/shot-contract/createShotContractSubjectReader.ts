@@ -417,10 +417,7 @@ export function createShotContractSubjectReader(
       );
       const box = AutoMovieCoreFraming.prepareFormationSubjectBox(
         formation,
-        AutoMovieCoreFraming.formationMemberExtent(
-          formation,
-          compiled.models,
-        ),
+        AutoMovieCoreFraming.formationMemberExtent(formation, compiled.models),
       );
       return {
         nodes: [],

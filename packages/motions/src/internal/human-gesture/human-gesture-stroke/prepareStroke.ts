@@ -594,7 +594,10 @@ function isActiveStandingEntry(
   )
     return true;
   for (const bone of ["spine", "chest"] as const) {
-    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    const actual: readonly [number, number, number] = readEntryJoint(
+      entry,
+      bone,
+    );
     const neutral: readonly [number, number, number] =
       body.upright.joints[bone] ?? ZERO_ANGLES;
     // Check trunk flexion/pitch and lateral lean; pure axial gaze twist from a
@@ -606,7 +609,10 @@ function isActiveStandingEntry(
       return true;
   }
   for (const bone of ["leftLowerLeg", "rightLowerLeg"] as const) {
-    const actual: readonly [number, number, number] = readEntryJoint(entry, bone);
+    const actual: readonly [number, number, number] = readEntryJoint(
+      entry,
+      bone,
+    );
     if (Math.abs(actual[0]) > ACTIVE_KNEE_DEGREES) return true;
   }
   return false;

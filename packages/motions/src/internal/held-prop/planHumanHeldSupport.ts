@@ -389,15 +389,9 @@ export function planHumanHeldSupport(
   const relative: IAutoMovieMotionHumanHand.IWrist = {
     point: AutoMovieCoreQuaternion.rotateVector(
       inverse,
-      AutoMovieCoreVector3.subtract(
-        chosen.wrist.point,
-        presentedTool.position,
-      ),
+      AutoMovieCoreVector3.subtract(chosen.wrist.point, presentedTool.position),
     ),
-    rotation: AutoMovieCoreQuaternion.multiply(
-      inverse,
-      chosen.wrist.rotation,
-    ),
+    rotation: AutoMovieCoreQuaternion.multiply(inverse, chosen.wrist.rotation),
   };
   const fingers: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(

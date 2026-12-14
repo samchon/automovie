@@ -209,11 +209,7 @@ export function buildLiftEnvironment(
           shaftWidth,
           wallThickness,
           landingDepth,
-          AutoMovieCoreVector3.create(
-            0,
-            -wallThickness / 2,
-            landingDepth / 2,
-          ),
+          AutoMovieCoreVector3.create(0, -wallThickness / 2, landingDepth / 2),
         ),
       ],
       [landingFloor, { ...landingFloor, id: "sill", width: aperture }],

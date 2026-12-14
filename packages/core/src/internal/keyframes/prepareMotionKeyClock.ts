@@ -1,5 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import {
   roundMotionKeyFraction,
   scaleMotionKeyFraction,
@@ -68,14 +69,14 @@ export function prepareMotionKeyClock(
       // The binary64 subtraction rounds the same exact difference. The
       // widened span still comes from the rational where subtraction may overflow.
       const step: number = times[index + 1]! - start;
-      if (step > 2 ** 1022) {
+      if (step > powBinary64(2, 1022)) {
         const scale: number = 1 / 8;
         const reciprocal: number = 1 / roundMotionKeyFraction(scaleMotionKeyFraction(span, 1n, 8n));
         const origin: number = start * scale;
         return (t: number): number => (t * scale - origin) * reciprocal;
       }
-      if (step < 2 ** -1022) {
-        const scale: number = 2 ** 512;
+      if (step < powBinary64(2, -1022)) {
+        const scale: number = powBinary64(2, 512);
         const reciprocal: number = 1 / (step * scale);
         return (t: number): number => (t - start) * scale * reciprocal;
       }

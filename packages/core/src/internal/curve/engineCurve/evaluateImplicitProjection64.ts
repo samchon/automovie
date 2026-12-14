@@ -4,6 +4,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
@@ -79,7 +80,7 @@ export function evaluateImplicitProjection64(
       const step: number = residual / denominator;
       let accepted: boolean = false;
       for (let trial: number = 0; trial < 8; ++trial) {
-        const candidate: number = offset - step / 2 ** trial;
+        const candidate: number = offset - step / powBinary64(2, trial);
         if (Math.abs(candidate) > props.maxDistanceMm) {
           trials.push({
             offsetMm: candidate,

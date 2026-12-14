@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import { soundPropagationProfileFindings } from "./soundPropagationProfileFindings";
 
@@ -74,7 +75,7 @@ export function prepareSoundPropagation(
     : "inside-segment";
   const highFrequencyGain: number | null = profile.spectral.kind === "none"
     ? null
-    : Math.pow(
+    : powBinary64(
         10,
         (-profile.spectral.absorptionDbPerMeter * props.distanceMeters) / 20,
       );

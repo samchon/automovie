@@ -43,9 +43,7 @@ export function prepareCollectXpbdSupportRows(
       if (pressed.length === 0) continue;
       const state: number = onFirst ? first! : second!;
       const body: AutoMovieCoreXpbdBody = tree.states[state]!.body;
-      const other: AutoMovieCoreXpbdBody = onFirst
-        ? head.b.body
-        : head.a.body;
+      const other: AutoMovieCoreXpbdBody = onFirst ? head.b.body : head.a.body;
       // The normal points from the first collider toward the second.
       const push: IAutoMovieVector3 = scaleVector3(
         head.normal,

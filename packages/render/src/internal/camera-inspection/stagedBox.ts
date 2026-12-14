@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreMatrix4,
-  AutoMovieCoreStaging,
-} from "@automovie/core";
+import { AutoMovieCoreMatrix4, AutoMovieCoreStaging } from "@automovie/core";
 import type {
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectBox,

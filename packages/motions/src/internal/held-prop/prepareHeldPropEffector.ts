@@ -105,10 +105,7 @@ export function prepareHeldPropEffector(
         ),
       ),
     );
-    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      at,
-      centre,
-    );
+    const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, centre);
     const radius: number = AutoMovieCoreVector3.length(radial);
     let toward: IAutoMovieVector3;
     if (namedRim && radius > 0)

@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
 import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
@@ -11,8 +12,8 @@ import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 import { previousSolveXpbdContactPositions } from "./previousSolveXpbdContactPositions";
 import { twistSolveXpbdContactPositions } from "./twistSolveXpbdContactPositions";
 
-const EXTREME_LOW: number = 2 ** -511;
-const EXTREME_HIGH: number = 2 ** 511;
+const EXTREME_LOW: number = powBinary64(2, -511);
+const EXTREME_HIGH: number = powBinary64(2, 511);
 
 /**
  * One position pass over the contacts.

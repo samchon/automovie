@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
@@ -151,6 +152,6 @@ function approachAlongSweep(
       isBuiltRouteFloorSweepClear(floor, from, point);
     if (clear) best = point;
     return clear;
-  }, 0, 1, 2 ** -32, "lower");
+  }, 0, 1, powBinary64(2, -32), "lower");
   return best;
 }

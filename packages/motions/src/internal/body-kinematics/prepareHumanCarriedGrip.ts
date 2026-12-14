@@ -171,10 +171,7 @@ export function prepareHumanCarriedGrip(
     const preferred: IAutoMovieVector3 | undefined =
     grip.forward === undefined
       ? undefined
-      : AutoMovieCoreQuaternion.rotateVector(
-          frame.worldRotation,
-          grip.forward,
-        );
+      : AutoMovieCoreQuaternion.rotateVector(frame.worldRotation, grip.forward);
   // A tangent's violation, with the hand's radius over this and the tangents
   // tried before it.
     function error(
@@ -193,9 +190,7 @@ export function prepareHumanCarriedGrip(
       const wrist: IAutoMovieResolvedBone = bones[handPlace]!;
       const met: IAutoMovieVector3 = surfacePoint(wrist);
       const miss: number = AutoMovieCoreVector3.distance(met, point);
-      let violation: number = miss > AutoMovieCoreFilmTolerance.SELF
-        ? miss
-        : 0;
+      let violation: number = miss > AutoMovieCoreFilmTolerance.SELF ? miss : 0;
       for (let place: number = 0; place < bones.length; ++place) {
         const bone: IAutoMovieResolvedBone | undefined = bones[place];
         if (bone === undefined || place === handPlace) continue;

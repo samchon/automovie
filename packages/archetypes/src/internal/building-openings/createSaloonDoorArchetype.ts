@@ -82,11 +82,7 @@ export function createSaloonDoorArchetype(
       id: push,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieCoreVector3.create(
-          (sign * half) / 2,
-          middle,
-          d.thickness / 2,
-        ),
+        AutoMovieCoreVector3.create((sign * half) / 2, middle, d.thickness / 2),
         AutoMovieCoreVector3.create(0, 0, 1),
         AutoMovieCoreVector3.create(1, 0, 0),
       ),

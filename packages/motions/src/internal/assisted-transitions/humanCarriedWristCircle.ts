@@ -18,10 +18,7 @@ export function humanCarriedWristCircle(
 ): ICarriedWristCircle {
   const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(normal);
   const hand: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(wrist, point);
-  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    shoulder,
-    point,
-  );
+  const arm: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(shoulder, point);
   const handAxial: number = AutoMovieCoreVector3.dot(hand, axis);
   const armAxial: number = AutoMovieCoreVector3.dot(arm, axis);
   const handRadius: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(

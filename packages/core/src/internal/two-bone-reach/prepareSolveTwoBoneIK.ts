@@ -1,5 +1,6 @@
 import type { IAutoMovieTwoBoneIK } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { acosDeg } from "./acosDeg";
 import { validateReachDistance } from "./validateReachDistance";
 import { validateSegmentLength } from "./validateSegmentLength";
@@ -18,7 +19,7 @@ export function prepareSolveTwoBoneIK(
     const clamped: boolean = distance < min || distance > max;
     const reach: number = Math.min(Math.max(distance, min), max);
     const magnitude: number = Math.max(longest, reach);
-    const scaled: boolean = magnitude < 2 ** -511 || magnitude > 2 ** 510;
+    const scaled: boolean = magnitude < powBinary64(2, -511) || magnitude > powBinary64(2, 510);
     const u: number = scaled ? upper / magnitude : upper;
     const l: number = scaled ? lower / magnitude : lower;
     const d: number = scaled ? reach / magnitude : reach;

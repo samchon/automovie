@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { dot as dotVector3 } from "../../vectors/vector3/dot";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
@@ -46,8 +47,8 @@ function createExactCertifyWorkspace(): IExactCertifyWorkspace {
   };
 }
 
-const FAST_MIN: number = 2 ** -450;
-const FAST_MAX: number = 2 ** 450;
+const FAST_MIN: number = powBinary64(2, -450);
+const FAST_MAX: number = powBinary64(2, 450);
 
 // Re-entrancy-guarded overwritten certified GJK simplex workspaces; nested
 // calls allocate fresh so concurrent/re-entrant probes never alias.
@@ -262,7 +263,7 @@ function scaledDirection(
     Math.abs(axis.z),
   );
   if (magnitude === 0) return undefined;
-  return magnitude >= 2 ** -450 && magnitude <= 2 ** 450
+  return magnitude >= powBinary64(2, -450) && magnitude <= powBinary64(2, 450)
     ? { x: axis.x, y: axis.y, z: axis.z }
     : { x: axis.x / magnitude, y: axis.y / magnitude, z: axis.z / magnitude };
 }
@@ -554,7 +555,15 @@ function certifyExactCoords(
       startBy = probeB[1]!;
       startBz = probeB[2]!;
       const startUpper: number = addScalarUpper(
-        normUpperPair(startAx, startAy, startAz, startBx, startBy, startBz, arithmetic),
+        normUpperPair(
+          startAx,
+          startAy,
+          startAz,
+          startBx,
+          startBy,
+          startBz,
+          arithmetic,
+        ),
         -radiusLo,
       );
       if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;
@@ -573,7 +582,15 @@ function certifyExactCoords(
       startBy = bCoords[1]!;
       startBz = bCoords[2]!;
       const startUpper: number = addScalarUpper(
-        normUpperPair(startAx, startAy, startAz, startBx, startBy, startBz, arithmetic),
+        normUpperPair(
+          startAx,
+          startAy,
+          startAz,
+          startBx,
+          startBy,
+          startBz,
+          arithmetic,
+        ),
         -radiusLo,
       );
       if (Number.isFinite(startUpper) && startUpper < upper) upper = startUpper;

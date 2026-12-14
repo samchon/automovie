@@ -24,10 +24,7 @@ export function readHumanF1RootParent(
     throw new Error(
       "parent raw-coordinate prior requires its actual path2",
     );
-  const speed: number = AutoMovieCoreSolidVector.dot(
-    normal,
-    jet.first.origin,
-  );
+  const speed: number = AutoMovieCoreSolidVector.dot(normal, jet.first.origin);
   if (Math.abs(speed) === Infinity || speed <= 0)
     throw new Error("parent path coordinate has no positive speed");
   const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(

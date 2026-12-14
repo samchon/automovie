@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreEnvelope,
+  AutoMovieCoreMath,
   AutoMovieCoreSolidVector,
 } from "@automovie/core";
 import type {
@@ -55,10 +56,7 @@ export function humanArmAxisWalk(
       const b: AutoMovieVector3Tuple = blend(start + i * h, middle);
       const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
         AutoMovieCoreSolidVector.add(
-          AutoMovieCoreSolidVector.add(
-            a,
-            AutoMovieCoreSolidVector.scale(m, 4),
-          ),
+          AutoMovieCoreSolidVector.add(a, AutoMovieCoreSolidVector.scale(m, 4)),
           b,
         ),
         h / 6,
@@ -111,10 +109,10 @@ export function humanArmAxisWalk(
     const b: AutoMovieVector3Tuple = points[i + 1]!;
     const ta: AutoMovieVector3Tuple = tangents[i]!;
     const tb: AutoMovieVector3Tuple = tangents[i + 1]!;
-    const h00: number = 2 * t ** 3 - 3 * t ** 2 + 1;
-    const h10: number = t ** 3 - 2 * t ** 2 + t;
-    const h01: number = -2 * t ** 3 + 3 * t ** 2;
-    const h11: number = t ** 3 - t ** 2;
+    const h00: number = 2 * AutoMovieCoreMath.pow(t, 3) - 3 * t ** 2 + 1;
+    const h10: number = AutoMovieCoreMath.pow(t, 3) - 2 * t ** 2 + t;
+    const h01: number = -2 * AutoMovieCoreMath.pow(t, 3) + 3 * t ** 2;
+    const h11: number = AutoMovieCoreMath.pow(t, 3) - t ** 2;
 
     return [0, 1, 2].map(
       (k: number): number =>
@@ -160,10 +158,7 @@ function cornerAlong(
   point: AutoMovieVector3Tuple,
   l: AutoMovieVector3Tuple,
 ): number {
-  const w: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    origin,
-    point,
-  );
+  const w: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(origin, point);
   const p: number = AutoMovieCoreSolidVector.dot(u, l);
   const q: number = AutoMovieCoreSolidVector.dot(u, w);
   const r: number = AutoMovieCoreSolidVector.dot(l, w);

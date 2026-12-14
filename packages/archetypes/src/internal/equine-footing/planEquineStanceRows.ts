@@ -93,9 +93,7 @@ export function planEquineStanceRows<Id extends string, D extends string>(
     const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
       prepareBlendEquineStanceSupport(start.trunk, loaded);
     const time: number =
-      AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(
-        EQUINE_STANCE_LOAD,
-      );
+      AutoMovieCoreMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
     return {
       ...base,
       keys: [EQUINE_STANCE_LOAD, 1],

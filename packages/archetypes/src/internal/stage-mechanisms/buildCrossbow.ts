@@ -93,11 +93,7 @@ export function buildCrossbow(
   );
   builder.box(
     "stirrup",
-    AutoMovieCoreVector3.create(
-      BOW_CROSSBOW.stirrup,
-      r,
-      BOW_CROSSBOW.stirrup,
-    ),
+    AutoMovieCoreVector3.create(BOW_CROSSBOW.stirrup, r, BOW_CROSSBOW.stirrup),
     AutoMovieCoreVector3.create(
       0,
       top,

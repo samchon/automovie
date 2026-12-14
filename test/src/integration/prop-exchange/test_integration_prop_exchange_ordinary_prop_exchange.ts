@@ -254,9 +254,7 @@ export async function test_integration_prop_exchange_ordinary_prop_exchange(): P
     [],
     "the refused stand never plays",
   );
-  const hips = independent.value.bones("extra")(
-    0,
-  )[AutoMovieCoreBoneIndex.hips];
+  const hips = independent.value.bones("extra")(0)[AutoMovieCoreBoneIndex.hips];
   assert.ok(hips, "the fallback still resolves the standing performer");
   assert.ok(
     hips.worldPosition.y > 0 && Object.values(hips.worldPosition).every(Number.isFinite),

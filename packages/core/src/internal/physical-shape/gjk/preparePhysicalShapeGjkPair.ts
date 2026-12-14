@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
@@ -129,7 +130,9 @@ function prepareRotation(
     Math.abs(q.w),
   );
   const divisor: IGjkInterval = toGjkExactInterval(
-    largest < 2 ** -450 || largest > 2 ** 450 ? largest : 1,
+    largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+      ? largest
+      : 1,
   );
   const [x, y, z, w] = components.map((value) =>
     arithmetic.divide(toGjkExactInterval(value), divisor),

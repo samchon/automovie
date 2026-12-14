@@ -48,12 +48,17 @@ export function buildHumanArmClearanceArcSeeds(
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const OFFSET_COUNT: number = 14;
-  const candidates: number[][][][] = Array.from({ length: OFFSET_COUNT }, (): number[][][] =>
-    seed.map((arm: readonly (readonly number[])[]): number[][] =>
-      arm.map((q: readonly number[]): number[] => [...q]),
-    ),
+  const candidates: number[][][][] = Array.from(
+    { length: OFFSET_COUNT },
+    (): number[][][] =>
+      seed.map((arm: readonly (readonly number[])[]): number[][] =>
+        arm.map((q: readonly number[]): number[] => [...q]),
+      ),
   );
-  const changed: boolean[] = Array.from({ length: OFFSET_COUNT }, (): boolean => false);
+  const changed: boolean[] = Array.from(
+    { length: OFFSET_COUNT },
+    (): boolean => false,
+  );
 
   for (let a: number = 0; a < local.setups.length; ++a) {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = local.setups[a]!;
@@ -195,7 +200,9 @@ export function buildHumanArmClearanceArcSeeds(
       };
 
       let lat: IAutoMovieVector3 | undefined =
-        peakLocalNormal !== undefined ? projectPerp(peakLocalNormal) : undefined;
+        peakLocalNormal !== undefined
+          ? projectPerp(peakLocalNormal)
+          : undefined;
       const bodyOutRaw: IAutoMovieVector3 = { x: sideSign, y: 0, z: 0 };
       const outward: IAutoMovieVector3 = projectPerp(bodyOutRaw) ?? bodyOutRaw;
       if (lat === undefined) lat = outward;
@@ -214,7 +221,10 @@ export function buildHumanArmClearanceArcSeeds(
         AutoMovieCoreVector3.add(lat, upDir),
       );
       const outUp: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.add(outward, AutoMovieCoreVector3.scale(upDir, 0.35)),
+        AutoMovieCoreVector3.add(
+          outward,
+          AutoMovieCoreVector3.scale(upDir, 0.35),
+        ),
       );
       const bodyFwd: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
       const bodyBack: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -461,5 +471,7 @@ export function buildHumanArmClearanceArcSeeds(
     }
   }
 
-  return candidates.filter((_: number[][][], i: number): boolean => changed[i]!);
+  return candidates.filter(
+    (_: number[][][], i: number): boolean => changed[i]!,
+  );
 }

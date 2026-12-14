@@ -4,11 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { rotateVector as rotateVectorQuaternion } from "../../rotation/quaternion/rotateVector";
 import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 
-const LOW_SCALE: number = 2 ** -511;
-const HIGH_SCALE: number = 2 ** 511;
+const LOW_SCALE: number = powBinary64(2, -511);
+const HIGH_SCALE: number = powBinary64(2, 511);
 
 /**
  * Prepare a placed collider's world support point along a world direction.

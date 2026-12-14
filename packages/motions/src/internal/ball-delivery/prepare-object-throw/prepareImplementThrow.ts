@@ -416,10 +416,7 @@ function computeLeverHandVelocity(
   hand: IAutoMovieVector3,
   velocity: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    working,
-    shoulder,
-  );
+  const r: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(working, shoulder);
   const rSq: number = AutoMovieCoreVector3.dot(r, r);
   if (rSq <= 1e-8) return velocity;
   const w: IAutoMovieVector3 = AutoMovieCoreVector3.scale(

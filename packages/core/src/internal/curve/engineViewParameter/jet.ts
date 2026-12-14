@@ -1,5 +1,7 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
+
 /**
  * First two parameter derivatives in station, `null` at a singular endpoint.
  */
@@ -17,7 +19,7 @@ export function jet(
       ? null
       : [
           1 / (2 * Math.sqrt(d)),
-          (parameter.end === "bottom" ? -1 : 1) / (4 * d ** 1.5),
+          (parameter.end === "bottom" ? -1 : 1) / (4 * powBinary64(d, 1.5)),
         ];
   }
   const a: number = station - parameter.bottom;
@@ -25,5 +27,5 @@ export function jet(
   const p: number = a * b;
   return a === 0 || b === 0
     ? null
-    : [1 / Math.sqrt(p), (a - b) / (2 * p ** 1.5)];
+    : [1 / Math.sqrt(p), (a - b) / (2 * powBinary64(p, 1.5))];
 }

@@ -92,9 +92,7 @@ export function prepareHumanArmSweepGradient(
     if (negative === undefined || positive === undefined) return nearest.normal;
     return AutoMovieCoreQuaternion.rotateVector(
       rotation,
-      AutoMovieCoreVector3.prepareLerp(negative, positive)(
-        -low / (high - low),
-      ),
+      AutoMovieCoreVector3.prepareLerp(negative, positive)(-low / (high - low)),
     );
   };
 }

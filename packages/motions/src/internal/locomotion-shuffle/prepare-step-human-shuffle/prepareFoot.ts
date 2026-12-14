@@ -43,9 +43,7 @@ export function prepareFoot(
       ? mirrorHumanPlacement(
           other,
           centre,
-          AutoMovieCoreVector3.fromHeading(
-            shuffle.yaw + shuffle.turn * index,
-          ),
+          AutoMovieCoreVector3.fromHeading(shuffle.yaw + shuffle.turn * index),
         )
       : own;
     const landed: IAutoMovieMotionHumanFoot.IPlacement =

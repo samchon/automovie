@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations";
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
 import { DETERMINANT_PRODUCTS } from "./DETERMINANT_PRODUCTS";
 import { PRODUCT_GRID } from "./PRODUCT_GRID";
@@ -49,5 +50,5 @@ export function exactSignedVolume(
     (twiceRemainder === denominator && leading % 2n !== 0n)
   )
     leading++;
-  return (sum < 0n ? -1 : 1) * Number(leading) * 2 ** (PRODUCT_GRID + shift);
+  return (sum < 0n ? -1 : 1) * Number(leading) * powBinary64(2, PRODUCT_GRID + shift);
 }

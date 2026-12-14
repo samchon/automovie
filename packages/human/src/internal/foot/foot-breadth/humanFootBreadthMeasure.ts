@@ -181,10 +181,7 @@ export function humanFootBreadthMeasure(
       if (!candidates.success)
         return humanResultContext(candidates, `${part.name}`);
       for (const station of candidates.value) {
-        const edgeResult = AutoMovieCoreViewOutlineRead.value(
-          outline,
-          station,
-        );
+        const edgeResult = AutoMovieCoreViewOutlineRead.value(outline, station);
         if (!edgeResult.success) return humanResultContext(edgeResult, `${part.name}`);
         const edge = edgeResult.value;
         const frame: IAutoMovieLoftSectionFrame = axis.at(station);

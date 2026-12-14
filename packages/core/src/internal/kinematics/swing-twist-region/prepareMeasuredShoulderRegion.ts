@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { dot } from "../../vectors/vector3";
 import { SWING_TWIST_RAYS } from "../swing-twist/SWING_TWIST_RAYS";
@@ -71,7 +72,7 @@ export function prepareMeasuredShoulderRegion(
   // The right arm runs along the negative rig twist axis. Its forward and
   // downward displacements both reverse relative to the positive-axis ray.
   const forward: number = side === "left" ? 1 : -1;
-  const resolution: number = SCAN / 2 ** HALVINGS;
+  const resolution: number = SCAN / powBinary64(2, HALVINGS);
   for (let ray: number = 0; ray < table.length; ++ray) {
     const at: ReturnType<typeof direction> = direction(ray * step);
     table[ray] = bracketedBisection((degrees: number): boolean => {

@@ -1,8 +1,5 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,

@@ -181,7 +181,9 @@ export function prepareHumanFlightRotation(
       }, context.offset + start), entered, targetOf);
     // Brent (1973), chapter 5. Minimize the height of the pelvis
     // above its nearest competitor between upright and supine.
-    let gap: (orientation: IAutoMovieQuaternion) => number = prepareHipGap(terminalJoints);
+    let gap: (orientation: IAutoMovieQuaternion) => number = prepareHipGap(
+      terminalJoints,
+    );
     let fit: AutoMovieCoreMath.IBracketedMinimumResult = AutoMovieCoreMath.bracketedMinimum(
       (turns: number): number => gap(requested(turns)),
       -0.25,
@@ -366,7 +368,17 @@ export function prepareHumanFlightRotation(
       });
     return {
       success: true,
-      value: { duration, end, closed, open, apex, joints, solution, centres, step },
+      value: {
+        duration,
+        end,
+        closed,
+        open,
+        apex,
+        joints,
+        solution,
+        centres,
+        step,
+      },
     };
   }
 
@@ -539,7 +551,11 @@ export function prepareHumanFlightRotation(
     jointsAtLand: IAutoMovieMotionHumanPosture["joints"],
   ): (rotation: IAutoMovieQuaternion) => number {
     const reading: ReturnType<ReturnType<typeof prepareHumanFloorReading>["read"]> =
-      prepareHumanFloorReading(body, [], []).read({ ...flat, joints: jointsAtLand, limbs: {} });
+      prepareHumanFloorReading(body, [], []).read({
+        ...flat,
+        joints: jointsAtLand,
+        limbs: {},
+      });
     const lifts: number[] = reading.spots.map(
       (point: IAutoMovieVector3, index: number): number => point.y - reading.heights[index]!,
     );

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreCamera,
-  AutoMovieCoreProjection,
-} from "@automovie/core";
+import { AutoMovieCoreCamera, AutoMovieCoreProjection } from "@automovie/core";
 import type {
   IAutoMovieResolvedCamera,
   IAutoMovieShot,

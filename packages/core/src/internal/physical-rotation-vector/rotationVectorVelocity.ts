@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { add } from "../vectors/vector3/add";
 import { cross } from "../vectors/vector3/cross";
 import { length } from "../vectors/vector3/length";
@@ -20,7 +21,7 @@ export function rotationVectorVelocity(
       : 0.5 - (angle * angle) / 24;
   const second: number =
     angle > 1e-5
-      ? (angle - Math.sin(angle)) / angle ** 3
+      ? (angle - Math.sin(angle)) / powBinary64(angle, 3)
       : 1 / 6 - (angle * angle) / 120;
   const turned: IAutoMovieVector3 = cross(vector, derivative);
   return add(

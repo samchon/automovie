@@ -52,13 +52,11 @@ export function solidTraceSolveAdvance(
       (v: number, i: number): number =>
         v + current.rate[i]! * step + (current.rate2[i]! * step * step) / 2,
     ) as AutoMovieSolidChartVector4;
-    const predicted: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine(
-      [
-        [1, current.point],
-        [step, current.tangent],
-        [(step * step) / 2, current.second],
-      ],
-    );
+    const predicted: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      [1, current.point],
+      [step, current.tangent],
+      [(step * step) / 2, current.second],
+    ]);
     const t: number =
       Math.abs(target - current.t - step) === 0 ? target : current.t + step;
     if (t === current.t) return null;

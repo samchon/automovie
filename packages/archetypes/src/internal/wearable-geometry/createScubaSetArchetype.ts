@@ -57,11 +57,7 @@ export function createScubaSetArchetype(
   builder.ball(
     "first-stage",
     0.035,
-    AutoMovieCoreVector3.create(
-      0,
-      d.length / 2 + 0.03,
-      0.02 + d.diameter / 2,
-    ),
+    AutoMovieCoreVector3.create(0, d.length / 2 + 0.03, 0.02 + d.diameter / 2),
     {
       color: "#6b7177",
     },

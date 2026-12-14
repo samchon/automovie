@@ -276,9 +276,7 @@ export function prepareHumanArmTrajectoryConvexification(
             }
           const length: number = AutoMovieCoreVector3.length(d);
           if (speed && length > 1e-6) {
-            const s: ILinear = step(
-              AutoMovieCoreVector3.scale(d, 1 / length),
-            );
+            const s: ILinear = step(AutoMovieCoreVector3.scale(d, 1 / length));
             if (s.idx.length > 0)
               rows.push({
                 key: `v|${a}|${k}|${probe}`,

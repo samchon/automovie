@@ -65,9 +65,7 @@ export function crossRideReinGrip(
     posture,
     grip,
   ).rotation!;
-  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    grip.normal,
-  );
+  const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(grip.normal);
   if (shown !== undefined) {
     // The hand's turn as the law before asked it, its arm's goal, so the hold continues that goal exactly; the displayed hand where it gave none.
     const asked: IAutoMovieQuaternion | undefined = (

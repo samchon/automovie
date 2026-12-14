@@ -366,11 +366,7 @@ function error(
     );
   for (let i: number = 0; i < p.length - 1; i++) {
     const restricted: AutoMovieBernsteinPolynomial64 =
-      AutoMovieCoreBernsteinSubdivision64.restrict(
-        controls,
-        u[i]!,
-        u[i + 1]!,
-      );
+      AutoMovieCoreBernsteinSubdivision64.restrict(controls, u[i]!, u[i + 1]!);
     const chord: AutoMovieBernsteinPolynomial64 =
       AutoMovieCoreBernsteinAlgebra64.elevate([p[i]!, p[i + 1]!], 3);
     const estimate: number = Math.max(

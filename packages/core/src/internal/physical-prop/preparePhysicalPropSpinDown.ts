@@ -8,6 +8,7 @@ import type {
 import { AutoMovieCoreQuaternion as Quaternion } from "../../math/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
 import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
@@ -52,9 +53,9 @@ export function preparePhysicalPropSpinDown(
   const alpha0: number = tilt * Quaternion.DEG2RAD;
   const dissipation: number = (2 * Math.PI * viscosity * radius) / mass;
   const singularity: number =
-    dissipation === 0 ? Infinity : alpha0 ** 3 / dissipation;
+    dissipation === 0 ? Infinity : powBinary64(alpha0, 3) / dissipation;
   const unsupported: number =
-    ((2 * radius) / (9 * gravity)) ** (3 / 5) * dissipation ** (1 / 5);
+    powBinary64((2 * radius) / (9 * gravity), 3 / 5) * powBinary64(dissipation, 1 / 5);
   const duration: number =
     tilt === 0 ? 0 : Math.max(0, singularity - unsupported);
   const flat: number = start + duration;
@@ -117,7 +118,7 @@ export function preparePhysicalPropSpinDown(
       rate: (t: number): number =>
         t < start || t >= flat
           ? 0
-          : (omega0 * (1 - (t - start) / singularity) ** (-1 / 6)) / (2 * Math.PI),
+          : (omega0 * powBinary64(1 - (t - start) / singularity, -1 / 6)) / (2 * Math.PI),
       at: (t: number): IAutoMovieMotionFrameSample => {
         if (t < start) return hold(initialHeight, { ...initialRotation });
         if (t >= flat) return hold(half, { ...restingRotation });
@@ -125,7 +126,7 @@ export function preparePhysicalPropSpinDown(
         const consumed: number = elapsed / singularity;
         const remaining: number = 1 - consumed;
         const alpha: number = alpha0 * Math.cbrt(remaining);
-        const rate: number = omega0 * remaining ** (-1 / 6);
+        const rate: number = omega0 * powBinary64(remaining, -1 / 6);
         // Integrate the contact phase without subtracting nearly equal powers.
         const phase: number =
           consumed === 0

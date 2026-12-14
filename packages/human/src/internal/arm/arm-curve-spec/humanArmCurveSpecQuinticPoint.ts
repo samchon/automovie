@@ -1,3 +1,4 @@
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmCurveSpec,
@@ -27,7 +28,7 @@ export function humanArmCurveSpecQuinticPoint(
   );
   const w: number[] = [0, 1, 2, 3, 4, 5].map(
     (j: number): number =>
-      BINOMIAL5[j]! * Math.pow(1 - t, 5 - j) * Math.pow(t, j),
+      BINOMIAL5[j]! * AutoMovieCoreMath.pow(1 - t, 5 - j) * AutoMovieCoreMath.pow(t, j),
   );
   return [0, 1, 2].map((c: number): number =>
     p.reduce(

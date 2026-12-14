@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import { segmentOf } from "../inspection-identity/segmentOf";
+import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
@@ -149,7 +150,8 @@ export function createPersistentCollisionWorld(
       });
     }
 
-    if (isMesh(object)) {
+    // A morph region piece is read with the part mesh it hangs under.
+    if (isMesh(object) && !isMorphRegionMesh(object)) {
       if (
         readBoundCollisionCord(object) !== undefined ||
         isInstancedMesh(object)

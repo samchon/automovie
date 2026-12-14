@@ -23,10 +23,7 @@ export function prepareHumanRootChange(
     (key: IHumanChangeKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
       type: key.type,
       time: key.time,
-      value: AutoMovieCoreVector3.subtract(
-        key.changed.root,
-        key.beneath.root,
-      ),
+      value: AutoMovieCoreVector3.subtract(key.changed.root, key.beneath.root),
     }),
   );
   const turns: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] = keys.map(

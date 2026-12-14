@@ -78,11 +78,7 @@ export function createHighChairArchetype(
   );
   builder.box(
     "back",
-    AutoMovieCoreVector3.create(
-      d.seatWidth,
-      d.height - seat,
-      ESTIMATES.shell,
-    ),
+    AutoMovieCoreVector3.create(d.seatWidth, d.height - seat, ESTIMATES.shell),
     AutoMovieCoreVector3.create(
       0,
       (d.height + seat) / 2,

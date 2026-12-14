@@ -37,10 +37,7 @@ export function geometryQuadrupedNostrils(
   const length: number = AutoMovieCoreVector3.length(span);
   if (length <= 0)
     throw new RangeError("Nostrils need a head with a positive length");
-  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    span,
-    1 / length,
-  );
+  const along: IAutoMovieVector3 = AutoMovieCoreVector3.scale(span, 1 / length);
   const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.cross(UP, along),
   );

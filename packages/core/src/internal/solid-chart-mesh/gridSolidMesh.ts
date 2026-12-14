@@ -334,6 +334,7 @@ export function gridSolidMesh(
         b,
         c,
         d,
+        j,
         wrap,
         choice:
           other < GRID_SOLID_MESH_BEND * first
@@ -381,8 +382,63 @@ export function gridSolidMesh(
     sums.other < sums.first * (1 - GRID_SOLID_MESH_DIAGONAL_ROUNDING)
       ? "other"
       : "first";
-  for (const cut of cuts)
-    if ((cut.choice === "tie" ? tie : cut.choice) === "other")
+  // A periodic face with a sharp fissure fold along its quarter-period
+  // meridians (`n/4` and `3n/4`, where opposing lip or lid linings meet at
+  // >90 degrees) mirrors undecided diagonal ties across quadrants so both
+  // commissures receive balanced 2+2 / 1+1 incidence and bilateral normal
+  // symmetry instead of opposite +Y / -Y normal tilts.
+  let quadrantMirror: boolean = false;
+  if (period !== undefined && columns % 4 === 0 && stations.length >= 2) {
+    const q: number = columns / 4;
+    const cellNormal = (i: number, col: number): AutoMovieVector3Tuple => {
+      const next: number = (col + 1) % phases.length;
+      const e1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+        jets[i + 1]![col]!.p,
+        jets[i]![col]!.p,
+      );
+      const e2: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
+        jets[i]![next]!.p,
+        jets[i]![col]!.p,
+      );
+      return AutoMovieCoreSolidVector.cross(e1, e2);
+    };
+    let folded: boolean = false;
+    for (let i: number = 0; i + 1 < stations.length; ++i) {
+      if (
+        !(
+          cells[i]![q - 1] &&
+          cells[i]![q] &&
+          cells[i]![3 * q - 1] &&
+          cells[i]![3 * q]
+        )
+      )
+        continue;
+      const rightDot: number = AutoMovieCoreSolidVector.dot(
+        cellNormal(i, q - 1),
+        cellNormal(i, q),
+      );
+      const leftDot: number = AutoMovieCoreSolidVector.dot(
+        cellNormal(i, 3 * q - 1),
+        cellNormal(i, 3 * q),
+      );
+      if (rightDot < 0 && leftDot < 0) {
+        folded = true;
+        break;
+      }
+    }
+    quadrantMirror = folded;
+  }
+  const quarter: number = columns / 4;
+  for (const cut of cuts) {
+    const picked: "first" | "other" =
+      cut.choice !== "tie"
+        ? cut.choice
+        : quadrantMirror
+          ? (Math.floor(cut.j / quarter) & 1) === 1
+            ? "first"
+            : "other"
+          : tie;
+    if (picked === "other")
       full.push(
         { vertices: [cut.a, cut.b, cut.d], lifts: [0, 0, cut.wrap] },
         { vertices: [cut.b, cut.c, cut.d], lifts: [0, cut.wrap, cut.wrap] },
@@ -392,6 +448,7 @@ export function gridSolidMesh(
         { vertices: [cut.a, cut.b, cut.c], lifts: [0, 0, cut.wrap] },
         { vertices: [cut.a, cut.c, cut.d], lifts: [0, cut.wrap, cut.wrap] },
       );
+  }
   const readers: ((u: number, v: number) => boolean)[] = loops.map(
     (loop: IAutoMovieSolidMesh.ILoop): ((u: number, v: number) => boolean) =>
       solidCyclePreparePolyline(loop, period),

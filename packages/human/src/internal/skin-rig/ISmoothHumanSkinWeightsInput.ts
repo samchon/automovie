@@ -7,13 +7,23 @@ export interface ISmoothHumanSkinWeightsInput {
   indices: readonly number[];
   coordinates: readonly number[];
   owners: readonly string[];
+  /**
+   * For each vertex, the first vertex on its 10-micrometre grid point
+   * (`groupCoincidentHumanSkinVertices` at scale 1e5), so seam copies share
+   * one graph node.
+   */
+  coincident: Int32Array;
   jointCount: number;
+  /**
+   * Columns replaced by body transfer. Retain every complete smoothed
+   * row that can still contain a joint outside those columns.
+   */
+  transferred?: readonly boolean[];
   boneIndices: number[];
   weights: number[];
-  mouthOriginMetres: AutoMovieVector3Tuple;
-  jawOriginMetres: AutoMovieVector3Tuple;
   pelvisOriginMetres: AutoMovieVector3Tuple;
-  neckSpan: number;
+  /** Owners whose weights are final, held as Dirichlet nodes. */
+  kept?: ReadonlySet<string>;
   /** Target geodesic smoothing sigma in metres (auto-adapts iterations to edge length). */
   targetSigmaMetres?: number;
 }

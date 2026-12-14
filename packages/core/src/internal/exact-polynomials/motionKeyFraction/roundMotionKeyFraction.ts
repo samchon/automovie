@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { exponent } from "./exponent";
 import { onGrid } from "./onGrid";
@@ -48,7 +49,7 @@ export function roundMotionKeyFraction(
         ++mantissa;
     }
   }
-  const value: number = Number(mantissa) * 2 ** grid;
+  const value: number = Number(mantissa) * powBinary64(2, grid);
   return negative ? -value : value;
 }
 

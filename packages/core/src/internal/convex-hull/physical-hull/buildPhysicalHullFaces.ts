@@ -25,183 +25,6 @@ let sharedVMark: Int32Array = new Int32Array(128);
 let sharedStamp: number = 0;
 
 /**
- * Compute an in-plane basis `(u, v)` matching `preparePhysicalHullLoop` and
- * order 3 or 4 coplanar convex-polygon vertices counter-clockwise starting at
- * the minimum `(u, v)` vertex. Returns `null` if collinear/non-convex so the
- * caller falls back to Andrew's monotone chain.
- */
-function orderSmallLoop(
-  points: readonly IAutoMovieVector3[],
-  verts: readonly number[],
-  vCount: number,
-  nx: number,
-  ny: number,
-  nz: number,
-): IAutoMovieVector3[] | null {
-  const anx: number = Math.abs(nx);
-  const any: number = Math.abs(ny);
-  const anz: number = Math.abs(nz);
-  let ux: number;
-  let uy: number;
-  let uz: number;
-  if (anx <= any && anx <= anz) {
-    ux = 0;
-    uy = nz;
-    uz = -ny;
-  } else if (any <= anz) {
-    ux = -nz;
-    uy = 0;
-    uz = nx;
-  } else {
-    ux = ny;
-    uy = -nx;
-    uz = 0;
-  }
-  const uLenSq: number = ux * ux + uy * uy + uz * uz;
-  const uLen: number =
-    uLenSq > 1e-290 && uLenSq < 1e290
-      ? Math.sqrt(uLenSq)
-      : Math.hypot(ux, uy, uz);
-  if (uLen === 0) return null;
-  const inv: number = 1 / uLen;
-  ux *= inv;
-  uy *= inv;
-  uz *= inv;
-  const vx: number = ny * uz - nz * uy;
-  const vy: number = nz * ux - nx * uz;
-  const vz: number = nx * uy - ny * ux;
-
-  if (vCount === 3) {
-    let a: IAutoMovieVector3 = points[verts[0]!]!;
-    let b: IAutoMovieVector3 = points[verts[1]!]!;
-    let c: IAutoMovieVector3 = points[verts[2]!]!;
-    let x0: number = a.x * ux + a.y * uy + a.z * uz;
-    let y0: number = a.x * vx + a.y * vy + a.z * vz;
-    let x1: number = b.x * ux + b.y * uy + b.z * uz;
-    let y1: number = b.x * vx + b.y * vy + b.z * vz;
-    let x2: number = c.x * ux + c.y * uy + c.z * uz;
-    let y2: number = c.x * vx + c.y * vy + c.z * vz;
-    if (x1 < x0 || (x1 === x0 && y1 < y0)) {
-      const tp: IAutoMovieVector3 = a;
-      const tx: number = x0;
-      const ty: number = y0;
-      a = b;
-      x0 = x1;
-      y0 = y1;
-      b = tp;
-      x1 = tx;
-      y1 = ty;
-    }
-    if (x2 < x0 || (x2 === x0 && y2 < y0)) {
-      const tp: IAutoMovieVector3 = a;
-      const tx: number = x0;
-      const ty: number = y0;
-      a = c;
-      x0 = x2;
-      y0 = y2;
-      c = tp;
-      x2 = tx;
-      y2 = ty;
-    }
-    const cross2d: number = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-    if (cross2d > 0) return [a, b, c];
-    if (cross2d < 0) return [a, c, b];
-    return null;
-  }
-
-  // Strictly convex 4-vertex quad fast path: sort by polar angle about the
-  // minimum (u, v) vertex and verify strict convexity (every turn > 0).
-  let p0: IAutoMovieVector3 = points[verts[0]!]!;
-  let p1: IAutoMovieVector3 = points[verts[1]!]!;
-  let p2: IAutoMovieVector3 = points[verts[2]!]!;
-  let p3: IAutoMovieVector3 = points[verts[3]!]!;
-  let x0: number = p0.x * ux + p0.y * uy + p0.z * uz;
-  let y0: number = p0.x * vx + p0.y * vy + p0.z * vz;
-  let x1: number = p1.x * ux + p1.y * uy + p1.z * uz;
-  let y1: number = p1.x * vx + p1.y * vy + p1.z * vz;
-  let x2: number = p2.x * ux + p2.y * uy + p2.z * uz;
-  let y2: number = p2.x * vx + p2.y * vy + p2.z * vz;
-  let x3: number = p3.x * ux + p3.y * uy + p3.z * uz;
-  let y3: number = p3.x * vx + p3.y * vy + p3.z * vz;
-  if (x1 < x0 || (x1 === x0 && y1 < y0)) {
-    const tp: IAutoMovieVector3 = p0;
-    const tx: number = x0;
-    const ty: number = y0;
-    p0 = p1;
-    x0 = x1;
-    y0 = y1;
-    p1 = tp;
-    x1 = tx;
-    y1 = ty;
-  }
-  if (x2 < x0 || (x2 === x0 && y2 < y0)) {
-    const tp: IAutoMovieVector3 = p0;
-    const tx: number = x0;
-    const ty: number = y0;
-    p0 = p2;
-    x0 = x2;
-    y0 = y2;
-    p2 = tp;
-    x2 = tx;
-    y2 = ty;
-  }
-  if (x3 < x0 || (x3 === x0 && y3 < y0)) {
-    const tp: IAutoMovieVector3 = p0;
-    const tx: number = x0;
-    const ty: number = y0;
-    p0 = p3;
-    x0 = x3;
-    y0 = y3;
-    p3 = tp;
-    x3 = tx;
-    y3 = ty;
-  }
-  // Order p1, p2, p3 counter-clockwise around p0 via 3-element sorting network.
-  if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0) {
-    const tp: IAutoMovieVector3 = p1;
-    const tx: number = x1;
-    const ty: number = y1;
-    p1 = p2;
-    x1 = x2;
-    y1 = y2;
-    p2 = tp;
-    x2 = tx;
-    y2 = ty;
-  }
-  if ((x2 - x0) * (y3 - y0) - (y2 - y0) * (x3 - x0) < 0) {
-    const tp: IAutoMovieVector3 = p2;
-    const tx: number = x2;
-    const ty: number = y2;
-    p2 = p3;
-    x2 = x3;
-    y2 = y3;
-    p3 = tp;
-    x3 = tx;
-    y3 = ty;
-  }
-  if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0) {
-    const tp: IAutoMovieVector3 = p1;
-    const tx: number = x1;
-    const ty: number = y1;
-    p1 = p2;
-    x1 = x2;
-    y1 = y2;
-    p2 = tp;
-    x2 = tx;
-    y2 = ty;
-  }
-  // Verify all 4 corners make strictly positive CCW turns (no interior/collinear 4th vertex).
-  if (
-    (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1) > 0 &&
-    (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2) > 0 &&
-    (x3 - x2) * (y0 - y3) - (y3 - y2) * (x0 - x3) > 0 &&
-    (x0 - x3) * (y1 - y0) - (y0 - y3) * (x1 - x0) > 0
-  )
-    return [p0, p1, p2, p3];
-  return null;
-}
-
-/**
  * The faces of the convex hull of a point set: each face's outward unit
  * normal, its plane offset along that normal and its vertex loop, counter
  * clockwise seen from outside.
@@ -471,11 +294,7 @@ export function buildPhysicalHullFaces(
       // Fall back to exact `physicalHullPlanes` for this component's triangles.
       for (let ci: number = 0; ci < comp.length; ++ci) {
         const tri: IPhysicalHullTriangle = comp[ci]!;
-        fallbackTriangles.push(
-          tri.corners[0],
-          tri.corners[1],
-          tri.corners[2],
-        );
+        fallbackTriangles.push(tri.corners[0], tri.corners[1], tri.corners[2]);
       }
     }
   } finally {
@@ -552,4 +371,181 @@ export function buildPhysicalHullFaces(
     tolerance,
     includeTables,
   );
+}
+
+/**
+ * Compute an in-plane basis `(u, v)` matching `preparePhysicalHullLoop` and
+ * order 3 or 4 coplanar convex-polygon vertices counter-clockwise starting at
+ * the minimum `(u, v)` vertex. Returns `null` if collinear/non-convex so the
+ * caller falls back to Andrew's monotone chain.
+ */
+function orderSmallLoop(
+  points: readonly IAutoMovieVector3[],
+  verts: readonly number[],
+  vCount: number,
+  nx: number,
+  ny: number,
+  nz: number,
+): IAutoMovieVector3[] | null {
+  const anx: number = Math.abs(nx);
+  const any: number = Math.abs(ny);
+  const anz: number = Math.abs(nz);
+  let ux: number;
+  let uy: number;
+  let uz: number;
+  if (anx <= any && anx <= anz) {
+    ux = 0;
+    uy = nz;
+    uz = -ny;
+  } else if (any <= anz) {
+    ux = -nz;
+    uy = 0;
+    uz = nx;
+  } else {
+    ux = ny;
+    uy = -nx;
+    uz = 0;
+  }
+  const uLenSq: number = ux * ux + uy * uy + uz * uz;
+  const uLen: number =
+    uLenSq > 1e-290 && uLenSq < 1e290
+      ? Math.sqrt(uLenSq)
+      : Math.hypot(ux, uy, uz);
+  if (uLen === 0) return null;
+  const inv: number = 1 / uLen;
+  ux *= inv;
+  uy *= inv;
+  uz *= inv;
+  const vx: number = ny * uz - nz * uy;
+  const vy: number = nz * ux - nx * uz;
+  const vz: number = nx * uy - ny * ux;
+
+  if (vCount === 3) {
+    let a: IAutoMovieVector3 = points[verts[0]!]!;
+    let b: IAutoMovieVector3 = points[verts[1]!]!;
+    let c: IAutoMovieVector3 = points[verts[2]!]!;
+    let x0: number = a.x * ux + a.y * uy + a.z * uz;
+    let y0: number = a.x * vx + a.y * vy + a.z * vz;
+    let x1: number = b.x * ux + b.y * uy + b.z * uz;
+    let y1: number = b.x * vx + b.y * vy + b.z * vz;
+    let x2: number = c.x * ux + c.y * uy + c.z * uz;
+    let y2: number = c.x * vx + c.y * vy + c.z * vz;
+    if (x1 < x0 || (x1 === x0 && y1 < y0)) {
+      const tp: IAutoMovieVector3 = a;
+      const tx: number = x0;
+      const ty: number = y0;
+      a = b;
+      x0 = x1;
+      y0 = y1;
+      b = tp;
+      x1 = tx;
+      y1 = ty;
+    }
+    if (x2 < x0 || (x2 === x0 && y2 < y0)) {
+      const tp: IAutoMovieVector3 = a;
+      const tx: number = x0;
+      const ty: number = y0;
+      a = c;
+      x0 = x2;
+      y0 = y2;
+      c = tp;
+      x2 = tx;
+      y2 = ty;
+    }
+    const cross2d: number = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+    if (cross2d > 0) return [a, b, c];
+    if (cross2d < 0) return [a, c, b];
+    return null;
+  }
+
+  // Strictly convex 4-vertex quad fast path: sort by polar angle about the
+  // minimum (u, v) vertex and verify strict convexity (every turn > 0).
+  let p0: IAutoMovieVector3 = points[verts[0]!]!;
+  let p1: IAutoMovieVector3 = points[verts[1]!]!;
+  let p2: IAutoMovieVector3 = points[verts[2]!]!;
+  let p3: IAutoMovieVector3 = points[verts[3]!]!;
+  let x0: number = p0.x * ux + p0.y * uy + p0.z * uz;
+  let y0: number = p0.x * vx + p0.y * vy + p0.z * vz;
+  let x1: number = p1.x * ux + p1.y * uy + p1.z * uz;
+  let y1: number = p1.x * vx + p1.y * vy + p1.z * vz;
+  let x2: number = p2.x * ux + p2.y * uy + p2.z * uz;
+  let y2: number = p2.x * vx + p2.y * vy + p2.z * vz;
+  let x3: number = p3.x * ux + p3.y * uy + p3.z * uz;
+  let y3: number = p3.x * vx + p3.y * vy + p3.z * vz;
+  if (x1 < x0 || (x1 === x0 && y1 < y0)) {
+    const tp: IAutoMovieVector3 = p0;
+    const tx: number = x0;
+    const ty: number = y0;
+    p0 = p1;
+    x0 = x1;
+    y0 = y1;
+    p1 = tp;
+    x1 = tx;
+    y1 = ty;
+  }
+  if (x2 < x0 || (x2 === x0 && y2 < y0)) {
+    const tp: IAutoMovieVector3 = p0;
+    const tx: number = x0;
+    const ty: number = y0;
+    p0 = p2;
+    x0 = x2;
+    y0 = y2;
+    p2 = tp;
+    x2 = tx;
+    y2 = ty;
+  }
+  if (x3 < x0 || (x3 === x0 && y3 < y0)) {
+    const tp: IAutoMovieVector3 = p0;
+    const tx: number = x0;
+    const ty: number = y0;
+    p0 = p3;
+    x0 = x3;
+    y0 = y3;
+    p3 = tp;
+    x3 = tx;
+    y3 = ty;
+  }
+  // Order p1, p2, p3 counter-clockwise around p0 via 3-element sorting network.
+  if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0) {
+    const tp: IAutoMovieVector3 = p1;
+    const tx: number = x1;
+    const ty: number = y1;
+    p1 = p2;
+    x1 = x2;
+    y1 = y2;
+    p2 = tp;
+    x2 = tx;
+    y2 = ty;
+  }
+  if ((x2 - x0) * (y3 - y0) - (y2 - y0) * (x3 - x0) < 0) {
+    const tp: IAutoMovieVector3 = p2;
+    const tx: number = x2;
+    const ty: number = y2;
+    p2 = p3;
+    x2 = x3;
+    y2 = y3;
+    p3 = tp;
+    x3 = tx;
+    y3 = ty;
+  }
+  if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) < 0) {
+    const tp: IAutoMovieVector3 = p1;
+    const tx: number = x1;
+    const ty: number = y1;
+    p1 = p2;
+    x1 = x2;
+    y1 = y2;
+    p2 = tp;
+    x2 = tx;
+    y2 = ty;
+  }
+  // Verify all 4 corners make strictly positive CCW turns (no interior/collinear 4th vertex).
+  if (
+    (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1) > 0 &&
+    (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2) > 0 &&
+    (x3 - x2) * (y0 - y3) - (y3 - y2) * (x0 - x3) > 0 &&
+    (x0 - x3) * (y1 - y0) - (y0 - y3) * (x1 - x0) > 0
+  )
+    return [p0, p1, p2, p3];
+  return null;
 }

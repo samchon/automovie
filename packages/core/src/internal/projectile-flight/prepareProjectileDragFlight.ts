@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
 import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
@@ -227,7 +228,7 @@ export function prepareProjectileDragFlight(
   // interpolant is selected by time.
   // https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.integrate.OdeSolution.html
   function extend(chunks: ProjectileDragFlightChunk[], index: number): ProjectileDragFlightChunk {
-    if (index >= 2 ** 32 - 1)
+    if (index >= powBinary64(2, 32) - 1)
       throw new RangeError("projectile flight requires too many chunks");
     for (let c: number = chunks.length; c <= index; c++)
       chunks.push(advance(c, chunks[c - 1]!));

@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -33,10 +30,11 @@ export function atGripPoint(
                   ...site.frame,
                   translation: AutoMovieCoreVector3.add(
                     site.frame.translation,
-                    AutoMovieCoreQuaternion.rotateVector(
-                      site.frame.rotation,
-                      { x: shift, y: 0, z: 0 },
-                    ),
+                    AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, {
+                      x: shift,
+                      y: 0,
+                      z: 0,
+                    }),
                   ),
                 },
               },

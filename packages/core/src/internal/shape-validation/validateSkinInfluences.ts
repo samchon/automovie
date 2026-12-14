@@ -3,9 +3,9 @@ import type { IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 import { validateBufferLength } from "./validateBufferLength";
 
 /**
- * Require four joint references and weights per vertex, each reference an
- * integer index into a palette of `jointCount` joints, each weight in `[0,1]`
- * and each vertex's four weights summing to one within `1e-6`.
+ * Require four or eight joint references and weights per vertex, each reference
+ * an integer index into a palette of `jointCount` joints, each weight in
+ * `[0,1]` and each vertex's weights summing to one within `1e-6`.
  *
  * A skeleton skin and a part skin share this packing; each owner checks what
  * its joints name.
@@ -19,20 +19,22 @@ export function validateSkinInfluences(
   vertexCount: number,
   path: string,
   collector: IAutoMovieViolationAppendRangeSink,
+  slotCount: 4 | 8 = 4,
 ): void {
-  const expected: number = vertexCount * 4;
+  const expected: number = vertexCount * slotCount;
+  const countWord: string = slotCount === 4 ? "four" : `${slotCount}`;
   validateBufferLength(
     influences.boneIndices,
     expected,
     `${path}.boneIndices`,
-    "boneIndices must contain four joint references per position vertex",
+    `boneIndices must contain ${countWord} joint references per position vertex`,
     collector,
   );
   validateBufferLength(
     influences.weights,
     expected,
     `${path}.weights`,
-    "weights must contain four influence values per position vertex",
+    `weights must contain ${countWord} influence values per position vertex`,
     collector,
   );
 
@@ -59,9 +61,12 @@ export function validateSkinInfluences(
     );
 
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
-    const offset: number = vertex * 4;
-    const weights: number[] = influences.weights.slice(offset, offset + 4);
-    if (weights.length === 4) {
+    const offset: number = vertex * slotCount;
+    const weights: number[] = influences.weights.slice(
+      offset,
+      offset + slotCount,
+    );
+    if (weights.length === slotCount) {
       const sum: number = weights.reduce(
         (a: number, b: number): number => a + b,
         0,

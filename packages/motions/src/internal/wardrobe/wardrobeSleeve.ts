@@ -100,10 +100,7 @@ export function wardrobeSleeve(
     },
   );
   // A square sleeve leaves the hand's roll around the passage axis free.
-  const fingers: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    openingOut,
-    -1,
-  );
+  const fingers: IAutoMovieVector3 = AutoMovieCoreVector3.scale(openingOut, -1);
   const turn = AutoMovieCoreQuaternion.prepareAxisAngle(openingOut);
   const oriented: ReturnType<typeof prepareRotation> =
     prepareRotation(side);

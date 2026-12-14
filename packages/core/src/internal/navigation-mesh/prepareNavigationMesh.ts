@@ -460,16 +460,8 @@ function nearestProjection(
   let budget: number = within;
   const dy: number = point.y - y;
   for (const cell of cells) {
-    const x: number = AutoMovieCoreMath.clamp(
-      point.x,
-      cell.min.x,
-      cell.max.x,
-    );
-    const z: number = AutoMovieCoreMath.clamp(
-      point.z,
-      cell.min.z,
-      cell.max.z,
-    );
+    const x: number = AutoMovieCoreMath.clamp(point.x, cell.min.x, cell.max.x);
+    const z: number = AutoMovieCoreMath.clamp(point.z, cell.min.z, cell.max.z);
     const reach: number = Math.hypot(x - point.x, dy, z - point.z);
     if (reach < budget || (reach === budget && best === null)) {
       const projected: IAutoMovieVector3 = { x, y, z };

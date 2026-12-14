@@ -61,11 +61,7 @@ export function layStagePeriodGunConstruction<Id extends string>(
       0.035,
       profile.barrel - 0.08,
     ),
-    AutoMovieCoreVector3.create(
-      0,
-      -0.02,
-      breech + (profile.barrel - 0.08) / 2,
-    ),
+    AutoMovieCoreVector3.create(0, -0.02, breech + (profile.barrel - 0.08) / 2),
     { color: "#6b4a2f", density: 0.6 },
   );
   builder.rod(

@@ -33,9 +33,7 @@ export namespace AutoMovieCorePhysicalSpanContacts {
       IAutoMovieCorePhysicalBinding,
       "ids" | "bones" | "colliders" | "supportWrenches" | "spans" | "segments"
     >,
-    record = AutoMovieCorePhysics.prepareRecordPhysicalContact(
-      bound.colliders,
-    ),
+    record = AutoMovieCorePhysics.prepareRecordPhysicalContact(bound.colliders),
   ): (input: IInput) => void {
     return preparePhysicalSpanContactsRecord(settings, bound, record);
   }

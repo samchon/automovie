@@ -65,11 +65,7 @@ export function oscillatorPreparePair(
       );
       return {
         first: {
-          value: AutoMovieCoreVector3.addScaled(
-            position,
-            offset,
-            -secondShare,
-          ),
+          value: AutoMovieCoreVector3.addScaled(position, offset, -secondShare),
           rate: AutoMovieCoreVector3.addScaled(velocity, rate, -secondShare),
         },
         second: {

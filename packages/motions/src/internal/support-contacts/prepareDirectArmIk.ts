@@ -60,7 +60,10 @@ export function prepareDirectArmIk(
       side === "left" ? "leftShoulder" : "rightShoulder";
     const parentIndex: number = AutoMovieCoreBoneIndex[parentBone];
     const upperIndex: number = AutoMovieCoreBoneIndex[upper];
-    const lowerBasis = chainConstants.rig.jointBasis(lower, "directArmIk lower");
+    const lowerBasis = chainConstants.rig.jointBasis(
+      lower,
+      "directArmIk lower",
+    );
     const decompUpper =
       AutoMovieCoreKinematicsJointRotation.prepareDecomposeJointRotation(
         chainConstants.rig.jointBasis(upper, "directArmIk upper"),
@@ -107,11 +110,26 @@ export function prepareDirectArmIk(
       clampMargin: number = 0,
     ): readonly [number, number, number] | null {
       const rom = AutoMovieCoreDefaultHumanoidRom[bone];
-      const f: number | null = withinAxis(angles.flexion, rom?.flexion, lockedTolerance, clampMargin);
+      const f: number | null = withinAxis(
+        angles.flexion,
+        rom?.flexion,
+        lockedTolerance,
+        clampMargin,
+      );
       if (f === null) return null;
-      const a: number | null = withinAxis(angles.abduction, rom?.abduction, lockedTolerance, clampMargin);
+      const a: number | null = withinAxis(
+        angles.abduction,
+        rom?.abduction,
+        lockedTolerance,
+        clampMargin,
+      );
       if (a === null) return null;
-      const t: number | null = withinAxis(angles.twist, rom?.twist, lockedTolerance, clampMargin);
+      const t: number | null = withinAxis(
+        angles.twist,
+        rom?.twist,
+        lockedTolerance,
+        clampMargin,
+      );
       if (t === null) return null;
       return [f, a, t];
     }
@@ -188,12 +206,21 @@ export function prepareDirectArmIk(
         const pos = evalWithForearmTwist(best.lowerJoint[2] + dt);
         const neg = evalWithForearmTwist(best.lowerJoint[2] - dt);
         const abs0: number = Math.abs(best.effAngles.twist);
-        const absP: number = pos === null ? Infinity : Math.abs(pos.effAngles.twist);
-        const absN: number = neg === null ? Infinity : Math.abs(neg.effAngles.twist);
+        const absP: number = pos === null
+          ? Infinity
+          : Math.abs(pos.effAngles.twist);
+        const absN: number = neg === null
+          ? Infinity
+          : Math.abs(neg.effAngles.twist);
         if (pos !== null && absP < abs0 && absP <= absN) best = pos;
         else if (neg !== null && absN < abs0) best = neg;
       }
-      const effJoint = admitJoint(best.effAngles, effector, 1, clampEffectorMargin);
+      const effJoint = admitJoint(
+        best.effAngles,
+        effector,
+        1,
+        clampEffectorMargin,
+      );
       if (effJoint === null) return false;
       joints[upper] = upperJoint;
       joints[lower] = best.lowerJoint;

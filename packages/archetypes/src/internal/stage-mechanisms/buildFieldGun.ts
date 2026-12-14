@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieVector3,
@@ -436,11 +433,7 @@ export function buildFieldGun(
     id: "lanyard",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        eye.y,
-        eye.z - FIELD_GUN_SERVICE.lanyard,
-      ),
+      AutoMovieCoreVector3.create(0, eye.y, eye.z - FIELD_GUN_SERVICE.lanyard),
       AutoMovieCoreVector3.create(0, 1, 0),
       AutoMovieCoreVector3.create(0, 0, -1),
     ),

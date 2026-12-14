@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { planeConstructionSplitCompose } from "../construction-split/planeConstructionSplitCompose";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -85,11 +86,14 @@ export function createConstructionSplitBoundary(
       const t: number = offset - Math.PI * Math.round(offset / Math.PI);
       const s: number = Math.sin(t);
       const c: number = Math.cos(t);
-      return { success: true, value: {
-        station: origin + height * s ** 4,
-        first: 4 * height * s ** 3 * c,
-        second: 4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
-      } };
+      return {
+        success: true,
+        value: {
+          station: origin + height * powBinary64(s, 4),
+          first: 4 * height * powBinary64(s, 3) * c,
+          second: 4 * height * s ** 2 * (3 * c ** 2 - s ** 2),
+        },
+      };
     };
   }
   const cycles: IAutoMovieSolidCycle.ICycle[] = face.cycles.map(solidCycleCopy);

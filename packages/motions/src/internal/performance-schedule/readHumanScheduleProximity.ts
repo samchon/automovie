@@ -54,9 +54,7 @@ export function readHumanScheduleProximity(
   const place: ReturnType<
     typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
   > =
-    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-      frame,
-    );
+    AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
   const aimCut: ReturnType<typeof segment.context.prepareAim> =
     segment.context.prepareAim(cut.target);
   function effector(t: number): IAutoMovieVector3 {

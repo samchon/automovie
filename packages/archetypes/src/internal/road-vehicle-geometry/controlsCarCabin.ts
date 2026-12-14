@@ -40,20 +40,14 @@ export function controlsCarCabin(
   builder.rod(
     "steering-rim",
     d.steeringDiameter! / 2,
-    AutoMovieCoreVector3.subtract(
-      hub,
-      AutoMovieCoreVector3.scale(axis, 0.015),
-    ),
+    AutoMovieCoreVector3.subtract(hub, AutoMovieCoreVector3.scale(axis, 0.015)),
     AutoMovieCoreVector3.add(hub, AutoMovieCoreVector3.scale(axis, 0.015)),
     { color: CAR_DARK_TRIM },
   );
   builder.rod(
     "steering-column",
     0.02,
-    AutoMovieCoreVector3.subtract(
-      hub,
-      AutoMovieCoreVector3.scale(axis, 0.3),
-    ),
+    AutoMovieCoreVector3.subtract(hub, AutoMovieCoreVector3.scale(axis, 0.3)),
     hub,
     { color: CAR_GREY_TRIM },
   );
@@ -105,10 +99,7 @@ export function controlsCarCabin(
     frame: AutoMovieArchetypeFrame.facing(
       rim,
       axis,
-      AutoMovieCoreVector3.cross(
-        axis,
-        AutoMovieCoreVector3.create(-1, 0, 0),
-      ),
+      AutoMovieCoreVector3.cross(axis, AutoMovieCoreVector3.create(-1, 0, 0)),
     ),
     extent: null,
     grip: "power",

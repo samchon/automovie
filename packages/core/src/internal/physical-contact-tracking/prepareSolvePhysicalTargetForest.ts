@@ -8,6 +8,7 @@ import type {
   IAutoMovieSolvePhysicalTargetStep,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
@@ -290,7 +291,7 @@ export function prepareSolvePhysicalTargetForest(
                 coordinates[index]!.axis.minimum,
                 Math.min(
                   coordinates[index]!.axis.maximum,
-                  value + delta[index]! * scale * 2 ** -backtrack,
+                  value + delta[index]! * scale * powBinary64(2, -backtrack),
                 ),
               ),
           );

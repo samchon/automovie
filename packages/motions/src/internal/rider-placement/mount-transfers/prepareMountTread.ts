@@ -147,9 +147,7 @@ export function prepareMountTread(
           shape,
           owner,
           bounds: AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(pose),
-          solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(
-            pose,
-          ),
+          solid: AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
           patch: AutoMovieCorePhysics.preparePhysicalShapeContactManifold(
             shape,
             plate.shape,

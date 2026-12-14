@@ -1,7 +1,8 @@
 import { overflowsBinary64 } from "../overflowsBinary64";
+import { powBinary64 } from "./powBinary64";
 
-const ADJACENT_UNIT: number = 2 ** -53 * (1 + Number.EPSILON);
-const NORMAL_THRESHOLD: number = 2 ** -969;
+const ADJACENT_UNIT: number = powBinary64(2, -53) * (1 + Number.EPSILON);
+const NORMAL_THRESHOLD: number = powBinary64(2, -969);
 // Reused synchronous 8-byte word scratch for subnormal/extreme bit stepping
 // (no callbacks; completely overwritten on every subnormal call).
 const WORD_VIEW: DataView = new DataView(new ArrayBuffer(8));

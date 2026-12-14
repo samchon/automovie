@@ -261,16 +261,8 @@ export function createMotorcycleArchetype(
       builder.rod(
         `peg-${sign === 1 ? "left" : "right"}`,
         MOTORCYCLE_PEG,
-        AutoMovieCoreVector3.create(
-          sign * 0.15,
-          peg.y - MOTORCYCLE_PEG,
-          peg.z,
-        ),
-        AutoMovieCoreVector3.create(
-          sign * 0.3,
-          peg.y - MOTORCYCLE_PEG,
-          peg.z,
-        ),
+        AutoMovieCoreVector3.create(sign * 0.15, peg.y - MOTORCYCLE_PEG, peg.z),
+        AutoMovieCoreVector3.create(sign * 0.3, peg.y - MOTORCYCLE_PEG, peg.z),
         { color: "#55595f" },
       );
       builder.affordance({

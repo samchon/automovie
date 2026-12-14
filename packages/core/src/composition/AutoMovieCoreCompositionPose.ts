@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../internal/binary64/binary64Operations";
 import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
 import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
@@ -229,7 +230,7 @@ export namespace AutoMovieCoreCompositionPose {
           past: (short: number): boolean => short > 0,
           low: 0,
           high: widest,
-          tolerance: widest * 2 ** -HALVINGS,
+          tolerance: widest * powBinary64(2, -HALVINGS),
         }).low,
       );
       }

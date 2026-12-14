@@ -45,10 +45,7 @@ export function prepareBlendHumanJointPair(
       to: readonly [number, number, number],
     ): ((ratio: number) => readonly [number, number, number]) => {
     const turn: (ratio: number) => IAutoMovieQuaternion =
-        AutoMovieCoreQuaternion.prepareSlerp(
-          rotationOf(from),
-          rotationOf(to),
-        );
+        AutoMovieCoreQuaternion.prepareSlerp(rotationOf(from), rotationOf(to));
     return prepareBlendHumanJointClipped(
       from,
       to,

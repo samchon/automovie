@@ -160,11 +160,7 @@ export function buildCartHorseCart(
     "stay",
     AutoMovieArchetypeCart.SHAFT_RADIUS / 2,
     AutoMovieCoreVector3.create(0, tug, AutoMovieArchetypeCart.SINGLE_TREE),
-    AutoMovieCoreVector3.create(
-      0,
-      draft.y,
-      AutoMovieArchetypeCart.SINGLE_TREE,
-    ),
+    AutoMovieCoreVector3.create(0, draft.y, AutoMovieArchetypeCart.SINGLE_TREE),
     {
       color: AutoMovieArchetypeCart.COLORS.metal,
     },

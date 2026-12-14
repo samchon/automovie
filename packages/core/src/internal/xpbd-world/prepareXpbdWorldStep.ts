@@ -1,6 +1,7 @@
 import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { length } from "../vectors/vector3/length";
 import { prepareRespondXpbdArticulation } from "../xpbd-articulation/prepareRespondXpbdArticulation";
 import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManifolds";
@@ -54,7 +55,7 @@ export function prepareXpbdWorldStep(
     );
   const contactVelocities: ReturnType<typeof prepareSolveXpbdContactVelocities> =
     prepareSolveXpbdContactVelocities(h, length(world.gravity));
-  const acceleration: number = h ** 4;
+  const acceleration: number = powBinary64(h, 4);
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);
   const reusedBoxes: XpbdWorldStepBounds[] = [];

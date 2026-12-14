@@ -47,10 +47,7 @@ export function prepareHumanTrunkPoseHingeNearest(
         AutoMovieCoreVector3.dot(s, hip.axis),
       ),
     );
-    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-      goal,
-      hip.point,
-    );
+    const d: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(goal, hip.point);
     const centre: number =
       (Math.atan2(
         AutoMovieCoreVector3.dot(

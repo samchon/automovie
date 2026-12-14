@@ -6,6 +6,7 @@ import type {
 
 import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
 import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { closest } from "../engineContourSlit64/closest";
 import { controls } from "./controls";
 
@@ -30,7 +31,7 @@ export function partition(
     );
   if (
     leaf.original !== undefined &&
-    (leaf.path === undefined || leaf.path < 0 || leaf.path >= 2 ** leaf.depth)
+    (leaf.path === undefined || leaf.path < 0 || leaf.path >= powBinary64(2, leaf.depth))
   )
     throw new Error("Source half-path metadata is unresolved");
   const result: IAutoMovieContourLoftCurves64.ILeaf[] = [];

@@ -79,9 +79,7 @@ export function measureCustodyJuggle(
     return humanValidationFailure(context, findings, 0, context.entry.posture.root);
   const drops: Set<number> = new Set(props.drops);
 
-  const flight: number = Math.sqrt(
-    8 * height / AutoMovieCoreGravity.STANDARD,
-  );
+  const flight: number = Math.sqrt(8 * height / AutoMovieCoreGravity.STANDARD);
   const beat: number = flight / air(longest, dwell);
   const previous: [number, number] = [-Infinity, -Infinity];
   let vacancy: number = Infinity;

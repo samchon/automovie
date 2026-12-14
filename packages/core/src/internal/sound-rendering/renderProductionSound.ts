@@ -8,6 +8,7 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { applyInteriorAcousticResponse } from "../interior-acoustics/applyInteriorAcousticResponse";
 import { mixProductionRoomTone } from "../room-tone/mixProductionRoomTone";
 import { analyzeProductionSound } from "../sound-limiting/analyzeProductionSound";
@@ -165,7 +166,7 @@ export function renderProductionSound(
         targetLufs: targets.dialogueLufs,
       });
     lines.push({ id: line.id, ...levelled });
-    const gain: number = 10 ** (levelled.gainDb / 20);
+    const gain: number = powBinary64(10, levelled.gainDb / 20);
     for (let index: number = 0; index < source.length; ++index) {
       const value: number = source[index]! * fade(index) * gain;
       accumulateMixSample(pcm, (start + index) * 2, value);

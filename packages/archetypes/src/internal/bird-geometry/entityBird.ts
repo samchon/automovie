@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreEntity,
-  AutoMovieCoreQuaternion,
-} from "@automovie/core";
+import { AutoMovieCoreEntity, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,

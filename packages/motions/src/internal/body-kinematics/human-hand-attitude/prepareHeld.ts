@@ -74,10 +74,7 @@ export function prepareHeld(
   const handAt: number = AutoMovieCoreBoneIndex[hand];
   const readWrist: ReturnType<typeof prepareWrist> = prepareWrist(body, hand);
   const clampForearm: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(
-      lower,
-      body.skeleton,
-    );
+    AutoMovieCoreKinematics.prepareClampJointToSkeletonOf(lower, body.skeleton);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const resolveArm: ReturnType<typeof prepareResolveHumanPosture> =

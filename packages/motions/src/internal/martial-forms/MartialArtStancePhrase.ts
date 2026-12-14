@@ -362,13 +362,7 @@ export function MartialArtStancePhrase(
       const chamber = (at: number, end: number): IMartialArtArmKey =>
         placed(near, at, end, () => up, forward);
       const struck = (at: number, end: number): IMartialArtArmKey =>
-        placed(
-          far,
-          at,
-          end,
-          () => AutoMovieCoreVector3.scale(up, -1),
-          forward,
-        );
+        placed(far, at, end, () => AutoMovieCoreVector3.scale(up, -1), forward);
       return side === lead
         ? [struck(ready, stroke), chamber(strokeEnd, relax)]
         : [chamber(ready, stroke), struck(strokeEnd, relax)];

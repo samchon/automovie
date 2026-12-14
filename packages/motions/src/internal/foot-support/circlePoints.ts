@@ -12,9 +12,6 @@ export function circlePoints(
   radius: number,
 ): IAutoMovieVector3[] {
   return ROUND_DIRECTIONS.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieCoreVector3.add(
-      middle,
-      AutoMovieCoreVector3.scale(axis, radius),
-    ),
+    AutoMovieCoreVector3.add(middle, AutoMovieCoreVector3.scale(axis, radius)),
   );
 }

@@ -1,0 +1,718 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieImplicitRegion,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+
+import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
+import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
+import { compactField } from "./compactField";
+import { evaluateHermiteField } from "./evaluateHermiteField";
+import { fitImplicitRegion } from "./fitImplicitRegion";
+import { prepareImplicitContact } from "./prepareImplicitContact";
+import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareRegionSurface } from "./prepareRegionSurface";
+
+const RADIUS: number = 0.03;
+const HALF: number = 0.1;
+const RINGS: number = 41;
+const AROUND: number = 32;
+const CLEARANCE: number = 2.5e-4;
+
+interface IProjected {
+  vertices: Int32Array;
+  shifts: Float64Array;
+}
+
+/** A capped tube along x through the origin: rings, then the two cap centres. */
+function capsule(): { positions: number[]; normals: number[]; indices: number[] } {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let i: number = 0; i < RINGS; ++i)
+    for (let j: number = 0; j < AROUND; ++j) {
+      const angle: number = (2 * Math.PI * j) / AROUND;
+      positions.push(-HALF + (2 * HALF * i) / (RINGS - 1), RADIUS * Math.cos(angle), RADIUS * Math.sin(angle));
+      normals.push(0, Math.cos(angle), Math.sin(angle));
+    }
+  const low: number = RINGS * AROUND;
+  positions.push(-HALF, 0, 0, HALF, 0, 0);
+  normals.push(-1, 0, 0, 1, 0, 0);
+  for (let i: number = 0; i + 1 < RINGS; ++i)
+    for (let j: number = 0; j < AROUND; ++j) {
+      const a: number = i * AROUND + j;
+      const b: number = i * AROUND + ((j + 1) % AROUND);
+      indices.push(a, a + AROUND, b, b, a + AROUND, b + AROUND);
+    }
+  for (let j: number = 0; j < AROUND; ++j) {
+    const next: number = (j + 1) % AROUND;
+    indices.push(low, j, next);
+    indices.push(low + 1, (RINGS - 1) * AROUND + next, (RINGS - 1) * AROUND + j);
+  }
+  return { positions, normals, indices };
+}
+
+function turn(axis: [number, number, number], angle: number): IAutoMovieQuaternion {
+  const s: number = Math.sin(angle / 2);
+  return { x: axis[0] * s, y: axis[1] * s, z: axis[2] * s, w: Math.cos(angle / 2) };
+}
+
+function bone(position: [number, number, number], rotation: IAutoMovieQuaternion): IAutoMovieResolvedBone {
+  return {
+    bone: "hips",
+    localRotation: rotation,
+    worldPosition: { x: position[0], y: position[1], z: position[2] },
+    worldRotation: rotation,
+  };
+}
+
+function rotate(q: IAutoMovieQuaternion, p: readonly number[]): [number, number, number] {
+  const tx: number = 2 * (q.y * p[2]! - q.z * p[1]!);
+  const ty: number = 2 * (q.z * p[0]! - q.x * p[2]!);
+  const tz: number = 2 * (q.x * p[1]! - q.y * p[0]!);
+  return [
+    p[0]! + q.w * tx + (q.y * tz - q.z * ty),
+    p[1]! + q.w * ty + (q.z * tx - q.x * tz),
+    p[2]! + q.w * tz + (q.x * ty - q.y * tx),
+  ];
+}
+
+/**
+ * Two capsules along x, each carried rigidly by a bone at its centre: A at the
+ * origin and B resting `lift` above it.
+ */
+function fixture(lift: number) {
+  const shape = capsule();
+  const count: number = shape.positions.length / 3;
+  const restBones: IAutoMovieResolvedBone[] = [bone([0, 0, 0], turn([1, 0, 0], 0)), bone([0, 0, lift], turn([1, 0, 0], 0))];
+  const restPositions: number[] = [];
+  const restNormals: number[] = [];
+  for (const carrier of restBones)
+    for (let v: number = 0; v < count; ++v) {
+      restPositions.push(
+        shape.positions[3 * v]! + carrier.worldPosition.x,
+        shape.positions[3 * v + 1]! + carrier.worldPosition.y,
+        shape.positions[3 * v + 2]! + carrier.worldPosition.z,
+      );
+      restNormals.push(shape.normals[3 * v]!, shape.normals[3 * v + 1]!, shape.normals[3 * v + 2]!);
+    }
+  const vertexRegions: Int32Array = new Int32Array(2 * count).fill(1, count);
+  const regions: IAutoMovieImplicitRegion[] = [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+    const centre: IAutoMovieResolvedBone["worldPosition"] = restBones[r]!.worldPosition;
+    const field: IAutoMovieImplicitRegion | null = fitImplicitRegion(
+      restPositions,
+      restNormals,
+      Array.from({ length: count }, (_, v: number): number => r * count + v),
+      [centre.x - HALF, centre.y, centre.z, centre.x + HALF, centre.y, centre.z],
+      [false, false],
+      50,
+    );
+    assert.ok(field !== null);
+    return field;
+  });
+  const half: number = shape.indices.length / 3;
+  const measure = prepareMeshSelfContact({
+    positions: restPositions,
+    normals: null,
+    uvs: null,
+    indices: [...shape.indices, ...shape.indices.map((i: number): number => i + count)],
+    skin: null,
+  });
+  return {
+    restBones,
+    restPositions,
+    regions,
+    vertexRegions,
+
+    /** B lowered from its rest to `gap` above contact and turned about z. */
+    pose(gap: number, angle: number): IAutoMovieResolvedBone[] {
+      return [restBones[0]!, bone([0, 0, 2 * RADIUS + gap], turn([0, 0, 1], angle))];
+    },
+
+    /** Rigid skinning: each capsule follows its bone from rest. */
+    skin(posed: readonly IAutoMovieResolvedBone[]): Float64Array {
+      const out: Float64Array = new Float64Array(restPositions.length);
+      for (let v: number = 0; v < 2 * count; ++v) {
+        const r: number = vertexRegions[v]!;
+        const rest: IAutoMovieResolvedBone = restBones[r]!;
+        const moved: IAutoMovieResolvedBone = posed[r]!;
+        const turned: number[] = rotate(moved.worldRotation, [
+          restPositions[3 * v]! - rest.worldPosition.x,
+          restPositions[3 * v + 1]! - rest.worldPosition.y,
+          restPositions[3 * v + 2]! - rest.worldPosition.z,
+        ]);
+        out[3 * v] = turned[0]! + moved.worldPosition.x;
+        out[3 * v + 1] = turned[1]! + moved.worldPosition.y;
+        out[3 * v + 2] = turned[2]! + moved.worldPosition.z;
+      }
+      return out;
+    },
+
+    prepare(): (posed: readonly IAutoMovieResolvedBone[], positions: ArrayLike<number>) => IProjected {
+      return prepareImplicitContact({
+        regions,
+        carriers: [0, 1],
+        restBones,
+        restPositions,
+        vertexRegions,
+        pairs: [[0, 1]],
+        clearance: CLEARANCE,
+      });
+    },
+
+    /** Crossing pairs with one triangle on each capsule. */
+    crossings(positions: Float64Array): number {
+      return measure(positions).crossings.filter((c): boolean => c.triangle < half !== c.other < half).length;
+    },
+  };
+}
+
+function apply(positions: Float64Array, projected: IProjected): Float64Array {
+  const out: Float64Array = positions.slice();
+  projected.vertices.forEach((v: number, at: number): void => {
+    for (let k: number = 0; k < 3; ++k) out[3 * v + k] = out[3 * v + k]! + projected.shifts[3 * at + k]!;
+  });
+  return out;
+}
+
+function largest(projected: IProjected): number {
+  let worst: number = 0;
+  for (let at: number = 0; at < projected.vertices.length; ++at)
+    worst = Math.max(worst, Math.hypot(projected.shifts[3 * at]!, projected.shifts[3 * at + 1]!, projected.shifts[3 * at + 2]!));
+  return worst;
+}
+
+describe("prepareImplicitContact", () => {
+  const apart = fixture(0.07);
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Turning the support box around its axis must not widen the implicit plate.
+   * @evidence contracts/development/testing.md#behavioral-verification Bring a planar field on z = 0.5 m onto two points, rotate its support by 45 degrees and count reads of the first point's x coordinate.
+   * @evidence contracts/development/testing.md#independent-expectations The points project to 85 and 113 mm on a local axis. Only the first lies within the 100 mm half-width. Projection needs one read. The plate has no skinned vertices to compare against a second set of bounds.
+   */
+  test("rejects the empty corners of a rotated support box", (): void => {
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
+    const surface: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.1,
+      bounds: [-0.1, -0.1, -0.1, 0.1, 0.1, 0.1],
+    };
+    const plate: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0.5],
+      alphas: [0],
+      betas: [0, 0, 1],
+      radius: 0.1,
+      bounds: [-0.1, -0.1, 0.4, 0.1, 0.1, 0.6],
+    };
+    const points: number[] = [0.06, -0.06, 0, 0.08, -0.08, 0];
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      regions: [surface, plate],
+      carriers: [0, 1],
+      restBones: [fixed, bone([0, 0, 0.5], fixed.worldRotation)],
+      restPositions: points,
+      vertexRegions: [0, 0],
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    const posed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], Math.PI / 4));
+    let reads: number = 0;
+    const observed: ArrayLike<number> = {
+      ...points,
+      length: points.length,
+      get 0(): number {
+        ++reads;
+        return points[0]!;
+      },
+    };
+    assert.deepEqual([...project([fixed, posed], observed).vertices], [0]);
+    // With no members on the plate, no interval test can use this point.
+    assert.equal(reads, 1);
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation An active press must sample the prepared field rather than evaluate its basis at each Newton step.
+   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the fitted coefficients while bringing the capsules into contact after preparation.
+   * @evidence contracts/development/testing.md#independent-expectations Vaillant et al. 2013 use a sampled 3D field. A moving vertex needs only that field after preparation.
+   */
+  test("resolves a press without reading radial basis weights at pose time", (): void => {
+    let reads: number = 0;
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      regions: apart.regions.map((region: IAutoMovieImplicitRegion): IAutoMovieImplicitRegion => ({
+        ...region,
+        get alphas(): number[] {
+          ++reads;
+          return region.alphas;
+        },
+      })),
+      carriers: [0, 1],
+      restBones: apart.restBones,
+      restPositions: apart.restPositions,
+      vertexRegions: apart.vertexRegions,
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    const posed: IAutoMovieResolvedBone[] = apart.pose(-0.006, 0);
+    reads = 0;
+    const shifts: IProjected = project(posed, apart.skin(posed));
+    assert.ok(shifts.vertices.length > 0);
+    assert.equal(reads, 0);
+  });
+
+  test("leaves both capsules alone at rest and while they are apart", () => {
+    const project = apart.prepare();
+    assert.equal(project(apart.restBones, apart.restPositions).vertices.length, 0);
+    const posed: IAutoMovieResolvedBone[] = apart.pose(0.005, 0);
+    assert.equal(project(posed, apart.skin(posed)).vertices.length, 0);
+  });
+
+  /**
+   * @evidence contracts/development/common.md#meaningful-documentation Skinning can move a surface across the bisector of two disjoint fields without reaching the other skin.
+   * @evidence contracts/development/testing.md#behavioral-verification Move the lower tube seven millimetres toward the upper one without moving its carrier. Repeat after rotating the whole assembly by 45 degrees, where the world boxes overlap.
+   * @evidence contracts/development/testing.md#independent-expectations The gap starts at ten millimetres. Three millimetres remain after skinning, well beyond the requested clearance. A rigid turn preserves that separation.
+   */
+  test("keeps a displaced vertex in the free gap between disjoint capsules", (): void => {
+    const project: ReturnType<typeof prepareImplicitContact> = apart.prepare();
+    for (const angle of [0, Math.PI / 4]) {
+      const q: IAutoMovieQuaternion = turn([1, 0, 0], angle);
+      const posed: IAutoMovieResolvedBone[] = [
+        bone([0, 0, 0], q),
+        bone(rotate(q, [0, 0, 0.07]), q),
+      ];
+      const positions: Float64Array = apart.skin(posed);
+      const shift: number[] = rotate(q, [0, 0, 0.007]);
+      for (let i: number = 0; i < positions.length / 2; ++i)
+        positions[i] = positions[i]! + shift[i % 3]!;
+      assert.equal(apart.crossings(positions), 0);
+      assert.equal(project(posed, positions).vertices.length, 0);
+    }
+  });
+
+  for (const [depth, angle] of [
+    [0.006, 0],
+    [0.012, 0.3],
+  ] as const)
+    test(`resolves a ${depth * 1000} mm press at ${angle} rad without a crossing`, () => {
+      const posed: IAutoMovieResolvedBone[] = apart.pose(-depth, angle);
+      const positions: Float64Array = apart.skin(posed);
+      assert.ok(apart.crossings(positions) > 0, "the press must cross before projection");
+      const projected: IProjected = apart.prepare()(posed, positions);
+      assert.ok(projected.vertices.length > 0);
+      assert.equal(apart.crossings(apply(positions, projected)), 0);
+    });
+
+  test("depends on the pose alone", () => {
+    const target: IAutoMovieResolvedBone[] = apart.pose(-0.01, 0.2);
+    const fresh: IProjected = apart.prepare()(target, apart.skin(target));
+    const project = apart.prepare();
+    for (const [gap, angle] of [
+      [-0.004, -0.4],
+      [-0.012, 0.5],
+      [0.01, 0],
+    ] as const) {
+      const other: IAutoMovieResolvedBone[] = apart.pose(gap, angle);
+      project(other, apart.skin(other));
+    }
+    const replayed: IProjected = project(target, apart.skin(target));
+    assert.deepEqual([...replayed.vertices], [...fresh.vertices]);
+    assert.deepEqual([...replayed.shifts], [...fresh.shifts]);
+  });
+
+  test("holds the rest of fields that overlap at rest and grows from it continuously", () => {
+    // B rests 5 mm into A, as two regions' fields overlap around a joint.
+    const joined = fixture(2 * RADIUS - 0.005);
+    const project = joined.prepare();
+    assert.equal(project(joined.restBones, joined.restPositions).vertices.length, 0);
+    const posed: IAutoMovieResolvedBone[] = joined.pose(-0.0051, 0);
+    assert.ok(largest(project(posed, joined.skin(posed))) < 1e-3);
+  });
+
+  test("bakes in-betweens that interpolation reproduces within a millimetre", () => {
+    const project = apart.prepare();
+    const sample = (angle: number): IProjected => {
+      const posed: IAutoMovieResolvedBone[] = apart.pose(-0.012 * angle, 0);
+      return project(posed, apart.skin(posed));
+    };
+    const kept = bakeImplicitInBetweens({ from: 0, to: 1, tolerance: 1e-3, limit: 64, sample });
+    assert.ok(kept.length >= 2);
+    for (let at: number = 0; at <= 40; ++at) {
+      const angle: number = at / 40;
+      const high: number = Math.max(1, kept.findIndex((s): boolean => s.angle >= angle));
+      const left = kept[high - 1]!;
+      const right = kept[high]!;
+      const share: number = (angle - left.angle) / (right.angle - left.angle);
+      const blended: Map<number, number[]> = new Map();
+      for (const [source, weight] of [
+        [left, 1 - share],
+        [right, share],
+        [sample(angle), -1],
+      ] as const)
+        source.vertices.forEach((v: number, i: number): void => {
+          const entry: number[] = blended.get(v) ?? [0, 0, 0];
+          for (let k: number = 0; k < 3; ++k) entry[k] = entry[k]! + weight * source.shifts[3 * i + k]!;
+          blended.set(v, entry);
+        });
+      for (const [v, entry] of blended) {
+        const miss: number = Math.hypot(entry[0]!, entry[1]!, entry[2]!);
+        assert.ok(miss <= 1e-3, `vertex ${v} at ${angle}: ${miss}`);
+      }
+    }
+  });
+
+  test("refuses a pair of one region and a negative clearance", () => {
+    const input = {
+      regions: apart.regions,
+      carriers: [0, 1],
+      restBones: apart.restBones,
+      restPositions: apart.restPositions,
+      vertexRegions: apart.vertexRegions,
+    };
+    assert.throws(() => prepareImplicitContact({ ...input, pairs: [[1, 1]], clearance: CLEARANCE }), /two distinct regions/);
+    assert.throws(() => prepareImplicitContact({ ...input, pairs: [[0, 1]], clearance: -1 }), /nonnegative clearance/);
+  });
+
+  test("preserves a free gap beyond a partial press", (): void => {
+    const project: ReturnType<typeof prepareImplicitContact> = apart.prepare();
+    for (const angle of [0, Math.PI / 4]) {
+      const q: IAutoMovieQuaternion = turn([1, 0, 0], angle);
+      const posed: IAutoMovieResolvedBone[] = [
+        bone([0, 0, 0], q),
+        bone(rotate(q, [0, 0, 0.07]), q),
+      ];
+      const points: Float64Array = apart.skin(posed);
+      const up: number[] = rotate(q, [0, 0, 1]);
+      for (let k: number = 0; k < points.length / 2; k += 3) {
+        const rise: number = 0.007 + 0.009 * Math.max(0, -points[k]! / HALF);
+        for (let j: number = 0; j < 3; ++j)
+          points[k + j] = points[k + j]! + rise * up[j]!;
+      }
+      assert.ok(apart.crossings(points) > 0);
+      const result: IProjected = project(posed, points);
+      assert.ok(result.vertices.some((v: number): boolean => points[3 * v]! < 0));
+      // Positive-x ring stays 3 mm clear of the upper capsule -> 0 mm move.
+      const at: number = (AROUND * (RINGS - 1) * 3) / 4 + AROUND / 4;
+      assert.ok(!result.vertices.includes(at));
+    }
+  });
+
+  test("closes a joined capsule cut end so the field falls below 1/2 past 20 mm outside the skin", (): void => {
+    const shape = capsule();
+    const count: number = shape.positions.length / 3;
+    const field: IAutoMovieImplicitRegion | null = fitImplicitRegion(
+      shape.positions,
+      shape.normals,
+      Array.from({ length: count }, (_, v: number): number => v),
+      [-HALF, 0, 0, HALF, 0, 0],
+      [true, true],
+      60,
+    );
+    assert.ok(field !== null);
+    const hermite = {
+      centres: Float64Array.from(field.centres),
+      alphas: Float64Array.from(field.alphas),
+      betas: Float64Array.from(field.betas),
+    };
+    const grid = prepareImplicitGrid(field);
+    const grad: Float64Array = new Float64Array(3);
+    // Cut plane is at x = -HALF + 0.05 * 2 * HALF = -0.09 m (and +0.09 m).
+    // 20 mm past the capsule skin (x = ±0.12 m), across the full annular
+    // cross-section, the closed field must read strictly below 1/2.
+    for (const x of [-HALF - 0.02, HALF + 0.02]) {
+      for (const [y, z] of [
+        [0, 0],
+        [RADIUS * 0.5, 0],
+        [0, RADIUS * 0.5],
+        [-RADIUS * 0.5, 0],
+        [0, -RADIUS * 0.5],
+      ] as const) {
+        const raw: number = compactField(
+          evaluateHermiteField(hermite, x, y, z, grad),
+          field.radius,
+          grad,
+        );
+        const sampled: number = grid(x, y, z);
+        assert.ok(raw < 0.5, `raw field at (${x}, ${y}, ${z}) = ${raw}`);
+        assert.ok(sampled < 0.5, `grid field at (${x}, ${y}, ${z}) = ${sampled}`);
+      }
+    }
+  });
+
+  test("returns the kept samples at the bake limit via worst-interval refinement", (): void => {
+    function bake(curved: boolean): ReturnType<typeof bakeImplicitInBetweens> {
+      const seen: Set<number> = new Set();
+      return bakeImplicitInBetweens({
+        from: 0,
+        to: 1,
+        tolerance: 1e-3,
+        limit: 3,
+        sample(angle: number): IProjected {
+          assert.ok(!seen.has(angle), `repeat at ${angle}`);
+          seen.add(angle);
+          const value: number = curved
+            ? 0.032 * angle * (1 - angle)
+            : 0.016 * Math.min(angle, 1 - angle);
+          return {
+            vertices: Int32Array.of(0),
+            shifts: Float64Array.of(value, 0, 0),
+          };
+        },
+      });
+    }
+    for (const curved of [false, true])
+      assert.deepEqual(
+        bake(curved).map((kept): number => kept.angle),
+        [0, 0.5, 1],
+      );
+  });
+
+  test("signs a convex wedge exterior positively regardless of triangle order (Baerentzen & Aanaes 2005)", (): void => {
+    // Two faces meeting along the z-axis at an acute 60-degree convex wedge,
+    // outward normals pointing toward +x and ±y.
+    const h: number = Math.sqrt(3) / 2;
+    const positions: number[] = [
+      0, 0, -1, // 0: spine bottom
+      0, 0, 1,  // 1: spine top
+      -0.5, h, -1, // 2: upper wing bottom
+      -0.5, h, 1,  // 3: upper wing top
+      -0.5, -h, -1, // 4: lower wing bottom
+      -0.5, -h, 1,  // 5: lower wing top
+    ];
+    const trisA: number[] = [0, 1, 3, 0, 3, 2, 0, 4, 5, 0, 5, 1];
+    const trisB: number[] = [0, 4, 5, 0, 5, 1, 0, 1, 3, 0, 3, 2];
+    const members: Int32Array = Int32Array.from([0, 1, 2, 3, 4, 5]);
+    const vr: Int32Array = new Int32Array(6);
+    // Outward field gradient points inward (-x), so -grad points outward (+x).
+    const restFieldGrad = (_x: number, _y: number, _z: number, out: Float64Array): number => {
+      out[0] = -1;
+      out[1] = 0;
+      out[2] = 0;
+      return 0.5;
+    };
+    for (const indices of [trisA, trisB]) {
+      const surface = prepareRegionSurface(positions, members, vr, 0, restFieldGrad, indices)!();
+      surface.refit(positions);
+      // Point strictly outside the acute apex edge (behind one wing's plane,
+      // outside the other): angle-weighted edge pseudonormal must sign it > 0.
+      const outEdge: number = surface.signedDistance(0.05, 0.08, 0, positions);
+      assert.ok(outEdge > 0, `expected positive exterior distance, got ${outEdge}`);
+      // Point strictly inside the wedge must sign negative.
+      const inside: number = surface.signedDistance(-0.2, 0, 0, positions);
+      assert.ok(inside < 0, `expected negative interior distance, got ${inside}`);
+    }
+  });
+
+  test("closes open cut-rim loops so interior queries stay negative and exterior rim queries stay positive", (): void => {
+    // Open cylinder along y in [0, 0.2] with radius 0.05 (no end caps in mesh).
+    const r: number = 0.05;
+    const h: number = 0.2;
+    const segs: number = 24;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const indices: number[] = [];
+    for (let ring: number = 0; ring < 2; ++ring)
+      for (let j: number = 0; j < segs; ++j) {
+        const a: number = (2 * Math.PI * j) / segs;
+        positions.push(r * Math.cos(a), ring * h, r * Math.sin(a));
+        normals.push(Math.cos(a), 0, Math.sin(a));
+      }
+    for (let j: number = 0; j < segs; ++j) {
+      const next: number = (j + 1) % segs;
+      indices.push(j, j + segs, next, next, j + segs, next + segs);
+    }
+    const members: Int32Array = Int32Array.from({ length: 2 * segs }, (_, i) => i);
+    const vr: Int32Array = new Int32Array(2 * segs);
+    const restFieldGrad = (x: number, _y: number, z: number, out: Float64Array): number => {
+      out[0] = -x;
+      out[1] = 0;
+      out[2] = -z;
+      return 0.5;
+    };
+    const surface = prepareRegionSurface(positions, members, vr, 0, restFieldGrad, indices, normals)!();
+    surface.refit(positions);
+    // Deep inside near open cut end (y = 0.01, radial 0): must sign strictly negative
+    // (-0.01 m to cap) without flipping positive at the open rim.
+    const deepInside: number = surface.signedDistance(0, 0.01, 0, positions);
+    assert.ok(deepInside < -0.008 && deepInside > -0.012, `expected ~-0.01 m inside open cylinder, got ${deepInside}`);
+    // Outside past the open cut end looking into the tube (y = -0.02): must sign strictly positive.
+    const outsideEnd: number = surface.signedDistance(0, -0.02, 0, positions);
+    assert.ok(outsideEnd > 0.018 && outsideEnd < 0.022, `expected ~+0.02 m outside cut end, got ${outsideEnd}`);
+    // Radially outside near the rim (x = 0.07, y = 0.005): strictly positive.
+    const outsideSide: number = surface.signedDistance(0.07, 0.005, 0, positions);
+    assert.ok(outsideSide > 0.018, `expected > +0.018 m radially outside, got ${outsideSide}`);
+  });
+
+  test("bounds seam-connected displacement by half rest geodesic distance without tearing seam edges", (): void => {
+    // Two seam-connected halves of one continuous cylinder along x in [-0.1, 0.1].
+    // Region 0 owns x <= 0 (rings 0..20), region 1 owns x > 0 (rings 21..40).
+    // Even if region 1 bends into region 0 with huge excess, a vertex at rest
+    // geodesic distance g from the seam cannot move farther than 0.5 * g.
+    const shape = capsule();
+    const n: number = shape.positions.length / 3;
+    const vr: Int32Array = new Int32Array(n);
+    for (let v: number = 0; v < n; ++v) vr[v] = shape.positions[3 * v]! > 1e-6 ? 1 : 0;
+    const restBones: IAutoMovieResolvedBone[] = [
+      bone([-0.05, 0, 0], turn([0, 0, 1], 0)),
+      bone([0.05, 0, 0], turn([0, 0, 1], 0)),
+    ];
+    const regions: IAutoMovieImplicitRegion[] = [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+      const members: number[] = [];
+      for (let v: number = 0; v < n; ++v) if (vr[v] === r) members.push(v);
+      const seg: [number, number, number, number, number, number] =
+        r === 0 ? [-HALF, 0, 0, 0, 0, 0] : [0, 0, 0, HALF, 0, 0];
+      const field: IAutoMovieImplicitRegion | null = fitImplicitRegion(
+        shape.positions,
+        shape.normals,
+        members,
+        seg,
+        [r === 1, r === 0],
+        40,
+      );
+      assert.ok(field !== null);
+      return field;
+    });
+    const project = prepareImplicitContact({
+      regions,
+      carriers: [0, 1],
+      restBones,
+      restPositions: shape.positions,
+      indices: shape.indices,
+      restNormals: shape.normals,
+      vertexRegions: vr,
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    // Fold region 1 sharply (140 deg around y) onto region 0.
+    const q1: IAutoMovieQuaternion = turn([0, 1, 0], (140 * Math.PI) / 180);
+    const posedBones: IAutoMovieResolvedBone[] = [
+      restBones[0]!,
+      bone(rotate(q1, [0.05, 0, 0]), q1),
+    ];
+    const posedPositions: Float64Array = Float64Array.from(shape.positions);
+    for (let v: number = 0; v < n; ++v) {
+      if (vr[v] !== 1) continue;
+      const p: [number, number, number] = rotate(q1, [
+        shape.positions[3 * v]!,
+        shape.positions[3 * v + 1]!,
+        shape.positions[3 * v + 2]!,
+      ]);
+      posedPositions[3 * v] = p[0];
+      posedPositions[3 * v + 1] = p[1];
+      posedPositions[3 * v + 2] = p[2];
+    }
+    const proj: IProjected = project(posedBones, posedPositions);
+    assert.ok(proj.vertices.length > 0);
+    const ringStep: number = (2 * HALF) / (RINGS - 1);
+    const shiftOf: Map<number, number> = new Map();
+    proj.vertices.forEach((v: number, i: number): void => {
+      shiftOf.set(v, Math.hypot(proj.shifts[3 * i]!, proj.shifts[3 * i + 1]!, proj.shifts[3 * i + 2]!));
+    });
+    // Every vertex on the seam rings (x = 0 or x = ringStep) has rest geodesic
+    // distance ringStep to the partner, so shift <= 0.5 * ringStep.
+    for (let v: number = 0; v < n; ++v) {
+      const x: number = shape.positions[3 * v]!;
+      if (Math.abs(x) <= 1e-6 || Math.abs(x - ringStep) <= 1e-6) {
+        const s: number = shiftOf.get(v) ?? 0;
+        assert.ok(
+          s <= 0.5 * ringStep + 1e-6,
+          `seam vertex ${v} (x=${x}) shifted ${s} m > 0.5 * ringStep (${0.5 * ringStep} m)`,
+        );
+      }
+    }
+  });
+
+  test("order-2 Fast Winding Number matches exact signed distance on a closed sphere and stays continuous across a taco-folded open cut rim", (): void => {
+    // 1. Closed sphere of radius R = 0.08 m: signedDistance must agree with |q| - R within 1%.
+    const R: number = 0.08;
+    const rings: number = 16;
+    const segs: number = 32;
+    const sPos: number[] = [];
+    const sNorm: number[] = [];
+    const sIdx: number[] = [];
+    for (let i: number = 0; i <= rings; ++i) {
+      const th: number = (Math.PI * i) / rings;
+      for (let j: number = 0; j < segs; ++j) {
+        const ph: number = (2 * Math.PI * j) / segs;
+        const nx: number = Math.sin(th) * Math.cos(ph);
+        const ny: number = Math.cos(th);
+        const nz: number = Math.sin(th) * Math.sin(ph);
+        sPos.push(R * nx, R * ny, R * nz);
+        sNorm.push(nx, ny, nz);
+      }
+    }
+    for (let i: number = 0; i < rings; ++i) {
+      for (let j: number = 0; j < segs; ++j) {
+        const jn: number = (j + 1) % segs;
+        const a: number = i * segs + j;
+        const b: number = (i + 1) * segs + j;
+        const c: number = (i + 1) * segs + jn;
+        const d: number = i * segs + jn;
+        if (i > 0) sIdx.push(a, d, c);
+        if (i < rings - 1) sIdx.push(a, c, b);
+      }
+    }
+    const sMembers: Int32Array = Int32Array.from({ length: sPos.length / 3 }, (_, k) => k);
+    const sVR: Int32Array = new Int32Array(sPos.length / 3);
+    const noopGrad = (_x: number, _y: number, _z: number, out: Float64Array): number => {
+      out[0] = 0; out[1] = 0; out[2] = 0; return 0.5;
+    };
+    const closedSurf = prepareRegionSurface(sPos, sMembers, sVR, 0, noopGrad, sIdx, sNorm)!();
+    assert.equal(closedSurf.open, false);
+    closedSurf.refit(sPos);
+    for (const [qx, qy, qz, exact] of [
+      [0, 0, 0, -R],
+      [0.03, -0.02, 0.01, Math.hypot(0.03, -0.02, 0.01) - R],
+      [0.12, 0.04, -0.03, Math.hypot(0.12, 0.04, -0.03) - R],
+    ] as const) {
+      const sd: number = closedSurf.signedDistance(qx, qy, qz, sPos);
+      assert.ok(
+        Math.abs(sd - exact) <= 0.002,
+        `sphere (${qx},${qy},${qz}): sd=${sd}, exact=${exact}`,
+      );
+    }
+
+    // 2. Taco-folded open cylinder (models flexed knee cut rim where centroid-fan caps invert):
+    //    bottom rim folded into a non-planar V-trough y = 0.04 * |x / r|.
+    const r: number = 0.05;
+    const h: number = 0.2;
+    const cSegs: number = 24;
+    const cPos: number[] = [];
+    const cNorm: number[] = [];
+    const cIdx: number[] = [];
+    for (let ring: number = 0; ring < 2; ++ring) {
+      for (let j: number = 0; j < cSegs; ++j) {
+        const a: number = (2 * Math.PI * j) / cSegs;
+        const x: number = r * Math.cos(a);
+        const z: number = r * Math.sin(a);
+        const y: number = ring === 0 ? 0.04 * Math.abs(x / r) : h;
+        cPos.push(x, y, z);
+        cNorm.push(Math.cos(a), 0, Math.sin(a));
+      }
+    }
+    for (let j: number = 0; j < cSegs; ++j) {
+      const next: number = (j + 1) % cSegs;
+      cIdx.push(j, j + cSegs, next, next, j + cSegs, next + cSegs);
+    }
+    const cMembers: Int32Array = Int32Array.from({ length: 2 * cSegs }, (_, k) => k);
+    const cVR: Int32Array = new Int32Array(2 * cSegs);
+    const openSurf = prepareRegionSurface(cPos, cMembers, cVR, 0, noopGrad, cIdx, cNorm)!();
+    assert.equal(openSurf.open, true);
+    openSurf.refit(cPos);
+    assert.ok(openSurf.signedDistance(0, 0.08, 0, cPos) < -0.02, "deep inside taco cylinder must be negative");
+    assert.ok(openSurf.signedDistance(0, -0.02, 0, cPos) > 0.02, "outside taco cylinder must be positive");
+    // Traverse straight through the folded cut rim in 2 mm steps: signedDistance must be
+    // C0-continuous with zero sign-flip cliff (bounded well below 5 mm per 2 mm step).
+    let prev: number = openSurf.signedDistance(0, -0.02, 0, cPos);
+    for (let step: number = 1; step <= 50; ++step) {
+      const y: number = -0.02 + 0.002 * step;
+      const cur: number = openSurf.signedDistance(0, y, 0, cPos);
+      assert.ok(
+        Math.abs(cur - prev) < 0.005,
+        `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
+      );
+      prev = cur;
+    }
+  });
+});

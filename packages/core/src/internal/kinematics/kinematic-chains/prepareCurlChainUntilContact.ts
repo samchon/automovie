@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
 import { prepareClampJointToSkeletonOf } from "../../joint-rom/prepareClampJointToSkeletonOf";
 import { bracketedCrossing } from "../../numeric-search/bracketedSearch";
@@ -321,7 +322,7 @@ export function prepareCurlChainUntilContact(
             high: hi,
             known: { low: open, high: closed },
             tolerance: Math.max(
-              (hi - lo) * 2 ** -CURL_HALVINGS,
+              (hi - lo) * powBinary64(2, -CURL_HALVINGS),
               ROM_TOLERANCE,
             ),
           }).low;

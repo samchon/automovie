@@ -272,13 +272,10 @@ function prepareStrikes(
   const placed = prepareHumanColliderPlacement(struck)(bones);
   // Each placed collider's distance reader to a world point, prepared once.
   const distances: readonly AutoMovieCorePhysics.SegmentDistance[] =
-    placed.flatMap(
-      ({ pose, shapes }): AutoMovieCorePhysics.SegmentDistance[] =>
-        shapes.map((shape): AutoMovieCorePhysics.SegmentDistance =>
-          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(
-            pose,
-          ),
-        ),
+    placed.flatMap(({ pose, shapes }): AutoMovieCorePhysics.SegmentDistance[] =>
+      shapes.map((shape): AutoMovieCorePhysics.SegmentDistance =>
+        AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
+      ),
     );
   const centre: IAutoMovieVector3 = prepareStrikingRegion(
     struck,

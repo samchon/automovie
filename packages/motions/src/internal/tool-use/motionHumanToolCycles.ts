@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -148,10 +145,7 @@ export function motionHumanToolCycles(
       reason: `${subject}'s face lies ${(length * 1000).toFixed(1)} mm from its grip, inside the hand that holds it (${(m.forearmRadius * 1000).toFixed(0)} mm)`,
       fix: "hold a tool whose working face stands off its grip, as createTool's do",
     }]), admitted, manner, custody, faceSite, gripSite);
-  const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    reach,
-    1 / length,
-  );
+  const line: IAutoMovieVector3 = AutoMovieCoreVector3.scale(reach, 1 / length);
   const task: ReturnType<typeof prepareHumanToolWork> = prepareHumanToolWork(
     context,
     {

@@ -102,11 +102,7 @@ export function createSnowboardArchetype(
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieCoreVector3.create(
-          0,
-          SNOWBOARD_FORM.thickness + padHeight,
-          z,
-        ),
+        AutoMovieCoreVector3.create(0, SNOWBOARD_FORM.thickness + padHeight, z),
       ),
       extent: null,
       width: SNOWBOARD_SIZE.waist,

@@ -18,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations";
 import { bufferBones } from "../mesh-sweep/bufferBones";
 import { checkBindingNames } from "../mesh-sweep/checkBindingNames";
 import { rigSweep } from "../mesh-sweep/rigSweep";
@@ -109,7 +110,7 @@ export function rigSurfaceNetwork(
       );
     return n;
   }
-  const SCALE: number = 10 ** SURFACE_NETWORK_KEY_DIGITS;
+  const SCALE: number = powBinary64(10, SURFACE_NETWORK_KEY_DIGITS);
   function round(x: number): number {
     return Math.round(x * SCALE);
   }

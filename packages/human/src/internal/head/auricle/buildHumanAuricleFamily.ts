@@ -7,9 +7,11 @@ import type {
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import type { IHumanAuricleConchaFloorParams } from "./IHumanAuricleConchaFloorParams";
 import type { IHumanAuricleParams } from "./IHumanAuricleParams";
+import type { IHumanAuricleSuperiorTiltParams } from "./IHumanAuricleSuperiorTiltParams";
 import { clampHumanAuricleReliefAtPole } from "./clampHumanAuricleReliefAtPole";
 import { remapHumanAuricleRadiusRelief } from "./remapHumanAuricleRadiusRelief";
 import { synthesizeHumanAuricleConchaPole } from "./synthesizeHumanAuricleConchaPole";
+import { synthesizeHumanAuricleSuperiorTilt } from "./synthesizeHumanAuricleSuperiorTilt";
 
 const CIRCULAR_SHOULDER: number = Math.SQRT2 - 1;
 
@@ -121,7 +123,7 @@ export function buildHumanAuricleFamily(
     cf,
   );
 
-  return {
+  const baseFamily: IAutoMovieHumanConicLoft.IFamily = {
     name: params.name,
     centres: params.centres.map(
       (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0], p[1], p[2]],
@@ -135,6 +137,19 @@ export function buildHumanAuricleFamily(
     pitch: params.pitch,
     turn: params.turn,
     reliefs: [radiusRelief, heightRelief, poleRelief],
+  };
+  if (params.superiorTilt === undefined) return baseFamily;
+  const tiltRelief: IAutoMovieLoftRelief = synthesizeHumanAuricleSuperiorTilt(
+    `${params.name}.tilt`,
+    baseFamily,
+    cf.poleStationMm,
+    cf.capLengthMm,
+    cf.blendStartStationMm,
+    params.superiorTilt,
+  );
+  return {
+    ...baseFamily,
+    reliefs: [radiusRelief, heightRelief, poleRelief, tiltRelief],
   };
 }
 
@@ -218,4 +233,56 @@ function validateAuricleParams(params: IHumanAuricleParams): void {
     cf.poleReliefColumns < 8
   )
     throw new Error("auricle concha pole relief requires rows and columns >= 8");
+  if (params.superiorTilt !== undefined) {
+    validateSuperiorTiltParams(params.superiorTilt, cf.blendStartStationMm);
+  }
+}
+
+function validateSuperiorTiltParams(
+  tilt: IHumanAuricleSuperiorTiltParams,
+  blendStartStationMm: number,
+): void {
+  if (
+    !(
+      Number.isFinite(tilt.targetVerticalTiltRad) &&
+      tilt.targetVerticalTiltRad >= 0 &&
+      tilt.targetVerticalTiltRad < Math.PI / 2
+    )
+  )
+    throw new Error(
+      "auricle superior tilt requires targetVerticalTiltRad in [0, pi/2)",
+    );
+  if (
+    !(
+      tilt.rootStationMm < tilt.entryStartStationMm &&
+      tilt.entryStartStationMm < tilt.entryEndStationMm &&
+      tilt.entryEndStationMm < tilt.exitStartStationMm &&
+      tilt.exitStartStationMm < tilt.exitEndStationMm &&
+      tilt.exitEndStationMm <= blendStartStationMm
+    )
+  )
+    throw new Error(
+      "auricle superior tilt requires root < entryStart < entryEnd < exitStart < exitEnd <= blendStart",
+    );
+  if (
+    !(
+      Number.isFinite(tilt.maxProtrusionFraction) &&
+      tilt.maxProtrusionFraction > 0 &&
+      tilt.maxProtrusionFraction < 1
+    )
+  )
+    throw new Error(
+      "auricle superior tilt requires maxProtrusionFraction in (0, 1)",
+    );
+  if (
+    Math.hypot(tilt.medialAxis[0], tilt.medialAxis[1], tilt.medialAxis[2]) === 0
+  )
+    throw new Error("auricle superior tilt requires non-zero medialAxis");
+  if (
+    !Number.isInteger(tilt.rows) ||
+    tilt.rows < 8 ||
+    !Number.isInteger(tilt.columns) ||
+    tilt.columns < 8
+  )
+    throw new Error("auricle superior tilt relief requires rows and columns >= 8");
 }

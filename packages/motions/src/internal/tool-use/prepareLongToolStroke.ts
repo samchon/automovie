@@ -108,14 +108,11 @@ function swing(
   // of the chest (a side chop); the line runs from there to the work.
   const hand: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     hips,
-    AutoMovieCoreVector3.add(
-      AutoMovieCoreVector3.scale(f, side ? 0.4 : 0.35),
-      {
-        x: 0,
-        y: side ? 0.35 : 0.05,
-        z: 0,
-      },
-    ),
+    AutoMovieCoreVector3.add(AutoMovieCoreVector3.scale(f, side ? 0.4 : 0.35), {
+      x: 0,
+      y: side ? 0.35 : 0.05,
+      z: 0,
+    }),
   );
   const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.subtract(at, hand),
@@ -223,10 +220,7 @@ function dig(props: ILongToolStrokeProps): IKey[] {
   const slide: number = props.length * 0.55;
   const poised: IKey = {
     share: 0,
-    face: AutoMovieCoreVector3.add(
-      at,
-      AutoMovieCoreVector3.scale(UP, 0.08),
-    ),
+    face: AutoMovieCoreVector3.add(at, AutoMovieCoreVector3.scale(UP, 0.08)),
     line: steep,
     slide,
     reach: 0.8,
@@ -311,10 +305,7 @@ function rake(props: ILongToolStrokeProps): IKey[] {
   );
   const slide: number = props.length * 0.5;
   function up(p: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieCoreVector3.add(
-      p,
-      AutoMovieCoreVector3.scale(UP, LIFT),
-    );
+    return AutoMovieCoreVector3.add(p, AutoMovieCoreVector3.scale(UP, LIFT));
   }
   return [
     { share: 0, face: up(far), line, slide, reach: 1 },
@@ -380,10 +371,7 @@ function keyed(
     const facing: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       AutoMovieCoreVector3.subtract(
         ref,
-        AutoMovieCoreVector3.scale(
-          line,
-          AutoMovieCoreVector3.dot(ref, line),
-        ),
+        AutoMovieCoreVector3.scale(line, AutoMovieCoreVector3.dot(ref, line)),
       ),
     );
     return {

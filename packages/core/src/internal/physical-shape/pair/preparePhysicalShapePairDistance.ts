@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
 import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
 import type { IHullSegmentWorkspace } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentWorkspace";
@@ -615,7 +616,7 @@ function readSide(
 }
 
 /** Smallest normal double. */
-const MINIMUM_NORMAL: number = 2 ** -1022;
+const MINIMUM_NORMAL: number = powBinary64(2, -1022);
 
 type IConvexCore =
   | { readonly kind: "sphere" }

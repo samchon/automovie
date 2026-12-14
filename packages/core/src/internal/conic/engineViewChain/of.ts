@@ -3,6 +3,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations";
 import { cross } from "./cross";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
@@ -96,8 +97,8 @@ export function of(
       weight: w,
       span: [phases[j]!, end],
       curvature: [
-        turn / (2 * w * w * Math.hypot(...e0) ** 3),
-        turn / (2 * w * w * Math.hypot(...e1) ** 3),
+        turn / (2 * w * w * powBinary64(Math.hypot(...e0), 3)),
+        turn / (2 * w * w * powBinary64(Math.hypot(...e1), 3)),
       ],
     });
   }

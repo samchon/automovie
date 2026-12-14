@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieVector3,
@@ -142,11 +139,7 @@ export function createStillRingsArchetype(
     );
     builder.box(
       strap,
-      AutoMovieCoreVector3.create(
-        values.strapWidth,
-        values.strapLength,
-        0.006,
-      ),
+      AutoMovieCoreVector3.create(values.strapWidth, values.strapLength, 0.006),
       AutoMovieCoreVector3.create(x, ringTop + values.strapLength / 2, 0),
       { color: "#62646b" },
     );

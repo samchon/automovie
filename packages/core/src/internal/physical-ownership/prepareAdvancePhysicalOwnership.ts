@@ -16,6 +16,7 @@ import type {
 import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/IAutoMovieCorePhysicalBinding";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
@@ -215,9 +216,9 @@ export function prepareAdvancePhysicalOwnership(
             (transition.duration * nativeRate),
         ),
       );
-        const position: number = 2 * ratio ** 3 - 3 * ratio ** 2 + 1;
+        const position: number = 2 * powBinary64(ratio, 3) - 3 * ratio ** 2 + 1;
         const velocity: number =
-        (ratio ** 3 - 2 * ratio ** 2 + ratio) * transition.duration;
+        (powBinary64(ratio, 3) - 2 * ratio ** 2 + ratio) * transition.duration;
         const goal: IAutoMovieSamplePhysicalTarget.IResult = relative(
           authored[bone]!,
           parent ? authored[parent]! : undefined,

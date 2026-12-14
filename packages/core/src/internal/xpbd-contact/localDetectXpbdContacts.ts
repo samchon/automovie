@@ -4,12 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import { powBinary64 } from "../binary64/binary64Operations";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
-const EXTREME_LOW: number = 2 ** -511;
-const EXTREME_HIGH: number = 2 ** 511;
+const EXTREME_LOW: number = powBinary64(2, -511);
+const EXTREME_HIGH: number = powBinary64(2, 511);
 
 /**
  * A world witness as a body-frame offset from the centre.

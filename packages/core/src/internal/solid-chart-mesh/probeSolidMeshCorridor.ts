@@ -36,6 +36,7 @@ export function probeSolidMeshCorridor(
   for (const other of edges) {
     const a: Readonly<AutoMovieVector2Tuple> = vertices.get(other.a)!;
     const b: Readonly<AutoMovieVector2Tuple> = vertices.get(other.b)!;
+    const same: boolean = AutoMovieCoreSolidMeshConstraints.key(other) === own;
     const shifts: number[] = AutoMovieCoreSolidMeshConstraints.images(
       a[1],
       first[1],
@@ -52,7 +53,7 @@ export function probeSolidMeshCorridor(
         b[1] + (image + other.turn) * (period ?? 0),
       ];
       if (
-        AutoMovieCoreSolidMeshConstraints.key(other) === own &&
+        same &&
         ((c[0] === first[0] &&
           c[1] === first[1] &&
           d[0] === end[0] &&

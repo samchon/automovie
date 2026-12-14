@@ -7,6 +7,7 @@ import { rotateVector } from "../rotation/quaternion";
 import type { IInfluence } from "./IInfluence";
 import type { IJointTransform } from "./IJointTransform";
 import type { VertexBlend } from "./VertexBlend";
+import { stretchJointPoint } from "./stretchJointPoint";
 
 export function prepareBlendDualQuaternion(
   vertices: readonly (readonly IInfluence[])[],
@@ -20,7 +21,7 @@ export function prepareBlendDualQuaternion(
       influences: readonly IInfluence[],
     ): { influences: readonly IInfluence[]; pivot: number } => {
       let pivot: number = 0;
-      for (let k: number = 1; k < 4; ++k)
+      for (let k: number = 1; k < influences.length; ++k)
         if (influences[k]!.weight > influences[pivot]!.weight) pivot = k;
       return { influences, pivot: influences[pivot]!.joint };
     },
@@ -32,6 +33,26 @@ export function prepareBlendDualQuaternion(
   ): IAutoMovieVector3 => {
     const { influences, pivot } = pivoted[vertex]!;
     const reference: IAutoMovieQuaternion = joints[pivot]!.rotation;
+    // The scale phase: the weighted mean of the influences' scaled points.
+    let total: number = 0;
+    const mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    for (const { joint: index, weight } of influences) {
+      if (weight === 0) continue;
+      const scaled: IAutoMovieVector3 = stretchJointPoint(
+        joints[index]!,
+        point,
+      );
+      mean.x += weight * scaled.x;
+      mean.y += weight * scaled.y;
+      mean.z += weight * scaled.z;
+      total += weight;
+    }
+    const stretched: IAutoMovieVector3 = influences.some(
+      ({ joint: index, weight }: IInfluence): boolean =>
+        weight !== 0 && joints[index]!.scaled,
+    )
+      ? { x: mean.x / total, y: mean.y / total, z: mean.z / total }
+      : point;
     const real: [number, number, number, number] = [0, 0, 0, 0];
     const dual: [number, number, number, number] = [0, 0, 0, 0];
     for (const { joint: index, weight } of influences) {
@@ -65,7 +86,7 @@ export function prepareBlendDualQuaternion(
     );
     const turned: IAutoMovieVector3 = rotateVector(
       { x: rx!, y: ry!, z: rz!, w: rw! },
-      point,
+      stretched,
     );
     // translation = 2 * vector(d * conjugate(r)) = 2 (rw d - dw r + r x d)
     return {

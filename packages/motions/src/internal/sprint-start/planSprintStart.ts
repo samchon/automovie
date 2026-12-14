@@ -201,10 +201,7 @@ export function planSprintStart(
     body.rest[AutoMovieCoreBoneIndex.hips]!;
   const standingHips: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     entry.root,
-    AutoMovieCoreQuaternion.rotateVector(
-      humanPostureHeading(entry),
-      hipsRest,
-    ),
+    AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(entry), hipsRest),
   );
   const hipsAt: ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =
     AutoMovieCoreVector3.prepareLerp(standingHips, target.hips);

@@ -47,9 +47,7 @@ export function holdAt(
   );
   const wrist: IAutoMovieResolvedBone =
     bones[
-      left
-        ? AutoMovieCoreBoneIndex.leftHand
-        : AutoMovieCoreBoneIndex.rightHand
+      left ? AutoMovieCoreBoneIndex.leftHand : AutoMovieCoreBoneIndex.rightHand
     ]!;
   const tip: IAutoMovieVector3 = humanHandPrepareFrame(
     context.body,

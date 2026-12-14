@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
@@ -60,10 +57,7 @@ export function surfaceEquineEncounter<Id extends string, D extends string>(
     start,
     end,
   )(along);
-  const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    toward,
-    centre,
-  );
+  const out: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(toward, centre);
   const radial: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.addScaled(
       out,

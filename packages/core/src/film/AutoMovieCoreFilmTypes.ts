@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompileAttach,
-  IAutoMovieCoupleObjects,
   IAutoMovieCorePerformShotGateContext,
+  IAutoMovieCoupleObjects,
   IAutoMovieScene,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";

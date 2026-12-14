@@ -386,11 +386,7 @@ export function HumanRideHands(
       );
       return {
         ...tilted,
-        root: AutoMovieCoreVector3.addScaled(
-          tilted.root,
-          station.shift,
-          taken,
-        ),
+        root: AutoMovieCoreVector3.addScaled(tilted.root, station.shift, taken),
       };
     }
     const points: WristPoints = wristPoints(grips, frame);

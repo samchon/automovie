@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieCorePhysics } from "@automovie/core";
+import type {
+  IAutoMovieHumanToothPlacement,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
+import { humanBiteClearance } from "./humanBiteClearance";
+
+/** Eight corners of an axis-aligned box spanning `[min, max]` per axis, metres. */
+function box(
+  min: readonly [number, number, number],
+  max: readonly [number, number, number],
+): IAutoMovieVector3[] {
+  const points: IAutoMovieVector3[] = [];
+  for (const x of [min[0], max[0]])
+    for (const y of [min[1], max[1]])
+      for (const z of [min[2], max[2]])
+        points.push({ x, y, z });
+  return points;
+}
+
+/** One upright incisor placement on the +Z side for bite-clearance tests, mm. */
+function incisor(
+  jaw: "upper" | "lower",
+  neckY: number,
+  height: number = 10,
+): IAutoMovieHumanToothPlacement {
+  return {
+    name: `${jaw}.right.centralIncisor`,
+    crown: { name: "centralIncisor", width: 8, height, depth: 7, neck: 6, kind: "incisor" },
+    jaw,
+    neck: [0, neckY, 5],
+    axis: [0, jaw === "upper" ? -1 : 1, 0],
+    along: [0, 0, 1],
+    out: [1, 0, 0],
+  };
+}
+
+describe("humanBiteClearance", (): void => {
+  test("GJK distance between two separated boxes equals the analytic gap within 1e-9", (): void => {
+    const gjk = AutoMovieCorePhysics.preparePhysicalShapeGjk();
+    const clear = AutoMovieCorePhysics.preparePhysicalShapeGjk(0);
+    // Face-to-face separation along Y: gap = 0.0035 m.
+    const a = { points: box([0, 0, 0], [0.01, 0.01, 0.01]), radius: 0 };
+    const b = { points: box([0, 0.0135, 0], [0.01, 0.0235, 0.01]), radius: 0 };
+    const faceGap = gjk(a, b);
+    assert.ok(Math.abs(faceGap.lower - 0.0035) < 1e-9, `lower ${faceGap.lower}`);
+    assert.ok(Math.abs(faceGap.upper - 0.0035) < 1e-9, `upper ${faceGap.upper}`);
+    assert.ok(clear(a, b).lower > 0, "floor=0 certifies separation");
+
+    // Corner-to-corner 3D separation: (dx, dy, dz) = (0.003, 0.004, 0.012) -> norm = 0.013 m.
+    const c = { points: box([0.013, 0.014, 0.022], [0.023, 0.024, 0.032]), radius: 0 };
+    const cornerGap = gjk(a, c);
+    const expected: number = Math.hypot(0.003, 0.004, 0.012);
+    assert.ok(Math.abs(cornerGap.lower - expected) < 1e-9, `lower ${cornerGap.lower}`);
+    assert.ok(Math.abs(cornerGap.upper - expected) < 1e-9, `upper ${cornerGap.upper}`);
+    assert.ok(clear(a, c).lower > 0, "floor=0 certifies corner separation");
+
+    // Widened solids subtract both radii from the hull distance.
+    const radius: number = 0.0005;
+    const widened = gjk({ ...a, radius }, { ...b, radius });
+    assert.ok(Math.abs(widened.lower - (0.0035 - 2 * radius)) < 1e-9, `widened lower ${widened.lower}`);
+    assert.ok(Math.abs(widened.upper - (0.0035 - 2 * radius)) < 1e-9, `widened upper ${widened.upper}`);
+  });
+
+  test("returns zero for separated opposing crowns and separates overlapping crowns along Y", (): void => {
+    // Upper edge at y = 0 (neck 10, height 10 down); lower edge at y = -2 (neck -12, height 10 up) -> 2 mm clear.
+    assert.equal(humanBiteClearance([incisor("upper", 10), incisor("lower", -12)]), 0);
+
+    // Lower tip penetrates upper tip by 1.5 mm (upper edge at y = 0, lower edge at y = +1.5).
+    // With radius = HUMAN_MOUTH_CLOSED (0.02 mm) on each crown, clearing both widened hulls requires
+    // 1.5 + 2 * HUMAN_MOUTH_CLOSED = 1.54 mm, bracketed by bisection to within HUMAN_MOUTH_CLOSED.
+    const overlap: number = 1.5;
+    const drop: number = humanBiteClearance([incisor("upper", 10), incisor("lower", -10 + overlap)]);
+    const expected: number = overlap + 2 * HUMAN_MOUTH_CLOSED;
+    assert.ok(
+      drop >= expected - 1e-6 && drop <= expected + HUMAN_MOUTH_CLOSED + 1e-6,
+      `expected drop in [${expected}, ${expected + HUMAN_MOUTH_CLOSED}] mm, got ${drop} mm`,
+    );
+  });
+});

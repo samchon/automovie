@@ -20,6 +20,14 @@ export function boneAt(
     mesh.geometry.getAttribute("skinIndex");
   const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("skinWeight");
+  const indices1:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined = mesh.geometry.getAttribute("skinIndex1");
+  const weights1:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+    | undefined = mesh.geometry.getAttribute("skinWeight1");
   const corners: number[] = inspectionBarycentric(
     surface.positions,
     triangle,
@@ -34,6 +42,13 @@ export function boneAt(
       const bone: number = indices.getComponent(vertex, j);
       blend.set(bone, (blend.get(bone) ?? 0) + weight);
     }
+    if (indices1 !== undefined && weights1 !== undefined)
+      for (let j: number = 0; j < weights1.itemSize; ++j) {
+        const weight: number = weights1.getComponent(vertex, j) * corners[k]!;
+        if (weight === 0) continue;
+        const bone: number = indices1.getComponent(vertex, j);
+        blend.set(bone, (blend.get(bone) ?? 0) + weight);
+      }
   }
   let best: number | null = null;
   for (const [bone, weight] of blend)

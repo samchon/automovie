@@ -31,11 +31,20 @@ export namespace IAutoMovieCliChromium {
 
   /** A page's optional browser event subscription. */
   export interface IPageDiagnostics {
+    /** Portable draw-only drivers may omit browser diagnostics. */
+    on?: IAutoMovieCliChromium.IPageEvents;
+  }
+
+  /** Subscribe to renderer crashes, uncaught page errors or console messages. */
+  export interface IPageEvents {
+    /** A crashed renderer cannot deliver a JavaScript error. */
+    (event: "crash", listener: () => void): unknown;
+
     /** Subscribe to uncaught page errors. */
-    on?(event: "pageerror", listener: (error: Error) => void): unknown;
+    (event: "pageerror", listener: (error: Error) => void): unknown;
 
     /** Subscribe to console messages. */
-    on?(
+    (
       event: "console",
       listener: (message: IAutoMovieCliChromium.IConsoleMessage) => void,
     ): unknown;

@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-const LOW_SCALE: number = 2 ** -511;
-const HIGH_SCALE: number = 2 ** 511;
+import { powBinary64 } from "../binary64/binary64Operations";
+
+const LOW_SCALE: number = powBinary64(2, -511);
+const HIGH_SCALE: number = powBinary64(2, 511);
 
 /*
  * The height along `n` at which the line through `p` along `n` meets a feature:

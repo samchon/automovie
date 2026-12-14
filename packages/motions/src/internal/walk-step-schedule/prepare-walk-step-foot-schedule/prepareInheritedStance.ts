@@ -42,10 +42,7 @@ export function prepareInheritedStance(
       foot.anchor,
       AutoMovieCoreVector3.add(
         placed.placement.ankle,
-        AutoMovieCoreQuaternion.rotateVector(
-          placed.placement.rotation,
-          output,
-        ),
+        AutoMovieCoreQuaternion.rotateVector(placed.placement.rotation, output),
       ),
     );
   const turn: (

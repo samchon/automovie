@@ -27,8 +27,6 @@ export function agrees(
     if (Math.hypot(x, y) < HUMAN_BEND_ENCLOSURE_FLOOR) return false;
     fitted = read.turn * Math.atan2(y, x) * AutoMovieCoreSwingTwistBasis.DEG;
   }
-  const gap: number = Math.abs(
-    AutoMovieCoreMath.wrapDegrees(fitted - actual),
-  );
+  const gap: number = Math.abs(AutoMovieCoreMath.wrapDegrees(fitted - actual));
   return gap <= HUMAN_BEND_ENCLOSURE_SLACK / 100;
 }

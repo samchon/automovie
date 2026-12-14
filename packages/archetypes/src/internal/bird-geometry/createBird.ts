@@ -113,14 +113,9 @@ export function createBird(
       color: PLUMAGE,
     },
   );
-  builder.ball(
-    "rump",
-    radius,
-    AutoMovieCoreVector3.create(0, centre, -reach),
-    {
-      color: PLUMAGE,
-    },
-  );
+  builder.ball("rump", radius, AutoMovieCoreVector3.create(0, centre, -reach), {
+    color: PLUMAGE,
+  });
   builder.rod(
     "neck",
     NECK_RADIUS * length,

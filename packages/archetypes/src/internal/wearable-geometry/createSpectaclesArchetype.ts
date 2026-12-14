@@ -71,11 +71,7 @@ export function createSpectaclesArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(
-        0,
-        d.height * 0.4,
-        -WORN_PROP_DRAW_THIN / 2,
-      ),
+      AutoMovieCoreVector3.create(0, d.height * 0.4, -WORN_PROP_DRAW_THIN / 2),
       AutoMovieCoreVector3.create(0, 0, -1),
       AutoMovieCoreVector3.create(1, 0, 0),
     ),

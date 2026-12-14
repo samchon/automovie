@@ -1,3 +1,4 @@
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieArcLengthJet,
   IAutoMovieHumanArmRootArc,
@@ -121,7 +122,10 @@ function share(
   );
   const n: number = humanTrunkQuadrantSquare(s, side);
 
-  return Math.min(LIMIT, (1 - xi ** n) ** (1 / n));
+  return Math.min(
+    LIMIT,
+    AutoMovieCoreMath.pow(1 - AutoMovieCoreMath.pow(xi, n), 1 / n),
+  );
 }
 
 /**
