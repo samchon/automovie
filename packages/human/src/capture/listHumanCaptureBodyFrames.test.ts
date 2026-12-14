@@ -1,16 +1,25 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieHumanSegmentFrame, IAutoMovieJointPose, IAutoMovieSkeleton } from "@automovie/interface";
 import { test } from "vitest";
 
-import { prepareHumanSkin } from "../internal/skin-rig/prepareHumanSkin";
+import { deriveHumanJawRig } from "../internal/skin-rig/deriveHumanJawRig";
+import { deriveHumanSkinSkeleton } from "../internal/skin-rig/deriveHumanSkinSkeleton";
 import { createHumanSkinTubeFace } from "../internal/test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../internal/test/skin-rig/createHumanSkinTubeMesh";
+
 import { HUMAN_CAPTURE_BODY_REGIONS } from "./HUMAN_CAPTURE_BODY_REGIONS";
 import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import type { IHumanCapturePoseEntry } from "./IHumanCapturePoseEntry";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
+
+// Frame selection reads the clinical skeleton and never poses a surface.
+const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+const skeleton: IAutoMovieSkeleton = deriveHumanSkinSkeleton(
+  frames,
+  deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+).skeleton;
+const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries(skeleton);
 
 /**
  * @evidence contracts/development/common.md#meaningful-documentation A toe caption describes motion relative to the foot, regardless of the ankle's angle.
@@ -18,12 +27,6 @@ import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
  * @evidence contracts/development/testing.md#independent-expectations In the clinical frame positive rotation about +Z raises the forward +X axis toward +Y. Curling reverses that rotation.
  */
 test("ankle captions describe the toe motion relative to the foot", (): void => {
-  const { skeleton }: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
-  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries(skeleton);
   const errors: string[] = [];
   const directions: Set<string> = new Set();
   for (const { entry, view } of listHumanCaptureBodyFrames(entries, "matrix")) {
@@ -41,12 +44,6 @@ test("ankle captions describe the toe motion relative to the foot", (): void => 
 });
 
 test("neutral and oblique close-ups follow the moving views without changing the whole-body cameras", (): void => {
-  const { skeleton }: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
-  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries(skeleton);
   const matrix: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(
     entries,
     "matrix",
@@ -99,12 +96,6 @@ test("neutral and oblique close-ups follow the moving views without changing the
  * @evidence contracts/development/testing.md#independent-expectations Each constrained bone of the fixture has a nonzero angular range. The model faces +Z, so points on its left have positive world X.
  */
 test("every constrained bone has a sweep and its own regional view", (): void => {
-  const { skeleton }: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(),
-    createHumanSkinTubeFrames(),
-    { ...createHumanSkinTubeFace(), contact: false },
-  );
-  const entries: IHumanCapturePoseEntry[] = listHumanCaptureBodyEntries(skeleton);
   const closeups: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(entries, "closeups");
   const missing: string[] = [];
   const swept: Set<string> = new Set();

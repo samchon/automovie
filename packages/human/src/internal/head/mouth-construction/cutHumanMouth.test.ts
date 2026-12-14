@@ -227,32 +227,51 @@ function cut(): ICut {
   };
 }
 
-/** Distances along a ray from a point at which it crosses the given triangles, mm. */
-function crossings(
+interface IRayTriangle {
+  a: AutoMovieVector3Tuple;
+  e1: AutoMovieVector3Tuple;
+  e2: AutoMovieVector3Tuple;
+  h: AutoMovieVector3Tuple;
+  det: number;
+}
+
+type Crossings = (origin: AutoMovieVector3Tuple) => number[];
+
+/** Every ray in a parallel sweep shares the edges, cross product and determinant.
+ * Keep the same triangle order and signed distances in millimetres for every origin.
+ */
+function prepareCrossings(
   made: ICut,
   triangles: readonly number[],
-  p: AutoMovieVector3Tuple,
   dir: AutoMovieVector3Tuple,
-): number[] {
-  const { indices } = made.real.mesh;
-  const found: number[] = [];
+): Crossings {
+  const indices: readonly number[] = made.real.mesh.indices;
+  const faces: IRayTriangle[] = [];
   for (const t of triangles) {
-    const a = made.point(indices[3 * t]!);
-    const e1 = Vector.sub(made.point(indices[3 * t + 1]!), a);
-    const e2 = Vector.sub(made.point(indices[3 * t + 2]!), a);
-    const h = Vector.cross(dir, e2);
+    const a: AutoMovieVector3Tuple = made.point(indices[3 * t]!);
+    const e1: AutoMovieVector3Tuple = Vector.sub(made.point(indices[3 * t + 1]!), a);
+    const e2: AutoMovieVector3Tuple = Vector.sub(made.point(indices[3 * t + 2]!), a);
+    const h: AutoMovieVector3Tuple = Vector.cross(dir, e2);
     const det: number = Vector.dot(e1, h);
     if (Math.abs(det) < 1e-12) continue;
-    const o = Vector.sub(p, a);
-    const u: number = Vector.dot(o, h) / det;
-    if (u < 0 || u > 1) continue;
-    const q = Vector.cross(o, e1);
-    const v: number = Vector.dot(dir, q) / det;
-    if (v < 0 || u + v > 1) continue;
-    const along: number = Vector.dot(e2, q) / det;
-    if (along > 0) found.push(along);
+    faces.push({ a, e1, e2, h, det });
   }
-  return found;
+  return (p: AutoMovieVector3Tuple): number[] => {
+    const found: number[] = [];
+    for (const { a, e1, e2, h, det } of faces) {
+      const x: number = p[0] - a[0];
+      const y: number = p[1] - a[1];
+      const z: number = p[2] - a[2];
+      const u: number = (x * h[0] + y * h[1] + z * h[2]) / det;
+      if (u < 0 || u > 1) continue;
+      const q: AutoMovieVector3Tuple = Vector.cross([x, y, z], e1);
+      const v: number = Vector.dot(dir, q) / det;
+      if (v < 0 || u + v > 1) continue;
+      const along: number = Vector.dot(e2, q) / det;
+      if (along > 0) found.push(along);
+    }
+    return found;
+  };
 }
 
 /** The aperture: the edges the skin shares with the band, as one cycle of rim vertices, or none where they are not one. */
@@ -383,6 +402,7 @@ describe("cutHumanMouth", (): void => {
     made.surface.forEach((s: string, t: number): void => {
       if (s === "face") skin.push(t);
     });
+    const throughFace: Crossings = prepareCrossings(made, skin, [-1, 0, 0]);
     for (const z of [0, 8, 16]) {
       // The skin's front at each height: the nearest face crossing of a ray from ahead, ahead of the head's axis. A ray
       // between the rims enters the slit and meets the skin only at the back of the head.
@@ -391,7 +411,7 @@ describe("cutHumanMouth", (): void => {
       const through: number[] = [];
       for (let i: number = -150; i <= 150; ++i) {
         const y: number = contact + i * 0.02;
-        const hits: number[] = crossings(made, skin, [120, y, z], [-1, 0, 0]).filter((h: number): boolean => 120 - h > 0);
+        const hits: number[] = throughFace([120, y, z]).filter((h: number): boolean => 120 - h > 0);
         if (hits.length > 0) rows.push([y, 120 - Math.min(...hits)]);
         else through.push(y);
       }
@@ -426,6 +446,8 @@ describe("cutHumanMouth", (): void => {
     made.surface.forEach((s: string, t: number): void => void (s === "face" ? skin : lining).push(t));
     // Behind the skin: a ray forward leaves through the face once. It turns away from the contact line, as a ray along
     // it can thread the closed slit's hundredths of a millimetre between the lips.
+    const below: Crossings = prepareCrossings(made, skin, [1, -0.3, 0.03]);
+    const above: Crossings = prepareCrossings(made, skin, [1, 0.3, 0.03]);
     for (const part of parts) {
       const surface: IAutoMovieSolidSurface = AutoMovieCoreViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
@@ -435,12 +457,13 @@ describe("cutHumanMouth", (): void => {
           const sampled = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8);
           assert.ok(sampled.success);
           const p: AutoMovieVector3Tuple = sampled.value.p;
-          const away: number = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? -0.3 : 0.3;
-          assert.equal(crossings(made, skin, p, [1, away, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
+          const away: Crossings = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? below : above;
+          assert.equal(away(p).length, 1, `${part.name} at ${p} lies behind the skin`);
         }
     }
     // A ray from a crown crosses the band and the sac an odd number of times.
     // The opening test below checks every exposed vertex after root merging.
+    const throughLining: Crossings = prepareCrossings(made, lining, [0.31, 0.83, 0.47]);
     for (const tooth of made.mouth.mouth.teeth) {
       const crown = humanToothCrownSections(tooth);
       const r: number = (1 + crown.shoulder) / 2;
@@ -450,7 +473,7 @@ describe("cutHumanMouth", (): void => {
             Vector.add(tooth.neck, Vector.scale(crown.axis, above)),
             Vector.add(Vector.scale(crown.u, a), Vector.scale(crown.v, b)),
           );
-          assert.equal(crossings(made, lining, p, [0.31, 0.83, 0.47]).length % 2, 1, `${tooth.name} at ${p} lies within the lining`);
+          assert.equal(throughLining(p).length % 2, 1, `${tooth.name} at ${p} lies within the lining`);
         }
     }
   });
