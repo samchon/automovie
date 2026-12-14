@@ -1,23 +1,26 @@
 import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
+import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
 import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 
 /**
  * The safetensors layout (safetensors/safetensors, README, Format), followed
  * by the raw SHA-256 of the entire file. The skin metadata refers to each
- * flat array by tensor name. Every tensor starts at a multiple of eight bytes
- * from the data start, so a decode can view each tensor in place whatever its
- * element size, and the zero padding keeps the byte stream deterministic.
- * A physical vertex of -1 is null.
+ * flat array by tensor name and optional wire encoding. Every tensor starts at
+ * a multiple of eight bytes from the data start, so a decode can view each
+ * tensor in place whatever its element size, and the zero padding keeps the
+ * byte stream deterministic. A physical vertex of -1 is null.
  */
 export function encodeHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -31,6 +34,18 @@ export function encodeHumanSkin(
   const envelope: number = 8 + 32;
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < envelope)
     throw new Error("Prepared skin exceeds byte budget");
+  const meshNormals: Set<unknown> = new Set();
+  const morphNormals: Set<unknown> = new Set();
+  const collectMeshes: readonly IAutoMovieMesh[] = [
+    prepared.bodyMesh,
+    ...prepared.eyeMeshes.map((eye): IAutoMovieMesh => eye.mesh),
+    ...prepared.mouthMeshes.map((part): IAutoMovieMesh => part.mesh),
+  ];
+  for (const mesh of collectMeshes) {
+    if (mesh.normals !== null) meshNormals.add(mesh.normals);
+    for (const target of mesh.targets ?? [])
+      if (target.normals !== null) morphNormals.add(target.normals);
+  }
   const {
     coordinate: _coordinate,
     locate: _locate,
@@ -50,27 +65,38 @@ export function encodeHumanSkin(
     },
   };
   const tensors: Record<string, IHumanSkinTensor> = {};
-  const fields: Array<ArrayLike<number | null>> = [];
+  const entries: IPlannedTensor[] = [];
   let size: number = 0;
   const skin: string = JSON.stringify(stored, (key: string, value: unknown): unknown => {
     if (Object.is(value, -0)) return { negativeZero: true };
     if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return value;
-    const dtype: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
-    if (dtype === null) return value;
-    const length: number = (value as ArrayLike<number>).length;
+    const baseType: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
+    if (baseType === null) return value;
+    const field: ArrayLike<number | null> = value as ArrayLike<number | null>;
+    const planned: IPlannedTensor = planTensor(
+      key,
+      baseType,
+      field,
+      meshNormals.has(value),
+      morphNormals.has(value),
+    );
     const begin: number = size + ((8 - (size % 8)) % 8);
-    size = begin + length * skinTensorElementSize(dtype);
+    size = begin + planned.length * skinTensorElementSize(planned.dtype);
     if (size + envelope > maximumBytes)
       throw new Error("Prepared skin exceeds byte budget");
     // Tensor names index fields in visitation order, as the decoder expects.
-    const tensorName: string = `${key}.${fields.length}`;
-    fields.push(value as ArrayLike<number | null>);
+    const tensorName: string = `${key}.${entries.length}`;
+    entries.push(planned);
     tensors[tensorName] = {
-      dtype,
-      shape: [length],
+      dtype: planned.dtype,
+      shape: [planned.length],
       data_offsets: [begin, size],
     };
-    return { tensor: tensorName };
+    return {
+      tensor: tensorName,
+      ...(planned.encoding === undefined ? {} : { encoding: planned.encoding }),
+      ...(planned.count === undefined ? {} : { count: planned.count }),
+    };
   });
   const header: Uint8Array = new TextEncoder().encode(
     JSON.stringify({
@@ -88,33 +114,87 @@ export function encodeHumanSkin(
   bytes.set(header, 8);
   bytes.fill(0x20, 8 + header.length, 8 + length);
   let offset: number = 8 + length;
-  let index: number = 0;
-  for (const tensor of Object.values(tensors)) {
-    const field: ArrayLike<number | null> = fields[index++]!;
+  for (const planned of entries) {
     offset += (8 - (offset % 8)) % 8;
-    const count: number = tensor.shape[0];
+    const field: ArrayLike<number | null> = planned.field;
+    const count: number = planned.length;
+    if (planned.encoding === "u16-norm") {
+      for (let i: number = 0; i < count; ++i, offset += 2)
+        view.setUint16(
+          offset,
+          Math.max(0, Math.min(65535, Math.round((field[i] as number) * 65535))),
+          true,
+        );
+      continue;
+    }
+    if (planned.encoding === "u8-norm") {
+      for (let i: number = 0; i < count; ++i, ++offset)
+        bytes[offset] = Math.max(
+          0,
+          Math.min(255, Math.round((field[i] as number) * 255)),
+        );
+      continue;
+    }
+    if (planned.encoding === "sparse-u8-rgb") {
+      const vertices: number = field.length / 3;
+      for (let v: number = 0; v < vertices; ++v) {
+        const r: number = field[3 * v] as number;
+        const g: number = field[3 * v + 1] as number;
+        const b: number = field[3 * v + 2] as number;
+        if (r === 1 && g === 1 && b === 1) continue;
+        view.setUint32(offset, v, true);
+        bytes[offset + 4] = Math.max(0, Math.min(255, Math.round(r * 255)));
+        bytes[offset + 5] = Math.max(0, Math.min(255, Math.round(g * 255)));
+        bytes[offset + 6] = Math.max(0, Math.min(255, Math.round(b * 255)));
+        bytes[offset + 7] = 0;
+        offset += 8;
+      }
+      continue;
+    }
+    if (planned.encoding === "oct16") {
+      for (let i: number = 0; i < field.length; i += 3, offset += 4) {
+        const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
+          field[i] as number,
+          field[i + 1] as number,
+          field[i + 2] as number,
+        );
+        view.setInt16(offset, qx, true);
+        view.setInt16(offset + 2, qy, true);
+      }
+      continue;
+    }
+    if (planned.encoding === "snorm16-2") {
+      for (let i: number = 0; i < count; ++i, offset += 2)
+        view.setInt16(
+          offset,
+          Math.max(
+            -32767,
+            Math.min(32767, Math.round((field[i] as number) * 16383.5)),
+          ),
+          true,
+        );
+      continue;
+    }
     // The fresh buffer starts zeroed, so alignment padding needs no write.
     // A matching typed array copies as one block; anything else writes per
     // element through the same little-endian layout.
-    if (copiesMatching(tensor.dtype, field)) {
-      const target: Uint8Array = new Uint8Array(
-        bytes.buffer,
-        offset,
-        count * skinTensorElementSize(tensor.dtype),
-      );
+    if (copiesMatching(planned.dtype, field)) {
+      const byteLength: number = count * skinTensorElementSize(planned.dtype);
+      const target: Uint8Array = new Uint8Array(bytes.buffer, offset, byteLength);
       target.set(
         new Uint8Array(
           (field as unknown as ArrayBufferView).buffer,
           (field as unknown as ArrayBufferView).byteOffset,
-          count * skinTensorElementSize(tensor.dtype),
+          byteLength,
         ),
       );
-      offset += count * skinTensorElementSize(tensor.dtype);
+      offset += byteLength;
       continue;
     }
+    const element: number = skinTensorElementSize(planned.dtype);
     for (let i: number = 0; i < count; ++i) {
       const value: number = field[i] ?? -1;
-      switch (tensor.dtype) {
+      switch (planned.dtype) {
         case "F64":
           view.setFloat64(offset, value, true);
           break;
@@ -130,15 +210,126 @@ export function encodeHumanSkin(
         case "U16":
           view.setUint16(offset, value, true);
           break;
+        case "I16":
+          view.setInt16(offset, value, true);
+          break;
+        case "U8":
+          bytes[offset] = value;
+          break;
         case "I8":
           view.setInt8(offset, value);
           break;
       }
-      offset += skinTensorElementSize(tensor.dtype);
+      offset += element;
     }
   }
   bytes.set(digestHumanSkinArchive(bytes.subarray(0, offset)), offset);
   return bytes;
+}
+
+interface IPlannedTensor {
+  field: ArrayLike<number | null>;
+  dtype: IHumanSkinTensor["dtype"];
+  length: number;
+  encoding?: IHumanSkinTensorEncoding;
+  count?: number;
+}
+
+/** Pick the narrowest lossless wire representation for one tensorized field. */
+function planTensor(
+  key: string,
+  baseType: IHumanSkinTensor["dtype"],
+  field: ArrayLike<number | null>,
+  isMeshNormals: boolean,
+  isMorphNormals: boolean,
+): IPlannedTensor {
+  const length: number = field.length;
+  if (key === "boneIndices" && fitsUnsignedRange(field, 255))
+    return { field, dtype: "U8", length };
+  if (key === "indices" && fitsUnsignedRange(field, 65535))
+    return { field, dtype: "U16", length };
+  if (key === "weights" && fitsUnitInterval(field))
+    return { field, dtype: "U16", length, encoding: "u16-norm" };
+  if (key === "colors" && length % 3 === 0 && fitsUnitInterval(field)) {
+    const vertices: number = length / 3;
+    let nonWhite: number = 0;
+    for (let v: number = 0; v < vertices; ++v)
+      if (
+        field[3 * v] !== 1 ||
+        field[3 * v + 1] !== 1 ||
+        field[3 * v + 2] !== 1
+      )
+        ++nonWhite;
+    if (nonWhite * 8 < length)
+      return {
+        field,
+        dtype: "U8",
+        length: nonWhite * 8,
+        encoding: "sparse-u8-rgb",
+        count: length,
+      };
+    return { field, dtype: "U8", length, encoding: "u8-norm" };
+  }
+  if (key === "normals") {
+    if (isMeshNormals && length % 3 === 0 && allUnitNormals(field))
+      return {
+        field,
+        dtype: "I16",
+        length: (length / 3) * 2,
+        encoding: "oct16",
+      };
+    if (isMorphNormals && fitsBounded(field, 2))
+      return { field, dtype: "I16", length, encoding: "snorm16-2" };
+  }
+  return { field, dtype: baseType, length };
+}
+
+function fitsUnsignedRange(
+  field: ArrayLike<number | null>,
+  maximum: number,
+): boolean {
+  for (let i: number = 0; i < field.length; ++i) {
+    const value: number | null = field[i]!;
+    if (
+      value === null ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > maximum
+    )
+      return false;
+  }
+  return true;
+}
+
+function fitsUnitInterval(field: ArrayLike<number | null>): boolean {
+  for (let i: number = 0; i < field.length; ++i) {
+    const value: number | null = field[i]!;
+    if (value === null || value < 0 || value > 1) return false;
+  }
+  return true;
+}
+
+function fitsBounded(
+  field: ArrayLike<number | null>,
+  bound: number,
+): boolean {
+  for (let i: number = 0; i < field.length; ++i) {
+    const value: number | null = field[i]!;
+    if (value === null || Math.abs(value) > bound) return false;
+  }
+  return true;
+}
+
+function allUnitNormals(field: ArrayLike<number | null>): boolean {
+  for (let i: number = 0; i < field.length; i += 3) {
+    const len: number = Math.hypot(
+      field[i] as number,
+      field[i + 1] as number,
+      field[i + 2] as number,
+    );
+    if (Math.abs(len - 1) > 1e-4) return false;
+  }
+  return true;
 }
 
 /** Whether the in-memory array already stores exactly this dtype's bytes. */
@@ -157,6 +348,10 @@ function copiesMatching(
       return field instanceof Uint32Array;
     case "U16":
       return field instanceof Uint16Array;
+    case "I16":
+      return field instanceof Int16Array;
+    case "U8":
+      return field instanceof Uint8Array;
     case "I8":
       return field instanceof Int8Array;
   }

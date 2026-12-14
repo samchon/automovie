@@ -12,7 +12,9 @@ export function skinTensorElementSize(
     case "U32":
       return 4;
     case "U16":
+    case "I16":
       return 2;
+    case "U8":
     case "I8":
       return 1;
   }

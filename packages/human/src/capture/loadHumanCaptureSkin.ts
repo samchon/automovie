@@ -105,11 +105,13 @@ export async function loadHumanCaptureSkin(
     payloadDigest = payloadHash(archive);
     return report(restored);
   }
+  let replaceCorrupt: boolean = false;
   try {
     phase("lookup");
     const found: Uint8Array | "absent" | null = await download();
     if (found !== null && found !== "absent") return restore(found, "hit");
   } catch (error) {
+    replaceCorrupt = true;
     status = `read failed: ${String(error)}`;
   }
   // A miss asks the host to prepare outside Chromium. The child rebuilds the
@@ -125,6 +127,7 @@ export async function loadHumanCaptureSkin(
         identity,
         entry: hooks.entry,
         spec: wire,
+        ...(replaceCorrupt ? { replace: true } : {}),
       }),
     });
     if (asked.ok) {

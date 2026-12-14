@@ -13,10 +13,6 @@ import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
  * scenario. The tube is constant test content rather than a realized
  * specimen, so the spec keys the archive while this entry rebuilds the one
  * input the page's fallback would build: the same tube, frames and face.
- * The store's end-to-end scenario serves the Human package as its
- * production, which installs no esbuild, so this entry runs only when a
- * production adds one; then it keeps the host path bit-identical to the
- * page path instead of preparing the wrong content.
  */
 export async function prepareHumanSkinArchive(
   input: unknown,
@@ -29,6 +25,7 @@ export async function prepareHumanSkinArchive(
     {
       ...createHumanSkinTubeFace(),
       revision: spec.revision,
+      ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
       ...(spec.method === undefined ? {} : { method: spec.method }),
       ...(spec.correctives === undefined
         ? {}

@@ -10,6 +10,7 @@ import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
+import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 
 /**
  * Prepare one realistic skin archive from its pre-realization spec, for the
@@ -36,6 +37,16 @@ export async function prepareHumanSkinArchive(
       undefined,
       spec.construction,
     );
+  const chords: Map<string, number> | undefined =
+    spec.chords === undefined
+      ? undefined
+      : new Map<string, number>(Object.entries(spec.chords));
+  const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
+    spec.grid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.grid),
+        );
   const real: IAutoMovieConstructionRealization.IRealization =
     AutoMovieCoreConstruction.realize(
       {
@@ -43,18 +54,34 @@ export async function prepareHumanSkinArchive(
         root: declared.root,
         fills: declared.fills,
       },
-      { chord: spec.chord, sources: declared.sources },
+      {
+        chord: spec.chord,
+        ...(chords === undefined ? {} : { chords }),
+        ...(grid === undefined ? {} : { grid }),
+        sources: declared.sources,
+      },
     );
   if (declared.mouth === undefined)
     throw new Error("the specimen declares no mouth to prepare its skin with");
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  const eyeGrid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
+    spec.eyeGrid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.eyeGrid),
+        );
   const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
     real.chains,
     spec.piecesChord,
+    undefined,
+    eyeGrid,
   );
-  const mouthPieces: IAutoMovieHumanF1.IPiece[] =
-    AutoMovieHumanF1.mouthPieces(declared);
+  const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
+    declared,
+    undefined,
+    hydrateHumanSkinMouthLod(spec.mouthLod),
+  );
   const prepared: IAutoMovieHumanPreparedSkin =
     AutoMovieHumanPreparedSkin.prepare(real.mesh, placed.frames, {
       revision: spec.revision,
@@ -103,6 +130,58 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
       (record[key] as number) <= 0
     )
       throw new Error(`the preparation spec holds no ${key}`);
+  if (record.chords !== undefined) {
+    if (
+      typeof record.chords !== "object" ||
+      record.chords === null ||
+      Array.isArray(record.chords)
+    )
+      throw new Error("the preparation spec holds invalid chords");
+    for (const [face, value] of Object.entries(
+      record.chords as Record<string, unknown>,
+    ))
+      if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
+        throw new Error(`the preparation spec holds invalid chord for ${face}`);
+  }
+  if (record.grid !== undefined) {
+    if (
+      typeof record.grid !== "object" ||
+      record.grid === null ||
+      Array.isArray(record.grid)
+    )
+      throw new Error("the preparation spec holds invalid grid");
+  }
+  if (record.eyeGrid !== undefined) {
+    if (
+      typeof record.eyeGrid !== "object" ||
+      record.eyeGrid === null ||
+      Array.isArray(record.eyeGrid)
+    )
+      throw new Error("the preparation spec holds invalid eyeGrid");
+  }
+  if (record.mouthLod !== undefined) {
+    if (
+      typeof record.mouthLod !== "object" ||
+      record.mouthLod === null ||
+      Array.isArray(record.mouthLod)
+    )
+      throw new Error("the preparation spec holds invalid mouthLod");
+    const mouthRecord: Record<string, unknown> = record.mouthLod as Record<
+      string,
+      unknown
+    >;
+    if (
+      typeof mouthRecord.chord !== "number" ||
+      !Number.isFinite(mouthRecord.chord) ||
+      mouthRecord.chord <= 0
+    )
+      throw new Error("the preparation spec holds invalid mouthLod.chord");
+  }
+  if (
+    record.specimenDigest !== undefined &&
+    typeof record.specimenDigest !== "string"
+  )
+    throw new Error("the preparation spec holds invalid specimenDigest");
   if (
     typeof record.construction !== "object" ||
     record.construction === null ||

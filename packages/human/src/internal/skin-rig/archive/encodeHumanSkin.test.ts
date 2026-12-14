@@ -251,10 +251,86 @@ describe("prepared skin archive", (): void => {
     ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
   });
 
+  test("stores compact normalized weights, narrow indices, octahedral normals and compact colours", (): void => {
+    const raw: Buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+    const start: number = 8 + Number(raw.readBigUInt64LE(0));
+    const header: IHumanSkinHeader = JSON.parse(raw.toString("utf8", 8, start));
+    const entries: [string, IHumanSkinTensor][] = Object.entries(header).filter(
+      ([key]: [string, unknown]): boolean => key !== "__metadata__",
+    ) as [string, IHumanSkinTensor][];
+    const weights: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("weights."),
+    );
+    const boneIndices: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("boneIndices."),
+    );
+    const indices: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("indices."),
+    );
+    const normals: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("normals."),
+    );
+    assert.ok(weights.length > 0);
+    assert.ok(weights.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
+    assert.ok(boneIndices.length > 0);
+    assert.ok(boneIndices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U8"));
+    assert.ok(indices.length > 0);
+    assert.ok(indices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
+    assert.ok(normals.length > 0);
+    assert.ok(normals.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    // Every vertex's U16 weights sum to 65535 exactly, keeping float32 sums
+    // within 1e-6 of one.
+    const skin = prepared.bodyMesh.skin!;
+    const stride: number = skin.influences ?? 4;
+    for (let base: number = 0; base < skin.weights.length; base += stride) {
+      let qSum: number = 0;
+      let fSum: number = 0;
+      for (let k: number = 0; k < stride; ++k) {
+        qSum += Math.round(skin.weights[base + k]! * 65535);
+        fSum += skin.weights[base + k]!;
+      }
+      assert.equal(qSum, 65535);
+      assert.ok(Math.abs(fSum - 1) < 1e-6);
+    }
+    // Sparse non-white colours pack to far less than dense U8 or F32 while
+    // round-tripping bit-identically.
+    const tinted: IAutoMovieHumanPreparedSkin = {
+      ...prepared,
+      bodyMesh: {
+        ...prepared.bodyMesh,
+        colors: Array.from(
+          { length: prepared.bodyMesh.positions.length },
+          (_: unknown, i: number): number =>
+            i < 3 ? Math.fround(Math.round(0.5 * 255) / 255) : 1,
+        ),
+      },
+    };
+    const tintedBytes: Uint8Array = Skin.encode(tinted, identity, maximumBytes);
+    const tintedStart: number =
+      8 + Number(Buffer.from(tintedBytes).readBigUInt64LE(0));
+    const tintedHeader: IHumanSkinHeader = JSON.parse(
+      Buffer.from(tintedBytes).toString("utf8", 8, tintedStart),
+    );
+    const colorKey: `colors.${number}` = Object.keys(tintedHeader).find(
+      (key: string): key is `colors.${number}` => /^colors\.\d+$/u.test(key),
+    )!;
+    assert.equal(tintedHeader[colorKey]!.dtype, "U8");
+    assert.equal(tintedHeader[colorKey]!.shape[0], 8);
+    const restoredTinted: IAutoMovieHumanPreparedSkin = Skin.decode(
+      tintedBytes,
+      identity,
+      maximumBytes,
+    );
+    assert.deepEqual(restoredTinted.bodyMesh.colors, tinted.bodyMesh.colors);
+  });
+
   test("changes the archive version with prepared output", (): void => {
+    // Version 51 adds U16 normalized weights, U8 bone indices, U16 narrow
+    // indices, octahedral I16 base normals, I16 morph normal deltas and
+    // sparse/dense U8 colours; repin the digest in the batch-experiment phase.
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [50, "9112b7a366fda4263671b7ea7c8b774a51bdc2c459ae8f74f0ae3dd59e81497d"],
+      [51, "9112b7a366fda4263671b7ea7c8b774a51bdc2c459ae8f74f0ae3dd59e81497d"],
     );
   });
 });

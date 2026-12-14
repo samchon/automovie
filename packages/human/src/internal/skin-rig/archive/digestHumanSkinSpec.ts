@@ -43,7 +43,12 @@ export function digestHumanSkinSpec(spec: IHumanSkinPreparationSpec): string {
     revision: spec.revision,
     skeletonId: spec.skeletonId,
     chord: spec.chord,
+    chords: spec.chords,
+    grid: spec.grid,
     piecesChord: spec.piecesChord,
+    eyeGrid: spec.eyeGrid,
+    mouthLod: spec.mouthLod,
+    specimenDigest: spec.specimenDigest,
     // prepareHumanSkin reads bodyRig truthily, so every truthy value prepares
     // the same skin. Hash the normalized flag so equivalent inputs share one
     // identity and a false flag stops invalidating the cache.

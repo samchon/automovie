@@ -2,109 +2,32 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
-import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
+import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
+import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
 
-/**
- * A synthetic universal parameter preset: invented values with no specimen
- * provenance, present only so the spec digest has realistic JSON content.
- */
-const PARAMS: IHumanBodyConstructionParams = {
-  crotch: {
-    profile: {
-      knots: [
-        { alongM: 0, depthM: 0.01 },
-        { alongM: 0.05, depthM: 0.03 },
-        { alongM: 0.1, depthM: 0.008 },
-      ],
-      corner: 0.7,
-    },
-    hostCutRiseMm: 4,
-    hostCutOriginPhaseRad: 0.2,
-    thighColumns: 24,
-    bandRows: 5,
-    legRailMm: 12,
-    groinFineStationMm: 700,
-    groinLayerMm: 2,
-  },
-  sampling: {
-    layerMm: 4,
-    webLayerMm: 1,
-    groinStationMm: 700,
-    groinLayerMm: 2,
-    crownStationMm: 860,
-    trunkFaceLayers: [
-      [500, 700, 2],
-      [700, 860, 4],
-    ],
-    trunkPhaseRad: 0.1,
-    netLayerRows: { neck: 3, cheek: 4 },
-    nosePhaseRad: 0.05,
-    digitLayerMm: 1,
-    digitTurnRad: 0.4,
-    digitPitchMm: 2,
-    fingerBlendShare: 0.5,
-    phaseTurnRad: { arm: 0.3, leg: 0.2 },
-    breastLayerMm: 2,
-    breastPitchMm: 6,
-    fold: {
-      sagitta: 0.4,
-      least: 0.1,
-      phases: 8,
-      turn: 0.5,
-      fine: 0.25,
-      creases: [{ family: "thigh", stations: [640, 700] }],
-    },
-  },
-  bands: {
-    defaultBand: { count: 24, rows: 5 },
-    thighColumns: 24,
-    shoulderColumns: 20,
-    noseColumns: 12,
-    railMm: { arm: 10, leg: 12, breast: 8 },
-    wrist: { railMm: 6, count: 16, rows: 4 },
-    earPort: { rail: 4, columns: 10, rows: 3 },
-    shoulderContactPortMarginMm: 2,
-    breastFanFill: { stationShare: 0.5, phase: 0.3, radiusMm: 30 },
-    noseProfiles: [{ knots: [[0.5, 0.004]], start: 0.1, end: 0.4, transition: 0.05 }],
-    nosePortRetreat: {
-      sillFadeExcess: 0.1,
-      fullRetreatExcess: 0.4,
-      maxRetreatMm: 1.5,
-    },
-  },
-  nostril: {
-    rimMm: 0.6,
-    drawInMm: 0.4,
-    maxLeadShare: 0.7,
-    layerMm: 0.5,
-    mouthStationMm: 760,
-    spreadMm: 3,
-    blend: { count: 10, rows: 3 },
-    searchSeed: { phase: 0.2, from: 0.1, to: 0.9 },
-    tolerance: 1e-6,
-    grazing: 0.02,
-  },
-  legacyPorts: {
-    armscyeMarginMm: 3,
-    armpitDropMm: 8,
-    armpitRoundMm: 6,
-    armpitSinkMm: 2,
-    breastChestMm: [40, 60],
-    noseMarginMm: 2,
-    noseSubnasalMm: 3,
-  },
-};
+const PARAMS: IHumanBodyConstructionParams =
+  createSyntheticHumanConstructionParams();
 
 const SPEC: IHumanSkinPreparationSpec = {
   revision: "specimen",
   skeletonId: "human-realistic",
   chord: 0.001,
+  chords: { trunk: 0.004, arm: 0.003 },
+  grid: { trunk: { phases: 48, stationChord: 0.004 } },
   piecesChord: 0.001,
+  eyeGrid: { "eye.globe": { phases: 48, stationChord: 0.0002 } },
+  mouthLod: {
+    chord: 0.0002,
+    collarColumns: 24,
+    collarRows: 4,
+    crownGrid: { phases: 24, stationChord: 0.0002 },
+  },
   method: "linear",
   correctives: true,
   contact: true,
   bodyRig: true,
+  specimenDigest: "sha256:" + "1".repeat(64),
   construction: PARAMS,
 };
 
@@ -116,11 +39,21 @@ describe("digestHumanSkinSpec", (): void => {
     assert.equal(
       digestHumanSkinSpec({
         construction: PARAMS,
+        specimenDigest: "sha256:" + "1".repeat(64),
         bodyRig: true,
         contact: true,
         correctives: true,
         method: "linear",
+        mouthLod: {
+          crownGrid: { stationChord: 0.0002, phases: 24 },
+          collarRows: 4,
+          collarColumns: 24,
+          chord: 0.0002,
+        },
+        eyeGrid: { "eye.globe": { stationChord: 0.0002, phases: 48 } },
         piecesChord: 0.001,
+        grid: { trunk: { stationChord: 0.004, phases: 48 } },
+        chords: { arm: 0.003, trunk: 0.004 },
         chord: 0.001,
         skeletonId: "human-realistic",
         revision: "specimen",
@@ -137,17 +70,28 @@ describe("digestHumanSkinSpec", (): void => {
     assert.notEqual(digestHumanSkinSpec(untrue), identity);
   });
 
-  test("invalidates on any parameter, chord, flag or revision change", (): void => {
+  test("invalidates on any parameter, chord, grid, flag, specimen or revision change", (): void => {
     const identity: string = digestHumanSkinSpec(SPEC);
     const variants: IHumanSkinPreparationSpec[] = [
       { ...SPEC, revision: "specimen.mirror" },
       { ...SPEC, skeletonId: "another" },
       { ...SPEC, chord: 0.002 },
+      { ...SPEC, chords: { trunk: 0.005, arm: 0.003 } },
+      { ...SPEC, chords: undefined },
+      { ...SPEC, grid: { trunk: { phases: 64, stationChord: 0.004 } } },
+      { ...SPEC, grid: undefined },
       { ...SPEC, piecesChord: 0.002 },
+      { ...SPEC, eyeGrid: { "eye.globe": { phases: 32, stationChord: 0.0002 } } },
+      { ...SPEC, eyeGrid: undefined },
+      { ...SPEC, mouthLod: { ...SPEC.mouthLod!, chord: 0.0003 } },
+      { ...SPEC, mouthLod: { ...SPEC.mouthLod!, collarColumns: 16 } },
+      { ...SPEC, mouthLod: undefined },
       { ...SPEC, method: "dual-quaternion" },
       { ...SPEC, correctives: false },
       { ...SPEC, contact: false },
       { ...SPEC, bodyRig: false },
+      { ...SPEC, specimenDigest: "sha256:" + "2".repeat(64) },
+      { ...SPEC, specimenDigest: undefined },
       {
         ...SPEC,
         construction: {

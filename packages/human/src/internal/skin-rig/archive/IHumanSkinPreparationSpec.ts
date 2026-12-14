@@ -1,11 +1,15 @@
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
+import type { IHumanSkinPreparationMouthLod } from "./IHumanSkinPreparationMouthLod";
 
 /**
  * The complete pre-realization input of one realistic skin preparation: the
  * specimen's construction parameter preset content, the construction and
- * piece tessellation chords, and the static preparation flags. Everything
- * preparation also reads — the realized mesh, the segment frames, the mouth
- * anatomy, the face landmarks and the eye and mouth pieces — derives
+ * piece tessellation chords, optional per-face chord or display-grid overrides,
+ * an optional specimen preset digest, and the static preparation flags.
+ * Everything preparation also reads — the realized mesh, the segment frames,
+ * the mouth anatomy, the face landmarks and the eye and mouth pieces — derives
  * deterministically from this spec, so the spec content keys the published
  * archive without running construction.
  *
@@ -24,8 +28,26 @@ export interface IHumanSkinPreparationSpec {
   /** The construction realization chord in metres (level of detail). */
   chord: number;
 
+  /**
+   * Optional per-face chord overrides keyed by construction node name,
+   * metres, positive, matching `IAutoMovieConstructionRealization.IProps.chords`.
+   */
+  chords?: Readonly<Record<string, number>>;
+
+  /**
+   * Optional per-face display-grid tessellation overrides keyed by
+   * construction node name, matching `IAutoMovieConstructionRealization.IProps.grid`.
+   */
+  grid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
+
   /** The eye and mouth piece tessellation chord in metres. */
   piecesChord: number;
+
+  /** Optional eye-globe display-grid overrides keyed by face name (`eye.globe`). */
+  eyeGrid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
+
+  /** Optional mouth-piece realization chord, collar counts and display grids. */
+  mouthLod?: IHumanSkinPreparationMouthLod;
 
   /** Skinning blend method, as `IPrepareHumanSkinOptions.method`. */
   method?: "linear" | "dual-quaternion";
@@ -38,6 +60,13 @@ export interface IHumanSkinPreparationSpec {
 
   /** Transfer the MPFB2 body weights onto the driven-helper body rig. */
   bodyRig?: boolean;
+
+  /**
+   * Optional digest of specimen-specific native datum and assembly tables
+   * injected by the caller so native-law edits invalidate the archive without
+   * coupling skin-rig hashing to one specimen preset.
+   */
+  specimenDigest?: string;
 
   /** The specimen construction parameter preset content, as pure JSON data. */
   construction: IHumanBodyConstructionParams;

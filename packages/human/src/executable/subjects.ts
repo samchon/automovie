@@ -35,8 +35,10 @@ import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFall
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
-import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { f1SpecimenDigest } from "./f1SpecimenDigest";
+import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
+import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
 /*
  * The Human figure as the subjects a draw-only page offers: every person the
@@ -79,9 +81,6 @@ export function subjects(): Readonly<
 
 const RASTER: number = 960;
 
-/** The level of detail every drawn subject's skin is realized and pieced at. */
-const SKIN_CHORD: number = 0.001;
-
 /**
  * Start the skin load from its pre-realization spec alone, so a warm cache
  * hit runs no construction or realization in the page at all. The fallback
@@ -95,10 +94,9 @@ function loadMatrixInputs(
 ): Promise<IAutoMovieHumanPreparedSkin> {
   const spec: IHumanSkinPreparationSpec = {
     revision: person,
-    chord: SKIN_CHORD,
-    piecesChord: SKIN_CHORD,
+    ...serializeHumanMasterLodProfile(AutoMovieHumanF1.masterLod()),
     ...humanCaptureSkinOptions(pose),
-    construction: HUMAN_F1_CONSTRUCTION_PARAMS,
+    specimenDigest: f1SpecimenDigest(),
   };
   return loadHumanCaptureSkin(spec, {
     entry: "src/executable/prepareHumanSkinArchive.ts",
@@ -123,27 +121,54 @@ function constructSkinInputs(
       spec.construction,
     );
   phase("realization");
+  const chords: Map<string, number> | undefined =
+    spec.chords === undefined
+      ? undefined
+      : new Map<string, number>(Object.entries(spec.chords));
+  const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
+    spec.grid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.grid),
+        );
   const real: IAutoMovieConstructionRealization.IRealization =
     AutoMovieCoreConstruction.realize(
       { name: `${person}.body`, root: declared.root, fills: declared.fills },
-      { chord: spec.chord, sources: declared.sources },
+      {
+        chord: spec.chord,
+        ...(chords === undefined ? {} : { chords }),
+        ...(grid === undefined ? {} : { grid }),
+        sources: declared.sources,
+      },
     );
   phase("pieces");
+  const eyeGrid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
+    spec.eyeGrid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.eyeGrid),
+        );
   const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
     placed,
     real.chains,
     spec.piecesChord,
+    undefined,
+    eyeGrid,
   );
   if (declared.mouth === undefined)
     throw new Error(`${person} declares no mouth to prepare its skin with`);
   const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
-  const mouthPieces: IAutoMovieHumanF1.IPiece[] =
-    AutoMovieHumanF1.mouthPieces(declared);
+  const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
+    declared,
+    undefined,
+    hydrateHumanSkinMouthLod(spec.mouthLod),
+  );
   return {
     mesh: real.mesh,
     frames: placed.frames,
     options: {
       revision: spec.revision,
+      ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
       ...(spec.method === undefined ? {} : { method: spec.method }),
       ...(spec.correctives === undefined ? {} : { correctives: spec.correctives }),
       ...(spec.contact === undefined ? {} : { contact: spec.contact }),
