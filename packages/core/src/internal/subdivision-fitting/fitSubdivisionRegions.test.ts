@@ -30,7 +30,9 @@ describe("fitSubdivisionRegions", () => {
     const plain: IAutoMovieFitSubdivisionRegions.IResult = fitSubdivisionRegions(common);
     const fitted: IAutoMovieFitSubdivisionRegions.IResult = fitSubdivisionRegions({ ...common, regions: [region], levels: 2 });
     fitted.level.positions.forEach((value: number, i: number): void => assert.ok(Math.abs(value - plain.level.positions[i]!) <= 1e-12, `${i}: ${value}`));
-    assert.ok(fitted.level.uvs?.every(Number.isFinite));
+    const uvs = fitted.level.uvs;
+    assert.ok(uvs !== undefined && uvs !== null && uvs.length > 0);
+    for (const uv of uvs) assert.ok(uv >= -1e-12 && uv <= 1 + 1e-12, `${uv}`);
     assert.ok(fitted.maximumEqualityError <= 1e-12);
   });
 

@@ -25,6 +25,20 @@ describe("buildSubdivisionTopology", () => {
     assert.deepEqual([quad.edgeSharpness, quad.edgeCorners], [[10, 10, 10, 10], [0, -1, 1, -1, 2, -1, 3, -1]]);
   });
 
+  test("pairs an open strip only at its shared edge and lays out its corner and edge fans", () => {
+    // Two quads [0, 1, 4, 3] and [1, 2, 5, 4] share edge 1-4; every other edge is boundary.
+    const topology = buildSubdivisionTopology(6, [0, 4, 8], [0, 1, 4, 3, 1, 2, 5, 4], (): number => 0.5);
+    assert.deepEqual(topology.edgeVertices, [0, 1, 1, 4, 4, 3, 3, 0, 1, 2, 2, 5, 5, 4]);
+    assert.deepEqual(topology.edgeCorners, [0, -1, 1, 7, 2, -1, 3, -1, 4, -1, 5, -1, 6, -1]);
+    assert.deepEqual(topology.edgeSharpness, [10, 0.5, 10, 10, 10, 10, 10]);
+    assert.deepEqual(topology.cornerEdges, [0, 1, 2, 3, 4, 5, 6, 1]);
+    assert.deepEqual(topology.cornerFaces, [0, 0, 0, 0, 1, 1, 1, 1]);
+    assert.deepEqual(topology.fanCorners.slice(0, 3), [0, 4, 1]);
+    assert.deepEqual(topology.fanCornerOffsets.slice(0, 3), [0, 1, 3]);
+    assert.deepEqual(topology.fanEdges.slice(0, 5), [0, 3, 4, 1, 0]);
+    assert.deepEqual(topology.fanEdgeOffsets.slice(0, 3), [0, 2, 5]);
+  });
+
   test("refuses fins, flipped neighbours, unused vertices and pinched fans", () => {
     assert.throws(() => buildSubdivisionTopology(8, [0, 4, 8, 12], [0, 1, 2, 3, 1, 0, 4, 5, 0, 1, 6, 7], (): number => 0), /edge 0-1 belongs to more than two faces/);
     assert.throws(() => buildSubdivisionTopology(6, [0, 4, 8], [0, 1, 2, 3, 0, 1, 5, 4], (): number => 0), /faces 0 and 1 traverse edge 0-1 in the same direction/);
