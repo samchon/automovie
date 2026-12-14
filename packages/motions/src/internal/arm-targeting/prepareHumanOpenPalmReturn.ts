@@ -284,8 +284,15 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     AutoMovieMotionHumanHand.prepareBlend(from, raised);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  // Keep one spatial refinement step of reserve inside the 10 mm self-clearance
+  // allowance so cubic Hermite pass segments between knots stay clear at 48-96 Hz.
   const clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>> =
-    prepareClearedHumanArm(body, side, [], HUMAN_ARM_TRAJECTORY_DEPTH)(0);
+    prepareClearedHumanArm(
+      body,
+      side,
+      [],
+      HUMAN_ARM_TRAJECTORY_DEPTH - AutoMovieEngineFilmTolerance.REFINEMENT,
+    )(0);
   // A raised palm would sweep through its partner on a joint-space arc.
   // The wrist's Cartesian chord (MoveIt CartesianInterpolator) gives its
   // distance from the shoulder. Follow that distance with elbow flexion,
