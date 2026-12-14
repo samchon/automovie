@@ -18,7 +18,9 @@ export function clearsMountTreadPlaced(
   precision: number,
 ): boolean {
   const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
+  const plateSlop: number = Math.max(precision, 1e-5);
   for (const obstacle of [plate, ...iron]) {
+    const tolerance: number = obstacle === plate ? plateSlop : precision;
     const other: IAutoMoviePhysicalShapeBounds.IResult =
       obstacle === plate
         ? plate.bounds
@@ -30,7 +32,7 @@ export function clearsMountTreadPlaced(
         bounds.max.x > other.min.x &&
         bounds.min.x < other.max.x &&
         bounds.max.y > other.min.y &&
-        bounds.min.y < other.max.y &&
+        bounds.min.y < other.max.y - (obstacle === plate ? plateSlop : 0) &&
         bounds.max.z > other.min.z &&
         bounds.min.z < other.max.z,
     );
@@ -43,8 +45,8 @@ export function clearsMountTreadPlaced(
       const gap: AutoMovieEnginePhysicsGjkTypes.IBound = gjk(actor.solid, host);
       if (gap.lower >= 0) continue;
       if (
-        gap.upper < -precision ||
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -precision
+        gap.upper < -tolerance ||
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -tolerance
       )
         return false;
     }
