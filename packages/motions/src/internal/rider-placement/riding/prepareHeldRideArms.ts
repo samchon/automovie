@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import type { IHeldRideArmsKept } from "./IHeldRideArmsKept";

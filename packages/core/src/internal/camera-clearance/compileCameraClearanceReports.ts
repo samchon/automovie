@@ -23,7 +23,7 @@ import type { IObstacleState } from "./IObstacleState";
 import type { IScheduledTake } from "./IScheduledTake";
 import type { ITake } from "./ITake";
 import { cameraClearanceSampleTimes } from "./cameraClearanceSampleTimes";
-import { evaluateCameraClearanceOutcome } from "./evaluateCameraClearance";
+import { evaluateCameraClearanceOutcome } from "./evaluateCameraClearanceOutcome";
 import { measureObstacles } from "./measureObstacles";
 import { prepareMovingBounds } from "./prepareMovingBounds";
 import { refuseEvaluation } from "./refuseEvaluation";

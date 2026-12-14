@@ -8,7 +8,7 @@ import type {
 
 import type { IInitialHumanPropCustody } from "../human-contact-windows/IInitialHumanPropCustody";
 import { prepareInitialHumanPropCustody } from "../human-contact-windows/prepareInitialHumanPropCustody";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceBuildOptions } from "../performance-state/IHumanPerformanceBuildOptions";

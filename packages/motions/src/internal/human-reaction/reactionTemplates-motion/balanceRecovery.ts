@@ -16,8 +16,8 @@ import type {
   AutoMovieMotionHumanReaction,
 } from "../../../reaction/AutoMovieMotionHumanReaction";
 import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 

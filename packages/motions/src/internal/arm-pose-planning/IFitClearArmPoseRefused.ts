@@ -1,4 +1,4 @@
-import type { HumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/HumanMotionAbort";
 
 /**
  * No clear pose: the planner refuses the goals.

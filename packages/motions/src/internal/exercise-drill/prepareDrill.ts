@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { STANDING_WORKOUT_CUTS } from "../workout-planning/standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";

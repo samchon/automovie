@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitExpectedHumanBase } from "./expectHumanBase";
+import { admitExpectedHumanBase } from "./admitExpectedHumanBase";
 import { prepareEnteredBase } from "./prepareEnteredBase";
 
 /** Hold the requested base through the authored phase. */

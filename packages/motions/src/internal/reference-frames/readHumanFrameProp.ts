@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 
 /** Bind a prop for a Frame measure that reports absence as data. */
 export function readHumanFrameProp(

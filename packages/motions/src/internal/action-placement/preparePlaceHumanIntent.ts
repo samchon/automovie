@@ -37,10 +37,8 @@ import { params as humanPerformanceStyleParams } from "../human-performance-read
 import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
-import {
-  isHumanMotionAbort,
-  type HumanMotionAbort,
-} from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
+import type { HumanMotionAbort } from "../human-refusal-diagnostics/HumanMotionAbort";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";

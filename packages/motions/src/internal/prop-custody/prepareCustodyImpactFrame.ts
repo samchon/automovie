@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { held } from "../reach-placement/prepare-human-reach-trajectory-arm/held";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";

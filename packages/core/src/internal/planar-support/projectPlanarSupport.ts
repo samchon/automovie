@@ -7,13 +7,11 @@ import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IPlanarSupportCoordinates } from "./IPlanarSupportCoordinates";
 import type { IPlanarSupportSearchEntry } from "./IPlanarSupportSearchEntry";
+import { PLANAR_SUPPORT_BOUNDARY_TRIALS } from "./PLANAR_SUPPORT_BOUNDARY_TRIALS";
 import { PLANAR_SUPPORT_BOX_BUDGET } from "./PLANAR_SUPPORT_BOX_BUDGET";
 import { PLANAR_SUPPORT_LINKS } from "./PLANAR_SUPPORT_LINKS";
 import type { PlanarSupportBox } from "./PlanarSupportBox";
-import {
-  PLANAR_SUPPORT_BOUNDARY_TRIALS,
-  closePlanarSupportBoundary,
-} from "./closePlanarSupportBoundary";
+import { closePlanarSupportBoundary } from "./closePlanarSupportBoundary";
 import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";
 import { preparePlanarSupportBounds } from "./preparePlanarSupportBounds";
 import { preparePlanarSupportCandidate } from "./preparePlanarSupportCandidate";

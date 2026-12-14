@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";

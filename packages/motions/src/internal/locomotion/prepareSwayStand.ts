@@ -9,7 +9,7 @@ import type {
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";

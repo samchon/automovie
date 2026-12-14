@@ -32,10 +32,10 @@ import type {
 } from "@automovie/interface";
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";

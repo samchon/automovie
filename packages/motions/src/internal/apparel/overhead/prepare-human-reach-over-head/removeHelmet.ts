@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareCustodyShareResult } from "../../../prepared-tracks/prepareCustodyShare";
+import { prepareCustodyShareResult } from "../../../prepared-tracks/prepareCustodyShareResult";
 import { ORIGIN } from "../../../reference-frames/ORIGIN";
 import { prepareHumanReachHelmetCapture } from "../prepareHumanReachHelmetCapture";
 

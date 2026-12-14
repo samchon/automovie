@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import type { ISupport } from "./ISupport";
 import type { VehicleFittedRide } from "./VehicleFittedRide";
 

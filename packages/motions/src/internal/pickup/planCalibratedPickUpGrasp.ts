@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IPickUpLift } from "./IPickUpLift";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";

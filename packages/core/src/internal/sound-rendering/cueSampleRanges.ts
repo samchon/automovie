@@ -7,7 +7,7 @@ import {
 
 import type { ICueSampleRangesIntervalResult } from "./ICueSampleRangesIntervalResult";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
-import type { ISoundSampleClock } from "./prepareSoundSampleClock";
+import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
 
 /**

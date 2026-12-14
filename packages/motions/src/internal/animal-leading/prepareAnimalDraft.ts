@@ -8,10 +8,8 @@ import type {
 
 import { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
-import {
-  refuseVehicleDrive,
-  type VehicleDriveRefusal,
-} from "../nonhuman-transport/refuseVehicleDrive";
+import { refuseVehicleDrive } from "../nonhuman-transport/refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../nonhuman-transport/VehicleDriveRefusal";
 
 /** Route the original moving hitch into the cart's tow planner. */
 export function prepareAnimalDraft<

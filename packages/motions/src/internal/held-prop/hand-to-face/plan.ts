@@ -28,8 +28,8 @@ import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { humanJointsAdd } from "../../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../../action-channels/humanJointsChannels";
-import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
-import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
+import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { prepareHumanArmObservationReachingGoal } from "../../arm-observation/prepareHumanArmObservationReachingGoal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
@@ -37,7 +37,7 @@ import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlanned
 import { humanJointsPulse } from "../../authored-joint-motion/humanJointsPulse";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHandToFaceHeldPhone } from "../../collider-placement/prepareHandToFaceHeldPhone";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareHead as handToFaceSheetPrepareHead } from "../../face-gestures/hand-to-face-sheet/prepareHead";
 import { handToFaceDrinkable } from "../../face-gestures/handToFaceDrinkable";
 import { handToFaceMirrored } from "../../face-gestures/handToFaceMirrored";

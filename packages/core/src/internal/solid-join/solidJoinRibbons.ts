@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { solidRibbonFromJet } from "./solidRibbonOf";
+import { solidRibbonFromJet } from "./solidRibbonFromJet";
 
 /**
  * Build host-first and part-last ribbons scaled to their chord.

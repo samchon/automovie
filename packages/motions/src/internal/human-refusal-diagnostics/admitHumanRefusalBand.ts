@@ -1,7 +1,7 @@
 import type { IAutoMovieErrorRange } from "@automovie/interface";
 
 import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Apply each endpoint's inclusion and report unbounded ends as null. */
 export function admitHumanRefusalBand(

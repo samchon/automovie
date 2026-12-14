@@ -23,7 +23,7 @@ import type {
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";

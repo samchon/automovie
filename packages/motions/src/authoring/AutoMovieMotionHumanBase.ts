@@ -18,11 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { placeBaseHangingSwing } from "../internal/action-preparation/placeBaseHangingSwing";
 import { prepareBaseClimb } from "../internal/action-preparation/prepareBaseClimb";
-import {
-  placeBaseHangingSwing,
-  prepareBaseHangingSwing,
-} from "../internal/action-preparation/prepareBaseHangingSwing";
+import { prepareBaseHangingSwing } from "../internal/action-preparation/prepareBaseHangingSwing";
 import { prepareBaseBodySlide } from "../internal/approach-placement/prepareBaseBodySlide";
 import { baseBrace } from "../internal/base/baseBrace";
 import { baseCrabCycles } from "../internal/base/baseCrabCycles";

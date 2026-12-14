@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../gait-admission/planHumanGait";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";

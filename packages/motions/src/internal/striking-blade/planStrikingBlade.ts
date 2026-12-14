@@ -37,7 +37,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import {
   prepareMotionClock,
 } from "../floor-support/kneeling/prepareMotionClock";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { prepareBaseLap } from "../lap-support/prepareBaseLap";
 
 /**

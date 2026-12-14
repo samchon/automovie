@@ -6,7 +6,7 @@ import { placeHumanActionResult } from "../action-preparation/placeHumanActionRe
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { handToFace } from "../held-prop/handToFace";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 
 /** Rub across the nose bridge twice, then hold and release the fingertip. */
 export function prepareRubEyes(

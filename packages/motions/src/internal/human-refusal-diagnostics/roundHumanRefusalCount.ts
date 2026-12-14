@@ -1,5 +1,5 @@
 import { createHumanCountRefusal } from "./createHumanCountRefusal";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Round the requested count before comparing it with the floor. */
 export function roundHumanRefusalCount(

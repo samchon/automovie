@@ -1,4 +1,4 @@
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Preserve the declared alternative and the repair for an empty choice. */
 export function admitHumanRefusalAlternative<Value extends string>(

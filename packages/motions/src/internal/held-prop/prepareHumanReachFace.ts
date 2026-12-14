@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
@@ -31,7 +31,7 @@ import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTog
 import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHandToFaceHeldPhone } from "../collider-placement/prepareHandToFaceHeldPhone";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { ROWS as HAND_TO_FACE_ROWS_ROWS } from "../face-gestures/hand-to-face-rows/ROWS";
 import { handToFaceDrinkable } from "../face-gestures/handToFaceDrinkable";
 import { handToFacePhone } from "../face-gestures/handToFacePhone";

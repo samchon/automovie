@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";

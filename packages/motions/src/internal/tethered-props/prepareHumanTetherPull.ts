@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { humanTetherReach } from "./humanTetherReach";
 

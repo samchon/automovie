@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";

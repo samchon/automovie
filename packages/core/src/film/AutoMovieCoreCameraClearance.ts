@@ -9,7 +9,7 @@ import {
 } from "@automovie/interface";
 
 import { compileCameraClearanceReports as compileCameraClearanceReportsImplementation } from "../internal/camera-clearance/compileCameraClearanceReports";
-import { evaluateCameraClearanceOutcome } from "../internal/camera-clearance/evaluateCameraClearance";
+import { evaluateCameraClearanceOutcome } from "../internal/camera-clearance/evaluateCameraClearanceOutcome";
 import { evaluateCameraDepthPrecision } from "../internal/camera-clearance/evaluateCameraDepthPrecision";
 import { sectionPlaneDistance } from "../internal/camera-clearance/sectionPlaneDistance";
 import { sectionPlanesKeepPoint } from "../internal/camera-clearance/sectionPlanesKeepPoint";

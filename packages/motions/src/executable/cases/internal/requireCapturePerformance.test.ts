@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import { requireCapturePerformance } from "./requireCapturePerformance";
-import { createHumanMotionAbort } from "../../../internal/human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../../internal/human-refusal-diagnostics/createHumanMotionAbort";
 
 test("reports every refused action before capture can read a partial display", async () => {
   const body = await humanFixtureBody("m-average");

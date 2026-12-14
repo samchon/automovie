@@ -13,7 +13,7 @@ import type {
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { readPutDownSocketTarget } from "./preparePutDownSocketTarget";
+import { readPutDownSocketTarget } from "./readPutDownSocketTarget";
 
 /**
  * The prop's fixed placing frame, or undefined for a free world placement.

@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";

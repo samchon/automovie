@@ -19,10 +19,8 @@ import { mergeVehicleWindows } from "../mergeVehicleWindows";
 import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
 import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
-import {
-  refuseVehicleDriveError,
-  type VehicleDriveRefusal,
-} from "../refuseVehicleDrive";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import {
   sampleVehicleRollGrid,
   type IPreparedVehicleRoll,

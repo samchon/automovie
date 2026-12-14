@@ -22,10 +22,10 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanCourt } from "../../sport/AutoMovieMotionHumanCourt";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";

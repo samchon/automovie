@@ -24,7 +24,7 @@ import {
   type IAutoMovieStagedSet,
 } from "@automovie/interface";
 
-import { prepareBeatSnapshot } from "../internal/beat-snapshot/resolveBeatSnapshot";
+import { prepareBeatSnapshot } from "../internal/beat-snapshot/prepareBeatSnapshot";
 import type { ICameraOutcome } from "../internal/shot-contract/ICameraOutcome";
 import type { INamedInstant } from "../internal/shot-contract/INamedInstant";
 import type { IPriorActors } from "../internal/shot-contract/IPriorActors";

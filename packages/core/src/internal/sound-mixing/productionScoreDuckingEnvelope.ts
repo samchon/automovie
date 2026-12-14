@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
-import type { ISoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
+import type { ISoundSampleClock } from "../sound-rendering/ISoundSampleClock";
 import { assertProductionScoreDucking } from "./assertProductionScoreDucking";
 
 /**

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 
 /**
  * Whether the performer wears a prop on an arm's hand or forearm.

@@ -17,7 +17,7 @@ import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
-import { prepareHumanAuthoringResult } from "./prepareHumanAuthoring";
+import { prepareHumanAuthoringResult } from "./prepareHumanAuthoringResult";
 
 test("orders the three track ranks and binds first authored references", () => {
   const trunk = {

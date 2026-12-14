@@ -41,7 +41,8 @@ import { readMotionFinding } from "../internal/test/motions/readMotionFinding";
 import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
 import { testAffordance } from "../internal/test/motions/testAffordance";
 import { requireArchetypeFixture } from "../internal/test/requireArchetypeFixture";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../internal/human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../internal/human-refusal-diagnostics/isHumanMotionAbort";
+import type { HumanMotionAbort } from "../internal/human-refusal-diagnostics/HumanMotionAbort";
 
 describe("perform human object", () => {
   /**

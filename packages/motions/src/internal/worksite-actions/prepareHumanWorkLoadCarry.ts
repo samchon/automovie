@@ -13,11 +13,11 @@ import {
 } from "../../authoring";
 import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareCustodyShareResult } from "../prepared-tracks/prepareCustodyShare";
+import { prepareCustodyShareResult } from "../prepared-tracks/prepareCustodyShareResult";
 
 /**
  * Plan the rigid load course on each holder's shared clock.

@@ -18,7 +18,7 @@ import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPo
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import type { IStrikingWristReach } from "./prepare-striking-wrist-reach/IStrikingWristReach";
 import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
 import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";

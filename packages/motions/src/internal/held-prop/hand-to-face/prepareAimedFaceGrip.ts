@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readHumanHeldPoint } from "../prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "../readHumanHeldPoint";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(

@@ -2,12 +2,12 @@ import {
   IAutoMovieChannel,
   IAutoMovieCopyDriver,
   IAutoMovieNode,
-  type IAutoMovieConstraintError,
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
 import { lerpChannelValues } from "../../animation-channels/lerpChannelValues";
 import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";
+import { copyInfluenceFinding } from "./copyInfluenceFinding";
 import { deferPreparation } from "./deferPreparation";
 import { setChannel } from "./setChannel";
 
@@ -39,22 +39,6 @@ export function prepareApplyCopy(
     admit();
     for (const write of writes) write(sampled);
   };
-}
-
-/** A copy operation requires a blend between the owner and source. */
-export function copyInfluenceFinding(path: string, value: number): IAutoMovieConstraintError | null {
-  if (value < 0 || value > 1)
-    return {
-      domain: "constraint",
-      kind: "range",
-      severity: "error",
-      path,
-      value,
-      expected: "A blend influence from 0 to 1 inclusive.",
-      reason: `copy driver influence must be between 0 and 1, but was ${value}`,
-      fix: "Choose an influence from 0 to 1.",
-    };
-  return null;
 }
 
 function validateCopyInfluence(influence: number): void {

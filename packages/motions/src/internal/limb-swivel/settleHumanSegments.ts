@@ -34,7 +34,7 @@ import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/ca
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { clearHumanDrivenProps } from "../object-articulation/clearHumanDrivenProps";

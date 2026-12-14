@@ -13,9 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";

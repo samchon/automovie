@@ -2,10 +2,8 @@ import type {
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 
-import {
-  refuseVehicleDriveError,
-  type VehicleDriveRefusal,
-} from "../refuseVehicleDrive";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import { prepareField } from "./admitVehicleForward-operations/prepareField";
 
 /**

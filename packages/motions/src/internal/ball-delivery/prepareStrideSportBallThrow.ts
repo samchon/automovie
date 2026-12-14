@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
 } from "../../authoring";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

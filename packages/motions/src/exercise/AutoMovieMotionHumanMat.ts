@@ -15,8 +15,8 @@ import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { admitHumanEntryBase } from "../internal/action-entry/requireHumanEntryBase";
-import { admitHumanEntryPlanted } from "../internal/action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../internal/action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../internal/action-entry/admitHumanEntryPlanted";
 import type { IMatRow } from "../internal/exercise-floor/IMatRow";
 import { MAT_POSES } from "../internal/exercise-floor/MAT_POSES";
 import { MAT_PUSH_UP_ROWS } from "../internal/exercise-floor/MAT_PUSH_UP_ROWS";

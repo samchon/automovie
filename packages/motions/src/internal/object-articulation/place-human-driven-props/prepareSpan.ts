@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { isHumanMissing } from "../../human-performance-reading/refuseHumanMissing";
+import { isHumanMissing } from "../../human-performance-reading/isHumanMissing";
 import { uprightHumanPropFrame } from "../../partner-exchange/uprightHumanPropFrame";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";

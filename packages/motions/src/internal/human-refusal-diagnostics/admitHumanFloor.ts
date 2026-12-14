@@ -1,5 +1,5 @@
 import { createHumanRangeRefusal } from "./createHumanRangeRefusal";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Distinguish an inclusive floor from a floor outside the admitted range. */
 export function admitHumanFloor(

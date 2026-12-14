@@ -14,10 +14,10 @@ import {
   AutoMovieMotionHumanReach,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../action-entry/requireHumanEntryFreeHand";
-import { admitHumanEntryHeld } from "../action-entry/requireHumanEntryHeld";
-import { admitHumanEntryPlanted } from "../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
+import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { THROW_CUTS } from "./THROW_CUTS";
 import { prepareReleaseHand } from "./prepareReleaseHand";

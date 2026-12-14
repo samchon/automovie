@@ -15,7 +15,7 @@ import { balance as operateBalance } from "../arm-targeting/operate/balance";
 import { interrupts as operateInterrupts } from "../arm-targeting/operate/interrupts";
 import { overlay as operateOverlay } from "../arm-targeting/operate/overlay";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { prepareGripOperate } from "../grip/gripOperate";
+import { prepareGripOperate } from "../grip/prepareGripOperate";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /**

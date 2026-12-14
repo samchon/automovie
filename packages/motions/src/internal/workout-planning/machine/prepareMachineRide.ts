@@ -15,8 +15,8 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryFreeHand } from "../../action-entry/requireHumanEntryFreeHand";
+import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
+import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";

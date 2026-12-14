@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { RADIANS } from "../../angle-units/RADIANS";
-import {
-  refuseVehicleDriveError,
-  type VehicleDriveRefusal,
-} from "../refuseVehicleDrive";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 
 /**
  * A bend tighter than an Ackermann vehicle's lock. The least trajectory radius

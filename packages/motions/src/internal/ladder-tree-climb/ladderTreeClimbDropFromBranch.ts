@@ -9,7 +9,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "../../authoring/index";
 import type { AutoMovieMotionHumanLadderTreeClimb } from "../../climbing/AutoMovieMotionHumanLadderTreeClimb";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

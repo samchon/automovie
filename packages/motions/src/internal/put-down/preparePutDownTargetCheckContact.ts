@@ -18,9 +18,9 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
-import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
-import { readPutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
-import { readPutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
+import { admitPutDownRigidFrame } from "./admitPutDownRigidFrame";
+import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
+import { readPutDownTargetWorldSocket } from "./readPutDownTargetWorldSocket";
 
 /*
  * The rigid frame a prop is set on: a bone of the performer or another prop's

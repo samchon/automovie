@@ -11,7 +11,7 @@ import type {
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFlightTakeoff } from "../jump/prepareHumanFlightTakeoff";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoring";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 
 /**
  * Place a push on the clock determined by the flight that follows it.

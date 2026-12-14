@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { readPutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
-import { readPutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
+import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
+import { readPutDownTargetWorldSocket } from "./readPutDownTargetWorldSocket";
 
 /**
  * The prop's frame in the frame of the socket it is set on (`onto`): the

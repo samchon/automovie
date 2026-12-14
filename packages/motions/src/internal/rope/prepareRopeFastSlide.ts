@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { admitHumanEntryBase } from "../action-entry/requireHumanEntryBase";
+import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";

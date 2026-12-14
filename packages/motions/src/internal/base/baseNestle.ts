@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { prepareBaseNestle } from "../approach-placement/prepareBaseNestle";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 
 /**
  * Slide a lying body to a partner's region and follow it from contact.

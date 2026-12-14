@@ -30,11 +30,11 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanVariation,
 } from "../../../authoring";
-import { admitHumanEntryBase } from "../../action-entry/requireHumanEntryBase";
-import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
-import { admitHumanEntryPlanted } from "../../action-entry/requireHumanEntryPlanted";
+import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
+import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
+import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";

@@ -16,9 +16,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
-import { prepareHumanGraspTargetModel } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGripOnAt } from "./prepareHumanGripOnAt";

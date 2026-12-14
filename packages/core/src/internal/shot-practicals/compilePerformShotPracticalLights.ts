@@ -18,7 +18,7 @@ import type { IPracticalLightRefused } from "./IPracticalLightRefused";
 import type { IPracticalPropGroup } from "./IPracticalPropGroup";
 import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
-import { preparePracticalLightTimesOutcome } from "./preparePracticalLightTimes";
+import { preparePracticalLightTimesOutcome } from "./preparePracticalLightTimesOutcome";
 import { samplePracticalPropWorlds } from "./samplePracticalPropWorlds";
 import { selectPracticalPropClips } from "./selectPracticalPropClips";
 import { selectPracticalPropWorlds } from "./selectPracticalPropWorlds";

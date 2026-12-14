@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanCustody,
 } from "@automovie/interface";
 
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareFixedHeldPropRegrip } from "../held-regrip/prepareFixedHeldPropRegrip";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { FOREARM } from "./FOREARM";

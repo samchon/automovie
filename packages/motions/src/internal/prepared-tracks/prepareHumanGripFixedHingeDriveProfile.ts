@@ -30,7 +30,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { verifyHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
+import { verifyHumanDrivenGripKeys } from "../object-articulation/verifyHumanDrivenGripKeys";
 import {
   prepareHumanObjectAffordance,
 } from "../object-articulation/prepareHumanObjectAffordance";

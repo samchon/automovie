@@ -32,9 +32,9 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
-import { prepareHumanGripChoice } from "../grasp/motionHumanGripChoice";
+import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { verifyHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
+import { verifyHumanDrivenGripKeys } from "../object-articulation/verifyHumanDrivenGripKeys";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";

@@ -13,7 +13,7 @@ import { prepareSeatTransitionPart } from "../action-preparation/prepareSeatTran
 import { admitSeatTransitionTimes } from "../assisted-transitions/seat/admitSeatTransitionTimes";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { plan as risePlan } from "../floor-support/recovery/rise/plan";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

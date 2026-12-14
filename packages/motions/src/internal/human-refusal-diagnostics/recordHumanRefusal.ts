@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import type { HumanMotionAbort } from "./humanMotionAbort";
+import type { HumanMotionAbort } from "./HumanMotionAbort";
 import { toHumanMotionError } from "./toHumanMotionError";
 
 /** Record during preparation; a reader without a collector propagates the refusal. */

@@ -55,7 +55,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanHandFingers } from "../hand-kinematics/prepareHumanHandFingers";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
@@ -65,7 +65,7 @@ import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";

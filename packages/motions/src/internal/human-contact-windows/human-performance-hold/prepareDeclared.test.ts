@@ -8,7 +8,8 @@ import type {
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { prepareDeclared } from "./prepareDeclared";
-import { isHumanMotionAbort, type HumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
+import type { HumanMotionAbort } from "../../human-refusal-diagnostics/HumanMotionAbort";
 
 describe("prepareDeclared", () => {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState = propState("box");

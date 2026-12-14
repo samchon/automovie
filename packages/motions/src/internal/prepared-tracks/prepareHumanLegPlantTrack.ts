@@ -10,7 +10,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { refineHumanLimbSocketContact } from "../limb-chain-placement/refineHumanLimbSocketContact";
-import { prepareHumanAdaptiveKnotsResult } from "../posture-curves/prepareHumanAdaptiveKnots";
+import { prepareHumanAdaptiveKnotsResult } from "../posture-curves/prepareHumanAdaptiveKnotsResult";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareClosePreparedLimb } from "../prepared-track-sampling/prepareClosePreparedLimb";

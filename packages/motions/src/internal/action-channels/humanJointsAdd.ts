@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { humanChannelCovers } from "./humanChannelCovers";
 

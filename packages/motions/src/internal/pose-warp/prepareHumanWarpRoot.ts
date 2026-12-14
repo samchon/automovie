@@ -32,7 +32,7 @@ import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleH
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../posture-curves/IPrepareHumanAdaptiveKnotsPoint";
-import { prepareHumanSeededKnotsResult } from "../posture-curves/prepareHumanSeededKnots";
+import { prepareHumanSeededKnotsResult } from "../posture-curves/prepareHumanSeededKnotsResult";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";

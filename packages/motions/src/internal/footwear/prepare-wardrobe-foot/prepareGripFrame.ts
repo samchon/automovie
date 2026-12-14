@@ -17,10 +17,10 @@ import type {
 
 import type { IWardrobePropParams } from "../../apparel/hands/IWardrobePropParams";
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
-import { prepareHumanGraspTargetModel } from "../../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspTargetModel } from "../../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGripPalmClear } from "../../grasp/prepareHumanGripPalmClear";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
 import { ORIGIN } from "../../reference-frames/ORIGIN";

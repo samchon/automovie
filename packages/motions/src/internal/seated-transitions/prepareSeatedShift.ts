@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { admitStationarySeat } from "../assisted-transitions/seat/admitStationarySeat";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { plan as shiftPlan } from "../foot-support/shift/plan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_INTERRUPTS } from "./prepare-seated-shift/SHIFT_INTERRUPTS";

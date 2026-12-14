@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHuma
 import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { poseKeysResult } from "../../pose/poseKeys";
+import { poseKeysResult } from "../../pose/poseKeysResult";
 import { HALF } from "./HALF";
 import { LOG } from "./LOG";
 import { admit } from "./admit";

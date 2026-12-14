@@ -26,7 +26,7 @@ import { humanMaskChannels } from "../action-channels/humanMaskChannels";
 import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IComposedHumanActionPlan } from "./IComposedHumanActionPlan";

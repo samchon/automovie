@@ -22,7 +22,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { readHumanRegripSite } from "../held-regrip/humanRegripSite";
+import { readHumanRegripSite } from "../held-regrip/readHumanRegripSite";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";

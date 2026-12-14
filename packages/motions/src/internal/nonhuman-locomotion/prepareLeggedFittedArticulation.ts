@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import type { LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";

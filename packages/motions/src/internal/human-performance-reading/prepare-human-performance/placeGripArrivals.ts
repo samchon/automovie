@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { solveHumanHoldArrival } from "../../human-contact-windows/solveHumanHoldArrival";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import { recordHumanRefusal } from "../../human-refusal-diagnostics/recordHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 

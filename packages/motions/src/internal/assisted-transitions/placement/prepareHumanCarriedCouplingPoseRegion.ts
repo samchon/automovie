@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 
 /**
  * A region's world point on resolved bones.

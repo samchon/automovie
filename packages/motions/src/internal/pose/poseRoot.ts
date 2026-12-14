@@ -23,7 +23,7 @@ import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader"
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { IDENTITY } from "./IDENTITY";
 import { ZERO_VECTOR } from "./ZERO_VECTOR";
-import { preparePoseKeyTimes } from "./timed";
+import { preparePoseKeyTimes } from "./preparePoseKeyTimes";
 
 /**
  * Places the root rigidly along keys, keeping no plant: a body falling,

@@ -12,9 +12,9 @@ import type {
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPutDownTargetTrack } from "./IPutDownTargetTrack";
-import { admitPutDownRigidFrame } from "./preparePutDownTargetRequireRigid";
-import { readPutDownTargetSocketFrame } from "./preparePutDownTargetSocketFrame";
-import { readPutDownTargetWorldSocket } from "./preparePutDownTargetWorldSocket";
+import { admitPutDownRigidFrame } from "./admitPutDownRigidFrame";
+import { readPutDownTargetSocketFrame } from "./readPutDownTargetSocketFrame";
+import { readPutDownTargetWorldSocket } from "./readPutDownTargetWorldSocket";
 import { putDownTargetTrack } from "./putDownTargetTrack";
 
 /**

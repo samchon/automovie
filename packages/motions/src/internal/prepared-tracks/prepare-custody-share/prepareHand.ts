@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovie
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import { verifyHumanDrivenGripKeys } from "../../object-articulation/admitHumanDrivenGripKeys";
+import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
 import type { IHumanLimbKey } from "../IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "../prepareHumanLimbTrackResult";

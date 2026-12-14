@@ -2,7 +2,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { VehicleDriveRefusal } from "../refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import type { ITrackedBelt } from "./ITrackedBelt";
 import type { ITrackedBeltInput } from "./ITrackedBeltInput";
 import type { ITrackedShoe } from "./ITrackedShoe";

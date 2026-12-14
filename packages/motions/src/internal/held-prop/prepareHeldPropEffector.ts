@@ -17,7 +17,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
 import { locateHeldPropRefusal } from "./locateHeldPropRefusal";
-import { readHumanHeldPoint } from "./prepareHumanHeldPoint";
+import { readHumanHeldPoint } from "./readHumanHeldPoint";
 
 /**
  * Prepare the effector of a held prop's point: the point

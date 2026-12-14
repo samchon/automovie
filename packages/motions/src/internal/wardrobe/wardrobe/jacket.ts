@@ -22,7 +22,7 @@ import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceF
 import { wardrobeContact } from "../../apparel/hands/wardrobeContact";
 import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
 import { wardrobeTransferDuration } from "../../apparel/hands/wardrobeTransferDuration";
-import { readMotionHumanHeld } from "../../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";

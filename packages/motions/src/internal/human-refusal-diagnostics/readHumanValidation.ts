@@ -6,7 +6,7 @@ import type {
 
 import { span } from "../action-placement/span";
 import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
-import { isHumanMotionAbort } from "./humanMotionAbort";
+import { isHumanMotionAbort } from "./isHumanMotionAbort";
 import { recordHumanRefusal } from "./recordHumanRefusal";
 
 /** Read an authored measurement while preserving located motion findings. */

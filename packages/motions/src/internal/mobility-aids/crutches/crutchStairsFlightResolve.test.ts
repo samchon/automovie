@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { crutchStairsFlightResolve } from "./crutchStairsFlightResolve";
-import { isHumanMotionAbort } from "../../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 
 describe("crutchStairsFlightResolve", () => {
   test("orders crutch moves in the second half of each step going up and the first half going down", () => {

@@ -17,8 +17,8 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

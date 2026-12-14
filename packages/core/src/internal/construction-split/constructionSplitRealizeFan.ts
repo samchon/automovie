@@ -37,6 +37,7 @@ import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeF
 import type { IConstructionSplitRealizeFanChildrenItem } from "./IConstructionSplitRealizeFanChildrenItem";
 import type { IConstructionSplitRealizeFanOrderedItem } from "./IConstructionSplitRealizeFanOrderedItem";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import type { ISplitRailVertices } from "./ISplitRailVertices";
 import { bandRailCycle } from "./bandRailCycle";
 import { basisConstructionSplitCompose } from "./basisConstructionSplitCompose";
 import { carriedConstructionSplitEdge } from "./carriedConstructionSplitEdge";
@@ -48,10 +49,7 @@ import { constructionSplitRealizeRailJet } from "./constructionSplitRealizeRailJ
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
 import { createConstructionSplitSeam } from "./createConstructionSplitSeam";
 import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
-import {
-  prepareSplitRailVertices,
-  type ISplitRailVertices,
-} from "./prepareSplitRailVertices";
+import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
 import { straightConstructionSplitSeam } from "./straightConstructionSplitSeam";

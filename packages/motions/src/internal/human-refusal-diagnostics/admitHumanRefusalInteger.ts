@@ -1,5 +1,5 @@
 import { createHumanCountRefusal } from "./createHumanCountRefusal";
-import { createHumanMotionAbort } from "./humanMotionAbort";
+import { createHumanMotionAbort } from "./createHumanMotionAbort";
 
 /** Require the authored count to be an integer before comparing it with the floor. */
 export function admitHumanRefusalInteger(

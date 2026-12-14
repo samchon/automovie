@@ -22,7 +22,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanWeapon,
 } from "../../../authoring/index";
-import { admitHumanEntryHeld } from "../../action-entry/requireHumanEntryHeld";
+import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";

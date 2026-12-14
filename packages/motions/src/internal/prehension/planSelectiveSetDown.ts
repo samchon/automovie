@@ -52,7 +52,7 @@ import { prepareHumanGripClearance } from "../body-kinematics/prepareHumanGripCl
 import { prepareHumanGripPhalanges } from "../body-kinematics/prepareHumanGripPhalanges";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
 import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import type { ISelectiveSetDownGrip } from "../grasp/ISelectiveSetDownGrip";

@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readMotionHumanHeld } from "../compose/motionHumanHeld";
-import { readHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { readHumanHeldPoint } from "../held-prop/readHumanHeldPoint";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 
 /** Read the face point and perpendicular face and shaft axes of a held racket. */

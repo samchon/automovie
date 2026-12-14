@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { admitExpectedHumanBase } from "../entry-support/expectHumanBase";
+import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { planHumanTravel } from "../locomotion/planHumanTravel";
 

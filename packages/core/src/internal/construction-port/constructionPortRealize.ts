@@ -31,7 +31,7 @@ import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIE
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
-import { solidRibbonFromJet } from "../solid-join/solidRibbonOf";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";

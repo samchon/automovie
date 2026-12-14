@@ -13,7 +13,7 @@ import {
   AutoMovieMotionHumanTrace,
 } from "../../authoring";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareCustodyCarry } from "../custody/custodyCarry";
+import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { HUMAN_CONDUCTING_FIGURES } from "./HUMAN_CONDUCTING_FIGURES";
 

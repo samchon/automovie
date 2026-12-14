@@ -29,8 +29,8 @@ import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionInter
 import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffset";
-import { prepareHumanRegripShift } from "./humanRegripShifted";
-import { readHumanRegripSite } from "./humanRegripSite";
+import { prepareHumanRegripShift } from "./prepareHumanRegripShift";
+import { readHumanRegripSite } from "./readHumanRegripSite";
 import { humanRegripStill } from "./humanRegripStill";
 
 /**

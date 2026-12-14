@@ -17,10 +17,8 @@ import type {
   IAutoMovieVehicleTracked,
 } from "@automovie/interface";
 
-import {
-  refuseVehicleDrive,
-  type VehicleDriveRefusal,
-} from "./refuseVehicleDrive";
+import { refuseVehicleDrive } from "./refuseVehicleDrive";
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import type { ITrackedBelt } from "./tracked-drive/ITrackedBelt";
 import type { ITrackedLink } from "./tracked-drive/ITrackedLink";
 import type { ITrackedSpin } from "./tracked-drive/ITrackedSpin";

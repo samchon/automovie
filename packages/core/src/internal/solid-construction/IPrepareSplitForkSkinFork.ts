@@ -3,16 +3,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IPrepareSplitForkSkinDistance } from "./IPrepareSplitForkSkinDistance";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";
 import type { PrepareSplitForkSkinPair } from "./PrepareSplitForkSkinPair";
 import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
-
-export interface IPrepareSplitForkSkinDistance {
-  value: number;
-  first: number;
-  second: number;
-}
 
 export interface IPrepareSplitForkSkinFork {
   origin: PrepareSplitForkSkinVec;

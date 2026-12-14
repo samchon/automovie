@@ -449,6 +449,7 @@ export type * from "./IAutoMovieMotionHumanEvaluator";
 export type * from "./IAutoMovieMotionHumanExercise";
 export type * from "./IAutoMovieMotionHumanExerciseKey";
 export type * from "./IAutoMovieMotionHumanFall";
+export type * from "./IAutoMovieMotionHumanFanSelfHeld";
 export type * from "./IAutoMovieMotionHumanFasten";
 export type * from "./IAutoMovieMotionHumanFieldThrow";
 export type * from "./IAutoMovieMotionHumanFirearm";

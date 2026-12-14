@@ -4,8 +4,8 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
+import { prepareSolidCycleChart } from "./prepareSolidCycleChart";
 import { solidCycleOn } from "./solidCycleOn";
-import { prepareSolidCycleChart } from "./solidCyclePreparePolyline";
 import { solidCycleRead } from "./solidCycleRead";
 
 /** Cache the exact winding segments for repeated queries on one chart. */

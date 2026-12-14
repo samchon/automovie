@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
-import { isHumanMissing } from "./refuseHumanMissing";
+import { isHumanMissing } from "./isHumanMissing";
 
 /** Bind a cast member, deferring the film second for readers with no clock yet. */
 export function readHumanPerformerBinding(

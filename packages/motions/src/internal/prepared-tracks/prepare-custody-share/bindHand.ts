@@ -17,7 +17,7 @@ import type {
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanGripOnAt } from "../../grasp/prepareHumanGripOnAt";
-import { prepareGripAt } from "../../grip/gripPrepareAt";
+import { prepareGripAt } from "../../grip/prepareGripAt";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";

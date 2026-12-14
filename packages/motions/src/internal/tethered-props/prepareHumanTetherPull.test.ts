@@ -8,7 +8,7 @@ import type {
 
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanTetherPull } from "./prepareHumanTetherPull";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/humanMotionAbort";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 
 function socket(id: string): IAutoMovieAffordance {
   return {

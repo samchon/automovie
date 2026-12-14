@@ -1,4 +1,3 @@
-import { AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -6,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
-import { prepareHumanShapeFraming } from "../../pose-clearance/prepareHumanShapeFraming";
+import { prepareObstacleShape } from "./prepareObstacleShape";
 
 /** Bind the trunk and potential opposite arm once per solve reader. */
 export function prepareHumanArmObstacleShapes(
@@ -22,19 +21,6 @@ export function prepareHumanArmObstacleShapes(
       if (!readers.has(shape)) readers.set(shape, prepareObstacleShape(shape));
   }
   return readers;
-}
-
-/** Share shape-local readers while evaluating every pose in its own frame. */
-export function prepareObstacleShape(
-  shape: Shape,
-): {
-  frame: ReturnType<typeof prepareHumanShapeFraming>;
-  distance: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance>;
-} {
-  return {
-    frame: prepareHumanShapeFraming(shape),
-    distance: AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
-  };
 }
 
 /** A collider's immutable geometry, independent of the bone that poses it. */
