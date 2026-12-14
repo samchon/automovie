@@ -12,6 +12,8 @@ import type {
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareStrikingChosenRoll } from "../../striking-held/prepareStrikingChosenRoll";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { prepareStrikingRollStrain } from "../../striking-held/prepareStrikingRollStrain";
 import { HUMAN_SWORD_LANDING_LEANS } from "./HUMAN_SWORD_LANDING_LEANS";
 import { HUMAN_SWORD_LANDING_LEAN_STEP } from "./HUMAN_SWORD_LANDING_LEAN_STEP";
@@ -139,33 +141,80 @@ export function humanSwordLandingFrame(
     )
     .slice(0, STRIKING_ROLL_LIMITS.TRIED)
     .map((c: [number[], number]): number[] => c[0]);
-  return prepareStrikingChosenRoll(context, tool, back)({
-    frame: free,
-    tried: [
-      ...HUMAN_SWORD_LANDING_LEANS.map((lean: number): number[] => [lean, 0, 0, 0, 0]),
-      ...turned.map(([lean, turn]: [number, number]): number[] => [
-        lean,
-        turn,
-        0,
-        0,
-        0,
-      ]),
-      ...ranked,
-    ],
-    // The turn and the roll stay inside the half turn either way they are
-    // tried in; the direction of the lean goes the whole way round.
-    freedoms: [
-      { kind: "bounded", step: HUMAN_SWORD_LANDING_LEAN_STEP, least: 0, greatest: 1 },
-      { kind: "bounded", step: HUMAN_SWORD_LANDING_TURN_STEP, least: -180, greatest: 180 },
-      {
-        kind: "bounded",
-        step: tool.rolls ? HUMAN_SWORD_LANDING_ROLL_STEP : 0,
-        least: -180,
-        greatest: 180,
-      },
-      { kind: "bounded", step: HUMAN_SWORD_LANDING_TILT_STEP, least: 0, greatest: props.cone },
-      { kind: "wrapped", step: 45, period: 360 },
-    ],
-    posture,
-  });
+  const chosen: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+    prepareStrikingChosenRoll(context, tool, back)({
+      frame: free,
+      tried: [
+        ...HUMAN_SWORD_LANDING_LEANS.map((lean: number): number[] => [
+          lean,
+          0,
+          0,
+          0,
+          0,
+        ]),
+        [0, 0, 0, 0, 0],
+        ...turned.map(([lean, turn]: [number, number]): number[] => [
+          lean,
+          turn,
+          0,
+          0,
+          0,
+        ]),
+        ...ranked,
+      ],
+      // The turn and the roll stay inside the half turn either way they are
+      // tried in; the direction of the lean goes the whole way round.
+      freedoms: [
+        {
+          kind: "bounded",
+          step: HUMAN_SWORD_LANDING_LEAN_STEP,
+          least: 0,
+          greatest: 1,
+        },
+        {
+          kind: "bounded",
+          step: HUMAN_SWORD_LANDING_TURN_STEP,
+          least: -180,
+          greatest: 180,
+        },
+        {
+          kind: "bounded",
+          step: tool.rolls ? HUMAN_SWORD_LANDING_ROLL_STEP : 0,
+          least: -180,
+          greatest: 180,
+        },
+        {
+          kind: "bounded",
+          step: HUMAN_SWORD_LANDING_TILT_STEP,
+          least: 0,
+          greatest: props.cone,
+        },
+        { kind: "wrapped", step: 45, period: 360 },
+      ],
+      posture,
+    });
+  const chosenAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    chosen.rotation,
+    tool.axis,
+  );
+  const withinCone: boolean =
+    AutoMovieEngineVector3.dot(chosenAxis, toward) >=
+    Math.cos((props.cone * Math.PI) / 180) - 1e-6;
+  if (
+    tool.rolls ||
+    (withinCone &&
+      prepareStrikingReachMiss(context, tool, back)(chosen, posture) <=
+        STRIKING_ROLL_LIMITS.MISS)
+  )
+    return chosen;
+  // When the held grip cannot orient the exact edge along `travel` within the
+  // authored cone and wrist ROM, keep the landing blade line within `cone` and
+  // choose the least-strained wrist-feasible roll about that axis.
+  return prepareStrikingRollHand(
+    context,
+    tool,
+    back,
+    toward,
+    props.cone,
+  )(target, posture);
 }

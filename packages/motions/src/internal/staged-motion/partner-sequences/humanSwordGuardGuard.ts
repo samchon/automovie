@@ -15,7 +15,10 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
+import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
+import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
@@ -58,19 +61,43 @@ export const humanSwordGuardGuard: IStagedBladeLaw<IAutoMovieMotionHumanSwordGua
         forward: 1,
       });
       // The guard's pose with the hilt stood `advance` forward of its row.
-      const framed: ReturnType<typeof prepareStrikingHeldHand> =
+      // Keep the authored edge roll when the grip reaches it within the held
+      // tool bound; otherwise keep the guard's exact blade line and choose the
+      // least-strained roll about that axis that the wrist physically holds.
+      const authored: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         prepareStrikingHeldHand(
           s.tool,
           s.tool.length,
           s.world(row.point),
           s.world(row.edge),
-        );
+        )(hilt);
+      const miss: ReturnType<typeof prepareStrikingReachMiss> =
+        prepareStrikingReachMiss(context, s.tool, s.tool.length);
+      const basePose: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+        miss(authored, context.entry.posture) <= STRIKING_ROLL_LIMITS.MISS
+          ? authored
+          : prepareStrikingRollHand(
+              context,
+              s.tool,
+              s.tool.length,
+              s.world(row.point),
+              0,
+            )(hilt, context.entry.posture);
       function posed(
         advance: number,
       ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-        return framed(AutoMovieEngineVector3.addScaled(hilt, forward, advance));
+        return advance === 0
+          ? basePose
+          : {
+              point: AutoMovieEngineVector3.addScaled(
+                basePose.point,
+                forward,
+                advance,
+              ),
+              rotation: basePose.rotation,
+            };
       }
-      const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = posed(0);
+      const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = basePose;
       // The row places the hilt in arm lengths from the shoulder, which
       // knows nothing of the trunk's girth: on a deep trunk its fist lies in
       // the belly. The hilt keeps its row, and the guard admits it stood

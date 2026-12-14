@@ -11,6 +11,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
@@ -79,8 +80,30 @@ export function stagePropCue(
   if (!origin.success) return withContactWarnings(origin, clock);
   const entry: IAutoMovieRigidTransform = origin.value;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
+  const defaultMargin: number = AutoMovieMotionHumanDefaults.number(context, {
+    key: "reach.margin",
+  }).value;
+  const entryElbow: number | undefined =
+    context.entry.posture.joints[`${hand}LowerArm`]?.[0];
+  // A held prop entered in a relaxed hanging arm already starts nearer full
+  // extension than the default reach margin; admit cues up to the entry arm's
+  // own elbow flexion without recruiting trunk recourse.
+  const marginPart: ReturnType<typeof AutoMovieMotionHumanDefaults.override> | undefined =
+    entryElbow !== undefined && entryElbow > 0 && entryElbow < defaultMargin
+      ? AutoMovieMotionHumanDefaults.override(context, {
+          overrides: [
+            {
+              key: "reach.margin",
+              value: entryElbow,
+              citation: "entered holding arm flexion",
+            },
+          ],
+        })
+      : undefined;
+  const under: readonly IAutoMovieMotionHumanPreparedPart[] =
+    marginPart?.success === true ? [base, marginPart.value] : [base];
   const display: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
-    AutoMovieMotionHumanAuthoring.over(context, [base]),
+    AutoMovieMotionHumanAuthoring.over(context, under),
     {
       phases,
       frame,
