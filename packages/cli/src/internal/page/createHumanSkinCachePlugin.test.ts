@@ -827,6 +827,84 @@ describe("createHumanSkinCachePlugin", () => {
         }
       });
     });
+
+    test("PUT replacement invalidates stale bytes held in the memory store", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, ARCHIVE);
+        const server: IServer = await startServer(root, {
+          skinArchives: createHumanSkinMemoryStore(),
+        });
+        try {
+          const first: IReply = await server.request("GET", PATH);
+          assert.equal(first.status, 200);
+          assert.deepEqual(first.body, ARCHIVE);
+          const replacement: Buffer = Buffer.alloc(72, 11);
+          const put: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: replacement,
+          });
+          assert.equal(put.status, 204);
+          const after: IReply = await server.request("GET", PATH);
+          assert.equal(after.status, 200);
+          assert.deepEqual(after.body, replacement);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("POST /prepare with replace evicts stale memory bytes and refuses invalid replacements atomically", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        writeStoreFile(root, ARCHIVE);
+        let mode: "undersize" | "valid" = "undersize";
+        const replacement: Buffer = Buffer.alloc(88, 13);
+        const server: IServer = await startServer(root, {
+          skinArchives: createHumanSkinMemoryStore(),
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            if (mode === "undersize") {
+              fs.writeFileSync(request.output, Buffer.alloc(39, 1));
+              return { success: true as const, identity: IDENTITY, bytes: 39 };
+            }
+            fs.writeFileSync(request.output, replacement);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: replacement.byteLength,
+            };
+          },
+        });
+        try {
+          const initial: IReply = await server.request("GET", PATH);
+          assert.equal(initial.status, 200);
+          assert.deepEqual(initial.body, ARCHIVE);
+          // An invalid replacement must never clobber the existing archive.
+          const badReplace: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ replace: true }),
+          });
+          assert.equal(badReplace.status, 500);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+          const preserved: IReply = await server.request("GET", PATH);
+          assert.equal(preserved.status, 200);
+          assert.deepEqual(preserved.body, ARCHIVE);
+          // A valid replacement publishes atomically and evicts the memory store.
+          mode = "valid";
+          const okReplace: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ replace: true }),
+          });
+          assert.equal(okReplace.status, 200);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), replacement);
+          const refreshed: IReply = await server.request("GET", PATH);
+          assert.equal(refreshed.status, 200);
+          assert.deepEqual(refreshed.body, replacement);
+        } finally {
+          await server.close();
+        }
+      });
+    });
   });
 
   describe("the production preparation child", () => {

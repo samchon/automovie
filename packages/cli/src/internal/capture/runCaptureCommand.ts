@@ -200,6 +200,7 @@ export async function runCaptureCommand(
       backend: options.backend,
       timeout: options.timeout,
       ...(options.supersample === undefined ? {} : { supersample: options.supersample }),
+      reuseSkinArchives: true,
       env: props.env,
       ...(observe === undefined ? {} : { observe }),
     });

@@ -18,9 +18,12 @@ export interface IHumanSkinMemoryStore {
   /**
    * Retain archive bytes, evicting the least recently used entries while the
    * byte budget would be exceeded. An archive larger than the budget is never
-   * retained.
+   * retained and removes any smaller prior entry for the same key.
    */
   write(key: string, bytes: Uint8Array): void;
+
+  /** Remove one retained archive when its disk entry is replaced. */
+  delete(key: string): void;
 
   /** Release every retained archive. */
   clear(): void;

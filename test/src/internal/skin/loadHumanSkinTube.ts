@@ -1,29 +1,33 @@
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 import { loadHumanCaptureSkin } from "../../../../packages/human/src/capture/loadHumanCaptureSkin";
-import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../../../../packages/human/src/internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanSkinPreparationSpec } from "../../../../packages/human/src/internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { createHumanSkinTubeFace } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeMesh";
+import { createSyntheticHumanConstructionParams } from "../../../../packages/human/src/internal/test/skin-rig/createSyntheticHumanConstructionParams";
 
 /**
  * Prepare a named synthetic skin through the browser's capture host.
  *
- * The tube is constant test content, so the spec carries arbitrary positive
- * chords and unused construction content; the keyed entry rebuilds exactly
- * the fallback's tube when a production can prepare outside Chromium.
+ * Uses a universal synthetic parameter preset with no specimen constants; the
+ * keyed preparation entry rebuilds the same synthetic tube outside Chromium
+ * when the host can bundle it, and `entry` may be overridden to exercise the
+ * browser fallback upload path.
  */
-export async function loadHumanSkinTube(revision: string): Promise<[number, number]> {
+export async function loadHumanSkinTube(
+  revision: string,
+  entry: string = "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+): Promise<[number, number]> {
   let stages: number = 0;
   const spec: IHumanSkinPreparationSpec = {
     revision,
     chord: 1,
     piecesChord: 1,
-    construction: HUMAN_F1_CONSTRUCTION_PARAMS,
+    construction: createSyntheticHumanConstructionParams(),
   };
   const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(spec, {
-    entry: "src/internal/test/skin-rig/prepareHumanSkinTubeArchive.ts",
+    entry,
     fallback: () => ({
       mesh: createHumanSkinTubeMesh(),
       frames: createHumanSkinTubeFrames(),

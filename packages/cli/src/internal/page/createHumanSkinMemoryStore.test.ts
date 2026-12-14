@@ -51,6 +51,24 @@ describe("createHumanSkinMemoryStore", () => {
     assert.equal(store.read("v1/b")!.byteLength, 40);
   });
 
+  test("an oversize rewrite evicts any smaller prior entry for the same key", () => {
+    const store = createHumanSkinMemoryStore(50);
+    store.write("v1/a", bytes(30, 1));
+    assert.equal(store.read("v1/a")!.byteLength, 30);
+    store.write("v1/a", bytes(51, 2));
+    assert.equal(store.read("v1/a"), undefined);
+  });
+
+  test("delete removes one key and frees its byte budget", () => {
+    const store = createHumanSkinMemoryStore(80);
+    store.write("v1/a", bytes(50, 1));
+    store.delete("v1/a");
+    assert.equal(store.read("v1/a"), undefined);
+    const b: Uint8Array = bytes(80, 2);
+    store.write("v1/b", b);
+    assert.equal(store.read("v1/b"), b);
+  });
+
   test("clear releases every retained archive", () => {
     const store = createHumanSkinMemoryStore(100);
     store.write("v1/a", bytes(40, 1));

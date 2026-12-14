@@ -3,8 +3,9 @@ import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, rm, truncate } from "node:fs/promises";
+import { mkdtemp, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import * as os from "node:os";
 import * as path from "node:path";
 import {
   chromium,
@@ -77,7 +78,7 @@ export async function test_integration_human_skin_store(): Promise<void> {
     assert.equal(hit.status, 200);
     assert.deepEqual(new Uint8Array(await hit.arrayBuffer()), bytes);
     // Extend the file by its length alone, without sending a GiB over HTTP.
-    await truncate(file, 1024 ** 3 + 1);
+    await truncate(file, 1024 * 1024 * 1024 + 1);
     const invalid: Response = await fetch(url, { headers });
     assert.equal(invalid.status, 204);
     assert.equal(invalid.headers.get("X-AutoMovie-Skin-Refusal"), "size");
@@ -87,9 +88,10 @@ export async function test_integration_human_skin_store(): Promise<void> {
     const recovered: Response = await fetch(url, { headers });
     assert.equal(recovered.status, 200);
     assert.deepEqual(new Uint8Array(await recovered.arrayBuffer()), bytes);
-    // Cold preparation is a write, so it carries the PUT guards. This
-    // production installs no esbuild, so preparation is a clean refusal the
-    // browser falls back from, never a stored or partial archive.
+    // Cold preparation is a write, so it carries the PUT guards. In packages/human,
+    // esbuild resolves transitively through vite, so an entry without a prepare
+    // export answers 501 and stores nothing; an isolated production with neither
+    // esbuild nor vite also answers 501 cleanly.
     const prepareUrl: string = `${base}/__automovie/human-skin/prepare`;
     const spec = { subject: "integration", resolution: 1 };
     const identity: string = `sha256:${createHash("sha256")
@@ -127,9 +129,9 @@ export async function test_integration_human_skin_store(): Promise<void> {
       400,
     );
     assert.equal((await postPrepare({ entry: "../escape.ts" })).status, 400);
-    const incapable: Response = await postPrepare({});
-    assert.equal(incapable.status, 501);
-    assert.equal(typeof (await incapable.json()).error, "string");
+    const missingExport: Response = await postPrepare({});
+    assert.equal(missingExport.status, 501);
+    assert.equal(typeof (await missingExport.json()).error, "string");
     assert.equal(
       (
         await fetch(`${base}/__automovie/human-skin/v1/${identity.slice(7)}`, {
@@ -138,6 +140,56 @@ export async function test_integration_human_skin_store(): Promise<void> {
       ).status,
       204,
     );
+    // An isolated production root with neither esbuild nor vite refuses cleanly.
+    const bareRoot: string = await mkdtemp(
+      path.join(os.tmpdir(), "automovie-skin-bare-"),
+    );
+    try {
+      await writeFile(
+        path.join(bareRoot, "package.json"),
+        JSON.stringify({ name: "bare-skin-production", private: true }),
+      );
+      await writeFile(path.join(bareRoot, "subjects.ts"), "export {};\n");
+      const barePage: AutoMovieCliInspectTypes.ServedPage =
+        await AutoMovieCliInspect.servePage({
+          root: bareRoot,
+          module: "subjects.ts",
+          port: null,
+          props: null,
+          vite: {
+            createServer: (config: object): Promise<unknown> =>
+              vite.createServer({
+                ...config,
+                optimizeDeps: { noDiscovery: true, include: [] },
+              }),
+          },
+        });
+      try {
+        const bareOrigin: string = new URL(barePage.url).origin;
+        const bareRefused: Response = await fetch(
+          `${bareOrigin}/__automovie/human-skin/prepare`,
+          {
+            method: "POST",
+            headers: {
+              "Sec-Fetch-Site": "same-origin",
+              Origin: bareOrigin,
+            },
+            body: JSON.stringify({
+              version: "v1",
+              identity,
+              entry: "subjects.ts",
+              spec,
+            }),
+          },
+        );
+        assert.equal(bareRefused.status, 501);
+        assert.equal(typeof (await bareRefused.json()).error, "string");
+      } finally {
+        await barePage.close();
+      }
+    } finally {
+      await rm(bareRoot, { recursive: true, force: true });
+    }
     // End to end through a host whose production installs esbuild, the CLI
     // package stands in as the production and its synthetic fixture as the
     // preparation entry: a spawned node child bundles and executes the entry
@@ -280,7 +332,7 @@ export async function test_integration_human_skin_store(): Promise<void> {
       define: { "process.env.NODE_ENV": '"production"' },
     })).outputFiles[0]!.text;
     const browser: Browser = await chromium.launch();
-    let stored: string | undefined;
+    const storedFiles: Set<string> = new Set();
     try {
       const tab: Page = await browser.newPage();
       // Give the fixture the host's origin without loading the Inspector UI.
@@ -294,32 +346,58 @@ export async function test_integration_human_skin_store(): Promise<void> {
       await tab.addScriptTag({ content: script });
       const uploads: number[] = [];
       tab.on("request", (request: Request): void => {
-        if (request.method() !== "PUT") return;
         const match: RegExpExecArray | null = /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
           new URL(request.url()).pathname,
         );
         if (match === null) return;
-        stored = path.join(root, "node_modules", ".cache", "automovie", "human-skin", match[1]!, match[2]!);
-        uploads.push(request.postDataBuffer()?.byteLength ?? 0);
+        storedFiles.add(
+          path.join(
+            root,
+            "node_modules",
+            ".cache",
+            "automovie",
+            "human-skin",
+            match[1]!,
+            match[2]!,
+          ),
+        );
+        if (request.method() === "PUT")
+          uploads.push(request.postDataBuffer()?.byteLength ?? 0);
       });
-      const loadTube: string = `Tube.loadHumanSkinTube("${key}")`;
-      const [coordinates, stages]: [number, number] = await tab.evaluate<[number, number]>(
-        loadTube,
-      );
-      assert.ok(coordinates > 0 && stages > 0);
-      assert.deepEqual(await tab.evaluate<[number, number]>(loadTube), [
-        coordinates,
+      // First: real Node-side preparation in packages/human via vite's esbuild,
+      // followed by a warm hit — neither run prepares inside Chromium.
+      const loadHostTube: string = `Tube.loadHumanSkinTube("${key}")`;
+      const [hostCoordinates, hostStages]: [number, number] =
+        await tab.evaluate<[number, number]>(loadHostTube);
+      assert.ok(hostCoordinates > 0);
+      assert.equal(hostStages, 0);
+      assert.deepEqual(await tab.evaluate<[number, number]>(loadHostTube), [
+        hostCoordinates,
         0,
       ]);
-      // The Inspector must not copy the archive into Playwright's messages.
-      // One PUT, with the payload available only on the host, covers both reads.
+      assert.deepEqual(uploads, []);
+      // Second: browser fallback upload when the entry lacks the prepare
+      // export — one Blob PUT covers both reads without copying bytes into
+      // Playwright messages.
+      const fallbackKey: string = randomBytes(32).toString("hex");
+      const loadFallbackTube: string = `Tube.loadHumanSkinTube("${fallbackKey}", "src/executable/subjects.ts")`;
+      const [coordinates, stages]: [number, number] =
+        await tab.evaluate<[number, number]>(loadFallbackTube);
+      assert.ok(coordinates > 0 && stages > 0);
+      assert.deepEqual(
+        await tab.evaluate<[number, number]>(loadFallbackTube),
+        [coordinates, 0],
+      );
       assert.deepEqual(uploads, [0]);
-      assert.ok(stored !== undefined && (await readFile(stored)).length > 40);
+      assert.equal(storedFiles.size, 2);
+      for (const storedFile of storedFiles)
+        assert.ok((await readFile(storedFile)).length > 40);
     } finally {
       try {
         await browser.close();
       } finally {
-        if (stored !== undefined) await rm(stored, { force: true });
+        for (const storedFile of storedFiles)
+          await rm(storedFile, { force: true });
       }
     }
   } finally {

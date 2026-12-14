@@ -62,13 +62,16 @@ async function run(
   bundle: string,
 ): Promise<IHumanSkinPrepareOutcome> {
   // The child may hold the whole skin in memory; cap its heap at the memory
-  // free when it starts, so a spike never starves the host.
-  const freeMiB: number = Math.floor(process.availableMemory() / 1024 ** 2);
-  const child: ChildProcess = spawn(
-    process.execPath,
-    [`--max-old-space-size=${freeMiB}`, bundle],
-    { stdio: ["pipe", "pipe", "pipe"] },
+  // free when it starts, falling back to Node's default below 512 MiB so a
+  // tight environment does not crash V8 on startup.
+  const freeMiB: number = Math.floor(
+    process.availableMemory() / (1024 * 1024),
   );
+  const childArgs: string[] =
+    freeMiB >= 512 ? [`--max-old-space-size=${freeMiB}`, bundle] : [bundle];
+  const child: ChildProcess = spawn(process.execPath, childArgs, {
+    stdio: ["pipe", "pipe", "pipe"],
+  });
   const forward: (chunk: string) => void =
     props.stderr ??
     ((chunk: string): void => {

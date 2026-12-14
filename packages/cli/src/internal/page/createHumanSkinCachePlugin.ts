@@ -8,13 +8,13 @@ import { pipeline } from "node:stream/promises";
 import { AutoMovieCoreSha256DigestPattern } from "@automovie/core";
 
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { acceptableHumanSkinArchiveSize } from "./acceptableHumanSkinArchiveSize";
 import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
+import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
 import { resolveHumanSkinArchive } from "./resolveHumanSkinArchive";
 import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
@@ -45,10 +45,7 @@ export function createHumanSkinCachePlugin(
     (async (request) => {
       let esbuild: typeof import("esbuild");
       try {
-        esbuild = loadProductionDependency<typeof import("esbuild")>(
-          root,
-          "esbuild",
-        );
+        esbuild = loadProductionEsbuild(root);
       } catch (error) {
         return {
           success: false,
@@ -164,11 +161,19 @@ export function createHumanSkinCachePlugin(
       return;
     }
     // A failed upload leaves the previous complete archive available.
+    const key: string = `${match[1]}/${match[2]}`;
     await mkdir(folder, { recursive: true });
     const upload: string = path.join(folder, randomUUID());
     try {
       await pipeline(req, createWriteStream(upload, { flags: "wx" }));
+      const written: number = (await stat(upload)).size;
+      if (written !== length || !acceptableHumanSkinArchiveSize(written)) {
+        res.statusCode = 400;
+        res.end();
+        return;
+      }
       await publishHumanSkinArchive(upload, file);
+      skinArchives?.delete(key);
     } finally {
       await rm(upload, { force: true });
     }
@@ -196,7 +201,7 @@ export function createHumanSkinCachePlugin(
     }
     // A preparation input is a small JSON document; one MiB is generous.
     const length: number = Number(req.headers["content-length"]);
-    if (!Number.isSafeInteger(length) || length <= 0 || length > 1024 ** 2) {
+    if (!Number.isSafeInteger(length) || length <= 0 || length > 1024 * 1024) {
       res.statusCode = 413;
       res.end();
       return;
@@ -232,23 +237,26 @@ export function createHumanSkinCachePlugin(
     const entryFile: string = path.resolve(root, entry);
     if (!isProductionCheckPathWithin(root, entryFile))
       return refuse(res, 400, "the preparation entry escapes the production");
+    const replace: boolean = record.replace === true;
     const hash: string = identity.slice("sha256:".length);
     const { folder, file } = resolveHumanSkinArchive(root, version, hash);
     const key: string = `${version}/${hash}`;
     // The archive may already be stored, by a previous page or process.
-    const existing = await stat(file).catch((): null => null);
-    if (existing !== null && acceptableHumanSkinArchiveSize(existing.size)) {
-      res.statusCode = 200;
-      res.setHeader("Content-Type", "application/json");
-      res.end(
-        JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
-      );
-      return;
+    if (!replace) {
+      const existing = await stat(file).catch((): null => null);
+      if (existing !== null && acceptableHumanSkinArchiveSize(existing.size)) {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json");
+        res.end(
+          JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
+        );
+        return;
+      }
     }
     let active: Promise<IHumanSkinPrepareOutcome> | undefined =
       preparing.get(key);
     if (active === undefined) {
-      active = enqueue(folder, file, entryFile, identity, record.spec);
+      active = enqueue(folder, file, key, entryFile, identity, record.spec, replace);
       preparing.set(key, active);
       void active.then((): void => {
         preparing.delete(key);
@@ -272,13 +280,15 @@ export function createHumanSkinCachePlugin(
   function enqueue(
     folder: string,
     file: string,
+    key: string,
     entryFile: string,
     identity: string,
     spec: unknown,
+    replace: boolean,
   ): Promise<IHumanSkinPrepareOutcome> {
     const ran: Promise<IHumanSkinPrepareOutcome> = queue.then(
       (): Promise<IHumanSkinPrepareOutcome> =>
-        execute(folder, file, entryFile, identity, spec),
+        execute(folder, file, key, entryFile, identity, spec, replace),
     );
     queue = ran.then((): void => undefined).catch((): void => undefined);
     return ran;
@@ -291,15 +301,19 @@ export function createHumanSkinCachePlugin(
   async function execute(
     folder: string,
     file: string,
+    key: string,
     entryFile: string,
     identity: string,
     spec: unknown,
+    replace: boolean,
   ): Promise<IHumanSkinPrepareOutcome> {
     // A concurrent writer may have completed the archive while this run
     // queued behind another preparation.
-    const existing = await stat(file).catch((): null => null);
-    if (existing !== null && acceptableHumanSkinArchiveSize(existing.size))
-      return { success: true, identity, bytes: existing.size };
+    if (!replace) {
+      const existing = await stat(file).catch((): null => null);
+      if (existing !== null && acceptableHumanSkinArchiveSize(existing.size))
+        return { success: true, identity, bytes: existing.size };
+    }
     const staged: string = path.join(folder, randomUUID());
     try {
       await mkdir(folder, { recursive: true });
@@ -321,23 +335,23 @@ export function createHumanSkinCachePlugin(
           type: "run",
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
-      await publishHumanSkinArchive(staged, file);
-      // Respond only once the archive is readable inside the store's budget.
-      const stored: FileHandle = await open(file, "r");
+      // Verify the staged archive stays inside the store's budget before
+      // publishing so an invalid output never clobbers a prior valid archive.
+      const stagedHandle: FileHandle = await open(staged, "r");
       let size: number;
       try {
-        size = (await stored.stat()).size;
+        size = (await stagedHandle.stat()).size;
       } finally {
-        await stored.close();
+        await stagedHandle.close();
       }
-      if (!acceptableHumanSkinArchiveSize(size)) {
-        await rm(file, { force: true });
+      if (!acceptableHumanSkinArchiveSize(size))
         return {
           success: false,
           type: "run",
           message: `the prepared archive holds ${size} bytes, outside the store's budget`,
         };
-      }
+      await publishHumanSkinArchive(staged, file);
+      skinArchives?.delete(key);
       return { success: true, identity, bytes: size };
     } catch (error) {
       return { success: false, type: "run", message: messageOf(error) };

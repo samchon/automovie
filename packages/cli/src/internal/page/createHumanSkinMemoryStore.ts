@@ -22,13 +22,16 @@ export function createHumanSkinMemoryStore(
     return bytes;
   }
 
-  function write(key: string, bytes: Uint8Array): void {
-    if (bytes.byteLength > maximumBytes) return;
+  function remove(key: string): void {
     const existing: Uint8Array | undefined = entries.get(key);
-    if (existing !== undefined) {
-      entries.delete(key);
-      total -= existing.byteLength;
-    }
+    if (existing === undefined) return;
+    entries.delete(key);
+    total -= existing.byteLength;
+  }
+
+  function write(key: string, bytes: Uint8Array): void {
+    remove(key);
+    if (bytes.byteLength > maximumBytes) return;
     while (total + bytes.byteLength > maximumBytes) {
       const eldest: string = entries.keys().next().value!;
       total -= entries.get(eldest)!.byteLength;
@@ -43,8 +46,8 @@ export function createHumanSkinMemoryStore(
     total = 0;
   }
 
-  return { read, write, clear };
+  return { read, write, delete: remove, clear };
 }
 
 /** Two maximum-size archives, 2 GiB. */
-const DEFAULT_MAXIMUM_BYTES: number = 2 * 1024 ** 3;
+const DEFAULT_MAXIMUM_BYTES: number = 2 * 1024 * 1024 * 1024;
