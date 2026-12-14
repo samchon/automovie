@@ -493,9 +493,9 @@ export function prepareHumanStrikePunch(
   }
 
   function arm(): ReturnType<typeof AutoMovieMotionHumanWeapon.strike<string>> {
-    return AutoMovieMotionHumanWeapon.strike(over, {
+    const baseStrike = {
       phases,
-      limb: `${side}Arm`,
+      limb: `${side}Arm` as const,
       effector,
       target,
       ...strikeAccuracy(p),
@@ -505,17 +505,39 @@ export function prepareHumanStrikePunch(
         ? { tracking: "corrected" as const }
         : {}),
       peak: STRIKING_RANGES.punchPeak,
-      start: "start",
-      time: "impact",
-      end: "end",
-      bend:
-        p.technique === "hook"
-          ? { type: "forearmLevel" }
-          : p.technique === "uppercut"
-            ? { type: "preset", preset: "tucked" }
-            : p.technique === "hammerfist"
-              ? { type: "preset", preset: "front" }
-              : { type: "strain" },
+      start: "start" as const,
+      time: "impact" as const,
+      end: "end" as const,
+    };
+    const primaryBend =
+      p.technique === "hook"
+        ? ({ type: "forearmLevel" } as const)
+        : p.technique === "uppercut"
+          ? ({ type: "preset", preset: "tucked" } as const)
+          : p.technique === "hammerfist"
+            ? ({ type: "preset", preset: "front" } as const)
+            : ({ type: "strain" } as const);
+    const primary = AutoMovieMotionHumanWeapon.strike(over, {
+      ...baseStrike,
+      bend: primaryBend,
     });
+    if (
+      primary.success ||
+      (p.technique !== "hook" && p.technique !== "uppercut") ||
+      !primary.errors.some(
+        (error: IAutoMovieMotionError): boolean =>
+          error.axis === "elbow" ||
+          (error.kind === "reach" && error.axis.startsWith("keys[")),
+      )
+    )
+      return primary;
+    // When a constrained elbow preset (level forearm on a hook, tucked elbow on
+    // an uppercut) cannot clear the trunk or ROM against an offset/stature-
+    // mismatched target, fall back to the natural least-strain elbow fit.
+    const fallback = AutoMovieMotionHumanWeapon.strike(over, {
+      ...baseStrike,
+      bend: { type: "strain" },
+    });
+    return fallback.success ? fallback : primary;
   }
 }

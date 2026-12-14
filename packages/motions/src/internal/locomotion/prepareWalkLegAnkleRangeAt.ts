@@ -2,12 +2,14 @@ import {
   AutoMovieEngineAnkleDorsiflexion,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
@@ -38,7 +40,15 @@ export function prepareWalkLegAnkleRangeAt(
   const clamped: number = smooth
     ? SMOOTH_LESSER_PITCH(dorsal, -SMOOTH_LESSER_PITCH(-plantar, -pitch))
     : Math.min(dorsal, Math.max(plantar, pitch));
-  return clamped === pitch
-    ? rotation
-    : HumanFootRotation(direction.heading, clamped);
+  if (clamped === pitch) return rotation;
+  if (!smooth) return HumanFootRotation(direction.heading, clamped);
+  // Preserve any entered foot roll (e.g. from a check or kick) when clamping
+  // pitch along the foot's local pitch axis, avoiding sudden roll resets at
+  // the start of a swing.
+  return AutoMovieEngineQuaternion.normalize(
+    AutoMovieEngineQuaternion.multiply(
+      rotation,
+      HUMAN_FOOT_ROTATION_PITCH(pitch - clamped),
+    ),
+  );
 }
