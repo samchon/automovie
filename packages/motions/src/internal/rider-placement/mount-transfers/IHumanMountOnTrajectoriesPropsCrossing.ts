@@ -7,6 +7,9 @@ export interface IHumanMountOnTrajectoriesPropsCrossing {
    */
   side: AutoMovieHumanSide;
 
+  /** The airborne middle joint key, in action seconds. */
+  apex: number;
+
   /**
    * The second the far foot lands on its stirrup.
    */

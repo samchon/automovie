@@ -26,6 +26,46 @@ import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
 
 const normal: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
+describe("prepareHumanRideSeatedRide", () => {
+  test("shares only the certified stationary tail across out-of-order ride reads", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams> =
+      motionActionContext(body, { on: "deck", duration: 2 }, {
+        offset: 2,
+        base: { kind: "seated" },
+      });
+    const rotation = AutoMovieCoreQuaternion.identity();
+    for (const stationary of [true, false]) {
+      let frames: number = 0;
+      const support: IAutoMovieMotionHumanPropReader = {
+        prop: {
+          subject: "deck",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation },
+          points: {},
+        },
+        frame(t: number): IAutoMovieRigidTransform {
+          ++frames;
+          const z: number = stationary ? Math.min(0.6, t - 2) : t - 2;
+          return { position: { x: 0, y: 0, z }, rotation };
+        },
+        restsThrough: (end, from) => stationary && end === 4 && from === 2.6,
+      };
+      const plan: ReturnType<typeof prepareHumanRideSeatedRide> =
+        prepareHumanRideSeatedRide({ ...context, settled: true, prop: () => support });
+      assert.ok(plan.success);
+      const prepared: number = frames;
+      for (const t of [2, 0.6, 1.4, 2]) {
+        const z: number = stationary ? 0.6 : t;
+        assert.ok(nclose(plan.value.postureWithFrame(t).frame.position.z, z, 1e-12));
+        assert.ok(nclose(plan.value.posture(t).root.z, context.entry.posture.root.z + z, 1e-12));
+      }
+      if (stationary) assert.equal(frames, prepared);
+      assert.ok(nclose(plan.value.postureWithFrame(0.25).frame.position.z, 0.25, 1e-12));
+      assert.ok(frames > prepared);
+    }
+  });
+});
+
 describe("placeRideFeetAdmit", () => {
   test("reads each acquired point once per 24 Hz sample and shares the rigid fallback", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

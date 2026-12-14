@@ -1123,7 +1123,9 @@ export function HumanMountOnPlan(
     tempo: clock === undefined ? (context.tempo ?? 1) : climb / natural,
     duration,
     ...(seatedKey === undefined ? {} : { materialSeat: true }),
-    ...(keys === null ? {} : { crossing: { side: push, landing: keys.end } }),
+    ...(keys === null ? {} : {
+      crossing: { side: push, apex: (keys.start + keys.end) / 2, landing: keys.end },
+    }),
     swing: (side: AutoMovieHumanSide): IHumanSwungLegSwing | null =>
       side === push && keys !== null ? null : swingOf(side),
   });

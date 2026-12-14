@@ -406,10 +406,14 @@ export function prepareHumanRideSeatedRide(
         saddleStrayed === undefined
           ? { x: 0, y: 0, z: 0 }
           : saddleStrayed(film, now, sample, state);
+      const shares: Record<AutoMovieHumanSide, number> = {
+        left: ratioLeft(t),
+        right: ratioRight(t),
+      };
       const leant: IAutoMovieMotionHumanPosture = posture(
         grips,
         now,
-        reach.lean(t),
+        reach.lean(shares),
         seat,
       );
       const carried: IAutoMovieMotionHumanPosture = carrying(leant)(now);
@@ -482,10 +486,6 @@ export function prepareHumanRideSeatedRide(
 
       // A hand told to hold a point of the support goes to it on its own trajectory within `TAKE` seconds and stays, turned to it and closed on it (`HumanMountRider.prepareHold`). Two hands on the same ratio of their trajectories start from one free posture (`HumanMountRider.prepareTaking`).
       const grasp: IAutoMovieMotionHumanPosture["joints"] = {};
-      const shares: Record<AutoMovieHumanSide, number> = {
-        left: ratioLeft(t),
-        right: ratioRight(t),
-      };
       const together: ReturnType<ReturnType<typeof prepareHumanMountRiderTaking>> | undefined =
         shares.left < 1 &&
         shares.left === shares.right &&
@@ -663,14 +663,15 @@ export function prepareHumanRideSeatedRide(
     // authored posture, grip goals, floor goals and pair clearance fixed.
   const fixedStart: number | undefined =
       context.settled === true &&
+      duration > HUMAN_RIDE_TAKE &&
       !placeFeet &&
       rising === undefined &&
       equestrian === undefined &&
       playback === undefined &&
-      support.restsThrough?.(context.offset + duration) === true
+      support.restsThrough?.(context.offset + duration, context.offset + HUMAN_RIDE_TAKE) === true
         ? HUMAN_RIDE_TAKE
         : undefined;
-  const value: IWorkingSeatRidePlanPlan = alternatives === undefined
+  const value: IWorkingSeatRidePlanPlan = alternatives === undefined && fixedStart === undefined
     ? plan
     : prepareWorkingSeatRidePlan(
         plan,

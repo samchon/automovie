@@ -15,8 +15,8 @@ export interface IHumanRideReachReach {
   /**
    * The trunk's progress to the lean that brings the grips in reach: as far
    * as the reaching hand furthest behind has come.
-   * Parameter t: Seconds into the ride.
+   * The two progress values come from the same grip sample.
    * Returns: 0 seated as entered to 1 fully leant.
    */
-  lean(t: number): number;
+  lean(shares: Readonly<Record<AutoMovieHumanSide, number>>): number;
 }

@@ -10,10 +10,10 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
@@ -29,7 +29,6 @@ import type {
 
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -60,6 +59,7 @@ import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
 import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
 import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { prepareSteeringArm } from "./prepareSteeringArm";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -267,20 +267,9 @@ export const humanTravelCarGetIn =
           ...(hold.aperture === undefined ? {} : { radius: hold.aperture / 2 }),
         });
         const rotation: IAutoMovieQuaternion = wrist.rotation!;
-        // A fixed grip leaves the elbow swivel free. Prefer the ride's
-        // outward elbow instead of drawing the upper arm toward a hanging
-        // rest inside the trunk. The support fit still owns every contact.
-        const fitted: ReturnType<typeof resolve> = resolve({
-          ...seated,
-          limbs: { [`${lead}Arm`]: wrist },
-        });
-        if (fitted.seeds[`${lead}Arm`] !== undefined) {
-          const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-            prepareHumanArmAnglesAngles(lead)(fitted.pose);
-          sitting.joints[`${lead}UpperArm`] = angles.upper;
-          sitting.joints[`${lead}LowerArm`] = angles.lower;
-          sitting.joints[`${lead}Hand`] = angles.hand;
-        }
+        // The two stances have different headings. Keep the neutral arm
+        // preference when locating their roots and fit the steering elbow
+        // on the displayed trunk after the opening has set its flexion.
         // The contact holds the hand's grip datum, so the target is that
         // datum where the ride's wrist and turn carry it.
         held.push({
@@ -636,6 +625,14 @@ export const humanTravelCarGetIn =
         posture: prepareDuck(undocked),
         preparePosture: (channels) => prepareDuck(entered.preparePosture?.(channels) ?? undocked),
       };
-      return { ...support, value: plan, warnings: [...(support.warnings ?? []), ...(duck.warnings ?? [])] };
+      const warnings: IAutoMovieMotionError[] = [
+        ...(support.warnings ?? []),
+        ...(duck.warnings ?? []),
+      ];
+      if (handWindow === undefined || handWindow.end !== end)
+        return { ...support, value: plan, warnings };
+      const steering: ReturnType<typeof prepareSteeringArm> =
+        prepareSteeringArm(body, lead, plan, handWindow.start, resolve, readArm);
+      return { ...steering, warnings: [...warnings, ...(steering.warnings ?? [])] };
     },
   };
