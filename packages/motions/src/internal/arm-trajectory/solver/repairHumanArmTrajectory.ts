@@ -28,22 +28,9 @@ export function repairHumanArmTrajectory(
   trajectory: IAdmittedHumanArmTrajectory,
   pace: boolean = false,
 ): IRepairOutcome {
-  const evaluation: IEvaluation | undefined = trajectory.read.evaluation;
-  if (evaluation === undefined || fine.still || fine.n < 3) return {};
-  const failed: readonly boolean[] =
-    pace ? evaluation.failing : evaluation.obstructed;
+  const initialEvaluation: IEvaluation | undefined = trajectory.read.evaluation;
+  if (initialEvaluation === undefined || fine.still || fine.n < 3) return {};
   let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
-
-  type IWindow = { from: number; to: number };
-  // Collect the indices of pinned stations (start, interior constrained sites,
-  // and closed end) so the third pass can span only each obstructed free
-  // sub-interval [p0, p1] instead of putting the entire trajectory into one
-  // large SQP window.
-  const pins: number[] = [0];
-  for (let k: number = 1; k < fine.n - 1; ++k) {
-    if (fine.sites.some((sites) => sites[k] !== undefined)) pins.push(k);
-  }
-  pins.push(fine.n - 1);
 
   const clearanceViolation = (ev: IEvaluation): number => {
     let worst: number = 0;
@@ -73,50 +60,248 @@ export function repairHumanArmTrajectory(
   const hasClearanceObstruction = (ev: IEvaluation): boolean =>
     clearanceViolation(ev) > HUMAN_ARM_TRAJECTORY_TOLERANCE;
 
-  // Pass 0 (margin 2): fast local neighbourhood polish around failing stations.
-  // Pass 1 (margin 4): wider local polish (clears short boundary sweeps like
-  //   poke/shove without expanding to a full sub-interval).
-  // Pass 2 ("span"): each obstructed free sub-interval [p0, p1] between
-  //   consecutive pinned site knots, running analytic homotopy-escape
-  //   clearance-arc seeding (TrajOpt InitInfo::GIVEN_TRAJ) when local SQP on
-  //   the seed still has a clearance/sweep obstruction, falling back to OMPL
-  //   RRT-Connect only if analytic arcs still fail.
-  for (const mode of [2, 4, "span"] as const) {
+  // Tier 1 (closed-form analytic homotopy escape per obstructed pin-to-pin
+  // span before any unseeded SQP solve):
+  // Evaluate each compact obstructed free sub-interval [p0, p1] independently
+  // so approach and withdrawal each select their own cleanest lateral, back,
+  // or overhead clearance-arc seed (TrajOpt InitInfo::GIVEN_TRAJ / MoveIt2).
+  // If an analytic arc clears both placement and pace on the span, keep it
+  // with zero SQP calls; otherwise polish only the best escaping arc(s) on
+  // that compact span.
+  const MAX_ARC_POLISH_WINDOW: number = 48;
+  let baseX: readonly (readonly number[])[][] = trajectory.read.x;
+  let evaluation: IEvaluation = initialEvaluation;
+  if (!pace && hasClearanceObstruction(initialEvaluation)) {
+    const pins: number[] = [0];
+    for (let k: number = 1; k < fine.n - 1; ++k)
+      if (fine.sites.some((sites) => sites[k] !== undefined)) pins.push(k);
+    pins.push(fine.n - 1);
+    const spanWindows: { from: number; to: number }[] = [];
+    for (let p: number = 0; p + 1 < pins.length; ++p) {
+      const p0: number = pins[p]!;
+      const p1: number = pins[p + 1]!;
+      if (p1 - p0 <= 1 || p1 - p0 + 1 > MAX_ARC_POLISH_WINDOW) continue;
+      let obstructed: boolean = false;
+      for (let k: number = p0; k <= p1; ++k) {
+        if (initialEvaluation.obstructed[k]) {
+          obstructed = true;
+          break;
+        }
+      }
+      if (obstructed) spanWindows.push({ from: p0, to: p1 });
+    }
+    if (spanWindows.length > 0) {
+      const candidateX: number[][][] = trajectory.read.x.map((arm) =>
+        arm.map((q) => [...q]),
+      );
+      let anyImproved: boolean = false;
+      let allSpansCleared: boolean = true;
+      let clearedApproach:
+        | { readonly times: readonly number[]; readonly x: readonly (readonly number[])[][] }
+        | undefined;
+      for (const { from, to } of spanWindows) {
+        const selected: number[] = Array.from(
+          { length: to - from + 1 },
+          (_, i: number): number => from + i,
+        );
+        const open: boolean = to === fine.n - 1 && fine.open;
+        const window: IHumanArmTrajectoryModelContext | undefined =
+          windowHumanArmTrajectoryContext(fine, selected, false, !open);
+        if (window === undefined) {
+          allSpansCleared = false;
+          continue;
+        }
+        const local: IHumanArmTrajectoryModelContext = {
+          ...window,
+          rest: candidateX.map((arm: number[][]): number[] => arm[from]!),
+          back: candidateX.map((arm: number[][]): number[] => arm[to]!),
+          beyond: {
+            before:
+              from === 0
+                ? fine.beyond?.before
+                : candidateX.map((arm: number[][]): number[] => arm[from - 1]!),
+            after:
+              to === fine.n - 1
+                ? fine.beyond?.after
+                : candidateX.map((arm: number[][]): number[] => arm[to + 1]!),
+          },
+        };
+        const seed: number[][][] = candidateX.map((arm: number[][]): number[][] =>
+          arm.slice(from, to + 1),
+        );
+        const evalLocal = prepareHumanArmTrajectoryEvaluate(local);
+        const seedEval: IEvaluation = evalLocal(seed);
+        const baseSpanClearance: number = clearanceViolation(seedEval);
+        if (baseSpanClearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+        const arcs: number[][][][] = buildHumanArmClearanceArcSeeds(
+          local,
+          seed,
+          seedEval,
+        );
+        // When a returning span withdraws to the starting posture after a
+        // cleared approach, include the time-reversed approach trajectory as a
+        // homotopy-preserving return candidate (MoveIt2 / OMPL symmetric return).
+        if (
+          clearedApproach !== undefined &&
+          to === fine.n - 1 &&
+          !open &&
+          local.n >= 3
+        ) {
+          const appTimes: readonly number[] = clearedApproach.times;
+          const appT0: number = appTimes[0]!;
+          const appSpan: number = Math.max(
+            1e-9,
+            appTimes[appTimes.length - 1]! - appT0,
+          );
+          const locT0: number = local.times[0]!;
+          const locSpan: number = Math.max(
+            1e-9,
+            local.times[local.n - 1]! - locT0,
+          );
+          const reversed: number[][][] = seed.map(
+            (arm: number[][], a: number): number[][] => {
+              const appArm: readonly (readonly number[])[] =
+                clearedApproach!.x[a]!;
+              const endDelta: number[] = arm[0]!.map(
+                (v: number, j: number): number =>
+                  v - appArm[appArm.length - 1]![j]!,
+              );
+              return arm.map((q: number[], k: number): number[] => {
+                if (k === 0 || k === local.n - 1) return [...q];
+                const u: number = (local.times[k]! - locT0) / locSpan;
+                const tApp: number = appT0 + (1 - u) * appSpan;
+                let hi: number = 1;
+                while (hi < appTimes.length - 1 && appTimes[hi]! < tApp) ++hi;
+                const lo: number = hi - 1;
+                const dt: number = Math.max(1e-9, appTimes[hi]! - appTimes[lo]!);
+                const f: number = Math.max(
+                  0,
+                  Math.min(1, (tApp - appTimes[lo]!) / dt),
+                );
+                const qLo: readonly number[] = appArm[lo]!;
+                const qHi: readonly number[] = appArm[hi]!;
+                const blend: number = 1 - u;
+                return qLo.map(
+                  (v: number, j: number): number =>
+                    v + (qHi[j]! - v) * f + blend * endDelta[j]!,
+                );
+              });
+            },
+          );
+          arcs.unshift(reversed);
+        }
+        if (arcs.length === 0) {
+          allSpansCleared = false;
+          continue;
+        }
+        const ranked: { arc: number[][][]; evaluation: IEvaluation; clearance: number }[] = [];
+        let chosen: number[][][] | undefined;
+        for (const arc of arcs) {
+          const ev: IEvaluation = evalLocal(arc);
+          if (ev.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+            chosen = arc;
+            break;
+          }
+          ranked.push({ arc, evaluation: ev, clearance: clearanceViolation(ev) });
+        }
+        if (chosen === undefined) {
+          ranked.sort((a, b) => {
+            const aClear: number = a.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : a.clearance;
+            const bClear: number = b.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : b.clearance;
+            if (Math.abs(aClear - bClear) > 1e-6) return aClear - bClear;
+            return a.evaluation.worst.value - b.evaluation.worst.value;
+          });
+          const optimiseSpan = prepareOptimise(local);
+          const first = ranked[0];
+          const primarySeed: number[][][] | undefined =
+            first !== undefined &&
+            (first.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+              first.clearance < baseSpanClearance - HUMAN_ARM_TRAJECTORY_TOLERANCE)
+              ? first.arc
+              : local.n <= 40 && baseSpanClearance <= 60
+                ? seed
+                : undefined;
+          if (primarySeed !== undefined) {
+            const tried = optimiseSpan(primarySeed);
+            if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+              chosen = tried.x;
+            } else {
+              quadratic ??= tried.quadratic;
+              const fallback =
+                primarySeed === seed ? first : ranked[1];
+              if (
+                fallback !== undefined &&
+                (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
+                  fallback.clearance < baseSpanClearance + 5)
+              ) {
+                const tried2 = optimiseSpan(fallback.arc);
+                if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+                  chosen = tried2.x;
+                } else if (
+                  tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                ) {
+                  chosen = tried.x;
+                } else if (
+                  tried2.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                ) {
+                  chosen = tried2.x;
+                }
+              } else if (
+                tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+              ) {
+                chosen = tried.x;
+              }
+            }
+          }
+        }
+        if (chosen !== undefined) {
+          anyImproved = true;
+          if (from === 0) clearedApproach = { times: local.times, x: chosen };
+          for (let a: number = 0; a < candidateX.length; ++a)
+            for (let k: number = from + 1; k < (open ? to + 1 : to); ++k)
+              candidateX[a]![k] = chosen[a]![k - from]!;
+        } else {
+          allSpansCleared = false;
+        }
+      }
+      if (anyImproved) {
+        const checked: IEvaluation = trajectory.read.evaluate(candidateX);
+        if (checked.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+          return { reading: { x: candidateX, evaluation: checked } };
+        if (
+          allSpansCleared ||
+          checked.placement.value < initialEvaluation.placement.value
+        ) {
+          baseX = candidateX;
+          evaluation = checked;
+        }
+      }
+    }
+  }
+
+  const failed: readonly boolean[] =
+    pace ? evaluation.failing : evaluation.obstructed;
+
+  type IWindow = { from: number; to: number };
+  // Leave one movable station beside a defect before the fixed join, then
+  // include its neighbouring intervals if a first repair cannot join.
+  let omplTried: boolean = false;
+  for (const margin of [2, 4] as const) {
     const windows: IWindow[] = [];
     for (let k: number = 0; k < fine.n; ++k) {
       if (!failed[k]) continue;
-      let from: number;
-      let to: number;
-      if (mode === "span") {
-        from = 0;
-        to = fine.n - 1;
-        for (let p: number = 0; p + 1 < pins.length; ++p) {
-          const p0: number = pins[p]!;
-          const p1: number = pins[p + 1]!;
-          if (k >= p0 && k <= p1) {
-            from = p0;
-            to = p1;
-            break;
-          }
-        }
-        // If the defect itself is on a pinned site, keep a small local bracket.
-        if (from === to) {
-          from = Math.max(0, k - 4);
-          to = Math.min(fine.n - 1, k + 4);
-        }
-      } else {
-        from = Math.max(0, k - mode);
-        to = Math.min(fine.n - 1, k + mode);
-      }
+      const from: number = Math.max(0, k - margin);
+      const to: number = Math.min(fine.n - 1, k + margin);
       const previous: IWindow | undefined = windows.at(-1);
       if (previous === undefined || previous.to < from)
         windows.push({ from, to });
-      else previous.to = Math.max(previous.to, to);
+      else previous.to = to;
     }
     if (windows.length === 0) return {};
 
-    const x: number[][][] = trajectory.read.x.map(
-      (arm: number[][]): number[][] => [...arm],
+    const x: number[][][] = baseX.map(
+      (arm: readonly (readonly number[])[]): number[][] =>
+        arm.map((q: readonly number[]): number[] => [...q]),
     );
     let complete: boolean = true;
     for (const { from, to } of windows) {
@@ -166,62 +351,25 @@ export function repairHumanArmTrajectory(
               k === 0 || k === local.n - 1 || site === undefined,
           ),
         );
+      // An obstacle can separate the endpoints' clear configurations into
+      // different local basins. Try the existing OMPL seed only once on a
+      // compact free transport. A hold carries task constraints the sampler
+      // cannot change.
       if (
         answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-        mode !== 2 &&
-        hasClearanceObstruction(answer.evaluation)
+        free &&
+        !omplTried &&
+        local.n <= 20 &&
+        (margin === 4 || (from === 0 && to === fine.n - 1))
       ) {
-        const arcs: number[][][][] = buildHumanArmClearanceArcSeeds(
-          local,
-          seed,
-          answer.evaluation,
+        omplTried = true;
+        const pinned: (number[][] | undefined)[] = new Array(local.n);
+        pinned[local.n - 1] = local.back;
+        const tried: ReturnType<typeof optimise> = optimise(
+          prepareSeed(local, local)(pinned),
         );
-        if (arcs.length > 0) {
-          const evalLocal = prepareHumanArmTrajectoryEvaluate(local);
-          const ranked = arcs
-            .map((arc: number[][][]) => {
-              const ev: IEvaluation = evalLocal(arc);
-              return { arc, evaluation: ev, clearance: clearanceViolation(ev) };
-            })
-            .sort((a, b) => {
-              const aClear: number = a.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : a.clearance;
-              const bClear: number = b.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ? 0 : b.clearance;
-              if (Math.abs(aClear - bClear) > 1e-6) return aClear - bClear;
-              return a.evaluation.worst.value - b.evaluation.worst.value;
-            });
-          const cleanest = ranked[0]!;
-          if (cleanest.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-            answer = {
-              x: cleanest.arc,
-              evaluation: cleanest.evaluation,
-              penalty: 0,
-            };
-          } else {
-            const tried: ReturnType<typeof optimise> = optimise(cleanest.arc);
-            if (tried.evaluation.worst.value < answer.evaluation.worst.value)
-              answer = tried;
-            if (
-              answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-              ranked.length > 1
-            ) {
-              const second: ReturnType<typeof optimise> = optimise(ranked[1]!.arc);
-              if (second.evaluation.worst.value < answer.evaluation.worst.value)
-                answer = second;
-            }
-          }
-        }
-        if (
-          answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-          free &&
-          mode === "span"
-        ) {
-          const empty: undefined[] = new Array(local.n);
-          const tried: ReturnType<typeof optimise> = optimise(
-            prepareSeed(local, local)(empty),
-          );
-          if (tried.evaluation.worst.value < answer.evaluation.worst.value)
-            answer = tried;
-        }
+        if (tried.evaluation.worst.value < answer.evaluation.worst.value)
+          answer = tried;
       }
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         quadratic ??= originalQuadratic ?? answer.quadratic;
@@ -237,13 +385,13 @@ export function repairHumanArmTrajectory(
     const full: boolean =
       windows.length === 1 && windows[0]!.from === 0 && windows[0]!.to === fine.n - 1;
     if (!complete) {
-      if (full && mode !== 2) break;
+      if (full) break;
       continue;
     }
     const checked: IEvaluation = trajectory.read.evaluate(x);
     if ((pace ? checked.worst : checked.placement).value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return { reading: { x, evaluation: checked } };
-    if (full && mode !== 2) break;
+    if (full) break;
   }
   return quadratic === undefined ? {} : { quadratic };
 }

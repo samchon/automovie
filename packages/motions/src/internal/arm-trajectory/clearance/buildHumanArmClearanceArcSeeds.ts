@@ -19,18 +19,18 @@ import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../huma
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
 
-const SWIVEL_SAMPLES: readonly number[] = [-120, -90, -60, -30, 0, 30, 60, 90, 120];
+const SWIVEL_DELTAS: readonly number[] = [0, -35, 35, -70, 70];
 
 /**
- * Construct up to three deterministic homotopy-distinct lateral/overhead
- * clearance-arc seeds across obstructed free sub-intervals while keeping all
- * constrained site waypoints pinned (TrajOpt InitInfo::GIVEN_TRAJ, Schulman
- * et al. 2014; MoveIt2 Cartesian mid-arc seeding).
+ * Construct deterministic homotopy-distinct lateral, forward, downward, and
+ * overhead Cartesian Bezier clearance-arc seeds across obstructed free
+ * sub-intervals while keeping all constrained site waypoints pinned (TrajOpt
+ * InitInfo::GIVEN_TRAJ, Schulman et al. 2014; MoveIt2 Cartesian interpolator).
  *
  * Parameter local: The local repair window context.
  * Parameter seed: The current trajectory coordinates on the local window.
  * Parameter evaluation: The evaluation of the failing trajectory on the local window.
- * Returns: Up to three candidate window coordinate arrays ready for SQP seeding.
+ * Returns: Candidate window coordinate arrays ready for admission or SQP polish.
  */
 export function buildHumanArmClearanceArcSeeds(
   local: IHumanArmTrajectoryModelContext,
@@ -47,12 +47,13 @@ export function buildHumanArmClearanceArcSeeds(
 
   const { share }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const candidates: number[][][][] = [0, 1, 2, 3, 4, 5, 6].map((): number[][][] =>
+  const OFFSET_COUNT: number = 14;
+  const candidates: number[][][][] = Array.from({ length: OFFSET_COUNT }, (): number[][][] =>
     seed.map((arm: readonly (readonly number[])[]): number[][] =>
       arm.map((q: readonly number[]): number[] => [...q]),
     ),
   );
-  const changed: boolean[] = [false, false, false, false, false, false, false];
+  const changed: boolean[] = Array.from({ length: OFFSET_COUNT }, (): boolean => false);
 
   for (let a: number = 0; a < local.setups.length; ++a) {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = local.setups[a]!;
@@ -120,15 +121,15 @@ export function buildHumanArmClearanceArcSeeds(
       }
       if (peakDepth <= 0) continue;
 
-      const pad: number = p1 - p0 >= 4 ? 2 : 1;
+      // Keep the arc apex in the middle third of the span so the detour has
+      // enough time on both halves to clear the obstacle within arm pace limits.
+      const pad: number = Math.max(1, Math.floor((p1 - p0) / 3));
       const kApex: number = Math.max(p0 + pad, Math.min(p1 - pad, peakK));
       const q0: readonly number[] = seed[a]![p0]!;
       const q1: readonly number[] = seed[a]![p1]!;
-      const qRef: readonly number[] = seed[a]![kApex]!;
       const frameApex: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![kApex]!;
       const startPose = resolveOf(local.frames[a]![p0]!)(q0);
       const endPose = resolveOf(local.frames[a]![p1]!)(q1);
-      const apexPose = resolveOf(frameApex)(qRef);
 
       const chordRaw: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         endPose.wrist,
@@ -171,115 +172,273 @@ export function buildHumanArmClearanceArcSeeds(
       if (AutoMovieEngineVector3.dot(upDir, UP) < 0)
         upDir = AutoMovieEngineVector3.scale(upDir, -1);
 
-      const lift: number = Math.min(0.3, peakDepth + 0.14);
+      const lift: number = Math.min(0.32, peakDepth + 0.14);
+      const wideLift: number = Math.min(0.45, peakDepth + 0.28);
       const diag: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(lat, upDir),
       );
       const outUp: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(outward, AutoMovieEngineVector3.scale(upDir, 0.35)),
       );
-      const outRetract: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      const bodyFwdRaw: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        frameApex.parent.rotation,
+        { x: 0, y: 0, z: 1 },
+      );
+      const bodyFwd: IAutoMovieVector3 =
+        AutoMovieEngineVector3.length(bodyFwdRaw) > 1e-6
+          ? AutoMovieEngineVector3.normalize(bodyFwdRaw)
+          : { x: 0, y: 0, z: 1 };
+      const bodyBack: IAutoMovieVector3 = AutoMovieEngineVector3.scale(bodyFwd, -1);
+      const outForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(
-            outward,
-            AutoMovieEngineVector3.scale(chord, 0.45),
-          ),
-          AutoMovieEngineVector3.scale(upDir, 0.3),
+          outward,
+          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
         ),
       );
-      const offsets: readonly IAutoMovieVector3[] = [
-        AutoMovieEngineVector3.scale(lat, lift),
-        AutoMovieEngineVector3.scale(diag, lift),
-        AutoMovieEngineVector3.scale(outUp, lift),
-        AutoMovieEngineVector3.scale(upDir, lift),
+      const downForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(lat, -lift),
-          AutoMovieEngineVector3.scale(upDir, 0.08),
+          AutoMovieEngineVector3.scale(upDir, -1),
+          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
         ),
-        AutoMovieEngineVector3.scale(outward, lift),
-        AutoMovieEngineVector3.scale(outRetract, lift),
+      );
+      const upForward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          upDir,
+          AutoMovieEngineVector3.scale(bodyFwd, 0.65),
+        ),
+      );
+      const outDown: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          outward,
+          AutoMovieEngineVector3.scale(upDir, -0.65),
+        ),
+      );
+      const outBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          outward,
+          AutoMovieEngineVector3.scale(bodyBack, 0.65),
+        ),
+      );
+      const downBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          bodyBack,
+          AutoMovieEngineVector3.scale(upDir, -0.85),
+        ),
+      );
+      const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(outward, -1);
+      const inUp: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          inward,
+          AutoMovieEngineVector3.scale(upDir, 0.65),
+        ),
+      );
+      const inDown: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          inward,
+          AutoMovieEngineVector3.scale(upDir, -0.65),
+        ),
+      );
+      const inBack: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          inward,
+          AutoMovieEngineVector3.scale(bodyBack, 0.55),
+        ),
+      );
+      // For a quadratic Bezier W(u) = (1-u)^2 W0 + 2(1-u)u Wctrl + u^2 W1,
+      // the midpoint displacement is W(0.5) - midBase = 0.5 * (Wctrl - midBase),
+      // so scale each target midpoint displacement by 2 to place the arc apex.
+      const offsets: readonly IAutoMovieVector3[] = [
+        AutoMovieEngineVector3.scale(lat, 2 * lift),
+        AutoMovieEngineVector3.scale(diag, 2 * lift),
+        AutoMovieEngineVector3.scale(outUp, 2 * wideLift),
+        AutoMovieEngineVector3.scale(outForward, 2 * lift),
+        AutoMovieEngineVector3.scale(downForward, 2 * wideLift),
+        AutoMovieEngineVector3.scale(inward, 2 * wideLift),
+        AutoMovieEngineVector3.scale(inUp, 2 * wideLift),
+        AutoMovieEngineVector3.scale(inDown, 2 * wideLift),
+        AutoMovieEngineVector3.scale(inBack, 2 * lift),
+        AutoMovieEngineVector3.scale(upForward, 2 * wideLift),
+        AutoMovieEngineVector3.scale(outDown, 2 * wideLift),
+        AutoMovieEngineVector3.scale(outBack, 2 * lift),
+        AutoMovieEngineVector3.scale(downBack, 2 * lift),
+        AutoMovieEngineVector3.scale(outward, 2 * wideLift),
       ];
 
       const t0: number = local.times[p0]!;
-      const tApex: number = local.times[kApex]!;
       const t1: number = local.times[p1]!;
-      const uApex: number = Math.max(
-        0.1,
-        Math.min(0.9, (tApex - t0) / Math.max(1e-9, t1 - t0)),
-      );
-      const apexBase: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+      const spanDt: number = Math.max(1e-9, t1 - t0);
+      const midBase: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         startPose.wrist,
         endPose.wrist,
-      )(uApex);
-      const handApex: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
+      )(0.5);
+      const handSlerp = AutoMovieEngineQuaternion.prepareSlerp(
         startPose.hand,
         endPose.hand,
-      )(uApex);
-      const backRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        frameApex.parent.rotation,
       );
-      const handLocal: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        backRot,
-        handApex,
-      );
-      const swivelFrame: IHumanArmSwivelKeyFrame = keyOf(kApex);
-      const placeApex = placeOf(frameApex);
-      const deepestApex = humanArmTrajectoryPairsPrepareDeepest(local, a, 0)(kApex);
-      const flexRef: number = q0[3]! + (q1[3]! - q0[3]!) * uApex;
+      const startSwivel: number = keyOf(p0).read(q0)?.swivel ?? 0;
+      const endSwivel: number = keyOf(p1).read(q1)?.swivel ?? 0;
 
-      for (let cIdx: number = 0; cIdx < offsets.length; ++cIdx) {
-        let target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          apexBase,
-          offsets[cIdx]!,
+      // Precompute per-station frame data once across all candidate arcs.
+      const stations: {
+        readonly k: number;
+        readonly u: number;
+        readonly sinU: number;
+        readonly shoulder: IAutoMovieVector3;
+        readonly parentPos: IAutoMovieVector3;
+        readonly backRot: IAutoMovieQuaternion;
+        readonly handLocal: IAutoMovieQuaternion;
+        readonly swivelFrame: IHumanArmSwivelKeyFrame;
+        readonly placeK: ReturnType<typeof placeOf>;
+        readonly deepestK: ReturnType<
+          ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
+        >;
+        readonly flexRef: number;
+        readonly nominalSwivel: number;
+      }[] = [];
+      for (let k: number = p0 + 1; k < p1; ++k) {
+        const u: number = share((local.times[k]! - t0) / spanDt);
+        const frameK: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![k]!;
+        const backRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          frameK.parent.rotation,
         );
+        stations.push({
+          k,
+          u,
+          sinU: Math.sin(Math.PI * u),
+          shoulder: resolveOf(frameK)(seed[a]![k]!).shoulder,
+          parentPos: frameK.parent.position,
+          backRot,
+          handLocal: AutoMovieEngineQuaternion.multiply(backRot, handSlerp(u)),
+          swivelFrame: keyOf(k),
+          placeK: placeOf(frameK),
+          deepestK: humanArmTrajectoryPairsPrepareDeepest(local, a, 0)(k),
+          flexRef: q0[3]! + (q1[3]! - q0[3]!) * u,
+          nominalSwivel: startSwivel + (endSwivel - startSwivel) * u,
+        });
+      }
+      const probeIndices: readonly number[] =
+        stations.length <= 3
+          ? stations.map((_, idx: number): number => idx)
+          : [
+              Math.floor(stations.length * 0.25),
+              Math.floor(stations.length * 0.5),
+              Math.floor(stations.length * 0.75),
+            ];
+      const wristLocalAt = (
+        st: typeof stations[number],
+        wCtrl: IAutoMovieVector3,
+      ): IAutoMovieVector3 => {
+        const oma: number = 1 - st.u;
+        let target: IAutoMovieVector3 = {
+          x:
+            oma * oma * startPose.wrist.x +
+            2 * oma * st.u * wCtrl.x +
+            st.u * st.u * endPose.wrist.x,
+          y:
+            oma * oma * startPose.wrist.y +
+            2 * oma * st.u * wCtrl.y +
+            st.u * st.u * endPose.wrist.y,
+          z:
+            oma * oma * startPose.wrist.z +
+            2 * oma * st.u * wCtrl.z +
+            st.u * st.u * endPose.wrist.z,
+        };
         const fromShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           target,
-          apexPose.shoulder,
+          st.shoulder,
         );
         const dist: number = AutoMovieEngineVector3.length(fromShoulder);
         if (dist > maxReach && dist > 1e-6) {
           target = AutoMovieEngineVector3.add(
-            apexPose.shoulder,
+            st.shoulder,
             AutoMovieEngineVector3.scale(fromShoulder, maxReach / dist),
           );
         }
-        const wristLocal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          backRot,
-          AutoMovieEngineVector3.subtract(target, frameApex.parent.position),
+        return AutoMovieEngineQuaternion.rotateVector(
+          st.backRot,
+          AutoMovieEngineVector3.subtract(target, st.parentPos),
         );
-        let bestQ: number[] | undefined;
-        let bestShort: number = Infinity;
-        for (const sw of SWIVEL_SAMPLES) {
-          const q: number[] | undefined = swivelFrame.place(
-            { wrist: wristLocal, hand: handLocal, swivel: sw, flexion: flexRef },
-            qRef,
-          );
-          if (q === undefined) continue;
-          const placed = placeApex(q);
+      };
+
+      // Build each homotopy-distinct candidate by sampling analytic 2-bone
+      // swivel IK along a quadratic Cartesian Bezier clearance arc
+      // W(u) = (1-u)^2 W0 + 2(1-u)u Wctrl + u^2 W1 with a C^inf smooth
+      // sin(pi*u) swivel modulation (MoveIt2 Cartesian interpolator + TrajOpt
+      // InitInfo::GIVEN_TRAJ) so endpoints stay smooth and never spike pace.
+      for (let cIdx: number = 0; cIdx < offsets.length; ++cIdx) {
+        const wCtrl: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          midBase,
+          offsets[cIdx]!,
+        );
+        // Pick one smooth global swivel delta from 3 interior quartile probes.
+        let bestDelta: number = 0;
+        let bestDeltaScore: number = Infinity;
+        for (const delta of SWIVEL_DELTAS) {
           let worst: number = 0;
-          for (const pair of deepestApex(placed))
-            if (!pair.rested && pair.short > worst) worst = pair.short;
-          if (worst < bestShort) {
-            bestShort = worst;
-            bestQ = q;
+          let feasible: boolean = true;
+          for (const idx of probeIndices) {
+            const st = stations[idx]!;
+            const q: number[] | undefined = st.swivelFrame.place(
+              {
+                wrist: wristLocalAt(st, wCtrl),
+                hand: st.handLocal,
+                swivel: st.nominalSwivel + delta * st.sinU,
+                flexion: st.flexRef,
+              },
+              seed[a]![st.k]!,
+            );
+            if (q === undefined) {
+              feasible = false;
+              break;
+            }
+            const placed = st.placeK(q);
+            for (const pair of st.deepestK(placed))
+              if (!pair.rested && pair.short > worst) worst = pair.short;
+          }
+          if (feasible && worst < bestDeltaScore) {
+            bestDeltaScore = worst;
+            bestDelta = delta;
             if (worst <= 0) break;
           }
         }
-        if (bestQ === undefined) continue;
-        changed[cIdx] = true;
         const armOut: number[][] = candidates[cIdx]![a]!;
-        for (let k: number = p0 + 1; k < p1; ++k) {
-          const tk: number = local.times[k]!;
-          const firstHalf: boolean = k <= kApex;
-          const u: number = firstHalf
-            ? share((tk - t0) / Math.max(1e-9, tApex - t0))
-            : share((tk - tApex) / Math.max(1e-9, t1 - tApex));
-          const fromQ: readonly number[] = firstHalf ? q0 : bestQ;
-          const toQ: readonly number[] = firstHalf ? bestQ : q1;
-          armOut[k] = ranged(
-            fromQ.map((v: number, d: number): number => v + u * (toQ[d]! - v)),
+        let prevQ: readonly number[] = q0;
+        let ok: boolean = true;
+        for (const st of stations) {
+          const wristLocal: IAutoMovieVector3 = wristLocalAt(st, wCtrl);
+          const swTarget: number = st.nominalSwivel + bestDelta * st.sinU;
+          let q: number[] | undefined = st.swivelFrame.place(
+            {
+              wrist: wristLocal,
+              hand: st.handLocal,
+              swivel: swTarget,
+              flexion: st.flexRef,
+            },
+            prevQ,
           );
+          if (q === undefined) {
+            for (const nudge of [-15, 15, -30, 30]) {
+              q = st.swivelFrame.place(
+                {
+                  wrist: wristLocal,
+                  hand: st.handLocal,
+                  swivel: swTarget + nudge,
+                  flexion: st.flexRef,
+                },
+                prevQ,
+              );
+              if (q !== undefined) break;
+            }
+          }
+          if (q === undefined) {
+            ok = false;
+            break;
+          }
+          const clamped: number[] = ranged(q);
+          armOut[st.k] = clamped;
+          prevQ = clamped;
         }
+        if (ok) changed[cIdx] = true;
       }
     }
   }
