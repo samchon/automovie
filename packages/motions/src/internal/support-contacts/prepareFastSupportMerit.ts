@@ -75,10 +75,10 @@ export function prepareFastSupportMerit(
     let minLow: number = Infinity;
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! < minLow) minLow = seedEvaluation.r.lows[s]!;
-    const threshold: number = Math.max(
-      0.25,
-      (Number.isFinite(minLow) ? minLow : 0) + 0.3,
-    );
+    const threshold: number =
+      Number.isFinite(minLow) && minLow <= 0.05
+        ? 0.15
+        : Math.max(0.25, (Number.isFinite(minLow) ? minLow : 0) + 0.3);
     for (let s: number = 0; s < seedEvaluation.r.lows.length; ++s)
       if (seedEvaluation.r.lows[s]! <= threshold)
         activeBones.add(seedEvaluation.r.owners[s]!);
@@ -191,9 +191,6 @@ export function prepareFastSupportMerit(
 
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  // Shared read-only placeholder for non-penetrating, non-lowest hull vertices
-  // whose 3D coordinates are never read by the active-set Jacobian.
-  const zeroSpot: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
   function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
     const bones: IAutoMovieResolvedBones = posing(resolve(p).pose);
@@ -242,29 +239,25 @@ export function prepareFastSupportMerit(
           const m11: number = 1 - 2 * (qx * qx + qz * qz);
           const m12: number = 2 * (qy * qz - qw * qx);
           const len: number = hullCoords.length;
-          const baseSlot: number = heights.length;
           minY = Infinity;
-          let minSlot: number = -1;
-          let minO: number = 0;
-          let nearCount: number = 0;
+          let minO: number = -1;
+          let negCount: number = 0;
           for (let o: number = 0; o < len; o += 3) {
             const y: number =
               cy +
               m10 * hullCoords[o]! +
               m11 * hullCoords[o + 1]! +
               m12 * hullCoords[o + 2]!;
-            const slot: number = heights.length;
-            heights.push(y);
-            spots.push(zeroSpot);
-            of.push(index);
             if (y < minY) {
               minY = y;
-              minSlot = slot;
               minO = o;
             }
-            if (y <= 0.005) ++nearCount;
+            if (y < 0) ++negCount;
           }
-          if (nearCount > 0 || (bearCount > 0 && minSlot >= 0)) {
+          // Emit only penetrating vertices (`y < 0`) plus the single lowest
+          // witness of each bearing shape; non-penetrating, non-lowest hull
+          // vertices have zero violation and are inactive in the LM Jacobian.
+          if (negCount > 0 || (bearCount > 0 && minO >= 0)) {
             const xx: number = 2 * qx * qx;
             const yy: number = 2 * qy * qy;
             const zz: number = 2 * qz * qz;
@@ -280,29 +273,33 @@ export function prepareFastSupportMerit(
             const m20: number = xz - wy;
             const m21: number = yz + wx;
             const m22: number = 1 - xx - yy;
-            if (nearCount > 0) {
-              for (let o: number = 0, slot: number = baseSlot; o < len; o += 3, ++slot) {
-                const y: number = heights[slot]!;
-                if (y <= 0.005 || slot === minSlot) {
-                  const px: number = hullCoords[o]!;
-                  const py: number = hullCoords[o + 1]!;
-                  const pz: number = hullCoords[o + 2]!;
-                  spots[slot] = {
+            if (negCount > 0) {
+              for (let o: number = 0; o < len; o += 3) {
+                const px: number = hullCoords[o]!;
+                const py: number = hullCoords[o + 1]!;
+                const pz: number = hullCoords[o + 2]!;
+                const y: number = cy + m10 * px + m11 * py + m12 * pz;
+                if (y < 0) {
+                  heights.push(y);
+                  spots.push({
                     x: cx + m00 * px + m01 * py + m02 * pz,
                     y,
                     z: cz + m20 * px + m21 * py + m22 * pz,
-                  };
+                  });
+                  of.push(index);
                 }
               }
             } else {
               const px: number = hullCoords[minO]!;
               const py: number = hullCoords[minO + 1]!;
               const pz: number = hullCoords[minO + 2]!;
-              spots[minSlot] = {
+              heights.push(minY);
+              spots.push({
                 x: cx + m00 * px + m01 * py + m02 * pz,
                 y: minY,
                 z: cz + m20 * px + m21 * py + m22 * pz,
-              };
+              });
+              of.push(index);
             }
           }
         } else {
@@ -433,8 +430,12 @@ export function prepareFastSupportMerit(
         const c: number = touching[i]!;
         floor[c] = Math.abs(r.heights[c]!);
       }
-      const goalMisses: number[][] = goals.map((g) => g.misses(r));
-      const pairMisses: number[] = gaps.map((gap) => -gap.distance);
+      const goalMisses: number[][] = new Array<number[]>(goals.length);
+      for (let k: number = 0; k < goals.length; ++k)
+        goalMisses[k] = goals[k]!.misses(r);
+      const pairMisses: number[] = new Array<number>(gaps.length);
+      for (let i: number = 0; i < gaps.length; ++i)
+        pairMisses[i] = -gaps[i]!.distance;
       const m: IHumanBodyFitMeritMisses = {
         floor,
         balance: [],

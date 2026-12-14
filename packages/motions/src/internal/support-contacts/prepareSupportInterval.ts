@@ -458,7 +458,7 @@ export function prepareSupportInterval(
     if (!pinned.material && pinned.sample !== undefined) {
       const sampleAt = pinned.sample;
       const curveTolerance: number =
-        station !== undefined || pinned.endpoints === undefined
+        station !== undefined
           ? AutoMovieEngineFilmTolerance.REFINEMENT / 2
           : AutoMovieEngineFilmTolerance.REFINEMENT;
       const rootCurve: (w: number) => readonly number[] = sampleAdaptiveLinear(
@@ -490,8 +490,8 @@ export function prepareSupportInterval(
               },
               curveTolerance,
               step,
-              pinned.endpoints === undefined ? undefined : [0],
-              pinned.endpoints === undefined ? undefined : [0],
+              [0],
+              [0],
             );
       let fallbackLifts: IPrepareSupportLiftTrajectoryTrajectory | undefined;
       const write = (

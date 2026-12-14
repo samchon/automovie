@@ -76,39 +76,6 @@ export function prepareSupportDescent(
     let openingUsed: boolean = false;
     let admittedEvaluation: IHumanBodyFitMeritEvaluation | undefined;
     const evaluations: WeakMap<IAutoMovieFitDigitDescent.IReading, IHumanBodyFitMeritEvaluation> = new WeakMap();
-    // Pre-filter floor witnesses once per solve to all bearing-group shapes
-    // plus every body witness within 15 cm of the floor at the seed. Keeping
-    // every bearing vertex individually prevents flat-palm/foot chattering
-    // while cutting ~1,260 floor rows to ~120-180 active rows (~8x faster Gram).
-    let activeWitnesses: number[] | undefined;
-    function getActiveWitnesses(evaluation: IHumanBodyFitMeritEvaluation): readonly number[] {
-      if (activeWitnesses !== undefined) return activeWitnesses;
-      const bearingShapes: Set<number> = new Set<number>();
-      for (const group of evaluation.r.members)
-        for (const shape of group) bearingShapes.add(shape);
-      const keep: number[] = [];
-      const heights: readonly number[] = evaluation.r.heights;
-      const of: readonly number[] = evaluation.r.of;
-      let minHeight: number = Infinity;
-      for (let c: number = 0; c < heights.length; ++c)
-        if (heights[c]! < minHeight) minHeight = heights[c]!;
-      // Only pre-filter floor witnesses when the seed already has every
-      // bearing group near the floor (`maxBearing <= 0.12`); floating or
-      // unaligned seeds (e.g., quadruped/bird-dog entry) can pitch initially
-      // elevated limbs down to the floor and must keep all witnesses visible.
-      let maxBearing: number = 0;
-      for (let g: number = 0; g < evaluation.r.parts.length; ++g)
-        if (evaluation.r.parts[g]! > maxBearing) maxBearing = evaluation.r.parts[g]!;
-      if (!Number.isFinite(minHeight) || minHeight > 0.1 || maxBearing > 0.12) {
-        for (let c: number = 0; c < heights.length; ++c) keep.push(c);
-        activeWitnesses = keep;
-        return keep;
-      }
-      for (let c: number = 0; c < heights.length; ++c)
-        if (bearingShapes.has(of[c]!) || heights[c]! <= 0.18) keep.push(c);
-      activeWitnesses = keep;
-      return keep;
-    }
     const rotations: number[] = [];
     if (rows !== undefined) {
       let offset: number = 0;
@@ -173,20 +140,40 @@ export function prepareSupportDescent(
             for (let i: number = first; i < first + 3; ++i) primary[i] = -primary[i]!;
           }
           const gaps: readonly (typeof evaluation.gaps)[number][] = evaluation.gaps;
-          for (let g: number = 0; g < gaps.length; ++g)
-            primary.push(Math.min(0, gaps[g]!.distance));
-          const witnesses: readonly number[] = getActiveWitnesses(evaluation);
+          const activeGaps: number[] = [];
+          for (let g: number = 0; g < gaps.length; ++g) {
+            const d: number = gaps[g]!.distance;
+            if (d < 0) {
+              activeGaps.push(g);
+              primary.push(d);
+            }
+          }
+          // Emit only active (penetrating or touching) floor witness rows:
+          // inactive rows contribute 0 to both `squared(r1)` and `J1^T J1`
+          // (`prepareDescendDigitTasks`), cutting ~400 zero rows to ~10 active.
           const touching: readonly number[] = evaluation.touching;
           const heights: readonly number[] = evaluation.r.heights;
-          for (let k: number = 0; k < witnesses.length; ++k) {
-            const c: number = witnesses[k]!;
+          const activeFloor: number[] = [];
+          for (let c: number = 0; c < heights.length; ++c) {
             const h: number = heights[c]!;
-            primary.push(touching.includes(c) ? h : Math.min(0, h));
+            if (h < 0) {
+              activeFloor.push(c);
+              primary.push(h);
+            }
+          }
+          for (let t: number = 0; t < touching.length; ++t) {
+            const c: number = touching[t]!;
+            const h: number = heights[c]!;
+            if (h >= 0) {
+              activeFloor.push(c);
+              primary.push(h);
+            }
           }
           const reading: IAutoMovieFitDigitDescent.IReading = {
             primary,
             secondary: [],
-            jacobian: (): number[][] => jacobian(evaluation, rows, active, witnesses),
+            jacobian: (): number[][] =>
+              jacobian(evaluation, rows, active, activeFloor, activeGaps),
           };
           evaluations.set(reading, evaluation);
           return reading;

@@ -246,7 +246,7 @@ export function preparePinned(
    * so swivel seed sweeps and per-midpoint IK refits are skipped completely.
    */
   function kneesGuaranteedClear(posture: IAutoMovieMotionHumanPosture): boolean {
-    if (hipBones === undefined || elevated || material) return false;
+    if (hipBones === undefined || material) return false;
     const bones: IAutoMovieResolvedBones = hipBones(
       { ...posture, limbs: {} },
       project,

@@ -31,6 +31,7 @@ export function prepareSupportJacobian(
   rows: ReturnType<typeof prepareHumanBodyFitRows>,
   active?: readonly number[],
   witnesses?: readonly number[],
+  activeGaps?: readonly number[],
 ) => number[][] {
   const zeroFull: number[] = new Array<number>(n).fill(0);
   function unscale(
@@ -49,6 +50,7 @@ export function prepareSupportJacobian(
     rows: ReturnType<typeof prepareHumanBodyFitRows>,
     active?: readonly number[],
     witnesses?: readonly number[],
+    activeGaps?: readonly number[],
   ): number[][] => {
     const zero: number[] =
       active === undefined
@@ -67,17 +69,22 @@ export function prepareSupportJacobian(
     };
     const result: number[][] = [];
     for (const { row } of rows(step)) result.push(unscale(row.coef, active));
-    for (const [i, gap] of gaps.entries())
-      result.push(gap.distance < 0 ? unscale(pairs[i]!(step, gap).row.coef, active) : zero);
+    if (activeGaps !== undefined) {
+      for (let k: number = 0; k < activeGaps.length; ++k) {
+        const g: number = activeGaps[k]!;
+        result.push(unscale(pairs[g]!(step, gaps[g]!).row.coef, active));
+      }
+    } else {
+      for (const [i, gap] of gaps.entries())
+        result.push(gap.distance < 0 ? unscale(pairs[i]!(step, gap).row.coef, active) : zero);
+    }
     if (witnesses !== undefined) {
       for (let k: number = 0; k < witnesses.length; ++k) {
         const c: number = witnesses[k]!;
         result.push(
-          at.heights[c]! < 0 || touching.includes(c)
-            ? active === undefined
-              ? unscale(low(step, c), undefined)
-              : low(step, c, active)
-            : zero,
+          active === undefined
+            ? unscale(low(step, c), undefined)
+            : low(step, c, active),
         );
       }
       return result;
