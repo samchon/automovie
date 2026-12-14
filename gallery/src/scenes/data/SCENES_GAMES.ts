@@ -360,7 +360,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       // A right-handed batter faces the plate from its first-base side, the
       // bat taken up from beside his back foot.
-      person("batter", "m1", 0.9, 0.7, 270, [
+      person("batter", "m1", 1.08, 0.7, 270, [
         act("pickUp", {
           prop: "bat",
           hand: "right",
@@ -396,7 +396,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 0.6, 0.45),
+      object("bat", "createBaseballBat", undefined, 0.78, 0.45),
       fielderGlove(),
     ],
   ),
