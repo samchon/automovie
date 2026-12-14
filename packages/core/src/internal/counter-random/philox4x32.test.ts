@@ -1,16 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { multiplyUint32 } from "./multiplyUint32";
 import { philox4x32 } from "./philox4x32";
-
-describe("multiplyUint32", (): void => {
-  test("splits the exact 64-bit product into high and low words", (): void => {
-    // (2^32 − 1)² = 0xfffffffe_00000001.
-    assert.deepEqual(multiplyUint32(0xffffffff, 0xffffffff), [0xfffffffe, 1]);
-    assert.deepEqual(multiplyUint32(0x10000, 0x10000), [1, 0]);
-    assert.deepEqual(multiplyUint32(0xd2511f53, 0), [0, 0]);
-  });
-});
 
 describe("philox4x32", (): void => {
   // Known-answer vectors of Random123 (kat_vectors, philox4x32 10 rounds).

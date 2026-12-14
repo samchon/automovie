@@ -29,6 +29,8 @@ test("measures the circle and the ellipse", (): void => {
   assert.ok(Math.abs(length(prepare({ extents: [1, 1, 1, 1] }, shoulders))! - 2 * Math.PI) < 1e-7);
   assert.ok(Math.abs(length(prepare(box, shoulders))! - perimeter(3, 2)) < 1e-7);
   assert.ok(Math.abs(length(prepare(box, shoulders), [1, 3])! - perimeter(3, 6)) < 1e-7);
+  // An axis scale is a metric, so its sign does not change a length.
+  assert.ok(Math.abs(length(prepare(box, shoulders), [-2, 1])! - perimeter(6, 2)) < 1e-7);
 });
 
 test("measures conic and G2 pieces together like a dense polyline", (): void => {

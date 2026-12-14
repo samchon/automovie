@@ -1,8 +1,103 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { mixEvent } from "./mixEvent";
+
+const RATE = 48_000 as const;
+
+/**
+ * The left channel of a three-second mix holding one centred contact struck at
+ * sample 0 with the given participants and speed.
+ */
+function contact(
+  participants: IAutoMovieProductionSoundEvent.IContactParticipant[],
+  impactSpeed: number,
+): Float32Array {
+  const pcm: Float32Array = new Float32Array(3 * RATE * 2);
+  mixEvent(pcm, RATE, {
+    id: "0:shot:hit",
+    shot: "shot",
+    event: "hit",
+    kind: "contact",
+    frame: 0,
+    timeSeconds: 0,
+    emitter: { x: 0, y: 0, z: -1 },
+    listener: { x: 0, y: 0, z: 0 },
+    distanceMeters: 1,
+    memberCount: 1,
+    spreadRadiusMeters: 0,
+    densityGain: 1,
+    pan: 0,
+    attenuation: 1,
+    contact: { participants, impactSpeed },
+    seed: 1,
+  }, (frame: number): number => {
+    assert.equal(frame, 0);
+    return 0;
+  });
+  return pcm.filter((_: number, index: number): boolean => index % 2 === 0);
+}
+
+function participant(
+  material: IAutoMovieProductionSoundEvent.IContactParticipant["material"],
+  sizeMeters: number,
+): IAutoMovieProductionSoundEvent.IContactParticipant {
+  return { subject: material, material, sizeMeters };
+}
+
+/**
+ * The lowest free-free beam mode of a glass body of length L, thickness 0.05 L,
+ * from soda-lime glass's 70 GPa and 2500 kg/m^3.
+ */
+function glassFundamental(sizeMeters: number): number {
+  return (
+    (4.730041 * 4.730041 * Math.sqrt(70e9 / 2500) * 0.05) /
+    (2 * Math.PI * Math.sqrt(12) * sizeMeters)
+  );
+}
+
+/** The magnitude of the first 50 ms at one frequency, by direct DFT. */
+function magnitude(samples: Float32Array, hz: number): number {
+  let real: number = 0;
+  let imaginary: number = 0;
+  for (let index: number = 0; index < RATE * 0.05; ++index) {
+    const phase: number = (2 * Math.PI * hz * index) / RATE;
+    real += samples[index]! * Math.cos(phase);
+    imaginary -= samples[index]! * Math.sin(phase);
+  }
+  return Math.hypot(real, imaginary);
+}
+
+/** The energy between 0.25 s and 0.5 s after the strike. */
+function tailEnergy(samples: Float32Array): number {
+  let total: number = 0;
+  for (let index: number = RATE * 0.25; index < RATE * 0.5; ++index)
+    total += samples[index]! * samples[index]!;
+  return total;
+}
+
+test("a contact rings linearly in its impact speed, an octave higher at half the size, and longer for metal than wood", (): void => {
+  const slow: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 1);
+  const fast: Float32Array = contact([participant("glass", 0.1), participant("wood", 1.2)], 2);
+  assert.ok(slow.some((value: number): boolean => value !== 0) &&
+      slow.every((value: number, index: number): boolean =>
+        nclose(fast[index]!, 2 * value, 1e-6),
+      ), "amplitude is linear in impact speed");
+
+  const whole: Float32Array = contact([participant("glass", 0.1)], 1);
+  const half: Float32Array = contact([participant("glass", 0.05)], 1);
+  const low: number = glassFundamental(0.1);
+  const high: number = glassFundamental(0.05);
+  assert.ok(nclose(high, 2 * low, 1e-9) &&
+      magnitude(whole, low) > magnitude(whole, high) &&
+      magnitude(half, high) > magnitude(half, low), "half the size rings an octave higher");
+
+  const metal: Float32Array = contact([participant("metal", 0.3)], 1);
+  const wood: Float32Array = contact([participant("wood", 0.3)], 1);
+  assert.ok(tailEnergy(metal) > 100 * tailEnergy(wood), "metal rings on after wood of the same size has died away");
+});
 
 const event: IAutoMovieProductionSoundEvent = {
   id: "a",

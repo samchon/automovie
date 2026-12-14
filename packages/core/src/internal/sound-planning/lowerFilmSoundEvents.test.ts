@@ -25,8 +25,6 @@ import { shotContractFixture } from "../test/engine/shotContractFixture";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 import { lowerFilmSoundEvents as prepareFilmSoundEvents } from "./lowerFilmSoundEvents";
 
-const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
 function lowerFilmSoundEvents(
   input: IAutoMovieLowerFilmSoundEvents.IProps,
 ): IAutoMovieMixFilmSound.IEvents {
@@ -103,13 +101,10 @@ function model(
   };
 }
 
-function participant(
-  material: AutoMovieAcousticMaterial,
-  sizeMeters: number,
-): IAutoMovieProductionSoundEvent.IContactParticipant {
-  return { subject: material, material, sizeMeters };
-}
-
+/**
+ * The left channel of the public three-second mix of one centred contact at
+ * frame 0.
+ */
 function render(
   participants:
     | IAutoMovieProductionSoundEvent.IContactParticipant[]
@@ -122,7 +117,7 @@ function render(
       inputFingerprint: createSoundPropagationTestInputs().digest,
       fps: 10,
       totalFrames: 30,
-      sampleRate: SAMPLE_RATE,
+      sampleRate: 48_000,
       channels: 2,
       events: [
         {
@@ -149,42 +144,7 @@ function render(
       cues: [],
       dialogue: [],
     },
-  }).pcm;
-}
-
-function left(pcm: Float32Array): Float32Array {
-  return pcm.filter(
-    (_value: number, index: number): boolean => index % 2 === 0,
-  );
-}
-
-function glassFundamental(sizeMeters: number): number {
-  return (
-    (4.730041 * 4.730041 * Math.sqrt(70e9 / 2500) * 0.05) /
-    (2 * Math.PI * Math.sqrt(12) * sizeMeters)
-  );
-}
-
-function magnitude(samples: Float32Array, hz: number): number {
-  let real: number = 0;
-  let imaginary: number = 0;
-  for (let index: number = 0; index < SAMPLE_RATE * 0.05; ++index) {
-    const phase: number = (2 * Math.PI * hz * index) / SAMPLE_RATE;
-    real += samples[index]! * Math.cos(phase);
-    imaginary -= samples[index]! * Math.sin(phase);
-  }
-  return Math.hypot(real, imaginary);
-}
-
-function tailEnergy(samples: Float32Array): number {
-  let total: number = 0;
-  for (
-    let index: number = SAMPLE_RATE * 0.25;
-    index < SAMPLE_RATE * 0.5;
-    ++index
-  )
-    total += samples[index]! * samples[index]!;
-  return total;
+  }).pcm.filter((_value: number, index: number): boolean => index % 2 === 0);
 }
 
 describe("lowerFilmSoundEvents", (): void => {
@@ -540,33 +500,11 @@ describe("lowerFilmSoundEvents", (): void => {
         nclose(bump.participants[0]!.sizeMeters, 1, 1e-9) &&
         bump.impactSpeed === 1 &&
         eventOf(lowered, "arrive").contact === undefined, "an unclassed still body is soft at its scaled size and the unit speed");
-
-    const slow: Float32Array = left(
-      render([participant("glass", 0.1), participant("wood", 1.2)], 1),
-    );
-    const fast: Float32Array = left(
-      render([participant("glass", 0.1), participant("wood", 1.2)], 2),
-    );
-    assert.ok(slow.some((value: number): boolean => value !== 0) &&
-        slow.every((value: number, index: number): boolean =>
-          nclose(fast[index]!, 2 * value, 1e-6),
-        ), "amplitude is linear in impact speed");
-
-    const whole: Float32Array = left(render([participant("glass", 0.1)], 1));
-    const half: Float32Array = left(render([participant("glass", 0.05)], 1));
-    const low: number = glassFundamental(0.1);
-    const high: number = glassFundamental(0.05);
-    assert.ok(nclose(high, 2 * low, 1e-9) &&
-        magnitude(whole, low) > magnitude(whole, high) &&
-        magnitude(half, high) > magnitude(half, low), "half the size rings an octave higher");
-
-    const metal: Float32Array = left(render([participant("metal", 0.3)], 1));
-    const wood: Float32Array = left(render([participant("wood", 0.3)], 1));
-    assert.ok(tailEnergy(metal) > 100 * tailEnergy(wood), "metal rings on after wood of the same size has died away");
-
-    const bare: Float32Array = left(render(undefined, 1));
-    const replay: Float32Array = left(render(undefined, 1));
-    const explicit: Float32Array = left(render([participant("soft", 0.3)], 1));
+    // `mixEvent.test.ts` and `productionContactVoice.test.ts` hear how speed,
+    // size and material shape the voice; the public mix replays the default.
+    const bare: Float32Array = render(undefined, 1);
+    const replay: Float32Array = render(undefined, 1);
+    const explicit: Float32Array = render([{ subject: "soft", material: "soft", sizeMeters: 0.3 }], 1);
     assert.ok(bare.some((value: number): boolean => value !== 0) &&
         bare.every(
           (value: number, index: number): boolean =>

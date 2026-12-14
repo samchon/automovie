@@ -2590,93 +2590,98 @@ describe("AutoMovieCorePhysics.preparePhysicalShapeNearest", (): void => {
         z: scale * (random() - 0.5),
       };
     }
-    // The independent oracle keeps each polygon's directed edges for all its
-    // point reads. Only the plane distances and edge projections vary by query.
+    // The independent oracle reads a point against every face plane, then
+    // against every face polygon and its edges, in plain arithmetic. Each
+    // face's plane and directed edges are packed once per hull: the
+    // golden-section search reads the oracle tens of thousands of times.
     function prepareBrute(
       hull: IAutoMoviePhysicalHullFaces.IHull,
-    ): (p: IAutoMovieVector3) => number {
-      const polygons = hull.faces.map((face) =>
-        face.loop.map((from, i) => {
-          const direction: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-            face.loop[(i + 1) % face.loop.length]!,
-            from,
-          );
-          return {
-            from,
-            direction,
-            squaredLength: AutoMovieCoreVector3.dot(direction, direction),
-          };
-        }),
+    ): (x: number, y: number, z: number) => number {
+      const faces: number = hull.faces.length;
+      // Per face: normal x, y, z, offset, first edge, edge count.
+      const face: Float64Array = new Float64Array(6 * faces);
+      // Per edge: from x, y, z, direction x, y, z, squared length.
+      const edge: Float64Array = new Float64Array(
+        7 * hull.faces.reduce((sum, { loop }): number => sum + loop.length, 0),
       );
-      const planes: number[] = new Array(hull.faces.length);
-      return (p: IAutoMovieVector3): number => {
+      let edges: number = 0;
+      hull.faces.forEach(({ normal, offset, loop }, f: number): void => {
+        face.set([normal.x, normal.y, normal.z, offset, edges, loop.length], 6 * f);
+        loop.forEach((from: IAutoMovieVector3, i: number): void => {
+          const to: IAutoMovieVector3 = loop[(i + 1) % loop.length]!;
+          const dx: number = to.x - from.x;
+          const dy: number = to.y - from.y;
+          const dz: number = to.z - from.z;
+          edge.set([from.x, from.y, from.z, dx, dy, dz, dx * dx + dy * dy + dz * dz], 7 * edges++);
+        });
+      });
+      const planes: Float64Array = new Float64Array(faces);
+      return (x: number, y: number, z: number): number => {
         let depth: number = -Infinity;
-        for (let f: number = 0; f < hull.faces.length; ++f) {
-          const face: IAutoMoviePhysicalHullFaces.IFace = hull.faces[f]!;
+        for (let f: number = 0; f < faces; ++f) {
           const plane: number =
-            AutoMovieCoreVector3.dot(face.normal, p) - face.offset;
+            face[6 * f]! * x + face[6 * f + 1]! * y + face[6 * f + 2]! * z - face[6 * f + 3]!;
           planes[f] = plane;
           depth = Math.max(depth, plane);
         }
         if (depth <= 0) return depth;
         let least: number = Infinity;
-        for (let f: number = 0; f < hull.faces.length; ++f) {
-          const face: IAutoMoviePhysicalHullFaces.IFace = hull.faces[f]!;
-          const q: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-            p,
-            AutoMovieCoreVector3.scale(face.normal, planes[f]!),
-          );
-          const edges = polygons[f]!;
-          const within: boolean = edges.every(
-            ({ from, direction }): boolean =>
-              AutoMovieCoreVector3.dot(
-                face.normal,
-                AutoMovieCoreVector3.cross(
-                  direction,
-                  AutoMovieCoreVector3.subtract(q, from),
-                ),
-              ) >= 0,
-          );
+        for (let f: number = 0; f < faces; ++f) {
+          const nx: number = face[6 * f]!;
+          const ny: number = face[6 * f + 1]!;
+          const nz: number = face[6 * f + 2]!;
+          const first: number = face[6 * f + 4]!;
+          const last: number = first + face[6 * f + 5]!;
+          // The point's foot in the face plane.
+          const qx: number = x - nx * planes[f]!;
+          const qy: number = y - ny * planes[f]!;
+          const qz: number = z - nz * planes[f]!;
+          let within: boolean = true;
+          for (let e: number = first; within && e < last; ++e) {
+            const rx: number = qx - edge[7 * e]!;
+            const ry: number = qy - edge[7 * e + 1]!;
+            const rz: number = qz - edge[7 * e + 2]!;
+            const dx: number = edge[7 * e + 3]!;
+            const dy: number = edge[7 * e + 4]!;
+            const dz: number = edge[7 * e + 5]!;
+            within =
+              nx * (dy * rz - dz * ry) +
+                ny * (dz * rx - dx * rz) +
+                nz * (dx * ry - dy * rx) >=
+              0;
+          }
           if (within) least = Math.min(least, Math.abs(planes[f]!));
           else
-            for (const { from, direction, squaredLength } of edges) {
+            for (let e: number = first; e < last; ++e) {
+              const rx: number = x - edge[7 * e]!;
+              const ry: number = y - edge[7 * e + 1]!;
+              const rz: number = z - edge[7 * e + 2]!;
+              const dx: number = edge[7 * e + 3]!;
+              const dy: number = edge[7 * e + 4]!;
+              const dz: number = edge[7 * e + 5]!;
               const t: number = Math.min(
                 1,
-                Math.max(
-                  0,
-                  AutoMovieCoreVector3.dot(
-                    AutoMovieCoreVector3.subtract(p, from),
-                    direction,
-                  ) / squaredLength,
-                ),
+                Math.max(0, (rx * dx + ry * dy + rz * dz) / edge[7 * e + 6]!),
               );
-              least = Math.min(
-                least,
-                AutoMovieCoreVector3.length(
-                  AutoMovieCoreVector3.subtract(
-                    p,
-                    AutoMovieCoreVector3.add(
-                      from,
-                      AutoMovieCoreVector3.scale(direction, t),
-                    ),
-                  ),
-                ),
-              );
+              const ex: number = rx - dx * t;
+              const ey: number = ry - dy * t;
+              const ez: number = rz - dz * t;
+              least = Math.min(least, Math.sqrt(ex * ex + ey * ey + ez * ez));
             }
         }
         return least;
       };
     }
     function searched(
-      brute: (p: IAutoMovieVector3) => number,
+      brute: (x: number, y: number, z: number) => number,
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
     ): number {
-      const along: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(b, a);
+      const ux: number = b.x - a.x;
+      const uy: number = b.y - a.y;
+      const uz: number = b.z - a.z;
       function gap(t: number): number {
-        return brute(
-          AutoMovieCoreVector3.add(a, AutoMovieCoreVector3.scale(along, t)),
-        );
+        return brute(a.x + ux * t, a.y + uy * t, a.z + uz * t);
       }
       const ratio: number = (Math.sqrt(5) - 1) / 2;
       let lo: number = 0;
@@ -2718,7 +2723,7 @@ describe("AutoMovieCorePhysics.preparePhysicalShapeNearest", (): void => {
       const shape: IAutoMoviePhysicalShapeHull = { ...hullOf(points), hull };
       const readHull = AutoMovieCorePhysics.preparePhysicalShapeNearest(shape);
       const readPointSet = AutoMovieCorePhysicalHull.prepareNearest(points);
-      const brute: (p: IAutoMovieVector3) => number = prepareBrute(hull);
+      const brute: (x: number, y: number, z: number) => number = prepareBrute(hull);
       function inner(): IAutoMovieVector3 {
         const vertex: IAutoMovieVector3 =
           hull.vertices[Math.floor(random() * hull.vertices.length)]!;
@@ -2806,7 +2811,7 @@ describe("AutoMovieCorePhysics.preparePhysicalShapeNearest", (): void => {
           );
           off = Math.max(
             off,
-            Math.abs(near.distance - brute(p)),
+            Math.abs(near.distance - brute(p.x, p.y, p.z)),
             Math.abs(surface),
             Math.abs(
               AutoMovieCoreVector3.length(

@@ -44,8 +44,14 @@ describe("measureLoudnessState", (): void => {
   });
 
   test("weighs channels by one, so mono reads 10 log10 2 below dual mono", (): void => {
+    // Only the integrated loudness is read, so neither meter tracks true peak.
+    function loudness(channels: 1 | 2, samples: Float32Array): number {
+      const state: ILoudnessMeterState = createLoudnessMeterState(channels, false);
+      pushLoudnessSamples(state, samples);
+      return measureLoudnessState(state).integratedLufs!;
+    }
     const mono: Float32Array = sine(10 * 48_000, 1000, 0.1, 0);
-    const difference: number = measure(2, stereo(mono)).integratedLufs! - measure(1, mono).integratedLufs!;
+    const difference: number = loudness(2, stereo(mono)) - loudness(1, mono);
     assert.ok(Math.abs(difference - 10 * Math.log10(2)) < 1e-9);
   });
 
