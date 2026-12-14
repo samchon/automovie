@@ -87,11 +87,6 @@ export function prepareSupportStep(
   ]);
   let fullBones: ReturnType<typeof preparePoseBones> | undefined;
   let fullResolve: ReturnType<typeof prepareResolveHumanPosture> | undefined;
-  // Deterministic within-plan deduplication of already-solved fixed-floor lift
-  // keys keyed by value (kept support parts + rounded anchor/swing coordinates
-  // + boundary orientation). Every reused candidate is still validated against
-  // the full body-fit merit inside `solve(...)`.
-  const solvedLifts: Map<string, IAutoMovieMotionHumanPosture> = new Map();
   return (props: ISupportStepProps): IStepResult => {
     const { kept, added, stance } = props;
     // The floor places so far, which the places of the key before and of the
@@ -433,7 +428,7 @@ export function prepareSupportStep(
               )
               .join(";")}`;
       const repeatedLift: IAutoMovieMotionHumanPosture | undefined =
-        liftKey === undefined ? undefined : solvedLifts.get(liftKey);
+        liftKey === undefined ? undefined : props.solvedLifts?.get(liftKey);
       // Lifting straight up from or into a deep crouch / tucked half-plank hits
       // the hip ROM ceiling if `liftFeet` tries to lift with pelvis locked; hand
       // `boundary` directly to reduced-DOF swing closure to skip a jammed seed.
@@ -466,7 +461,7 @@ export function prepareSupportStep(
       if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
       const posture: IAutoMovieMotionHumanPosture = fitted.value;
       if (liftKey !== undefined && repeatedLift === undefined) {
-        solvedLifts.set(liftKey, posture);
+        props.solvedLifts?.set(liftKey, posture);
       }
       keys.push({
         posture,

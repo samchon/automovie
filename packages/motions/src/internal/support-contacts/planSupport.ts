@@ -394,6 +394,9 @@ export function planSupport(
     );
   }
   let time: number = 0;
+  // Scoped strictly to this single `planSupport` preparation call and discarded
+  // before returning; every reused lift key is validated against full merit.
+  const solvedLifts: Map<string, IAutoMovieMotionHumanPosture> = new Map();
   const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
     eventsOf === undefined ? undefined : [];
   function fitStance(i: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
@@ -445,6 +448,7 @@ export function planSupport(
         leaving: preference({ ...stances[i - 1]!, contacts: previous }),
         arriving: prefer,
         ...(repeatedForStep === undefined ? {} : { repeated: repeatedForStep }),
+        solvedLifts,
         time,
         move,
       });
