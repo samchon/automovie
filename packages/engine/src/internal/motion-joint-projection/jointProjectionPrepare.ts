@@ -42,6 +42,7 @@ import {
   prepareBilinearAngleBoxCandidates,
   type IPreparedBilinearAngleBoxCandidates,
 } from "../rotation/bilinearAngleBoxCandidates/index";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { quaternionNormalizationDivisor } from "../rotation/quaternionNormalizationDivisor";
 import type { ICoordinate } from "./ICoordinate";
@@ -290,6 +291,15 @@ export function jointProjectionPrepare(
   const svdXHigh: number = svdXMax - 1e-4;
   const svdYLow: number = svdYMin + 1e-4;
   const svdYHigh: number = svdYMax - 1e-4;
+  const halfDeg2Rad: number = DEG2RAD * 0.5;
+  const svdX0Cos: number = canInteriorSvd ? Math.cos(svdXMin * halfDeg2Rad) : 1;
+  const svdX0Sin: number = canInteriorSvd ? Math.sin(svdXMin * halfDeg2Rad) : 0;
+  const svdX1Cos: number = canInteriorSvd ? Math.cos(svdXMax * halfDeg2Rad) : 1;
+  const svdX1Sin: number = canInteriorSvd ? Math.sin(svdXMax * halfDeg2Rad) : 0;
+  const svdY0Cos: number = canInteriorSvd ? Math.cos(svdYMin * halfDeg2Rad) : 1;
+  const svdY0Sin: number = canInteriorSvd ? Math.sin(svdYMin * halfDeg2Rad) : 0;
+  const svdY1Cos: number = canInteriorSvd ? Math.cos(svdYMax * halfDeg2Rad) : 1;
+  const svdY1Sin: number = canInteriorSvd ? Math.sin(svdYMax * halfDeg2Rad) : 0;
 
   // Cached unpacked native box clamp metadata keyed by liveClamp identity.
   let cachedClamp: IJointClamp | undefined;
@@ -580,6 +590,10 @@ export function jointProjectionPrepare(
                   rawX + 360 * Math.round((anchorX - rawX) / 360);
                 const svdY: number =
                   rawY + 360 * Math.round((anchorY - rawY) / 360);
+                let directBest: number = -1;
+                let directR0: number = 0;
+                let directR1: number = 0;
+                const margin: number = 1e-7 * scale;
                 if (
                   svdX > svdXLow &&
                   svdX < svdXHigh &&
@@ -590,6 +604,218 @@ export function jointProjectionPrepare(
                   pairsBuf[0] = svdX;
                   pairsBuf[1] = svdY;
                   pairs = pairsBuf;
+                  directBest =
+                    0.5 *
+                    scale *
+                    (Math.sqrt(u1 * u1 + v1 * v1) +
+                      Math.sqrt(u2 * u2 + v2 * v2));
+                  directR0 = svdX;
+                  directR1 = svdY;
+                } else if (
+                  u1 * u1 + v1 * v1 > 1e-2 &&
+                  u2 * u2 + v2 * v2 > 1e-2
+                ) {
+                  // Boundary-clamped non-singular 2-DOF box: screen the 4
+                  // corners and 4 edge upper bounds analytically, calling
+                  // atan2 only on edges whose maximum can tie or beat the
+                  // best corner, and emit only finalists within margin.
+                  const a0: number = m00 * svdX0Cos + m10 * svdX0Sin;
+                  const b0: number = m01 * svdX0Cos + m11 * svdX0Sin;
+                  const a1: number = m00 * svdX1Cos + m10 * svdX1Sin;
+                  const b1: number = m01 * svdX1Cos + m11 * svdX1Sin;
+                  const c0: number = m00 * svdY0Cos + m01 * svdY0Sin;
+                  const d0: number = m10 * svdY0Cos + m11 * svdY0Sin;
+                  const c1: number = m00 * svdY1Cos + m01 * svdY1Sin;
+                  const d1: number = m10 * svdY1Cos + m11 * svdY1Sin;
+
+                  const s00: number = Math.abs(a0 * svdY0Cos + b0 * svdY0Sin);
+                  const s01: number = Math.abs(a0 * svdY1Cos + b0 * svdY1Sin);
+                  const s10: number = Math.abs(a1 * svdY0Cos + b1 * svdY0Sin);
+                  const s11: number = Math.abs(a1 * svdY1Cos + b1 * svdY1Sin);
+                  const sSvd: number =
+                    svdX >= svdXMin &&
+                    svdX <= svdXMax &&
+                    svdY >= svdYMin &&
+                    svdY <= svdYMax
+                      ? 0.5 *
+                        scale *
+                        (Math.sqrt(u1 * u1 + v1 * v1) +
+                          Math.sqrt(u2 * u2 + v2 * v2))
+                      : -1;
+
+                  let best: number = s00 > s01 ? s00 : s01;
+                  if (s10 > best) best = s10;
+                  if (s11 > best) best = s11;
+                  if (sSvd > best) best = sSvd;
+
+                  let e0Score: number = -1;
+                  let e0Opt: number = 0;
+                  const e0Bound: number = Math.sqrt(a0 * a0 + b0 * b0);
+                  if (e0Bound >= best - margin && (a0 !== 0 || b0 !== 0)) {
+                    const raw: number = 2 * Math.atan2(b0, a0) * RAD2DEG;
+                    const opt: number =
+                      raw + 360 * Math.round((anchorY - raw) / 360);
+                    if (opt >= svdYMin && opt <= svdYMax) {
+                      e0Score = e0Bound;
+                      e0Opt = opt;
+                      if (e0Bound > best) best = e0Bound;
+                    }
+                  }
+
+                  let e1Score: number = -1;
+                  let e1Opt: number = 0;
+                  const e1Bound: number = Math.sqrt(a1 * a1 + b1 * b1);
+                  if (e1Bound >= best - margin && (a1 !== 0 || b1 !== 0)) {
+                    const raw: number = 2 * Math.atan2(b1, a1) * RAD2DEG;
+                    const opt: number =
+                      raw + 360 * Math.round((anchorY - raw) / 360);
+                    if (opt >= svdYMin && opt <= svdYMax) {
+                      e1Score = e1Bound;
+                      e1Opt = opt;
+                      if (e1Bound > best) best = e1Bound;
+                    }
+                  }
+
+                  let e2Score: number = -1;
+                  let e2Opt: number = 0;
+                  const e2Bound: number = Math.sqrt(c0 * c0 + d0 * d0);
+                  if (e2Bound >= best - margin && (c0 !== 0 || d0 !== 0)) {
+                    const raw: number = 2 * Math.atan2(d0, c0) * RAD2DEG;
+                    const opt: number =
+                      raw + 360 * Math.round((anchorX - raw) / 360);
+                    if (opt >= svdXMin && opt <= svdXMax) {
+                      e2Score = e2Bound;
+                      e2Opt = opt;
+                      if (e2Bound > best) best = e2Bound;
+                    }
+                  }
+
+                  let e3Score: number = -1;
+                  let e3Opt: number = 0;
+                  const e3Bound: number = Math.sqrt(c1 * c1 + d1 * d1);
+                  if (e3Bound >= best - margin && (c1 !== 0 || d1 !== 0)) {
+                    const raw: number = 2 * Math.atan2(d1, c1) * RAD2DEG;
+                    const opt: number =
+                      raw + 360 * Math.round((anchorX - raw) / 360);
+                    if (opt >= svdXMin && opt <= svdXMax) {
+                      e3Score = e3Bound;
+                      e3Opt = opt;
+                      if (e3Bound > best) best = e3Bound;
+                    }
+                  }
+
+                  if (best > margin) {
+                    const keep: number = best - margin;
+                    pairsBuf.length = 0;
+                    if (sSvd >= keep) pairsBuf.push(svdX, svdY);
+                    if (s00 >= keep) pairsBuf.push(svdXMin, svdYMin);
+                    if (s01 >= keep) pairsBuf.push(svdXMin, svdYMax);
+                    if (s10 >= keep) pairsBuf.push(svdXMax, svdYMin);
+                    if (s11 >= keep) pairsBuf.push(svdXMax, svdYMax);
+                    if (e0Score >= keep) pairsBuf.push(svdXMin, e0Opt);
+                    if (e1Score >= keep) pairsBuf.push(svdXMax, e1Opt);
+                    if (e2Score >= keep) pairsBuf.push(e2Opt, svdYMin);
+                    if (e3Score >= keep) pairsBuf.push(e3Opt, svdYMax);
+                    pairs = pairsBuf;
+                    if (pairsBuf.length === 2) {
+                      directBest = best;
+                      directR0 = pairsBuf[0]!;
+                      directR1 = pairsBuf[1]!;
+                    }
+                  }
+                }
+                // Unique proven maximizer: when the clamped reference scores
+                // strictly below `directBest - margin`, no tie is possible, so
+                // compose the winning pose once and bypass `runScore` entirely.
+                if (directBest > margin && !cachedIsNull) {
+                  let rc0: number;
+                  let rs0: number;
+                  if (refRig0 === svdXMin) {
+                    rc0 = svdX0Cos;
+                    rs0 = svdX0Sin;
+                  } else if (refRig0 === svdXMax) {
+                    rc0 = svdX1Cos;
+                    rs0 = svdX1Sin;
+                  } else {
+                    const h0: number = refRig0 * halfDeg2Rad;
+                    rc0 = Math.cos(h0);
+                    rs0 = Math.sin(h0);
+                  }
+                  let rc1: number;
+                  let rs1: number;
+                  if (refRig1 === svdYMin) {
+                    rc1 = svdY0Cos;
+                    rs1 = svdY0Sin;
+                  } else if (refRig1 === svdYMax) {
+                    rc1 = svdY1Cos;
+                    rs1 = svdY1Sin;
+                  } else {
+                    const h1: number = refRig1 * halfDeg2Rad;
+                    rc1 = Math.cos(h1);
+                    rs1 = Math.sin(h1);
+                  }
+                  const refScore: number = Math.abs(
+                    rc0 * (m00 * rc1 + m01 * rs1) +
+                      rs0 * (m10 * rc1 + m11 * rs1),
+                  );
+                  if (refScore < directBest - margin) {
+                    let cf: number | null = refF;
+                    let ca: number | null = refA;
+                    let ct: number | null = refT;
+                    const v0: number = firstHasFrame
+                      ? firstSign * directR0 + firstNeutral
+                      : directR0;
+                    if (firstSlot === 0) cf = v0;
+                    else if (firstSlot === 1) ca = v0;
+                    else ct = v0;
+                    const v1: number = secondHasFrame
+                      ? secondSign * directR1 + secondNeutral
+                      : directR1;
+                    if (secondSlot === 0) cf = v1;
+                    else if (secondSlot === 1) ca = v1;
+                    else ct = v1;
+                    if (cf !== null)
+                      cf = cachedFNull
+                        ? 0
+                        : cf < cachedFMin
+                          ? cachedFMin
+                          : cf > cachedFMax
+                            ? cachedFMax
+                            : cf;
+                    if (ca !== null)
+                      ca = cachedANull
+                        ? 0
+                        : ca < cachedAMin
+                          ? cachedAMin
+                          : ca > cachedAMax
+                            ? cachedAMax
+                            : ca;
+                    if (ct !== null)
+                      ct = cachedTNull
+                        ? 0
+                        : ct < cachedTMin
+                          ? cachedTMin
+                          : ct > cachedTMax
+                            ? cachedTMax
+                            : ct;
+                    const joint: IAutoMovieJointPose = {
+                      bone: boneName,
+                      flexion: cf,
+                      abduction: ca,
+                      twist: ct,
+                    };
+                    if (!requested) return joint;
+                    composeInto(MODULE_COMPOSE_SCRATCH, 0, cf, ca, ct);
+                    return {
+                      joint,
+                      quaternion: {
+                        x: MODULE_COMPOSE_SCRATCH[0]!,
+                        y: MODULE_COMPOSE_SCRATCH[1]!,
+                        z: MODULE_COMPOSE_SCRATCH[2]!,
+                        w: MODULE_COMPOSE_SCRATCH[3]!,
+                      },
+                    };
+                  }
                 }
               }
             }

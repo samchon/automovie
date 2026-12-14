@@ -17,6 +17,8 @@ import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngi
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import type { ISolution } from "../motion-distal-twist/ISolution";
+import { prepareSolveProjection } from "../motion-distal-twist/prepareSolveProjection";
 import { basisOf } from "../motion-frame/basisOf";
 import type { IHingedRotationModel } from "./IHingedRotationModel";
 
@@ -102,27 +104,28 @@ export function prepareHingedRotationModel(
   const untwisted: number | null =
     prepareToClinicalAngle(lowerFrame?.twist)(0);
   const twist:
-    | ((
-        request: AutoMovieEngineMotionDistalTwist.IRequest,
-      ) => AutoMovieEngineMotionDistalTwist.IResult)
+    | ((request: AutoMovieEngineMotionDistalTwist.IRequest) => ISolution)
     | null =
     lowerBasis.twistPlacement === "distal"
-      ? AutoMovieEngineMotionDistalTwist.prepareWithProjection({
-          lower: lowerBone,
-          effector,
-          lowerBasis,
-          lowerFrame,
-          effectorRest: rest,
-          effectorRestInverse: restInverse,
-          effectorBasis,
-          effectorFrame,
-          skeleton: source.skeleton,
-          clamps: { lower: clampLower, effector: clampEffector },
-          projectEffector: project,
-          projectEffectorWithQuaternion: project.withQuaternion,
-          composeLower,
-          preparedEffector,
-        })
+      ? prepareSolveProjection(
+          {
+            lower: lowerBone,
+            effector,
+            lowerBasis,
+            lowerFrame,
+            effectorRest: rest,
+            effectorRestInverse: restInverse,
+            effectorBasis,
+            effectorFrame,
+            skeleton: source.skeleton,
+            clamps: { lower: clampLower, effector: clampEffector },
+            projectEffector: project,
+            projectEffectorWithQuaternion: project.withQuaternion,
+            composeLower,
+            preparedEffector,
+          },
+          true,
+        )
       : null;
   return {
     effectorBasis,

@@ -71,7 +71,13 @@ export function prepareScoreDecomposedJointRotation(
       const m02: number = fx * c2x + fy * c2y + fz * c2z;
       const m12: number = ax * c2x + ay * c2y + az * c2z;
       const m22: number = tx * c2x + ty * c2y + tz * c2z;
-      const cosine: number = Math.hypot(m12, m22);
+      const cosSq: number = m12 * m12 + m22 * m22;
+      const cosine: number =
+        cosSq > 1e-300 && cosSq < 1e300
+          ? Math.sqrt(cosSq)
+          : cosSq === 0
+            ? 0
+            : Math.hypot(m12, m22);
       if (cosine <= GIMBAL_COSINE_EPSILON) {
         return lift({
           // With the last angle pinned, the rotated abduction axis gives flexion.
@@ -138,7 +144,13 @@ export function prepareScoreDecomposedJointRotation(
       const r12: number = ax * c2x + ay * c2y + az * c2z;
       const r10: number = ax * c0x + ay * c0y + az * c0z;
       const r11: number = ax * c1x + ay * c1y + az * c1z;
-      const cosine: number = Math.hypot(r10, r11);
+      const cosSq: number = r10 * r10 + r11 * r11;
+      const cosine: number =
+        cosSq > 1e-300 && cosSq < 1e300
+          ? Math.sqrt(cosSq)
+          : cosSq === 0
+            ? 0
+            : Math.hypot(r10, r11);
       if (cosine <= GIMBAL_COSINE_EPSILON) {
         const r00: number = fx * c0x + fy * c0y + fz * c0z;
         const r01: number = fx * c1x + fy * c1y + fz * c1z;
@@ -184,7 +196,13 @@ export function prepareScoreDecomposedJointRotation(
     const m10: number = ax * c0x + ay * c0y + az * c0z;
     const m20: number = tx * c0x + ty * c0y + tz * c0z;
 
-    const cosine: number = Math.hypot(m00, m10);
+    const cosSq: number = m00 * m00 + m10 * m10;
+    const cosine: number =
+      cosSq > 1e-300 && cosSq < 1e300
+        ? Math.sqrt(cosSq)
+        : cosSq === 0
+          ? 0
+          : Math.hypot(m00, m10);
     if (cosine <= GIMBAL_COSINE_EPSILON) {
       // Gimbal: abduction = ±90°, flexion folds into twist. Pin flexion = 0.
       const m01: number = fx * c1x + fy * c1y + fz * c1z;

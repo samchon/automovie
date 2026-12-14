@@ -76,6 +76,9 @@ export namespace AutoMovieEngineMotionDistalTwist {
 
     /** Actual selected-candidate projection, retained from the bounded search. */
     projection: IProjection;
+
+    /** Composed bone-local rotation of `joint` from `composeLower`, when retained. */
+    lowerQuaternion?: IAutoMovieQuaternion;
   }
 
   /**

@@ -252,6 +252,7 @@ export function prepareSolveProjection(
 
     let articulatedCached: IAutoMovieQuaternion | undefined;
     let neededCached: IAutoMovieQuaternion | undefined;
+    let lastLow: IAutoMovieQuaternion | undefined;
     function getArticulated(): IAutoMovieQuaternion {
       return (articulatedCached ??=
         request.readArticulated?.() ?? lowerRotation(reqJoint));
@@ -316,12 +317,14 @@ export function prepareSolveProjection(
       let cw: number;
       if (unchanged) {
         const carried: IAutoMovieQuaternion = getNeeded();
+        lastLow = articulatedCached;
         cx = carried.x;
         cy = carried.y;
         cz = carried.z;
         cw = carried.w;
       } else {
         const low: IAutoMovieQuaternion = lowerRotation(joint);
+        lastLow = low;
         const lx: number = low.x;
         const ly: number = low.y;
         const lz: number = low.z;
@@ -415,12 +418,18 @@ export function prepareSolveProjection(
     const startJoint: IAutoMovieJointPose =
       start === asked ? askedJoint : clampedAt(start);
     const startRead: IMiss = missed(effectorOf(startJoint));
+    const startLow: IAutoMovieQuaternion | undefined = lastLow;
     if (startRead.miss <= TIE && startJoint.twist === start)
-      return { joint: startJoint, projection: startRead.projection };
+      return {
+        joint: startJoint,
+        projection: startRead.projection,
+        lowerQuaternion: startLow,
+      };
 
     let chosen: number = start;
     let chosenJoint: IAutoMovieJointPose = startJoint;
     let chosenRead: IMiss = startRead;
+    let chosenLow: IAutoMovieQuaternion | undefined = startLow;
 
     // K: the request seen from the mid bone's articulation before its twist.
     const articulated: IAutoMovieQuaternion = getArticulated();
@@ -545,6 +554,7 @@ export function prepareSolveProjection(
         // win nor tie, so its projection is not read.
         const joint: IAutoMovieJointPose = clampedAt(twist);
         const demand: IAutoMovieQuaternion = effectorOf(joint);
+        const lowQ: IAutoMovieQuaternion | undefined = lastLow;
         if (chord !== undefined) {
           const outside: number = chosenRead.miss + 2 * TIE;
           if (chord(demand) > outside * outside) continue;
@@ -558,11 +568,16 @@ export function prepareSolveProjection(
           chosen = twist;
           chosenJoint = joint;
           chosenRead = read;
+          chosenLow = lowQ;
         }
       }
       const ceiling: number = chosenRead.miss + TIE;
       if (startRead.miss <= ceiling)
-        return { joint: startJoint, projection: startRead.projection };
+        return {
+          joint: startJoint,
+          projection: startRead.projection,
+          lowerQuaternion: startLow,
+        };
 
       // Project the previous twist onto this branch's error band. At a simple
       // crossing its boundary approaches the start as the excess approaches
@@ -574,7 +589,8 @@ export function prepareSolveProjection(
         const joint: IAutoMovieJointPose = clampedAt(
           start + direction * distance,
         );
-        return { distance, joint, read: missed(effectorOf(joint)) };
+        const demand: IAutoMovieQuaternion = effectorOf(joint);
+        return { distance, joint, read: missed(demand), low: lastLow };
       };
       let inside: IReading | undefined;
       const { high: inBand } = AutoMovieEngineMath.bracketedCrossing({
@@ -594,14 +610,22 @@ export function prepareSolveProjection(
         tolerance: (TIE * 180) / Math.PI,
       });
       if (inBand === travel)
-        return { joint: chosenJoint, projection: chosenRead.projection };
+        return {
+          joint: chosenJoint,
+          projection: chosenRead.projection,
+          lowerQuaternion: chosenLow,
+        };
       // A boundary short of the travel is the last distance the crossing read
       // inside the band.
-      const { joint, read }: IReading =
+      const { joint, read, low: boundaryLow }: IReading =
         inside !== undefined && inside.distance === inBand
           ? inside
           : readAt(inBand);
-      return { joint, projection: read.projection };
+      return {
+        joint,
+        projection: read.projection,
+        lowerQuaternion: boundaryLow,
+      };
     }
 
     const middle: number = (low + high) / 2;
@@ -626,6 +650,7 @@ export function prepareSolveProjection(
       if (seen) continue;
       read.push(clamped);
       const demand: IAutoMovieQuaternion = effectorOf(joint);
+      const lowQ: IAutoMovieQuaternion | undefined = lastLow;
       if (chord !== undefined) {
         // A candidate beyond even the nearest-start tie cannot win. Reserve
         // a second tie width for the original normalized Hamilton/atan2 score's
@@ -642,8 +667,13 @@ export function prepareSolveProjection(
       ) {
         chosenJoint = joint;
         chosenRead = missing;
+        chosenLow = lowQ;
       }
     }
-    return { joint: chosenJoint, projection: chosenRead.projection };
+    return {
+      joint: chosenJoint,
+      projection: chosenRead.projection,
+      lowerQuaternion: chosenLow,
+    };
   };
 }
