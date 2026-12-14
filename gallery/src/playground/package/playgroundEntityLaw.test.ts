@@ -1,3 +1,4 @@
+import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieError, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -32,7 +33,8 @@ function refused(
   end: number,
   expected: Pick<IAutoMovieError, "path" | "value" | "fix">,
 ): void {
-  const root: IAutoMovieRigidTransform = playgroundEntityLaw.placement(object);
+  const position = { x: object.x, y: object.y ?? 0, z: object.z };
+  const heading = { x: 0, y: Math.sin((object.yaw * Math.PI) / 360), z: 0, w: Math.cos((object.yaw * Math.PI) / 360) };
   assert.equal(plan.unrealized, true);
   assert.equal(plan.start, 0);
   assert.equal(plan.end, end);
@@ -43,9 +45,15 @@ function refused(
   assert.equal(finding!.path, expected.path);
   assert.equal(finding!.value, expected.value);
   assert.equal(finding!.fix, expected.fix);
-  assert.deepEqual(finding!.location, { subject: object.subject, act: law, point: root.position });
-  for (const seconds of [0, end / 2, end])
-    assert.deepEqual(plan.at(seconds), { root, parts: [] });
+  assert.equal(finding!.location?.subject, object.subject);
+  assert.equal(finding!.location?.act, law);
+  assert.ok(vclose(finding!.location!.point!, position, 1e-12));
+  for (const seconds of [0, end / 2, end]) {
+    const { root, parts } = plan.at(seconds);
+    assert.ok(vclose(root.position, position, 1e-12));
+    assert.ok(qclose(root.rotation, heading, 1e-12));
+    assert.deepEqual(parts, []);
+  }
 }
 
 /**
@@ -65,15 +73,13 @@ describe("playgroundEntityLaw", (): void => {
   test("places the root at the staged position and heading", (): void => {
     const turned: IPlaygroundComposition.IObject = SceneBuild.object("box", "createBird", undefined, 1, -2, 90, 0.5);
     const { position, rotation } = playgroundEntityLaw.placement(turned);
-    assert.deepEqual(position, { x: 1, y: 0.5, z: -2 });
-    assert.ok(Math.abs(rotation.x) < 1e-12 && Math.abs(rotation.z) < 1e-12);
-    assert.ok(Math.abs(Math.abs(rotation.y) - Math.SQRT1_2) < 1e-12);
-    assert.ok(Math.abs(rotation.w - Math.SQRT1_2) < 1e-12);
+    assert.ok(vclose(position, { x: 1, y: 0.5, z: -2 }, 1e-12));
+    assert.ok(qclose(rotation, { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 }, 1e-12));
     const floor: IAutoMovieRigidTransform = playgroundEntityLaw.placement({ ...turned, y: undefined, yaw: 0 });
-    assert.deepEqual(floor.position, { x: 1, y: 0, z: -2 });
-    assert.deepEqual(floor.rotation, { x: 0, y: 0, z: 0, w: 1 });
+    assert.ok(vclose(floor.position, { x: 1, y: 0, z: -2 }, 1e-12));
+    assert.ok(qclose(floor.rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12));
     const tilted = { x: 0.6, y: 0, z: 0, w: 0.8 };
-    assert.deepEqual(playgroundEntityLaw.placement({ ...turned, rotation: tilted }).rotation, tilted);
+    assert.ok(qclose(playgroundEntityLaw.placement({ ...turned, rotation: tilted }).rotation, tilted, 1e-12));
   });
 
   test("walks the stock bird along its course with its legs drawn", (): void => {
